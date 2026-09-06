@@ -1,0 +1,138 @@
+package com.kiosco.ui;
+
+import com.kiosco.model.Usuario;
+import com.kiosco.service.UsuarioService;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+
+/**
+ * Cambio obligatorio de contraseña tras un reseteo administrativo.
+ *
+ * Se abre desde LoginFrame cuando el usuario autentica con debe_cambiar_password
+ * en true, ANTES de abrir MainWindow: la idea es que nadie entre al sistema con la
+ * contraseña temporal todavía activa.
+ *
+ * Sobre poder cancelar: el diálogo SE PUEDE cerrar, y al hacerlo el login se aborta
+ * y se vuelve a la pantalla de acceso. No se abre MainWindow ni se inicia sesión.
+ * La alternativa —un modal sin salida— daría la misma garantía de seguridad (en los
+ * dos casos no se entra) pero dejaría trabado a quien abrió la aplicación por error
+ * o se sentó en la terminal equivocada, sin más salida que matar el proceso. La
+ * contraseña temporal sigue vigente hasta que se cambie, así que cancelar no gana
+ * nada: la próxima vez vuelve a pedirlo.
+ */
+public class CambiarPasswordDialog extends JDialog {
+
+    private final UsuarioService usuarioService;
+    private final Usuario usuario;
+
+    private JPasswordField txtActual;
+    private JPasswordField txtNueva;
+    private JPasswordField txtRepetir;
+    private JLabel lblError;
+
+    /** Usuario ya actualizado si el cambio se completó; null si se canceló. */
+    private Usuario usuarioActualizado = null;
+
+    public CambiarPasswordDialog(Window parent, Usuario usuario, UsuarioService usuarioService,
+                                 String passwordUsadaEnLogin) {
+        super(parent, "Cambio de contraseña obligatorio", ModalityType.APPLICATION_MODAL);
+        this.usuario = usuario;
+        this.usuarioService = usuarioService;
+
+        initUI();
+        // La contraseña con la que acaba de entrar ya la sabemos: se precarga para que
+        // no tenga que tipearla dos veces, y el foco arranca en la nueva.
+        if (passwordUsadaEnLogin != null) txtActual.setText(passwordUsadaEnLogin);
+
+        pack();
+        setLocationRelativeTo(parent);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+    }
+
+    private void initUI() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(5, 5, 5, 5);
+        g.anchor = GridBagConstraints.WEST;
+        g.fill = GridBagConstraints.HORIZONTAL;
+
+        int y = 0;
+
+        JLabel lblAviso = new JLabel("<html><b>Tu contraseña fue restablecida.</b><br>"
+                + "Elegí una nueva para poder entrar al sistema.</html>");
+        g.gridx = 0; g.gridy = y++; g.gridwidth = 2;
+        panel.add(lblAviso, g);
+
+        g.gridwidth = 1;
+
+        txtActual = new JPasswordField(18);
+        g.gridx = 0; g.gridy = y; panel.add(new JLabel("Contraseña actual:"), g);
+        g.gridx = 1; g.gridy = y++; panel.add(txtActual, g);
+
+        txtNueva = new JPasswordField(18);
+        g.gridx = 0; g.gridy = y; panel.add(new JLabel("Contraseña nueva:"), g);
+        g.gridx = 1; g.gridy = y++; panel.add(txtNueva, g);
+
+        txtRepetir = new JPasswordField(18);
+        g.gridx = 0; g.gridy = y; panel.add(new JLabel("Repetir nueva:"), g);
+        g.gridx = 1; g.gridy = y++; panel.add(txtRepetir, g);
+
+        lblError = new JLabel(" ");
+        lblError.setForeground(new Color(0xC0, 0x39, 0x2B));
+        g.gridx = 0; g.gridy = y++; g.gridwidth = 2;
+        panel.add(lblError, g);
+
+        JButton btnCambiar = new JButton("Cambiar y entrar");
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCambiar.addActionListener(this::handleCambiar);
+        btnCancelar.addActionListener(e -> dispose());
+
+        JPanel pBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        pBtns.add(btnCancelar);
+        pBtns.add(btnCambiar);
+        g.gridx = 0; g.gridy = y; g.gridwidth = 2;
+        panel.add(pBtns, g);
+
+        getRootPane().setDefaultButton(btnCambiar);
+        add(panel);
+
+        SwingUtilities.invokeLater(() -> txtNueva.requestFocusInWindow());
+    }
+
+    private void handleCambiar(ActionEvent e) {
+        String actual  = new String(txtActual.getPassword());
+        String nueva   = new String(txtNueva.getPassword());
+        String repetir = new String(txtRepetir.getPassword());
+
+        if (!nueva.equals(repetir)) {
+            lblError.setText("La nueva contraseña y su repetición no coinciden.");
+            return;
+        }
+
+        try {
+            // El Service valida largo, que sea distinta de la actual, y verifica la
+            // vigente contra el hash. Acá solo se muestra lo que devuelva.
+            usuarioActualizado = usuarioService.cambiarPasswordPropia(usuario, actual, nueva);
+            JOptionPane.showMessageDialog(this,
+                "Contraseña actualizada.", "Listo", JOptionPane.INFORMATION_MESSAGE);
+            dispose();
+        } catch (IllegalArgumentException ex) {
+            lblError.setText(ex.getMessage());
+        } catch (Exception ex) {
+            lblError.setText("Error al cambiar la contraseña: " + ex.getMessage());
+        }
+    }
+
+    /** true si el usuario completó el cambio; false si canceló o cerró. */
+    public boolean isCambiada() {
+        return usuarioActualizado != null;
+    }
+
+    /** El usuario releído tras el cambio (con debe_cambiar_password ya en false). */
+    public Usuario getUsuarioActualizado() {
+        return usuarioActualizado;
+    }
+}

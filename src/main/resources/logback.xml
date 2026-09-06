@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Configuración de logging del sistema.
+
+  Hasta ahora este archivo NO EXISTÍA, y eso tenía dos consecuencias: logback tomaba
+  su default (raíz en DEBUG a consola), que llenaba la pantalla con el arranque de
+  Hibernate en cada corrida; y como además el código nunca usó un Logger, los fallos
+  se reportaban con printStackTrace y NO QUEDABA REGISTRO PERSISTENTE de nada. Si un
+  cobro fallaba en el mostrador, no había adónde ir a mirar.
+
+  DÓNDE ESCRIBE: ${user.home}/.kiosco-sistema/logs/. Es la carpeta que la aplicación
+  ya usa para sus archivos (ConfiguracionFrame guarda ahí el logo del negocio), así
+  que se mantiene la convención. NO se escribe junto al .jar: instalado en
+  Program Files no habría permisos de escritura y el log se perdería en silencio.
+-->
+<configuration>
+
+    <property name="LOG_DIR" value="${user.home}/.kiosco-sistema/logs"/>
+
+    <!-- Consola: solo lo importante. El operador del kiosco no mira esto, pero si
+         alguien lanza la app desde una terminal no le sirve ver 8000 líneas de Hibernate. -->
+    <appender name="CONSOLA" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss} %-5level %logger{25} - %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- Archivo: uno por día, 10 MB máximo cada uno, 30 días de historia y tope de
+         100 MB en total. Es un kiosco: con eso sobra para reconstruir qué pasó la
+         semana pasada sin llenarle el disco a nadie. -->
+    <appender name="ARCHIVO" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/kiosco.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/kiosco.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>100MB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{40} - %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- Código propio: INFO. Alcanza para seguir qué hizo el sistema sin ruido. -->
+    <logger name="com.kiosco" level="INFO"/>
+
+    <!-- Hibernate y el pool en WARN: en DEBUG (el default de logback sin este archivo)
+         vuelcan el mapeo de las 18 entidades y cada consulta en cada arranque. Es la
+         causa del ruido que hacía ilegible cualquier salida de consola. -->
+    <logger name="org.hibernate"  level="WARN"/>
+    <logger name="com.zaxxer"     level="WARN"/>
+    <logger name="org.jboss"      level="WARN"/>
+
+    <root level="WARN">
+        <appender-ref ref="CONSOLA"/>
+        <appender-ref ref="ARCHIVO"/>
+    </root>
+
+</configuration>

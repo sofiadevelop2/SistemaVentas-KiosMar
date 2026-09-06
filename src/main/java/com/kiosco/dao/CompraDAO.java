@@ -1,0 +1,125 @@
+package com.kiosco.dao;
+
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.kiosco.model.Compra;
+import com.kiosco.util.HibernateUtil;
+
+import javax.persistence.EntityManager;
+
+public class CompraDAO {
+
+    // -----------------------------------------------------------------
+    // LECTURAS (JPA) — traen proveedor y usuario con JOIN FETCH (ambos EAGER)
+    // -----------------------------------------------------------------
+
+    public List<Compra> findAll() throws SQLException {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return em.createQuery(
+                "SELECT c FROM Compra c " +
+                "LEFT JOIN FETCH c.proveedor LEFT JOIN FETCH c.usuario " +
+                "ORDER BY c.fechaCompraDate DESC", Compra.class).getResultList();
+        } catch (Exception e) {
+            throw new SQLException("Error en findAll compras: " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<Compra> findByFecha(LocalDateTime fechaInicio, LocalDateTime fechaFin) throws SQLException {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return em.createQuery(
+                "SELECT c FROM Compra c " +
+                "LEFT JOIN FETCH c.proveedor LEFT JOIN FETCH c.usuario " +
+                "WHERE c.fechaCompraDate BETWEEN :desde AND :hasta " +
+                "ORDER BY c.fechaCompraDate DESC", Compra.class)
+                .setParameter("desde", fechaInicio.toLocalDate())
+                .setParameter("hasta", fechaFin.toLocalDate())
+                .getResultList();
+        } catch (Exception e) {
+            throw new SQLException("Error en findByFecha compras: " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<Compra> findComprasCreditoPendientes() throws SQLException {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return em.createQuery(
+                "SELECT c FROM Compra c " +
+                "LEFT JOIN FETCH c.proveedor LEFT JOIN FETCH c.usuario " +
+                "WHERE c.saldoPendiente > 0 AND c.estadoCompra <> 'CANCELADA' " +
+                "ORDER BY c.fechaCompraDate DESC", Compra.class).getResultList();
+        } catch (Exception e) {
+            throw new SQLException("Error en findComprasCreditoPendientes: " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
+    }
+
+    /** Todas las compras de un proveedor (para el historial), más reciente primero. */
+    public List<Compra> findByProveedor(int proveedorId) throws SQLException {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return em.createQuery(
+                "SELECT c FROM Compra c " +
+                "LEFT JOIN FETCH c.proveedor LEFT JOIN FETCH c.usuario " +
+                "WHERE c.proveedor.id = :provId " +
+                "ORDER BY c.fechaCompraDate DESC", Compra.class)
+                .setParameter("provId", proveedorId)
+                .getResultList();
+        } catch (Exception e) {
+            throw new SQLException("Error en findByProveedor compras: " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
+    }
+
+    // -----------------------------------------------------------------
+    // findById + delete — JPA. findById devuelve la entidad gestionada-luego-
+    // detached; recibir/cancelar la re-adjuntan con em.merge (las colecciones
+    // detalles/pagos quedan como proxy LAZY sin inicializar → el merge las
+    // saltea, no las toca — ver nota de orphanRemoval en el backlog).
+    // -----------------------------------------------------------------
+
+    /**
+     * @return la compra, o null si no existe ese id.
+     */
+    public Compra findById(Integer id) throws SQLException {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return em.find(Compra.class, id);
+        } catch (Exception e) {
+            throw new SQLException("Error en findById compra: " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Elimina la compra (cascade ALL borra sus detalles/pagos). El caller
+     * (CompraService.delete) ya valida que solo se borren compras PENDIENTE o
+     * CANCELADA (nunca RECIBIDA/PAGADA).
+     */
+    public boolean delete(Integer id) throws SQLException {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Compra compra = em.find(Compra.class, id);
+            boolean existia = compra != null;
+            if (existia) em.remove(compra);
+            em.getTransaction().commit();
+            return existia;
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw new SQLException("Error al eliminar compra: " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
+    }
+}

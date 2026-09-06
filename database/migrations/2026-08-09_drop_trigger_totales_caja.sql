@@ -1,0 +1,31 @@
+-- 2026-08-09 — Eliminar tg_actualizar_totales_caja
+--
+-- El trigger mantenía caja_turnos.monto_ventas / monto_retiros en vivo con ESTAS reglas:
+--     VENTA_EFECTIVO o INGRESO          -> monto_ventas  += monto
+--     RETIRO o EGRESO                   -> monto_retiros += monto
+--     PAGO_PROVEEDOR                    -> ignorado
+--
+-- Pero CajaService usa OTRAS, y sobreescribe ambas columnas al cerrar el turno:
+--     monto_ventas  = SUM(VENTA_EFECTIVO)                      (sin INGRESO)
+--     monto_retiros = SUM(RETIRO + EGRESO + PAGO_PROVEEDOR)    (con PAGO_PROVEEDOR)
+--
+-- O sea: dos definiciones del mismo número, y la del trigger regía justo mientras el
+-- turno estaba ABIERTO — que es cuando el operador mira la pantalla para contar la plata.
+-- Verificado en los datos: los turnos 33 y 34 mostraron "Ventas" 1750 y 2500 durante el
+-- turno (ingresos manuales contados como ventas) y pasaron a 0 al cerrar.
+--
+-- Se elimina el trigger y las dos pantallas que leían esas columnas de un turno abierto
+-- pasan a calcular en vivo con los mismos métodos que ya usaba el cierre
+-- (CajaMovimientoDAO.sumarVentasEfectivoPorTurno / sumarEgresosPorTurno). Queda una sola
+-- definición de cada número, en Java, visible y testeable.
+--
+-- Las columnas monto_ventas / monto_retiros NO se tocan: siguen escribiéndose al cerrar
+-- y siguen siendo el valor histórico congelado de los turnos ya cerrados.
+--
+-- Idempotente: IF EXISTS no falla si ya fue corrida.
+
+DROP TRIGGER IF EXISTS tg_actualizar_totales_caja;
+
+-- Verificación (debe devolver 0 filas):
+-- SELECT TRIGGER_NAME FROM information_schema.TRIGGERS
+--  WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = 'tg_actualizar_totales_caja';

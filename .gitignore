@@ -1,0 +1,16 @@
+# Credenciales de BD - nunca al repo (usar db.properties.example como plantilla)
+src/main/resources/db.properties
+
+# Compilados
+target/
+# Sin barra: matchea a cualquier profundidad, incluida la raíz del proyecto
+*.class
+
+# Volcados de la JVM al crashear (aparecen en el directorio de trabajo)
+hs_err_pid*.log
+replay_pid*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/

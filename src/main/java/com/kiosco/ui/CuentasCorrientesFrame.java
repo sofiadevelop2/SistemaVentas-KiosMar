@@ -1,0 +1,393 @@
+package com.kiosco.ui;
+
+import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.TipoMovimientoCC;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JInternalFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+
+import com.kiosco.model.CcMovimiento;
+import com.kiosco.model.CuentaCorriente;
+import com.kiosco.model.Usuario;
+import com.kiosco.service.CuentaCorrienteService;
+
+/**
+ * Cuentas corrientes & fiados — pantalla única: lista de cuentas + acciones
+ * (registrar pago, configurar límite) ARRIBA, y el historial de movimientos del
+ * cliente seleccionado ABAJO. Reemplaza al antiguo HistorialCuentaCorrienteFrame.
+ */
+public class CuentasCorrientesFrame extends JInternalFrame {
+
+    private final CuentaCorrienteService ccService;
+    private final Usuario usuarioActual;
+
+    // Cuentas
+    private JTable table;
+    private DefaultTableModel tableModel;
+    private JTextField txtBuscar;
+
+    // Movimientos (historial del cliente seleccionado)
+    private JTable tblMov;
+    private DefaultTableModel modelMov;
+    private JComboBox<String> cmbTipo;
+    private JTextField txtDesde, txtHasta;
+    private JLabel lblResumen;
+    private List<CcMovimiento> movimientosCargados;
+
+    private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    public CuentasCorrientesFrame(Usuario usuarioActual) {
+        super("Cuentas Corrientes & Fiados", true, true, true, true);
+        this.usuarioActual = usuarioActual;
+        this.ccService = new CuentaCorrienteService();
+
+        initComponents();
+        setSize(1100, 720);
+        loadData();
+    }
+
+    private void initComponents() {
+        setLayout(new BorderLayout());
+
+        // ===== ARRIBA: cuentas + acciones =====
+        JPanel pTop = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        pTop.add(new JLabel("Buscar Cliente:"));
+        txtBuscar = new JTextField(20);
+        pTop.add(txtBuscar);
+        JButton btnRefrescar = new JButton("Actualizar");
+        btnRefrescar.addActionListener(e -> loadData());
+        pTop.add(btnRefrescar);
+        txtBuscar.addActionListener(e -> loadData());
+
+        JPanel pAcc = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton btnConfig = new JButton("Configurar Límite/Estado");
+        JButton btnPago = new JButton("Registrar Pago de Deuda");
+        btnConfig.addActionListener(e -> abrirConfiguracion());
+        btnPago.addActionListener(e -> abrirDialogoPago());
+        pAcc.add(btnConfig);
+        pAcc.add(btnPago);
+
+        JPanel pNorth = new JPanel(new BorderLayout());
+        pNorth.add(pTop, BorderLayout.NORTH);
+        pNorth.add(pAcc, BorderLayout.CENTER);
+        add(pNorth, BorderLayout.NORTH);
+
+        // Tabla de cuentas
+        String[] cols = {"ID", "Cliente", "DNI", "Límite", "Deuda Actual", "Disponible", "Estado"};
+        tableModel = new DefaultTableModel(cols, 0) {
+            @Override public boolean isCellEditable(int row, int col) { return false; }
+        };
+        table = new JTable(tableModel);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setDefaultRenderer(Object.class, new EstadoDeudaRenderer());
+        javax.swing.table.TableColumn colIdCC = table.getColumnModel().getColumn(0);
+        colIdCC.setMinWidth(0); colIdCC.setMaxWidth(0); colIdCC.setPreferredWidth(0); colIdCC.setWidth(0);
+        table.getColumnModel().getColumn(6).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) onSeleccionarCuenta();
+        });
+
+        JPanel pCuentas = new JPanel(new BorderLayout());
+        pCuentas.setBorder(BorderFactory.createTitledBorder("Cuentas"));
+        pCuentas.add(new JScrollPane(table), BorderLayout.CENTER);
+
+        // ===== ABAJO: historial de movimientos =====
+        JPanel pMov = new JPanel(new BorderLayout(5, 5));
+        pMov.setBorder(BorderFactory.createTitledBorder("Historial de movimientos del cliente seleccionado"));
+
+        JPanel pFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoCC.DEUDA, TipoMovimientoCC.PAGO});
+        txtDesde = new JTextField("", 8);
+        txtHasta = new JTextField("", 8);
+        txtDesde.setToolTipText("dd/MM/yyyy (vacío = sin límite inferior)");
+        txtHasta.setToolTipText("dd/MM/yyyy (vacío = sin límite superior)");
+        JButton btnAplicar = new JButton("Aplicar filtros");
+        btnAplicar.addActionListener(e -> filtrarMovimientos());
+        cmbTipo.addActionListener(e -> filtrarMovimientos());
+        pFiltros.add(new JLabel("Tipo:"));  pFiltros.add(cmbTipo);
+        pFiltros.add(new JLabel("Desde:")); pFiltros.add(txtDesde);
+        pFiltros.add(new JLabel("Hasta:")); pFiltros.add(txtHasta);
+        pFiltros.add(btnAplicar);
+
+        modelMov = new DefaultTableModel(
+            new String[]{"Fecha", "Tipo", "Monto", "Saldo Ant.", "Saldo Nuevo", "Descripción", "Venta", "Usuario"}, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        tblMov = new JTable(modelMov);
+        tblMov.getColumnModel().getColumn(2).setCellRenderer(new MontoRenderer());
+
+        lblResumen = new JLabel("Seleccioná una cuenta para ver su historial.");
+        lblResumen.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblResumen.setBorder(BorderFactory.createEmptyBorder(5, 8, 5, 8));
+
+        pMov.add(pFiltros, BorderLayout.NORTH);
+        pMov.add(new JScrollPane(tblMov), BorderLayout.CENTER);
+        pMov.add(lblResumen, BorderLayout.SOUTH);
+
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pCuentas, pMov);
+        split.setResizeWeight(0.45);
+        add(split, BorderLayout.CENTER);
+    }
+
+    // ── Cuentas ──
+    private void loadData() {
+        try {
+            List<CuentaCorriente> lista = ccService.findAll();
+            tableModel.setRowCount(0);
+            String filtro = txtBuscar.getText().toLowerCase();
+
+            for (CuentaCorriente cc : lista) {
+                if (!filtro.isEmpty() && !cc.getCliente().getNombreCompleto().toLowerCase().contains(filtro)) continue;
+
+                // Mostramos TODAS las cuentas (con o sin deuda). El renderer pinta en
+                // rojo a los que deben; los que están al día quedan en blanco.
+                tableModel.addRow(new Object[]{
+                    cc.getId(),
+                    cc.getCliente().getNombreCompleto(),
+                    cc.getCliente().getDocumento(),
+                    cc.getLimiteCredito(),
+                    cc.getSaldoDeuda(),
+                    cc.getCreditoDisponible(),
+                    cc.getEstado()
+                });
+            }
+        } catch (SQLException e) {
+            com.kiosco.util.UiErrores.carga(this, "los datos de cuentas corrientes", e);
+        }
+
+        // Limpiar historial al recargar
+        movimientosCargados = null;
+        modelMov.setRowCount(0);
+        lblResumen.setText("Seleccioná una cuenta para ver su historial.");
+    }
+
+    private void onSeleccionarCuenta() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            movimientosCargados = null;
+            modelMov.setRowCount(0);
+            lblResumen.setText("Seleccioná una cuenta para ver su historial.");
+            return;
+        }
+        Integer id = (Integer) table.getValueAt(row, 0);
+        try {
+            movimientosCargados = ccService.getMovimientos(id);
+        } catch (Exception ex) {
+            com.kiosco.util.UiErrores.carga(this, "los movimientos de la cuenta", ex);
+        }
+
+        // Resumen desde la fila seleccionada
+        BigDecimal limite = (BigDecimal) table.getValueAt(row, 3);
+        BigDecimal deuda  = (BigDecimal) table.getValueAt(row, 4);
+        BigDecimal disp   = (BigDecimal) table.getValueAt(row, 5);
+        lblResumen.setText("Saldo: $" + deuda + "   |   Límite: $" + limite + "   |   Disponible: $" + disp);
+
+        filtrarMovimientos();
+    }
+
+    private void filtrarMovimientos() {
+        modelMov.setRowCount(0);
+        if (movimientosCargados == null) return;
+
+        String tipo = (String) cmbTipo.getSelectedItem();
+        LocalDate desde = parseFecha(txtDesde.getText());
+        LocalDate hasta = parseFecha(txtHasta.getText());
+
+        for (CcMovimiento m : movimientosCargados) {
+            if (tipo != null && !"Todos".equals(tipo) && !tipo.equals(m.getTipoMovimiento())) continue;
+
+            LocalDate fecha = m.getFechaMovimiento() != null ? m.getFechaMovimiento().toLocalDate() : null;
+            if (fecha != null) {
+                if (desde != null && fecha.isBefore(desde)) continue;
+                if (hasta != null && fecha.isAfter(hasta)) continue;
+            }
+
+            String ventaNro = (m.getVenta() != null && m.getVenta().getNumeroVenta() != null) ? m.getVenta().getNumeroVenta() : "-";
+            String usuario = (m.getUsuario() != null && m.getUsuario().getUsername() != null) ? m.getUsuario().getUsername() : "-";
+            String fechaStr = m.getFechaMovimiento() != null
+                ? m.getFechaMovimiento().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) : "";
+
+            modelMov.addRow(new Object[]{
+                fechaStr, m.getTipoMovimiento(), m.getMonto(),
+                m.getSaldoAnterior(), m.getSaldoNuevo(),
+                m.getDescripcion() != null ? m.getDescripcion() : "", ventaNro, usuario
+            });
+        }
+    }
+
+    private LocalDate parseFecha(String s) {
+        if (s == null || s.trim().isEmpty()) return null;
+        try { return LocalDate.parse(s.trim(), DMY); }
+        catch (Exception e) { return null; }
+    }
+
+    // ── Acciones ──
+    private void abrirDialogoPago() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Seleccione una cuenta para cobrar.");
+            return;
+        }
+
+        Integer id = (Integer) table.getValueAt(row, 0);
+        String cliente = (String) table.getValueAt(row, 1);
+        BigDecimal deuda = (BigDecimal) table.getValueAt(row, 4);
+
+        if (deuda.compareTo(BigDecimal.ZERO) <= 0) {
+            JOptionPane.showMessageDialog(this, "Este cliente no tiene deuda.");
+            return;
+        }
+
+        String input = JOptionPane.showInputDialog(this,
+            "Cliente: " + cliente
+          + "\nDeuda total: " + com.kiosco.util.Formato.moneda(deuda)
+          + "\n\nIngrese monto a cobrar:", deuda);
+        if (input != null && !input.isEmpty()) {
+            try {
+                BigDecimal monto = new BigDecimal(input);
+                if (monto.compareTo(BigDecimal.ZERO) <= 0) throw new NumberFormatException();
+                if (monto.compareTo(deuda) > 0) {
+                    JOptionPane.showMessageDialog(this, "El monto no puede superar la deuda.");
+                    return;
+                }
+
+                int opt = JOptionPane.showConfirmDialog(this, "¿Confirma el cobro de $" + monto + "?", "Confirmar", JOptionPane.YES_NO_OPTION);
+                if (opt == JOptionPane.YES_OPTION) {
+                    ccService.registrarPagoDeuda(id, monto, FormaPago.EFECTIVO, usuarioActual);
+                    loadData();
+                    JOptionPane.showMessageDialog(this, "Pago registrado correctamente.");
+                }
+            } catch (NumberFormatException e) {
+                JOptionPane.showMessageDialog(this, "Monto inválido.");
+            } catch (com.kiosco.constants.SinPermisoException e) {
+                com.kiosco.util.UiErrores.sinPermiso(this, e);
+            } catch (Exception e) {
+                com.kiosco.util.UiErrores.operacion(this, "registrar el pago", e);
+            }
+        }
+    }
+
+    private void abrirConfiguracion() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Seleccione una cuenta para configurar su límite.");
+            return;
+        }
+
+        Integer idCC = (Integer) table.getValueAt(row, 0);
+        String cliente = (String) table.getValueAt(row, 1);
+        BigDecimal limiteActual = (BigDecimal) table.getValueAt(row, 3);
+        BigDecimal deudaActual = (BigDecimal) table.getValueAt(row, 4);
+        if (limiteActual == null) limiteActual = BigDecimal.ZERO;
+        if (deudaActual == null) deudaActual = BigDecimal.ZERO;
+
+        JTextField txtNuevoLimite = new JTextField(limiteActual.toPlainString());
+        JPanel panel = new JPanel(new java.awt.GridLayout(0, 1, 4, 4));
+        panel.add(new JLabel("Cliente: " + cliente));
+        panel.add(new JLabel("Límite actual: $" + limiteActual));
+        panel.add(new JLabel("Deuda actual: $" + deudaActual));
+        panel.add(new JLabel("Nuevo límite de crédito:"));
+        panel.add(txtNuevoLimite);
+
+        int opt = JOptionPane.showConfirmDialog(this, panel, "Configurar Límite de Crédito - " + cliente,
+            JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (opt != JOptionPane.OK_OPTION) return;
+
+        BigDecimal nuevoLimite;
+        try {
+            nuevoLimite = new BigDecimal(txtNuevoLimite.getText().trim().replace(",", "."));
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "El límite debe ser un número válido.", "Validación", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (nuevoLimite.compareTo(BigDecimal.ZERO) < 0) {
+            JOptionPane.showMessageDialog(this, "El límite no puede ser negativo.", "Validación", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (nuevoLimite.compareTo(deudaActual) < 0) {
+            JOptionPane.showMessageDialog(this,
+                "El nuevo límite ($" + nuevoLimite + ") no puede ser menor a la deuda actual ($" + deudaActual + ").",
+                "Validación", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        try {
+            ccService.actualizarConfiguracion(idCC, nuevoLimite, usuarioActual);
+            loadData();
+            JOptionPane.showMessageDialog(this, "Límite de crédito actualizado a $" + nuevoLimite + ".",
+                "Éxito", JOptionPane.INFORMATION_MESSAGE);
+        } catch (com.kiosco.constants.SinPermisoException ex) {
+            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
+        } catch (SQLException ex) {
+            com.kiosco.util.UiErrores.operacion(this, "guardar el limite de credito", ex);
+        }
+    }
+
+    // ── Renderers ──
+    /** Pinta en rojo las cuentas con deuda; gris las bloqueadas. */
+    class EstadoDeudaRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
+            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
+            if (!isSelected) {
+                BigDecimal deuda = (BigDecimal) table.getValueAt(row, 4);
+                String estado = (String) table.getValueAt(row, 6);
+                if ("BLOQUEADA".equals(estado)) {
+                    c.setBackground(Color.GRAY);
+                    c.setForeground(Color.WHITE);
+                } else if (deuda != null && deuda.compareTo(BigDecimal.ZERO) > 0) {
+                    c.setBackground(new Color(255, 220, 220));
+                    c.setForeground(Color.RED);
+                } else {
+                    c.setBackground(Color.WHITE);
+                    c.setForeground(Color.BLACK);
+                }
+            }
+            return c;
+        }
+    }
+
+    /** Colorea el Monto del historial: rojo si DEUDA, verde si PAGO. */
+    private class MontoRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            setHorizontalAlignment(SwingConstants.RIGHT);
+            if (!isSelected) {
+                String tipo = String.valueOf(table.getValueAt(row, 1));
+                if (TipoMovimientoCC.DEUDA.equals(tipo)) c.setForeground(Color.RED);
+                else if (TipoMovimientoCC.PAGO.equals(tipo)) c.setForeground(new Color(0, 128, 0));
+                else c.setForeground(Color.BLACK);
+            }
+            return c;
+        }
+    }
+}
