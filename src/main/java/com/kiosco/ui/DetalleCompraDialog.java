@@ -6,6 +6,7 @@ import com.kiosco.model.CompraDetalle;
 import java.awt.BorderLayout;
 import java.awt.Font;
 import java.text.DecimalFormat;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -14,10 +15,12 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
 public class DetalleCompraDialog extends JDialog {
+
+    /** El mismo patrón que usa el resto del sistema (10 pantallas). */
+    private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     
     private final Compra compra;
     private final CompraService compraService;
@@ -41,21 +44,22 @@ public class DetalleCompraDialog extends JDialog {
         // --- CABECERA ---
         JPanel pHeader = new JPanel(new java.awt.GridLayout(3, 2, 5, 5));
         pHeader.setBorder(BorderFactory.createTitledBorder("Información de Compra"));
-        
+        // Valores en JLabel y no en JTextField deshabilitado: este cuadro es de
+        // solo lectura —no guarda nada— y una caja de texto, aunque no se pueda
+        // escribir en ella, invita a intentarlo.
         pHeader.add(new JLabel("Proveedor:"));
-        JTextField txtProv = new JTextField(compra.getProveedor() != null ? compra.getProveedor().getNombre() : "-");
-        txtProv.setEditable(false);
-        pHeader.add(txtProv);
-        
-        pHeader.add(new JLabel("N° Factura:"));
-        JTextField txtFact = new JTextField(compra.getNumeroFactura());
-        txtFact.setEditable(false);
-        pHeader.add(txtFact);
+        pHeader.add(valor(compra.getProveedor() != null ? compra.getProveedor().getNombre() : "-"));
 
+        pHeader.add(new JLabel("N° Factura:"));
+        pHeader.add(valor(compra.getNumeroFactura()));
+
+        // MISMO formateador que la tabla desde la que se abre este cuadro
+        // (HistorialComprasFrame), con su misma guarda de null. Antes hacía
+        // getFechaCompra().toString() sobre un LocalDateTime, o sea que mostraba
+        // "2026-06-11T00:00": el formato interno de Java, no el del sistema.
         pHeader.add(new JLabel("Fecha:"));
-        JTextField txtFecha = new JTextField(compra.getFechaCompra().toString()); // Podrías formatearlo mejor
-        txtFecha.setEditable(false);
-        pHeader.add(txtFecha);
+        pHeader.add(valor(compra.getFechaCompra() != null
+            ? compra.getFechaCompra().format(DF) : "-"));
         
         add(pHeader, BorderLayout.NORTH);
         
@@ -80,6 +84,13 @@ public class DetalleCompraDialog extends JDialog {
         add(pFooter, BorderLayout.SOUTH);
     }
     
+
+    /** Un dato de la cabecera: etiqueta de solo lectura, en negrita para separarla del rótulo. */
+    private JLabel valor(String texto) {
+        JLabel l = new JLabel(texto == null || texto.isBlank() ? "-" : texto);
+        l.setFont(l.getFont().deriveFont(Font.BOLD));
+        return l;
+    }
     private void loadDetalles() {
         try {
             // Buscamos los detalles en la base de datos para esta compra
