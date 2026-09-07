@@ -26,13 +26,16 @@ import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import com.kiosco.model.CcMovimiento;
+import com.kiosco.model.Cliente;
 import com.kiosco.model.CuentaCorriente;
 import com.kiosco.model.Usuario;
+import com.kiosco.service.ClienteService;
 import com.kiosco.service.CuentaCorrienteService;
 
 /**
@@ -42,13 +45,35 @@ import com.kiosco.service.CuentaCorrienteService;
  */
 public class CuentasCorrientesFrame extends JInternalFrame {
 
+    /**
+     * Índices de COLUMNA DEL MODELO.
+     *
+     * Se leen siempre contra el modelo, nunca contra la vista: la tabla deja
+     * mover columnas con el mouse, y {@code JTable.getValueAt} traduce el
+     * índice de columna de vista a modelo. Con estos números pasados ahí
+     * directamente, arrastrar el encabezado "Deuda Actual" a otro lugar hacía
+     * que cobrar leyera la columna de al lado. Ver {@link #valorFila(int, int)}.
+     */
+    private static final int COL_ID          = 0;
+    private static final int COL_CLIENTE     = 1;
+    private static final int COL_LIMITE      = 3;
+    private static final int COL_DEUDA       = 4;
+    private static final int COL_DISPONIBLE  = 5;
+    private static final int COL_ESTADO      = 6;
+    /** Oculta, como {@link #COL_ID}: identifica al cliente para abrir su ficha. */
+    private static final int COL_ID_CLIENTE  = 7;
+    /** Columna Tipo del historial de movimientos (la tabla de abajo). */
+    private static final int COL_MOV_TIPO    = 1;
+
     private final CuentaCorrienteService ccService;
+    private final ClienteService clienteService;
     private final Usuario usuarioActual;
 
     // Cuentas
     private JTable table;
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
+    private JButton btnEditarCliente;
 
     // Movimientos (historial del cliente seleccionado)
     private JTable tblMov;
@@ -64,6 +89,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         super("Cuentas Corrientes & Fiados", true, true, true, true);
         this.usuarioActual = usuarioActual;
         this.ccService = new CuentaCorrienteService();
+        this.clienteService = new ClienteService();
 
         initComponents();
         setSize(1100, 720);
@@ -91,22 +117,34 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         pAcc.add(btnConfig);
         pAcc.add(btnPago);
 
+        // Los datos del cliente se editan acá con el MISMO diálogo que Gestión
+        // de Clientes, en vez de obligar a cambiar de pantalla y volver a
+        // buscarlo. El alta, la baja y la reactivación siguen viviendo solo
+        // allá: acá se corrige un teléfono mal cargado sin perder de vista
+        // la deuda.
+        btnEditarCliente = new JButton("Editar datos del cliente");
+        btnEditarCliente.setEnabled(false); // hasta que haya una cuenta elegida
+        btnEditarCliente.addActionListener(e -> editarCliente());
+        pAcc.add(btnEditarCliente);
+
         JPanel pNorth = new JPanel(new BorderLayout());
         pNorth.add(pTop, BorderLayout.NORTH);
         pNorth.add(pAcc, BorderLayout.CENTER);
         add(pNorth, BorderLayout.NORTH);
 
         // Tabla de cuentas
-        String[] cols = {"ID", "Cliente", "DNI", "Límite", "Deuda Actual", "Disponible", "Estado"};
+        // "ID Cliente" va al final y oculta: el modelo guardaba el nombre como
+        // texto y no había con qué identificar al cliente para abrir su ficha.
+        String[] cols = {"ID", "Cliente", "DNI", "Límite", "Deuda Actual", "Disponible", "Estado", "ID Cliente"};
         tableModel = new DefaultTableModel(cols, 0) {
             @Override public boolean isCellEditable(int row, int col) { return false; }
         };
         table = new JTable(tableModel);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setDefaultRenderer(Object.class, new EstadoDeudaRenderer());
-        javax.swing.table.TableColumn colIdCC = table.getColumnModel().getColumn(0);
-        colIdCC.setMinWidth(0); colIdCC.setMaxWidth(0); colIdCC.setPreferredWidth(0); colIdCC.setWidth(0);
-        table.getColumnModel().getColumn(6).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+        ocultarColumna(COL_ID);
+        ocultarColumna(COL_ID_CLIENTE);
+        table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) onSeleccionarCuenta();
         });
@@ -153,6 +191,34 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         add(split, BorderLayout.CENTER);
     }
 
+    /**
+     * El valor de una celda, siempre resuelto contra el MODELO.
+     *
+     * Único punto de acceso a los datos de una fila: cobrar, configurar el
+     * límite, editar al cliente y pintar la fila tenían cada uno su propio
+     * {@code table.getValueAt(row, N)} con el número de columna a mano. Ese
+     * método interpreta el N como columna DE LA VISTA y lo traduce a modelo,
+     * así que alcanzaba con que alguien arrastrara un encabezado para que
+     * "Registrar Pago de Deuda" leyera otra columna. La fila sí la convertía
+     * bien; la columna no.
+     *
+     * Acá el índice de columna es del modelo y solo se convierte la fila, que
+     * es lo que puede cambiar de orden. Mismo patrón que ClientesFrame.
+     *
+     * @param row fila EN COORDENADAS DE LA VISTA (lo que devuelve getSelectedRow)
+     * @param col columna del modelo (una de las constantes COL_*)
+     */
+    private Object valorFila(int row, int col) {
+        if (row < 0) return null;
+        return tableModel.getValueAt(table.convertRowIndexToModel(row), col);
+    }
+
+    /** Deja la columna en el modelo pero fuera de la vista (ids internos). */
+    private void ocultarColumna(int col) {
+        javax.swing.table.TableColumn c = table.getColumnModel().getColumn(col);
+        c.setMinWidth(0); c.setMaxWidth(0); c.setPreferredWidth(0); c.setWidth(0);
+    }
+
     // ── Cuentas ──
     private void loadData() {
         try {
@@ -172,7 +238,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                     cc.getLimiteCredito(),
                     cc.getSaldoDeuda(),
                     cc.getCreditoDisponible(),
-                    cc.getEstado()
+                    cc.getEstado(),
+                    cc.getCliente().getId()
                 });
             }
         } catch (SQLException e) {
@@ -187,13 +254,14 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
     private void onSeleccionarCuenta() {
         int row = table.getSelectedRow();
+        btnEditarCliente.setEnabled(row >= 0);
         if (row < 0) {
             movimientosCargados = null;
             modelMov.setRowCount(0);
             lblResumen.setText("Seleccioná una cuenta para ver su historial.");
             return;
         }
-        Integer id = (Integer) table.getValueAt(row, 0);
+        Integer id = (Integer) valorFila(row, COL_ID);
         try {
             movimientosCargados = ccService.getMovimientos(id);
         } catch (Exception ex) {
@@ -201,9 +269,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
 
         // Resumen desde la fila seleccionada
-        BigDecimal limite = (BigDecimal) table.getValueAt(row, 3);
-        BigDecimal deuda  = (BigDecimal) table.getValueAt(row, 4);
-        BigDecimal disp   = (BigDecimal) table.getValueAt(row, 5);
+        BigDecimal limite = (BigDecimal) valorFila(row, COL_LIMITE);
+        BigDecimal deuda  = (BigDecimal) valorFila(row, COL_DEUDA);
+        BigDecimal disp   = (BigDecimal) valorFila(row, COL_DISPONIBLE);
         lblResumen.setText("Saldo: $" + deuda + "   |   Límite: $" + limite + "   |   Disponible: $" + disp);
 
         filtrarMovimientos();
@@ -253,9 +321,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             return;
         }
 
-        Integer id = (Integer) table.getValueAt(row, 0);
-        String cliente = (String) table.getValueAt(row, 1);
-        BigDecimal deuda = (BigDecimal) table.getValueAt(row, 4);
+        Integer id = (Integer) valorFila(row, COL_ID);
+        String cliente = (String) valorFila(row, COL_CLIENTE);
+        BigDecimal deuda = (BigDecimal) valorFila(row, COL_DEUDA);
 
         if (deuda.compareTo(BigDecimal.ZERO) <= 0) {
             JOptionPane.showMessageDialog(this, "Este cliente no tiene deuda.");
@@ -291,6 +359,63 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
     }
 
+    /**
+     * Abre la ficha del cliente de la cuenta elegida, con ClienteDialog.
+     *
+     * El Cliente se relee por id en vez de usar el que vino colgado de la
+     * CuentaCorriente: ese llegó de un EntityManager ya cerrado, y guardarlo
+     * sería persistir una entidad desprendida. Es lo mismo que hace
+     * ClientesFrame al editar.
+     */
+    private void editarCliente() {
+        int row = table.getSelectedRow();
+        if (row < 0) return;
+
+        Integer idCliente = (Integer) valorFila(row, COL_ID_CLIENTE);
+        if (idCliente == null) return;
+
+        try {
+            Cliente cliente = clienteService.findById(idCliente);
+            if (cliente == null) {
+                JOptionPane.showMessageDialog(this, "No se encontró el cliente.");
+                return;
+            }
+
+            ClienteDialog dlg = new ClienteDialog(
+                SwingUtilities.getWindowAncestor(this), "Editar cliente", cliente);
+            dlg.setVisible(true);
+            if (!dlg.isConfirmed()) return;
+
+            clienteService.save(dlg.getCliente(), usuarioActual);
+            loadData();
+            volverASeleccionar(idCliente);
+        } catch (com.kiosco.constants.SinPermisoException ex) {
+            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+        } catch (Exception ex) {
+            com.kiosco.util.UiErrores.operacion(this, "guardar el cliente", ex);
+        }
+    }
+
+    /**
+     * Vuelve a parar la selección en el cliente recién editado.
+     *
+     * loadData() limpia la tabla y con ella la selección, y el historial de
+     * abajo se vacía: sin esto, guardar un cambio de teléfono te dejaba
+     * mirando una pantalla en blanco y buscando de nuevo al cliente.
+     *
+     * Si después de editar la fila ya no entra en el filtro de búsqueda
+     * (le cambiaron el nombre), no hay nada que seleccionar y se deja así.
+     */
+    private void volverASeleccionar(Integer idCliente) {
+        for (int i = 0; i < table.getRowCount(); i++) {
+            if (idCliente.equals(valorFila(i, COL_ID_CLIENTE))) {
+                table.setRowSelectionInterval(i, i);
+                table.scrollRectToVisible(table.getCellRect(i, 0, true));
+                return;
+            }
+        }
+    }
+
     private void abrirConfiguracion() {
         int row = table.getSelectedRow();
         if (row < 0) {
@@ -298,10 +423,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             return;
         }
 
-        Integer idCC = (Integer) table.getValueAt(row, 0);
-        String cliente = (String) table.getValueAt(row, 1);
-        BigDecimal limiteActual = (BigDecimal) table.getValueAt(row, 3);
-        BigDecimal deudaActual = (BigDecimal) table.getValueAt(row, 4);
+        Integer idCC = (Integer) valorFila(row, COL_ID);
+        String cliente = (String) valorFila(row, COL_CLIENTE);
+        BigDecimal limiteActual = (BigDecimal) valorFila(row, COL_LIMITE);
+        BigDecimal deudaActual = (BigDecimal) valorFila(row, COL_DEUDA);
         if (limiteActual == null) limiteActual = BigDecimal.ZERO;
         if (deudaActual == null) deudaActual = BigDecimal.ZERO;
 
@@ -358,8 +483,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
             if (!isSelected) {
-                BigDecimal deuda = (BigDecimal) table.getValueAt(row, 4);
-                String estado = (String) table.getValueAt(row, 6);
+                BigDecimal deuda = (BigDecimal) valorFila(row, COL_DEUDA);
+                String estado = (String) valorFila(row, COL_ESTADO);
                 if ("BLOQUEADA".equals(estado)) {
                     c.setBackground(Color.GRAY);
                     c.setForeground(Color.WHITE);
@@ -382,7 +507,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             setHorizontalAlignment(SwingConstants.RIGHT);
             if (!isSelected) {
-                String tipo = String.valueOf(table.getValueAt(row, 1));
+                // Contra el modelo, igual que valorFila() en la tabla de arriba:
+                // el 1 es la columna Tipo DEL MODELO.
+                String tipo = String.valueOf(
+                    modelMov.getValueAt(table.convertRowIndexToModel(row), COL_MOV_TIPO));
                 if (TipoMovimientoCC.DEUDA.equals(tipo)) c.setForeground(Color.RED);
                 else if (TipoMovimientoCC.PAGO.equals(tipo)) c.setForeground(new Color(0, 128, 0));
                 else c.setForeground(Color.BLACK);
