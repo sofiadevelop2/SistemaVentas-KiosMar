@@ -33,8 +33,11 @@ import com.kiosco.service.UsuarioService;
 public class LogsActividadFrame extends JInternalFrame {
 
     private static final int COL_ID       = 0;
-    private static final int COL_DETALLES = 4;
-    private static final int COL_FECHA    = 6;
+    private static final int COL_ACCION   = 2;
+    private static final int COL_DETALLE  = 4;   // la frase legible
+    private static final int COL_DATOS    = 5;   // el texto crudo del service
+    private static final int COL_IP       = 6;
+    private static final int COL_FECHA    = 7;
     private static final org.slf4j.Logger log =
         org.slf4j.LoggerFactory.getLogger(LogsActividadFrame.class);
     
@@ -186,20 +189,31 @@ public class LogsActividadFrame extends JInternalFrame {
         tableModel.addColumn("Usuario");
         tableModel.addColumn("Acción");
         tableModel.addColumn("Tabla");
-        tableModel.addColumn("Detalles");
+        tableModel.addColumn("Detalle");   // qué pasó, en castellano
+        tableModel.addColumn("Datos");     // lo que dejó el service, tal cual
         tableModel.addColumn("IP");
         tableModel.addColumn("Fecha");
 
         // FIX 3: ocultar columna ID (sigue accesible en el modelo)
         javax.swing.table.TableColumn colIdLog = table.getColumnModel().getColumn(0);
         colIdLog.setMinWidth(0); colIdLog.setMaxWidth(0); colIdLog.setPreferredWidth(0); colIdLog.setWidth(0);
-        javax.swing.table.TableColumn colIpLog = table.getColumnModel().getColumn(5); // IP: no aporta al usuario
+        javax.swing.table.TableColumn colIpLog = table.getColumnModel().getColumn(COL_IP); // IP: no aporta al usuario
         colIpLog.setMinWidth(0); colIpLog.setMaxWidth(0); colIpLog.setPreferredWidth(0); colIpLog.setWidth(0);
 
-        // Render personalizado para acciones
-        table.getColumnModel().getColumn(2).setCellRenderer(new AccionCellRenderer());
-        table.getColumnModel().getColumn(COL_FECHA).setCellRenderer(new FechaLogRenderer());
-        table.getColumnModel().getColumn(COL_DETALLES).setCellRenderer(new DetalleConTooltipRenderer());
+        // El Detalle es lo que se viene a leer acá: se lleva el ancho.
+        int[] anchos = {0, 140, 130, 100, 380, 240, 0, 150};
+        for (int i = 0; i < anchos.length; i++) {
+            if (anchos[i] > 0) table.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
+        }
+
+        // Un mismo renderer en TODAS las columnas: el color de la fila (baja,
+        // cambio de contraseña) tiene que valer para la fila entera, y con el
+        // modelo tipado Swing elige renderer por getColumnClass — la Fecha se
+        // iría por otro lado y perdería el color.
+        FilaLogRenderer rLog = new FilaLogRenderer();
+        for (int i = 0; i < tableModel.getColumnCount(); i++) {
+            table.getColumnModel().getColumn(i).setCellRenderer(rLog);
+        }
 
         // Orden por columna. Es la tabla más larga del sistema (248 filas hoy) y
         // era la única sin ninguna forma de ordenar: para encontrar la última
@@ -288,6 +302,7 @@ public class LogsActividadFrame extends JInternalFrame {
                     nombreUsuario,
                     auditoria.getAccion(),
                     auditoria.getTablaAfectada(),
+                    descripcionLegible(auditoria),
                     auditoria.getValoresNuevos(),
                     auditoria.getIpAddress(),
                     auditoria.getFechaAccion()   // LocalDateTime: lo formatea el renderer
@@ -356,87 +371,123 @@ public class LogsActividadFrame extends JInternalFrame {
         }
     }
 
-    // Renderer personalizado para mostrar colores según acción
-    /** La fecha del modelo (LocalDateTime) con el formato de siempre. */
-    private class FechaLogRenderer extends DefaultTableCellRenderer {
-        private final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
-        @Override
-        public java.awt.Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
-            java.awt.Component comp = super.getTableCellRendererComponent(t, v, s, f, r, c);
-            setText(v instanceof java.time.LocalDateTime ? ((java.time.LocalDateTime) v).format(fmt) : "");
-            return comp;
+    /**
+     * Lo que pasó, en una frase. "EDITAR_CLIENTE" + "clientes" no se lee: se
+     * descifra. Esta pantalla es la que se abre cuando algo no cuadra y hay que
+     * reconstruir quién tocó qué, y el código de la acción obliga a traducir
+     * mentalmente fila por fila.
+     *
+     * El código crudo sigue en la columna "Acción" (y es por donde se filtra),
+     * así que esto agrega lectura sin sacar nada.
+     */
+    private static String descripcionLegible(Auditoria a) {
+        if (a == null) return "";
+        String quien = (a.getUsuario() != null && a.getUsuario().getNombreCompleto() != null)
+            ? a.getUsuario().getNombreCompleto() : "(usuario desconocido)";
+        String accion = a.getAccion() == null ? "" : a.getAccion().trim().toUpperCase();
+        return quien + " " + fraseDeAccion(accion, a.getTablaAfectada());
+    }
+
+    /** El verbo de cada acción. Sin mapear, cae en el código con espacios. */
+    private static String fraseDeAccion(String accion, String tabla) {
+        switch (accion) {
+            case "ABRIR_CAJA":              return "abrió la caja";
+            case "CERRAR_CAJA":             return "cerró la caja";
+            case "APERTURA_CAJA_NOTAS":     return "dejó una nota en la apertura de caja";
+            case "CAMBIO_PASSWORD_PROPIA":  return "cambió su propia contraseña";
+            case "RESET_PASSWORD":          return "blanqueó la contraseña de otro usuario";
+            case "CAMBIO_ROL":              return "cambió el rol de un usuario";
+
+            case "CREAR_PRODUCTO":          return "creó el producto";
+            case "EDITAR_PRODUCTO":         return "editó el producto";
+            case "ELIMINAR_PRODUCTO":       return "eliminó el producto";
+            case "CREAR_CLIENTE":           return "creó el cliente";
+            case "EDITAR_CLIENTE":          return "editó al cliente";
+            case "ELIMINAR_CLIENTE":        return "eliminó al cliente";
+            case "CREAR_CATEGORIA":         return "creó la categoría";
+            case "EDITAR_CATEGORIA":        return "editó la categoría";
+            case "ELIMINAR_CATEGORIA":      return "eliminó la categoría";
+            case "CREAR_PROVEEDOR":         return "creó el proveedor";
+            case "EDITAR_PROVEEDOR":        return "editó el proveedor";
+            case "ELIMINAR_PROVEEDOR":      return "eliminó el proveedor";
+            case "CREAR_USUARIO":           return "creó el usuario";
+            case "EDITAR_USUARIO":          return "editó el usuario";
+            case "ELIMINAR_USUARIO":        return "eliminó el usuario";
+
+            case "UPDATE_LIMITE_CC":        return "cambió el límite de la cuenta corriente";
+            case "ELIMINAR_CC":             return "eliminó la cuenta corriente";
+            case "CC_PAGO":                 return "registró un pago en cuenta corriente";
+
+            case "AJUSTE_STOCK":            return "ajustó el stock";
+            case "UPDATE_MASIVO":           return "hizo una actualización masiva de productos";
+            case "PROCESAR_VENTA":          return "registró una venta";
+            case "DEVOLUCION_ITEM":         return "registró la devolución de un ítem";
+            case "REGISTRAR_COMPRA":        return "registró una compra";
+            case "CANCELAR_COMPRA":         return "canceló una compra";
+            case "ERROR_TICKET":            return "no pudo imprimir un ticket";
+
+            // Los genéricos del DAO no dicen sobre qué: ahí sí suma la tabla.
+            case "INSERT":                  return "dio de alta un registro" + enTabla(tabla);
+            case "UPDATE":                  return "modificó un registro" + enTabla(tabla);
+            case "DELETE":                  return "dio de baja un registro" + enTabla(tabla);
+
+            default:
+                if (accion.isEmpty()) return "hizo una acción sin identificar" + enTabla(tabla);
+                return accion.toLowerCase().replace("_", " ") + enTabla(tabla);
         }
+    }
+
+    private static String enTabla(String tabla) {
+        return (tabla == null || tabla.isBlank()) ? "" : " en " + tabla;
     }
 
     /**
-     * El detalle completo al pasar el mouse.
+     * Formato por columna y color de fila por acción.
      *
-     * Es la columna que lleva el texto largo de cada accion (montos, ids, motivos)
-     * y la que siempre se corta. Mismo criterio que en Movimientos de Stock.
+     * Rojo para las bajas y amarillo para los movimientos de contraseña: son las
+     * dos cosas que se buscan cuando se abre un log, y estaban al mismo tono que
+     * el resto. El renderer anterior pintaba solo la celda de Acción, y con
+     * códigos ("LOGIN", "CAJA_OPEN", "VENTA") que este sistema nunca escribe.
      */
-    private class DetalleConTooltipRenderer extends DefaultTableCellRenderer {
+    private class FilaLogRenderer extends DefaultTableCellRenderer {
+        private final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
+
         @Override
-        public java.awt.Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
-            java.awt.Component comp = super.getTableCellRendererComponent(t, v, s, f, r, c);
-            String txt = v != null ? v.toString() : "";
-            setToolTipText(txt.isBlank() ? null : txt);
-            return comp;
-        }
-    }
+        public Component getTableCellRendererComponent(JTable t, Object v, boolean sel,
+                boolean foc, int row, int col) {
+            Component c = super.getTableCellRendererComponent(t, v, sel, foc, row, col);
+            int modelo = t.convertColumnIndexToModel(col);
 
-    private class AccionCellRenderer extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, 
-                boolean isSelected, boolean hasFocus, int row, int column) {
-            
-            Component component = super.getTableCellRendererComponent(
-                table, value, isSelected, hasFocus, row, column);
-
-            if (value instanceof String) setText(accionAmigable((String) value));
-
-            if (!isSelected && value instanceof String) {
-                String accion = (String) value;
-                switch (accion) {
-                    case "INSERT":
-                        component.setBackground(new Color(200, 200, 255)); // Azul claro (alta)
-                        break;
-                    case "LOGIN":
-                        component.setBackground(new Color(200, 255, 200)); // Verde claro
-                        break;
-                    case "LOGOUT":
-                        component.setBackground(new Color(255, 255, 200)); // Amarillo claro
-                        break;
-                    case "CREATE":
-                        component.setBackground(new Color(200, 200, 255)); // Azul claro
-                        break;
-                    case "UPDATE":
-                        component.setBackground(new Color(255, 230, 200)); // Naranja claro
-                        break;
-                    case "DELETE":
-                        component.setBackground(new Color(255, 200, 200)); // Rojo claro
-                        break;
-                    case "PASSWORD_RESET":
-                        component.setBackground(new Color(255, 200, 255)); // Morado claro
-                        break;
-                    case "CAJA_OPEN":
-                        component.setBackground(new Color(200, 255, 230)); // Verde agua
-                        break;
-                    case "CAJA_CLOSE":
-                        component.setBackground(new Color(255, 200, 150)); // Naranja
-                        break;
-                    case "VENTA":
-                        component.setBackground(new Color(230, 255, 200)); // Verde lima
-                        break;
-                    default:
-                        component.setBackground(table.getBackground());
-                }
-                setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-            } else if (isSelected) {
-                component.setBackground(table.getSelectionBackground());
-                setForeground(table.getSelectionForeground());
+            setToolTipText(null);
+            setHorizontalAlignment(SwingConstants.LEFT);
+            if (modelo == COL_FECHA) {
+                setText(v instanceof java.time.LocalDateTime
+                    ? ((java.time.LocalDateTime) v).format(fmt) : "");
+            } else if (modelo == COL_ACCION) {
+                setText(v == null ? "" : accionAmigable(v.toString()));
+                setHorizontalAlignment(SwingConstants.CENTER);
+            } else if (modelo == COL_DETALLE || modelo == COL_DATOS) {
+                // El texto completo al pasar el mouse: son las dos columnas que
+                // se cortan. Mismo criterio que en Movimientos de Stock.
+                String txt = v == null ? "" : v.toString();
+                setToolTipText(txt.isBlank() ? null : txt);
             }
-            
-            return component;
+
+            if (!sel) {
+                Object acc = t.getModel().getValueAt(t.convertRowIndexToModel(row), COL_ACCION);
+                String accion = acc == null ? "" : acc.toString().toUpperCase();
+                if (accion.contains("ELIMINAR") || accion.equals("DELETE")) {
+                    c.setBackground(com.kiosco.util.Theme.BADGE_DANGER_BG);
+                    c.setForeground(com.kiosco.util.Theme.BADGE_DANGER_TEXT);
+                } else if (accion.contains("RESET_PASSWORD") || accion.contains("CAMBIO_PASSWORD")) {
+                    c.setBackground(com.kiosco.util.Theme.BADGE_WARNING_BG);
+                    c.setForeground(com.kiosco.util.Theme.BADGE_WARNING_TEXT);
+                } else {
+                    c.setBackground(com.kiosco.util.Theme.CARD_WHITE);
+                    c.setForeground(com.kiosco.util.Theme.TEXT_PRIMARY);
+                }
+            }
+            return c;
         }
     }
 }
