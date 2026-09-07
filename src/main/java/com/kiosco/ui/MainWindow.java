@@ -6,6 +6,7 @@ import com.kiosco.service.CajaService;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.session.SesionActual;
 import com.kiosco.constants.Permisos;
+import com.kiosco.util.Theme;
 
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicInternalFrameUI;
@@ -23,12 +24,6 @@ public class MainWindow extends JFrame {
     private final UsuarioService usuarioService;
     
     private JDesktopPane desktopPane;
-
-    // Colores del palette proporcionado (igual que en LoginFrame)
-    private static final Color COLOR_MISTRAL = new Color(0xA3DFF1); // #A3DFF1 (fondo claro o acentos)
-    private static final Color COLOR_ZEPHIR = new Color(0xFEE4B8); // #FEE4B8 (fondo suave)
-    private static final Color COLOR_SOLARA = new Color(0xFFC065); // #FFC065 (botones o highlights)
-    private static final Color TEXT_DARK = new Color(0x2C3E50); // Color oscuro para texto (complementario)
 
     public MainWindow(Usuario usuario) {
         // Usar SesionActual como fuente de verdad
@@ -60,20 +55,9 @@ public class MainWindow extends JFrame {
             }
         });
         
-        // DesktopPane con fondo degradado similar al LoginFrame (de Zéphir a Mistral)
-        desktopPane = new JDesktopPane() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2d = (Graphics2D) g;
-                g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-                int w = getWidth();
-                int h = getHeight();
-                GradientPaint gp = new GradientPaint(0, 0, COLOR_ZEPHIR, 0, h, COLOR_MISTRAL);
-                g2d.setPaint(gp);
-                g2d.fillRect(0, 0, w, h);
-            }
-        };
+        // Fondo plano del tema: el escritorio se funde con las pantallas que lo ocupan.
+        desktopPane = new JDesktopPane();
+        desktopPane.setBackground(Theme.PAGE_BACKGROUND);
         add(desktopPane, BorderLayout.CENTER);
 
         // Mantener el form actual ocupando todo el contenedor cuando se redimensiona la ventana
@@ -101,13 +85,13 @@ public class MainWindow extends JFrame {
      */
     private void configurarMenuSegunRol() {
         JMenuBar menuBar = new JMenuBar();
-        menuBar.setBackground(COLOR_MISTRAL);
-        menuBar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, COLOR_SOLARA));
+        menuBar.setBackground(Theme.CARD_WHITE);
+        menuBar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER_LIGHT));
 
         // --- MENÚ INICIO — siempre visible: el panel se arma solo con lo que el
         //     usuario puede ver, así que no hay permiso que filtrar acá.
         JMenu menuInicio = new JMenu("Inicio");
-        menuInicio.setForeground(TEXT_DARK);
+        menuInicio.setForeground(Theme.TEXT_PRIMARY);
         JMenuItem itemInicio = new JMenuItem("Ver el Inicio (F3)");
         itemInicio.setAccelerator(KeyStroke.getKeyStroke("F3"));
         itemInicio.addActionListener(e -> abrirInicio());
@@ -116,7 +100,7 @@ public class MainWindow extends JFrame {
 
         // --- MENÚ CAJA ---
         JMenu menuCaja = new JMenu("Caja");
-        menuCaja.setForeground(TEXT_DARK);
+        menuCaja.setForeground(Theme.TEXT_PRIMARY);
         if (tienePermiso(Permisos.CAJA_APERTURA_CIERRE)) {
             JMenuItem item = new JMenuItem("Control de Caja (F2)");
             item.setAccelerator(KeyStroke.getKeyStroke("F2"));
@@ -132,7 +116,7 @@ public class MainWindow extends JFrame {
 
         // --- MENÚ VENTAS ---
         JMenu menuVentas = new JMenu("Ventas");
-        menuVentas.setForeground(TEXT_DARK);
+        menuVentas.setForeground(Theme.TEXT_PRIMARY);
         if (tienePermiso(Permisos.VENTAS_NUEVA)) {
             JMenuItem item = new JMenuItem("Punto de Venta (F1)");
             item.setAccelerator(KeyStroke.getKeyStroke("F1"));
@@ -148,7 +132,7 @@ public class MainWindow extends JFrame {
 
         // --- MENÚ PRODUCTOS ---
         JMenu menuProductos = new JMenu("Productos");
-        menuProductos.setForeground(TEXT_DARK);
+        menuProductos.setForeground(Theme.TEXT_PRIMARY);
         if (tienePermiso(Permisos.PRODUCTOS_GESTION)) {
             JMenuItem item = new JMenuItem("Gestión de Productos");
             item.addActionListener(e -> abrirInternalFrame(new ProductManagementFrame(usuarioActual)));
@@ -168,7 +152,7 @@ public class MainWindow extends JFrame {
 
         // --- MENÚ CLIENTES ---
         JMenu menuClientes = new JMenu("Clientes");
-        menuClientes.setForeground(TEXT_DARK);
+        menuClientes.setForeground(Theme.TEXT_PRIMARY);
         if (tienePermiso(Permisos.CLIENTES_GESTION)) {
             JMenuItem itemClientes = new JMenuItem("Gestión de Clientes");
             itemClientes.addActionListener(e -> abrirInternalFrame(new ClientesFrame(this.usuarioActual)));
@@ -182,7 +166,7 @@ public class MainWindow extends JFrame {
 
         // --- MENÚ COMPRAS ---
         JMenu menuCompras = new JMenu("Compras");
-        menuCompras.setForeground(TEXT_DARK);
+        menuCompras.setForeground(Theme.TEXT_PRIMARY);
         if (tienePermiso(Permisos.COMPRAS_NUEVA)) {
             JMenuItem item = new JMenuItem("Nueva Compra (Stock)");
             item.addActionListener(e -> abrirInternalFrame(new NuevaCompraFrame(usuarioActual)));
@@ -197,7 +181,7 @@ public class MainWindow extends JFrame {
 
         // --- MENÚ PROVEEDORES ---
         JMenu menuProveedores = new JMenu("Proveedores");
-        menuProveedores.setForeground(TEXT_DARK);
+        menuProveedores.setForeground(Theme.TEXT_PRIMARY);
         if (tienePermiso(Permisos.PROVEEDORES_GESTION)) {
             JMenuItem item = new JMenuItem("Gestión de Proveedores");
             item.addActionListener(e -> abrirInternalFrame(new ProveedoresFrame(usuarioActual)));
@@ -212,7 +196,7 @@ public class MainWindow extends JFrame {
 
         // --- MENÚ REPORTES ---
         JMenu menuReportes = new JMenu("Reportes");
-        menuReportes.setForeground(TEXT_DARK);
+        menuReportes.setForeground(Theme.TEXT_PRIMARY);
         if (tienePermiso(Permisos.REPORTES_VER)) {
             // Unificado: una sola ventana con pestañas (Ventas · Caja · Fiado · Stock · Exportación).
             JMenuItem item = new JMenuItem("Reportes");
@@ -223,7 +207,7 @@ public class MainWindow extends JFrame {
 
         // --- MENÚ ADMINISTRACIÓN ---
         JMenu menuAdmin = new JMenu("Administración");
-        menuAdmin.setForeground(TEXT_DARK);
+        menuAdmin.setForeground(Theme.TEXT_PRIMARY);
         if (tienePermiso(Permisos.USUARIOS_GESTION)) {
             JMenuItem item = new JMenuItem("Usuarios");
             item.addActionListener(e -> abrirInternalFrame(new UsuariosFrame(this.usuarioActual)));
@@ -243,7 +227,7 @@ public class MainWindow extends JFrame {
 
         // --- MENÚ SESIÓN (Logout) — siempre visible ---
         JMenu menuSesion = new JMenu("Sesión");
-        menuSesion.setForeground(TEXT_DARK);
+        menuSesion.setForeground(Theme.TEXT_PRIMARY);
         JMenuItem itemCerrarSesion = new JMenuItem("Cerrar Sesión");
         itemCerrarSesion.setAccelerator(KeyStroke.getKeyStroke("ctrl shift L"));
         itemCerrarSesion.addActionListener(e -> cerrarSesion());
@@ -264,7 +248,7 @@ public class MainWindow extends JFrame {
         menuBar.add(javax.swing.Box.createHorizontalGlue());
         JLabel lblUsuarioMenu = new JLabel(usuarioActual.getUsername() + "  -  " +
             (usuarioActual.getRol() != null ? usuarioActual.getRol().getNombre() : "N/A") + "   ");
-        lblUsuarioMenu.setForeground(TEXT_DARK);
+        lblUsuarioMenu.setForeground(Theme.TEXT_PRIMARY);
         lblUsuarioMenu.setFont(new Font("Segoe UI", Font.BOLD, 12));
         menuBar.add(lblUsuarioMenu);
 
@@ -379,9 +363,9 @@ public class MainWindow extends JFrame {
                 : ("  " + frame.getTitle());
             JLabel header = new JLabel(headerText);
             header.setFont(new Font("Segoe UI", Font.BOLD, 16));
-            header.setForeground(TEXT_DARK);
-            header.setBackground(COLOR_ZEPHIR); // Usando Zéphir para fondo de header
-            header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, COLOR_SOLARA)); // Borde con Solara
+            header.setForeground(Theme.TEXT_PRIMARY);
+            header.setBackground(Theme.CARD_WHITE);
+            header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER_LIGHT));
             header.setOpaque(true);
             wrapper.add(header, BorderLayout.NORTH);
             wrapper.add(originalContent, BorderLayout.CENTER);
