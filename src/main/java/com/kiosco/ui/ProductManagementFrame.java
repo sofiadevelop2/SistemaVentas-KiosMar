@@ -45,12 +45,10 @@ public class ProductManagementFrame extends JInternalFrame {
     // de una columna entera y el sorter revienta al primer clic.
     private static final int COL_ID            = 0;
     private static final int COL_PRECIO_VENTA  = 5;
-    private static final int COL_PRECIO_COSTO  = 6;
-    private static final int COL_MARGEN        = 7;
-    private static final int COL_STOCK         = 8;
-    private static final int COL_STOCK_MIN     = 9;
-    private static final int COL_VENCIMIENTO   = 10;
-    private static final int COL_ESTADO        = 11;
+    private static final int COL_STOCK         = 6;
+    private static final int COL_STOCK_MIN     = 7;
+    private static final int COL_VENCIMIENTO   = 8;
+    private static final int COL_ESTADO        = 9;
     
     private final ProductoService productoService;
     private final UsuarioService usuarioService;
@@ -149,9 +147,7 @@ public class ProductManagementFrame extends JInternalFrame {
             public Class<?> getColumnClass(int columnIndex) {
                 switch (columnIndex) {
                     case COL_ID:            return Integer.class;
-                    case COL_PRECIO_VENTA:
-                    case COL_PRECIO_COSTO:
-                    case COL_MARGEN:        return java.math.BigDecimal.class;
+                    case COL_PRECIO_VENTA:  return java.math.BigDecimal.class;
                     case COL_STOCK:
                     case COL_STOCK_MIN:     return Integer.class;
                     case COL_VENCIMIENTO:   return LocalDate.class;
@@ -188,7 +184,7 @@ public class ProductManagementFrame extends JInternalFrame {
     }
     
     private void setupTable() {
-        String[] cols = {"ID", "Código", "Nombre", "Categoría", "Proveedor", "Precio", "Costo", "Margen", "Stock", "Mín", "Vencimiento", "Estado"};
+        String[] cols = {"ID", "Código", "Nombre", "Categoría", "Proveedor", "Precio", "Stock", "Mín", "Vencimiento", "Estado"};
         for (String c : cols) tableModel.addColumn(c);
         tblProductos.setModel(tableModel);
         // FIX 3: ocultar columna ID (sigue accesible en el modelo)
@@ -196,25 +192,16 @@ public class ProductManagementFrame extends JInternalFrame {
         colIdProd.setMinWidth(0); colIdProd.setMaxWidth(0); colIdProd.setPreferredWidth(0); colIdProd.setWidth(0);
 
         // Anchos
-        int[] widths = {40, 100, 200, 100, 100, 70, 70, 60, 50, 40, 80, 80};
+        int[] widths = {40, 100, 200, 100, 100, 70, 50, 40, 80, 80};
         for(int i=0; i<widths.length; i++) tblProductos.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
 
-        // Renderer ESTADO (Verde/Rojo)
-        tblProductos.getColumnModel().getColumn(11).setCellRenderer(new DefaultTableCellRenderer() {
-            @Override
-            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasFocus, int row, int col) {
-                super.getTableCellRendererComponent(table, value, isSel, hasFocus, row, col);
-                setHorizontalAlignment(SwingConstants.CENTER);
-                if (value instanceof Boolean) {
-                    boolean activo = (Boolean) value;
-                    setText(activo ? "ACTIVO" : "INACTIVO");
-                    if (!isSel) setBackground(activo ? new Color(200, 255, 200) : new Color(255, 200, 200));
-                }
-                return this;
-            }
-        });
         // Tema AMELIA: badge en la columna Estado
-        tblProductos.getColumnModel().getColumn(11).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+        tblProductos.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+
+        // Alerta de stock en su propia celda. Es numérica (stock contra mínimo),
+        // no un estado de texto, así que no puede salir de badgeRenderer(): usa
+        // la misma paleta AMELIA pero decide con los dos valores de la fila.
+        tblProductos.getColumnModel().getColumn(COL_STOCK).setCellRenderer(new StockRenderer());
 
         // Renderer FILAS (Alertas visuales si está activo)
         tblProductos.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
@@ -222,10 +209,10 @@ public class ProductManagementFrame extends JInternalFrame {
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasFocus, int row, int col) {
                 Component c = super.getTableCellRendererComponent(table, value, isSel, hasFocus, row, col);
 
-                if (!isSel && col != 11) {
+                if (!isSel && col != COL_ESTADO) {
                     try {
                         int modelRow = tblProductos.convertRowIndexToModel(row);
-                        Boolean activo = (Boolean) tableModel.getValueAt(modelRow, 11);
+                        Boolean activo = (Boolean) tableModel.getValueAt(modelRow, COL_ESTADO);
 
                         if (!activo) {
                             c.setBackground(new Color(255, 240, 240)); // Inactivo tenue
@@ -265,8 +252,6 @@ public class ProductManagementFrame extends JInternalFrame {
         // BigDecimal) en vez de "$150,00": esta pantalla quedaba fuera de la
         // unificación del formato de plata porque no tenía renderer propio.
         tblProductos.getColumnModel().getColumn(COL_PRECIO_VENTA).setCellRenderer(new MonedaRenderer());
-        tblProductos.getColumnModel().getColumn(COL_PRECIO_COSTO).setCellRenderer(new MonedaRenderer());
-        tblProductos.getColumnModel().getColumn(COL_MARGEN).setCellRenderer(new PorcentajeRenderer());
         tblProductos.getColumnModel().getColumn(COL_VENCIMIENTO).setCellRenderer(new FechaRenderer());
 
         configurarOrdenamiento();
@@ -414,9 +399,7 @@ public class ProductManagementFrame extends JInternalFrame {
             return a.compareTo(b);
         };
 
-        for (int c : new int[]{COL_PRECIO_VENTA, COL_PRECIO_COSTO, COL_MARGEN}) {
-            sorter.setComparator(c, numeroConNulos);
-        }
+        sorter.setComparator(COL_PRECIO_VENTA, numeroConNulos);
         sorter.setComparator(COL_VENCIMIENTO, fechaConNulos);
         tblProductos.setRowSorter(sorter);
     }
@@ -436,13 +419,37 @@ public class ProductManagementFrame extends JInternalFrame {
         }
     }
 
-    /** El margen con su "%", o "-" si no se puede calcular. */
-    private class PorcentajeRenderer extends DefaultTableCellRenderer {
+    /**
+     * Stock con la alerta a la vista: rojo sin stock, amarillo bajo el mínimo.
+     *
+     * La fila entera ya se pinta por vencimiento en el renderer de arriba; acá
+     * la celda de Stock manda sobre ese fondo, porque "queda poco" y "se vence"
+     * son dos avisos distintos y el de reposición se perdía cuando la fecha
+     * ganaba el color de la fila.
+     */
+    private class StockRenderer extends DefaultTableCellRenderer {
         @Override
-        public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
-            Component comp = super.getTableCellRendererComponent(t, v, s, f, r, c);
-            setHorizontalAlignment(SwingConstants.RIGHT);
-            setText(v == null ? "-" : v + "%");
+        public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
+            Component comp = super.getTableCellRendererComponent(t, v, sel, foc, r, c);
+            setHorizontalAlignment(SwingConstants.CENTER);
+            if (sel) return comp;
+            try {
+                int modelRow = tblProductos.convertRowIndexToModel(r);
+                Integer stock  = (Integer) tableModel.getValueAt(modelRow, COL_STOCK);
+                Integer minimo = (Integer) tableModel.getValueAt(modelRow, COL_STOCK_MIN);
+                boolean activo = Boolean.TRUE.equals(tableModel.getValueAt(modelRow, COL_ESTADO));
+                if (activo && stock != null) {
+                    if (stock <= 0) {
+                        comp.setBackground(com.kiosco.util.Theme.BADGE_DANGER_BG);
+                        comp.setForeground(com.kiosco.util.Theme.BADGE_DANGER_TEXT);
+                    } else if (minimo != null && stock <= minimo) {
+                        comp.setBackground(com.kiosco.util.Theme.BADGE_WARNING_BG);
+                        comp.setForeground(com.kiosco.util.Theme.BADGE_WARNING_TEXT);
+                    }
+                }
+            } catch (Exception ignorado) {
+                // Fila a medio armar: se deja el fondo por defecto, sin alerta.
+            }
             return comp;
         }
     }
@@ -457,25 +464,6 @@ public class ProductManagementFrame extends JInternalFrame {
             return comp;
         }
     }
-
-    /**
-     * El margen como NÚMERO, o null si no se puede calcular.
-     *
-     * Devolvía el texto ya armado ("33,3%" o "-"). Con eso, ordenar por margen
-     * comparaba cadenas: "9,5%" quedaba después de "10,0%". El "%" lo agrega el
-     * renderer al dibujar.
-     */
-    private java.math.BigDecimal calcularMargen(Producto p) {
-        java.math.BigDecimal costo = p.getPrecioCompra();
-        java.math.BigDecimal venta = p.getPrecioVenta();
-        if (costo == null || venta == null
-            || venta.compareTo(java.math.BigDecimal.ZERO) == 0
-            || costo.compareTo(java.math.BigDecimal.ZERO) == 0) return null;
-        return venta.subtract(costo)
-            .divide(venta, 4, java.math.RoundingMode.HALF_UP)
-            .multiply(java.math.BigDecimal.valueOf(100))
-            .setScale(1, java.math.RoundingMode.HALF_UP);
-    }
     private void updateTableData(List<Producto> lista) {
         tableModel.setRowCount(0);
         for(Producto p : lista) {
@@ -487,7 +475,7 @@ public class ProductManagementFrame extends JInternalFrame {
                 p.getId(), p.getCodigoBarras(), p.getNombre(),
                 p.getCategoria()!=null?p.getCategoria().getNombre():"",
                 p.getProveedor()!=null?p.getProveedor().getNombre():"",
-                p.getPrecioVenta(), p.getPrecioCompra(), calcularMargen(p),
+                p.getPrecioVenta(),
                 p.getStockActual(), p.getStockMinimo(),
                 p.getFechaVencimiento(),
                 p.isActivo()
