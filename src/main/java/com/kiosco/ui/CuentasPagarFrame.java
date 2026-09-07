@@ -6,6 +6,7 @@ import com.kiosco.model.Compra;
 import com.kiosco.model.CompraPago;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.CuentaPagarService;
+import com.kiosco.util.Theme;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -523,7 +524,7 @@ private void handleAnularPago() {
         return a.compareTo(b);
     };
 
-    // --- Renderer: formatea por columna y colorea la fila (rojo con saldo, gris saldada) ---
+    // --- Renderer: formatea por columna y colorea la fila por urgencia de pago ---
     private void aplicarColoresTabla() {
         DefaultTableCellRenderer r = new DefaultTableCellRenderer() {
             @Override
@@ -546,20 +547,32 @@ private void handleAnularPago() {
                 }
 
                 if (!isSelected) {
-                    // El saldo sale del MODELO por su índice, no de la columna 5 de
-                    // la vista: con la tabla ordenable y columnas movibles, el 5 de
-                    // la vista puede no ser el saldo.
-                    Object v = table.getModel().getValueAt(
-                        table.convertRowIndexToModel(row), COL_SALDO);
+                    // El saldo y el vencimiento salen del MODELO por su índice, no
+                    // de las columnas 5 y 6 de la vista: con la tabla ordenable y
+                    // columnas movibles, ese 5 puede no ser el saldo.
+                    int filaModelo = table.convertRowIndexToModel(row);
+                    Object v = table.getModel().getValueAt(filaModelo, COL_SALDO);
                     boolean conSaldo = (v instanceof BigDecimal)
                         && ((BigDecimal) v).compareTo(BigDecimal.ZERO) > 0;
+                    Object fv = table.getModel().getValueAt(filaModelo, COL_VENCIMIENTO);
+                    LocalDate venc = (fv instanceof LocalDate) ? (LocalDate) fv : null;
+                    LocalDate hoy = LocalDate.now();
 
-                    if (conSaldo) {
-                        c.setBackground(new Color(255, 235, 235)); // rojo claro: con deuda
-                        c.setForeground(new Color(150, 0, 0));
-                    } else {
+                    if (!conSaldo) {
                         c.setBackground(Color.WHITE);
                         c.setForeground(Color.GRAY);                // saldada
+                    } else if (venc != null && venc.isBefore(hoy)) {
+                        c.setBackground(Theme.BADGE_DANGER_BG);     // vencida
+                        c.setForeground(Theme.BADGE_DANGER_TEXT);
+                    } else if (venc != null && !venc.isAfter(hoy.plusDays(7))) {
+                        c.setBackground(Theme.BADGE_WARNING_BG);    // vence esta semana
+                        c.setForeground(Theme.BADGE_WARNING_TEXT);
+                    } else {
+                        // Deuda sin apuro. Antes toda fila con saldo iba en rojo
+                        // claro, así que el rojo no distinguía "vencida" de "la pago
+                        // el mes que viene" — que es lo único que se viene a mirar acá.
+                        c.setBackground(Theme.CARD_WHITE);
+                        c.setForeground(Theme.TEXT_PRIMARY);
                     }
                 }
                 return c;

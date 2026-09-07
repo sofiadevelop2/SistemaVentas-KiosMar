@@ -47,14 +47,35 @@ public class CompraDAO {
         }
     }
 
+    /**
+     * Las cuentas con saldo, ordenadas por urgencia de pago y no por fecha de
+     * compra: primero las vencidas, después las que vencen dentro de 7 días, y
+     * al final el resto; dentro de cada grupo, por vencimiento más cercano.
+     *
+     * El orden viejo (fecha de compra descendente) enterraba una factura vencida
+     * de hace un mes debajo de las compras nuevas, que son justo las que todavía
+     * no urgen. Las compras sin vencimiento (al contado) van al fondo.
+     *
+     * El historial general (findAll / findByProveedor) conserva su orden por
+     * fecha de compra: ahí la pregunta es "qué compré", no "qué debo pagar".
+     */
     public List<Compra> findComprasCreditoPendientes() throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
+        java.time.LocalDate hoy = java.time.LocalDate.now();
         try {
             return em.createQuery(
                 "SELECT c FROM Compra c " +
                 "LEFT JOIN FETCH c.proveedor LEFT JOIN FETCH c.usuario " +
                 "WHERE c.saldoPendiente > 0 AND c.estadoCompra <> 'CANCELADA' " +
-                "ORDER BY c.fechaCompraDate DESC", Compra.class).getResultList();
+                "ORDER BY CASE WHEN c.fechaVencimiento IS NULL THEN 2 " +
+                "              WHEN c.fechaVencimiento < :hoy THEN 0 " +
+                "              WHEN c.fechaVencimiento <= :limite THEN 1 " +
+                "              ELSE 2 END ASC, " +
+                "CASE WHEN c.fechaVencimiento IS NULL THEN 1 ELSE 0 END ASC, " +
+                "c.fechaVencimiento ASC, c.fechaCompraDate DESC", Compra.class)
+                .setParameter("hoy", hoy)
+                .setParameter("limite", hoy.plusDays(7))
+                .getResultList();
         } catch (Exception e) {
             throw new SQLException("Error en findComprasCreditoPendientes: " + e.getMessage(), e);
         } finally {
