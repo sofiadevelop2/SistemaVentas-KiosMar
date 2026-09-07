@@ -3,6 +3,7 @@ package com.kiosco.ui;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.session.SesionActual;
+import com.kiosco.util.Theme;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyAdapter;
@@ -22,13 +23,6 @@ public class LoginFrame extends JFrame {
     private JPasswordField txtPass;
     private JButton btnLogin;
     private final UsuarioService usuarioService;
-
-    // Colores del palette proporcionado
-    private static final Color COLOR_MISTRAL = new Color(0xA3DFF1); // #A3DFF1 (fondo claro o acentos)
-    private static final Color COLOR_ZEPHIR = new Color(0xFEE4B8); // #FEE4B8 (fondo suave)
-    private static final Color COLOR_SOLARA = new Color(0xFFC065); // #FFC065 (botones o highlights)
-    private static final Color COLOR_PULPE = new Color(0xFFA43A); // #FFA43A (títulos o acentos fuertes)
-    private static final Color TEXT_DARK = new Color(0x2C3E50); // Color oscuro para texto (complementario)
 
     // Constructor con Inyección de Dependencias
     public LoginFrame(UsuarioService usuarioService) {
@@ -60,20 +54,10 @@ public class LoginFrame extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
 
-        // Panel principal con fondo degradado para un look moderno (de Zéphir a Mistral)
-        JPanel panel = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2d = (Graphics2D) g;
-                g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-                int w = getWidth();
-                int h = getHeight();
-                GradientPaint gp = new GradientPaint(0, 0, COLOR_ZEPHIR, 0, h, COLOR_MISTRAL);
-                g2d.setPaint(gp);
-                g2d.fillRect(0, 0, w, h);
-            }
-        };
+        // Mismo fondo plano que el escritorio del Main: el login dejaba de
+        // parecer parte de la misma aplicación apenas se entraba.
+        JPanel panel = new JPanel();
+        panel.setBackground(Theme.PAGE_BACKGROUND);
         panel.setLayout(new GridBagLayout());
         panel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30)); // Más padding para aire moderno
         
@@ -99,7 +83,7 @@ public class LoginFrame extends JFrame {
         // Título = nombre del local
         JLabel lblTitulo = new JLabel(nombreNegocio);
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 32)); // Fuente más grande
-        lblTitulo.setForeground(COLOR_PULPE);
+        lblTitulo.setForeground(Theme.TEXT_PRIMARY);
         lblTitulo.setHorizontalAlignment(SwingConstants.CENTER);
         gbc.gridx = 0; gbc.gridy = y++; gbc.gridwidth = 2; gbc.weightx = 0;
         panel.add(lblTitulo, gbc);
@@ -109,12 +93,12 @@ public class LoginFrame extends JFrame {
 
         gbc.gridx = 0; gbc.gridy = y; gbc.weightx = 0;
         JLabel lblUser = new JLabel("Usuario:");
-        lblUser.setForeground(TEXT_DARK);
+        lblUser.setForeground(Theme.TEXT_PRIMARY);
         panel.add(lblUser, gbc);
 
         txtUser = new JTextField(16);
         txtUser.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(COLOR_SOLARA, 1, true), // Borde redondeado
+            BorderFactory.createLineBorder(Theme.BORDER_LIGHT, 1, true), // Borde redondeado
             BorderFactory.createEmptyBorder(5, 10, 5, 10)
         ));
         txtUser.setBackground(Color.WHITE);
@@ -123,12 +107,12 @@ public class LoginFrame extends JFrame {
 
         gbc.gridx = 0; gbc.gridy = y; gbc.weightx = 0;
         JLabel lblPass = new JLabel("Contraseña:");
-        lblPass.setForeground(TEXT_DARK);
+        lblPass.setForeground(Theme.TEXT_PRIMARY);
         panel.add(lblPass, gbc);
 
         txtPass = new JPasswordField(16);
         txtPass.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(COLOR_SOLARA, 1, true),
+            BorderFactory.createLineBorder(Theme.BORDER_LIGHT, 1, true),
             BorderFactory.createEmptyBorder(5, 10, 5, 10)
         ));
         txtPass.setBackground(Color.WHITE);
@@ -148,7 +132,7 @@ public class LoginFrame extends JFrame {
             }
         };
         btnLogin.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnLogin.setBackground(COLOR_SOLARA);
+        btnLogin.setBackground(Theme.BTN_PRIMARY_BG);
         btnLogin.setForeground(Color.WHITE);
         btnLogin.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btnLogin.setFocusPainted(false);
