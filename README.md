@@ -4,6 +4,9 @@ Aplicacion de escritorio desarrollada en Java para administrar la operatoria de
 un kiosco: ventas, stock, caja, clientes, cuentas corrientes, compras a
 proveedores, reportes y auditoria.
 
+Es un sistema utilizado por un comercio en su operativa diaria y mantenido
+para acompañar sus necesidades de ventas, stock y administración.
+
 Este proyecto fue creado como sistema de gestion completo, con foco en separar
 responsabilidades, mantener reglas de negocio fuera de la interfaz grafica y
 organizar el acceso a datos de forma mantenible.

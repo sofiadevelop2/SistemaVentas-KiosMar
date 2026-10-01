@@ -145,6 +145,11 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         ocultarColumna(COL_ID);
         ocultarColumna(COL_ID_CLIENTE);
         table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+        // Las tres columnas de plata salían por el toString del BigDecimal
+        // ("1500.00") en la pantalla donde se mira cuánto debe cada cliente.
+        for (int col : new int[]{COL_LIMITE, COL_DEUDA, COL_DISPONIBLE}) {
+            table.getColumnModel().getColumn(col).setCellRenderer(new MonedaRenderer());
+        }
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) onSeleccionarCuenta();
         });
@@ -272,7 +277,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         BigDecimal limite = (BigDecimal) valorFila(row, COL_LIMITE);
         BigDecimal deuda  = (BigDecimal) valorFila(row, COL_DEUDA);
         BigDecimal disp   = (BigDecimal) valorFila(row, COL_DISPONIBLE);
-        lblResumen.setText("Saldo: $" + deuda + "   |   Límite: $" + limite + "   |   Disponible: $" + disp);
+        lblResumen.setText("Saldo: " + com.kiosco.util.Formato.moneda(deuda)
+            + "   |   Límite: " + com.kiosco.util.Formato.moneda(limite)
+            + "   |   Disponible: " + com.kiosco.util.Formato.moneda(disp));
 
         filtrarMovimientos();
     }
@@ -500,12 +507,38 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
     }
 
+    /**
+     * Plata con el formato del sistema, sin perder el color de la fila.
+     *
+     * Extiende EstadoDeudaRenderer en vez de DefaultTableCellRenderer a
+     * propósito. El modelo no declara getColumnClass, así que todas las columnas
+     * son Object y el setDefaultRenderer(Object.class) de arriba pintaba la fila
+     * entera. Un renderer de columna le gana al default: colgándolo de
+     * DefaultTableCellRenderer, Límite/Deuda/Disponible quedaban en blanco justo
+     * en las filas con deuda, que son las que el rojo señala.
+     */
+    private class MonedaRenderer extends EstadoDeudaRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                boolean isSelected, boolean hasFocus, int row, int column) {
+            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            setHorizontalAlignment(SwingConstants.RIGHT);
+            if (value instanceof java.math.BigDecimal) {
+                setText(com.kiosco.util.Formato.moneda((java.math.BigDecimal) value));
+            }
+            return c;
+        }
+    }
+
     /** Colorea el Monto del historial: rojo si DEUDA, verde si PAGO. */
     private class MontoRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             setHorizontalAlignment(SwingConstants.RIGHT);
+            if (value instanceof java.math.BigDecimal) {
+                setText(com.kiosco.util.Formato.moneda((java.math.BigDecimal) value));
+            }
             if (!isSelected) {
                 // Contra el modelo, igual que valorFila() en la tabla de arriba:
                 // el 1 es la columna Tipo DEL MODELO.

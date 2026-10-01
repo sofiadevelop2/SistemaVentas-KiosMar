@@ -298,7 +298,7 @@ public class ClientesFrame extends JInternalFrame {
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             
             if (!isSelected) {
-                int estadoColumn = chkMostrarInactivos.isSelected() ? -1 : 6;
+                int estadoColumn = chkMostrarInactivos.isSelected() ? -1 : COL_ESTADO;
                 
                 if (estadoColumn >= 0) {
                     String estado = (String) table.getValueAt(row, estadoColumn); 

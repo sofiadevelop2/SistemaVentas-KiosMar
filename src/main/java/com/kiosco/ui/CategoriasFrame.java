@@ -14,8 +14,18 @@ import javax.swing.table.DefaultTableModel;
 
 public class CategoriasFrame extends JInternalFrame {
 
-    private static final int COL_ESTADO    = 2;
-    private static final int COL_PRODUCTOS = 3;
+    /**
+     * La fila se identifica por id, no por nombre.
+     *
+     * Editar y eliminar buscaban la categoría con findByNombre(nombre) y se
+     * quedaban con la primera que coincidiera. Dos categorías con el mismo
+     * nombre -que la base permite- y se editaba o se borraba cualquiera de las
+     * dos. Mismo criterio que ClientesFrame y ProveedoresFrame: columna de id
+     * oculta y findById().
+     */
+    private static final int COL_ID        = 0;
+    private static final int COL_ESTADO    = 3;
+    private static final int COL_PRODUCTOS = 4;
     
     private final CategoriaService categoriaService;
     private final Usuario usuarioActual;
@@ -81,10 +91,11 @@ public class CategoriasFrame extends JInternalFrame {
         // borrar (delete bloquea si hay CUALQUIER producto asociado, incluidos los
         // inactivos) y hasta ahora no se veía en ningún lado — había que intentar
         // el borrado para enterarse.
-        String[] cols = {"Nombre", "Descripción", "Estado", "Productos"};
+        String[] cols = {"ID", "Nombre", "Descripción", "Estado", "Productos"};
         tableModel = new DefaultTableModel(cols, 0) {
             @Override public boolean isCellEditable(int row, int col) { return false; }
             @Override public Class<?> getColumnClass(int col) {
+                if (col == COL_ID) return Integer.class;
                 return col == COL_ESTADO ? Boolean.class : String.class;
             }
         };
@@ -118,9 +129,14 @@ public class CategoriasFrame extends JInternalFrame {
         // Tema AMELIA: badge (solo texto negrita+color) en la columna Estado
         table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
 
+        // El id está en el modelo pero no se muestra: no le dice nada al usuario.
+        javax.swing.table.TableColumn colIdCat = table.getColumnModel().getColumn(COL_ID);
+        colIdCat.setMinWidth(0); colIdCat.setMaxWidth(0);
+        colIdCat.setPreferredWidth(0); colIdCat.setWidth(0);
+
         // Anchos
-        table.getColumnModel().getColumn(0).setPreferredWidth(150);
-        table.getColumnModel().getColumn(1).setPreferredWidth(250);
+        table.getColumnModel().getColumn(1).setPreferredWidth(150);
+        table.getColumnModel().getColumn(2).setPreferredWidth(250);
         table.getColumnModel().getColumn(COL_ESTADO).setPreferredWidth(80);
         table.getColumnModel().getColumn(COL_PRODUCTOS).setPreferredWidth(110);
         
@@ -175,7 +191,7 @@ public class CategoriasFrame extends JInternalFrame {
                 }
 
                 tableModel.addRow(new Object[]{
-                    c.getNombre(), c.getDescripcion(), c.isActiva(),
+                    c.getId(), c.getNombre(), c.getDescripcion(), c.isActiva(),
                     textoProductos(conteos.get(c.getId()))
                 });
                 // Se cuenta lo que se MUESTRA, no la lista entera: con el filtro
@@ -223,17 +239,24 @@ public class CategoriasFrame extends JInternalFrame {
         }
     }
     
-    private void handleEditar(ActionEvent e) {
+    /**
+     * El id de la categoría de la fila seleccionada, o null si no hay ninguna.
+     *
+     * Un solo lugar donde se resuelve "qué fila eligió el usuario", para que
+     * editar y eliminar no puedan diferir.
+     */
+    private Integer idSeleccionado() {
         int row = table.getSelectedRow();
-        if (row < 0) return;
-        String nombre = (String) tableModel.getValueAt(table.convertRowIndexToModel(row), 0);
-        
+        if (row < 0) return null;
+        return (Integer) tableModel.getValueAt(table.convertRowIndexToModel(row), COL_ID);
+    }
+
+    private void handleEditar(ActionEvent e) {
+        Integer id = idSeleccionado();
+        if (id == null) return;
+
         try {
-            Categoria cat = categoriaService.findByNombre(nombre).stream()
-                .filter(c -> c.getNombre().equals(nombre))
-                .findFirst()
-                .orElse(null);
-                
+            Categoria cat = categoriaService.findById(id);
             if (cat == null) {
                 JOptionPane.showMessageDialog(this, "No se encontró la categoría.");
                 return;
@@ -253,23 +276,19 @@ public class CategoriasFrame extends JInternalFrame {
 
     // LÓGICA UNIFICADA: ELIMINAR O DESACTIVAR
     private void handleEliminar(ActionEvent e) {
-        int row = table.getSelectedRow();
-        if (row < 0) return;
-        
-        String nombre = (String) tableModel.getValueAt(table.convertRowIndexToModel(row), 0);
+        Integer id = idSeleccionado();
+        if (id == null) return;
 
         try {
-            Categoria cat = categoriaService.findByNombre(nombre).stream()
-                .filter(c -> c.getNombre().equals(nombre))
-                .findFirst()
-                .orElse(null);
-                
+            Categoria cat = categoriaService.findById(id);
             if (cat == null) {
                 JOptionPane.showMessageDialog(this, "No se encontró la categoría.");
                 return;
             }
-            
-            Integer id = cat.getId();
+
+            // El nombre sale del objeto recién leído, no de la tabla: es para el
+            // texto del diálogo, mientras que el id es lo que manda para actuar.
+            String nombre = cat.getNombre();
 
             com.kiosco.util.DialogoBaja.Opcion opcion = com.kiosco.util.DialogoBaja.preguntar(
                 this, "la categoría", nombre,

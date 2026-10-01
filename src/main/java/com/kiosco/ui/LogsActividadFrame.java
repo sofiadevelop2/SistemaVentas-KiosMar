@@ -97,7 +97,6 @@ public class LogsActividadFrame extends JInternalFrame {
         JPanel panelFiltros = new JPanel(new FlowLayout());
         
         // Filtro por acción
-        panelFiltros.add(new JLabel("Acción:"));
         cmbAccionFiltro = new JComboBox<>();
         cmbAccionFiltro.addItem(null); // Todas
         // Poblar dinámicamente con los valores reales de la columna 'accion' (ya VARCHAR(50)).
@@ -119,7 +118,6 @@ public class LogsActividadFrame extends JInternalFrame {
         });
         
         // Filtro por usuario
-        panelFiltros.add(new JLabel("Usuario:"));
         cmbUsuarioFiltro = new JComboBox<>();
         cmbUsuarioFiltro.addItem(null); // Todos
         try {
@@ -131,7 +129,12 @@ public class LogsActividadFrame extends JInternalFrame {
             com.kiosco.util.UiErrores.carga(this, "los usuarios del filtro", ex);
         }
         
+        // Cada etiqueta pegada a SU combo: se agregaban los dos labels primero y
+        // los dos combos después, y el FlowLayout los dejaba como
+        // "Acción: Usuario: [combo] [combo]".
+        panelFiltros.add(new JLabel("Acción:"));
         panelFiltros.add(cmbAccionFiltro);
+        panelFiltros.add(new JLabel("Usuario:"));
         panelFiltros.add(cmbUsuarioFiltro);
 
         // Rango de fechas — mismos helpers y mismo default de 6 meses que

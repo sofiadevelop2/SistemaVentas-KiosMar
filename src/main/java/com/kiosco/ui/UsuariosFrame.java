@@ -43,7 +43,6 @@ public class UsuariosFrame extends JInternalFrame {
     private JButton btnBuscar;
     private JButton btnLimpiar;
     private JButton btnNuevo;
-    private JButton btnEditar;
     private JButton btnEliminar;
     private JButton btnResetPassword; // Botón extra para usuarios
     
@@ -107,8 +106,9 @@ public class UsuariosFrame extends JInternalFrame {
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
         
+        // Sin botón "Editar": se edita con doble clic en la fila. Existía el campo
+        // y se lo habilitaba en updateButtons(), pero nunca se agregó a pBtns.
         btnNuevo = new JButton("Nuevo Usuario");
-        btnEditar = new JButton("Editar");
         btnEliminar = new JButton("Eliminar");
         btnResetPassword = new JButton("Reset Pass");
     }
@@ -345,7 +345,6 @@ public class UsuariosFrame extends JInternalFrame {
     
     private void updateButtons() {
         boolean sel = table.getSelectedRow() >= 0;
-        btnEditar.setEnabled(sel);
         btnEliminar.setEnabled(sel);
         btnResetPassword.setEnabled(sel);
     }

@@ -40,7 +40,9 @@ public class CuentasPagarFrame extends JInternalFrame {
     private JTable tblCompras;
     private DefaultTableModel comprasModel;
 
-    private JTable tblPagos;    
+    private JTable tblPagos;
+    /** Aviso de "no hay nada elegido"; se esconde apenas hay una factura. */
+    private JLabel lblSinSeleccion;
     private DefaultTableModel pagosModel;
 
     private JButton btnRegistrarPago;
@@ -176,6 +178,14 @@ public class CuentasPagarFrame extends JInternalFrame {
         JPanel pnlDetalle = new JPanel(new BorderLayout());
         pnlDetalle.setBorder(BorderFactory.createTitledBorder("Historial de Pagos de la Factura Seleccionada"));
         
+        // Una tabla vacía sin explicación se lee como que algo falló. El aviso
+        // es solo para "no hay ninguna factura elegida": una factura elegida sin
+        // pagos SÍ corresponde que muestre la tabla vacía, porque el badge de
+        // Estado Pago ya dice "Sin pagos".
+        lblSinSeleccion = new JLabel("Seleccioná una factura para ver su historial de pagos.");
+        lblSinSeleccion.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
+        lblSinSeleccion.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+        pnlDetalle.add(lblSinSeleccion, BorderLayout.NORTH);
         pnlDetalle.add(new JScrollPane(tblPagos), BorderLayout.CENTER);
 
         // Split Central
@@ -274,6 +284,7 @@ public class CuentasPagarFrame extends JInternalFrame {
             } else {
                 pagosModel.setRowCount(0);
                 btnRegistrarPago.setEnabled(false);
+                actualizarAvisoSinSeleccion();
             }
 
         } catch (SQLException ex) {
@@ -331,9 +342,12 @@ public class CuentasPagarFrame extends JInternalFrame {
         if (tblCompras.getRowCount() > 0) {
             tblCompras.setRowSelectionInterval(0, 0);
         } else {
+            // Un filtro que no trae nada deja la tabla de abajo en blanco: acá es
+            // donde más se necesita el aviso.
             pagosModel.setRowCount(0);
             btnRegistrarPago.setEnabled(false);
         }
+        actualizarAvisoSinSeleccion();
     }
 
     private Compra getCompraSeleccionada() {
@@ -346,7 +360,15 @@ public class CuentasPagarFrame extends JInternalFrame {
         return compras.get(modelRow);
     }
 
+    /** Muestra el aviso solo cuando no hay ninguna factura elegida. */
+    private void actualizarAvisoSinSeleccion() {
+        if (lblSinSeleccion != null) {
+            lblSinSeleccion.setVisible(tblCompras.getSelectedRow() < 0);
+        }
+    }
+
     private void cargarPagosSeleccionado() {
+        actualizarAvisoSinSeleccion();
         Compra compra = getCompraSeleccionada();
         if (compra == null) {
             pagosModel.setRowCount(0);

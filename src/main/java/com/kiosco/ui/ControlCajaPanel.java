@@ -223,8 +223,12 @@ public class ControlCajaPanel extends JPanel {
                 lblTotalVentas.setText(recuadro("Ventas del turno",
                     String.valueOf(cantidad), new Color(0, 128, 0),
                     com.kiosco.util.Formato.moneda(ventas) + " en efectivo"));
+                // Mismo criterio que SaldoRenderer en la tabla de abajo: un saldo
+                // negativo no deberia pasar nunca, y si pasa hay que verlo. El azul
+                // fijo lo dejaba con el mismo aspecto que un turno sano.
                 lblSaldoTeorico.setText(recuadro("En Caja",
-                    com.kiosco.util.Formato.moneda(saldo), Color.BLUE));
+                    com.kiosco.util.Formato.moneda(saldo),
+                    saldo.signum() < 0 ? new Color(200, 0, 0) : Color.BLUE));
 
             } else {
                 lblEstado.setText(recuadro("ESTADO", "CERRADO", Color.RED));

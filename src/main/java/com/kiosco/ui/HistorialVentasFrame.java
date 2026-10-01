@@ -42,6 +42,9 @@ public class HistorialVentasFrame extends JInternalFrame {
     private javax.swing.JSpinner spnDesde;
     private javax.swing.JSpinner spnHasta;
     private JButton btnBuscar;
+    /** Renglón de contexto: cuántas ventas y cuánto se facturó. */
+    private JLabel lblResumenVentas;
+    /** Renglón de alerta: las anuladas, que son lo único que puede sorprender. */
     private JLabel lblResumen;
     private JButton btnLimpiar;
     private JButton btnAnular;
@@ -153,9 +156,26 @@ public class HistorialVentasFrame extends JInternalFrame {
         add(filtros, BorderLayout.NORTH);
         add(new JScrollPane(tblVentas), BorderLayout.CENTER);
 
+        // Dos renglónes en vez de uno, igual que el resumen de Historial de Caja:
+        // el conteo y las anuladas iban en la misma línea separados por barras, con
+        // el mismo peso. Que haya ventas anuladas es lo que puede explicar por qué
+        // el facturado no es el que uno esperaba, y quedaba al final de todo.
+        lblResumenVentas = new JLabel(" ");
+        lblResumenVentas.setFont(new java.awt.Font("Arial", java.awt.Font.PLAIN, 12));
+        lblResumenVentas.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
+
         lblResumen = new JLabel(" ");
-        lblResumen.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        add(lblResumen, BorderLayout.SOUTH);
+        lblResumen.setFont(new java.awt.Font("Arial", java.awt.Font.BOLD, 13));
+        lblResumen.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
+
+        JPanel panelResumen = new JPanel();
+        panelResumen.setLayout(new javax.swing.BoxLayout(panelResumen, javax.swing.BoxLayout.Y_AXIS));
+        panelResumen.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        lblResumenVentas.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        lblResumen.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        panelResumen.add(lblResumenVentas);
+        panelResumen.add(lblResumen);
+        add(panelResumen, BorderLayout.SOUTH);
     }
 
     private void setupEvents() {
@@ -311,9 +331,19 @@ public class HistorialVentasFrame extends JInternalFrame {
 
         // Mismo patrón que Movimientos de Stock: el conteo y el desglose que
         // uno viene a mirar. Acá, cuánto se facturó y cuántas se anularon.
-        lblResumen.setText(" Ventas: " + mostradas
-            + "   |   Facturado: " + com.kiosco.util.Formato.moneda(facturado)
-            + (anuladas > 0 ? "   ·   Anuladas: " + anuladas + " (no suman)" : ""));
+        lblResumenVentas.setText("Ventas: " + mostradas
+            + "   ·   Facturado: " + com.kiosco.util.Formato.moneda(facturado));
+
+        // El rojo aparece solo cuando hay algo que explica el número de arriba.
+        // Sin anuladas el renglón dice que no las hay, en vez de quedar vacío: un
+        // pie en blanco se lee como que algo no cargó.
+        lblResumen.setText(anuladas > 0
+            ? anuladas + (anuladas == 1 ? " venta anulada (no suma al facturado)"
+                                        : " ventas anuladas (no suman al facturado)")
+            : "Sin ventas anuladas");
+        lblResumen.setForeground(anuladas > 0
+            ? new Color(200, 0, 0)
+            : com.kiosco.util.Theme.TEXT_SECONDARY);
     }
 
     private void handleBuscar() {

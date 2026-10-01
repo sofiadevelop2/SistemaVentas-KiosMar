@@ -30,6 +30,8 @@ public class ProveedorHistorialDialog extends JDialog {
     private JTable tblPagos;
     private DefaultTableModel comprasModel;
     private DefaultTableModel pagosModel;
+    /** Aviso para un proveedor al que nunca se le compró. */
+    private JLabel lblSinCompras;
     private List<Compra> compras;
 
     private static final DateTimeFormatter DF  = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -95,9 +97,22 @@ public class ProveedorHistorialDialog extends JDialog {
         JScrollPane spCompras = new JScrollPane(tblCompras);
         spCompras.setBorder(BorderFactory.createTitledBorder("Compras"));
         JScrollPane spPagos = new JScrollPane(tblPagos);
-        spPagos.setBorder(BorderFactory.createTitledBorder("Pagos de la compra seleccionada"));
 
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, spCompras, spPagos);
+        // Un proveedor sin compras deja las DOS tablas vacías y sin explicación.
+        // El aviso es solo para ese caso: con al menos una compra se autoselecciona
+        // la primera, y si esa compra no tiene pagos la tabla vacía de abajo es
+        // correcta tal cual.
+        lblSinCompras = new JLabel("Este proveedor no tiene compras registradas.");
+        lblSinCompras.setForeground(Theme.TEXT_SECONDARY);
+        lblSinCompras.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+        lblSinCompras.setVisible(false);
+
+        JPanel pnlPagos = new JPanel(new BorderLayout());
+        pnlPagos.setBorder(BorderFactory.createTitledBorder("Pagos de la compra seleccionada"));
+        pnlPagos.add(lblSinCompras, BorderLayout.NORTH);
+        pnlPagos.add(spPagos, BorderLayout.CENTER);
+
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, spCompras, pnlPagos);
         split.setResizeWeight(0.62);
         add(split, BorderLayout.CENTER);
 
@@ -141,6 +156,7 @@ public class ProveedorHistorialDialog extends JDialog {
                 tblCompras.setRowSelectionInterval(0, 0);
                 cargarPagos();
             }
+            lblSinCompras.setVisible(comprasModel.getRowCount() == 0);
         } catch (Exception ex) {
             com.kiosco.util.UiErrores.carga(this, "el historial del proveedor", ex);
         }

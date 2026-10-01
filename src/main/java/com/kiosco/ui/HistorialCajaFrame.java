@@ -55,13 +55,15 @@ public class HistorialCajaFrame extends JInternalFrame {
     private DefaultTableModel tableModel;
     private TableRowSorter<DefaultTableModel> sorter;
     private JScrollPane scrollPane;
-    private JButton btnCerrar;
     private JButton btnVerDetalles;
     private JButton btnBuscar;
     private JButton btnLimpiar;
     private JSpinner spnDesde;
     private JSpinner spnHasta;
     private JCheckBox chkSoloConDiferencia;
+    /** Renglón de contexto: cuántos turnos y cuánto se vendió. */
+    private JLabel lblResumenGeneral;
+    /** Renglón de alerta: el arqueo. Es lo único que puede requerir una acción. */
     private JLabel lblTotalTurnos;
 
     public HistorialCajaFrame() {
@@ -150,10 +152,18 @@ public class HistorialCajaFrame extends JInternalFrame {
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
         btnVerDetalles = new JButton("Ver Detalles");
-        btnCerrar = new JButton("Cerrar");
 
-        lblTotalTurnos = new JLabel("Total de turnos: 0");
-        lblTotalTurnos.setFont(new java.awt.Font("Arial", java.awt.Font.BOLD, 12));
+        // Dos renglónes en vez de uno: el conteo de turnos y las diferencias de
+        // arqueo iban en la misma línea, con el mismo peso y separados por barras.
+        // Lo único que se viene a mirar acá es si algo no cuadró, y quedaba al
+        // final, indistinguible del resto.
+        lblResumenGeneral = new JLabel("Total de turnos: 0");
+        lblResumenGeneral.setFont(new java.awt.Font("Arial", java.awt.Font.PLAIN, 12));
+        lblResumenGeneral.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
+
+        lblTotalTurnos = new JLabel("Sin diferencias de arqueo");
+        lblTotalTurnos.setFont(new java.awt.Font("Arial", java.awt.Font.BOLD, 13));
+        lblTotalTurnos.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
     }
 
     /**
@@ -258,9 +268,15 @@ public class HistorialCajaFrame extends JInternalFrame {
         panelFiltros.add(btnLimpiar);
         panelFiltros.add(javax.swing.Box.createHorizontalStrut(16));
         panelFiltros.add(chkSoloConDiferencia);
+        panelFiltros.add(javax.swing.Box.createHorizontalStrut(16));
+        panelFiltros.add(btnVerDetalles);
 
-        JPanel panelResumen = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel panelResumen = new JPanel();
+        panelResumen.setLayout(new javax.swing.BoxLayout(panelResumen, javax.swing.BoxLayout.Y_AXIS));
         panelResumen.setBorder(BorderFactory.createEmptyBorder(0, 10, 5, 10));
+        lblResumenGeneral.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblTotalTurnos.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panelResumen.add(lblResumenGeneral);
         panelResumen.add(lblTotalTurnos);
 
         JPanel panelSuperior = new JPanel(new BorderLayout());
@@ -271,19 +287,15 @@ public class HistorialCajaFrame extends JInternalFrame {
         panelCentral.setBorder(BorderFactory.createEmptyBorder(0, 10, 10, 10));
         panelCentral.add(scrollPane, BorderLayout.CENTER);
 
-        JPanel panelInferior = new JPanel(new FlowLayout());
-        panelInferior.setBorder(BorderFactory.createEmptyBorder(0, 10, 10, 10));
-        panelInferior.add(btnVerDetalles);
-        panelInferior.add(btnCerrar);
-
+        // Sin franja de botones abajo: "Cerrar" no tenía sentido en una pantalla
+        // que el menú reemplaza entera, y "Ver Detalles" se mudó arriba, al lado
+        // del filtro. El margen inferior ya lo pone panelCentral.
         add(panelSuperior, BorderLayout.NORTH);
         add(panelCentral, BorderLayout.CENTER);
-        add(panelInferior, BorderLayout.SOUTH);
     }
 
     private void setupEvents() {
         btnVerDetalles.addActionListener(this::handleVerDetalles);
-        btnCerrar.addActionListener(e -> dispose());
         btnBuscar.addActionListener(e -> handleBuscar());
         btnLimpiar.addActionListener(e -> handleLimpiar());
         chkSoloConDiferencia.addActionListener(e -> aplicarFiltroDiferencia());
@@ -388,10 +400,16 @@ public class HistorialCajaFrame extends JInternalFrame {
                     + " (turno " + dif.peorTurnoId + ")";
             }
 
-            lblTotalTurnos.setText(
+            lblResumenGeneral.setText(
                 "Total de turnos: " + totalTurnos + " (" + turnosCerrados + " cerrados)"
-              + "   |   Ventas totales: " + com.kiosco.util.Formato.moneda(totalVentas)
-              + "   |   " + textoDif);
+              + "   ·   Ventas totales: " + com.kiosco.util.Formato.moneda(totalVentas));
+
+            // El rojo aparece solo cuando hay algo que revisar; sin diferencias el
+            // renglón queda del mismo gris que el de arriba y no pide atención.
+            lblTotalTurnos.setText(textoDif);
+            lblTotalTurnos.setForeground(dif.hayDiferencias()
+                ? new java.awt.Color(200, 0, 0)
+                : com.kiosco.util.Theme.TEXT_SECONDARY);
 
         } catch (IllegalArgumentException ex) {
             // Rango invertido: es una corrección del usuario, no una falla.

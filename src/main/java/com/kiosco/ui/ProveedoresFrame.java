@@ -42,10 +42,21 @@ public class ProveedoresFrame extends JInternalFrame {
     private JTextField txtBuscar;
     private JCheckBox chkMostrarInactivos;
     
+    /**
+     * La fila se identifica por id, no por nombre.
+     *
+     * Editar, eliminar y ver historial buscaban el proveedor con
+     * findByFiltro(nombre) y se quedaban con el primero que coincidiera. Dos
+     * proveedores con el mismo nombre -que la base permite- y se editaba o se
+     * borraba cualquiera de los dos. Es el mismo defecto que ClientesFrame ya
+     * documenta y resolvió con una columna de id oculta.
+     */
+    private static final int COL_ID     = 0;
+    private static final int COL_ESTADO = 6;
+
     private JButton btnBuscar;
     private JButton btnLimpiar;
     private JButton btnNuevo;
-    private JButton btnEditar;
     private JButton btnEliminar;
     private JButton btnHistorial;
 
@@ -65,14 +76,14 @@ public class ProveedoresFrame extends JInternalFrame {
         // Modelo de tabla
         tableModel = new DefaultTableModel() {
             @Override public boolean isCellEditable(int row, int col) { return false; }
-            @Override public Class<?> getColumnClass(int col) { 
-                // La columna 5 es el booleano de Activo
-                return col == 5 ? Boolean.class : String.class; 
+            @Override public Class<?> getColumnClass(int col) {
+                if (col == COL_ID) return Integer.class;
+                return col == COL_ESTADO ? Boolean.class : String.class;
             }
         };
         
         table = new JTable(tableModel);
-        String[] cols = {"Nombre", "CUIT", "Teléfono", "Email", "Dirección", "Estado"};
+        String[] cols = {"ID", "Nombre", "CUIT", "Teléfono", "Email", "Dirección", "Estado"};
         for(String c : cols) tableModel.addColumn(c);
         
         // --- 1. RENDERER GENERAL (Para filas inactivas) ---
@@ -83,9 +94,8 @@ public class ProveedoresFrame extends JInternalFrame {
                 
                 if(!isSel) {
                     try {
-                        // Obtenemos el valor de la columna 5 (Estado) del modelo
                         int modelRow = table.convertRowIndexToModel(row);
-                        Boolean activo = (Boolean)tableModel.getValueAt(modelRow, 5);
+                        Boolean activo = (Boolean)tableModel.getValueAt(modelRow, COL_ESTADO);
                         
                         if(!activo) {
                             c.setBackground(new Color(255, 240, 240)); // Rojo muy suave para toda la fila
@@ -102,8 +112,8 @@ public class ProveedoresFrame extends JInternalFrame {
             }
         });
         
-        // --- 2. RENDERER ESPECÍFICO PARA COLUMNA ESTADO (Columna 5) ---
-        table.getColumnModel().getColumn(5).setCellRenderer(new DefaultTableCellRenderer() {
+        // --- 2. RENDERER ESPECÍFICO PARA COLUMNA ESTADO ---
+        table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasFocus, int row, int col) {
                 super.getTableCellRendererComponent(table, value, isSel, hasFocus, row, col);
@@ -129,10 +139,15 @@ public class ProveedoresFrame extends JInternalFrame {
             }
         });
         // Tema AMELIA: badge en la columna Estado
-        table.getColumnModel().getColumn(5).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+        table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+
+        // El id está en el modelo pero no se muestra: no le dice nada al usuario.
+        javax.swing.table.TableColumn colIdProv = table.getColumnModel().getColumn(COL_ID);
+        colIdProv.setMinWidth(0); colIdProv.setMaxWidth(0);
+        colIdProv.setPreferredWidth(0); colIdProv.setWidth(0);
 
         // Ajuste de anchos
-        int[] widths = {200, 100, 100, 150, 150, 80};
+        int[] widths = {0, 200, 100, 100, 150, 150, 80};
         for(int i=0; i<widths.length; i++) {
             if(i < table.getColumnCount()) table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
@@ -142,8 +157,9 @@ public class ProveedoresFrame extends JInternalFrame {
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
         
+        // Sin botón "Editar": se edita con doble clic en la fila. Existía el campo
+        // y se lo habilitaba en updateButtons(), pero nunca se agregó a un panel.
         btnNuevo = new JButton("Nuevo Proveedor");
-        btnEditar = new JButton("Editar");
         btnEliminar = new JButton("Eliminar");
         btnHistorial = new JButton("Ver Historial");
     }
@@ -218,7 +234,7 @@ public class ProveedoresFrame extends JInternalFrame {
             int activos = 0, inactivos = 0;
             for(Proveedor p : lista) {
                 tableModel.addRow(new Object[]{
-                    p.getNombre(), p.getCuit(), p.getTelefono(),
+                    p.getId(), p.getNombre(), p.getCuit(), p.getTelefono(),
                     p.getEmail(), p.getDireccion(), p.isActivo()
                 });
                 if (p.isActivo()) activos++; else inactivos++;
@@ -251,20 +267,24 @@ public class ProveedoresFrame extends JInternalFrame {
         }
     }
     
-    private void handleEditar(ActionEvent e) {
+    /**
+     * El id del proveedor de la fila seleccionada, o null si no hay ninguna.
+     *
+     * Un solo lugar donde se resuelve "qué fila eligió el usuario", para que
+     * editar, eliminar e historial no puedan diferir.
+     */
+    private Integer idSeleccionado() {
         int row = table.getSelectedRow();
-        if(row < 0) return;
-        
-        // Obtener el nombre del proveedor de la primera columna visible
-        String nombre = (String) tableModel.getValueAt(table.convertRowIndexToModel(row), 0);
-        
+        if (row < 0) return null;
+        return (Integer) tableModel.getValueAt(table.convertRowIndexToModel(row), COL_ID);
+    }
+
+    private void handleEditar(ActionEvent e) {
+        Integer id = idSeleccionado();
+        if (id == null) return;
+
         try {
-            // Buscar proveedor por nombre (ya que no mostramos el ID)
-            Proveedor p = proveedorService.findByFiltro(nombre).stream()
-                .filter(prov -> prov.getNombre().equals(nombre))
-                .findFirst()
-                .orElse(null);
-                
+            Proveedor p = proveedorService.findById(id);
             if (p == null) {
                 JOptionPane.showMessageDialog(this, "No se encontró el proveedor.");
                 return;
@@ -283,27 +303,20 @@ public class ProveedoresFrame extends JInternalFrame {
     }
     
     private void handleEliminar(ActionEvent e) {
-        int row = table.getSelectedRow();
-        if(row < 0) return;
-        
-        // Obtener el nombre del proveedor de la primera columna visible
-        String nombre = (String) tableModel.getValueAt(table.convertRowIndexToModel(row), 0);
-        Boolean activo = (Boolean) tableModel.getValueAt(table.convertRowIndexToModel(row), 5);
-        
+        Integer id = idSeleccionado();
+        if (id == null) return;
+
         try {
-            // Buscar proveedor por nombre para obtener el ID
-            Proveedor proveedorSeleccionado = proveedorService.findByFiltro(nombre).stream()
-                .filter(prov -> prov.getNombre().equals(nombre))
-                .findFirst()
-                .orElse(null);
-                
+            Proveedor proveedorSeleccionado = proveedorService.findById(id);
             if (proveedorSeleccionado == null) {
                 JOptionPane.showMessageDialog(this, "No se encontró el proveedor.");
                 return;
             }
-            
-            Integer id = proveedorSeleccionado.getId();
-        
+
+            // El nombre sale del objeto recién leído, no de la tabla: es para el
+            // texto del diálogo, mientras que el id es lo que manda para actuar.
+            String nombre = proveedorSeleccionado.getNombre();
+
             com.kiosco.util.DialogoBaja.Opcion opcion = com.kiosco.util.DialogoBaja.preguntar(
                 this, "el proveedor", nombre,
                 "Solo se puede eliminar si no tiene compras registradas ni productos asignados.");
@@ -327,14 +340,10 @@ public class ProveedoresFrame extends JInternalFrame {
     }
     
     private void handleHistorial(ActionEvent e) {
-        int row = table.getSelectedRow();
-        if (row < 0) return;
-        String nombre = (String) tableModel.getValueAt(table.convertRowIndexToModel(row), 0);
+        Integer id = idSeleccionado();
+        if (id == null) return;
         try {
-            Proveedor p = proveedorService.findByFiltro(nombre).stream()
-                .filter(prov -> prov.getNombre().equals(nombre))
-                .findFirst()
-                .orElse(null);
+            Proveedor p = proveedorService.findById(id);
             if (p == null) {
                 JOptionPane.showMessageDialog(this, "No se encontró el proveedor.");
                 return;
@@ -348,7 +357,6 @@ public class ProveedoresFrame extends JInternalFrame {
 
     private void updateButtons() {
         boolean sel = table.getSelectedRow() >= 0;
-        btnEditar.setEnabled(sel);
         btnEliminar.setEnabled(sel);
         btnHistorial.setEnabled(sel);
     }

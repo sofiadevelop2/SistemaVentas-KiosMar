@@ -37,9 +37,10 @@ public class MainWindow extends JFrame {
         initUI();
         configurarMenuSegunRol();
 
-        // El inicio es la primera pantalla: entrar a un escritorio vacío obliga a
-        // ir a buscar al menú lo que se debería ver de entrada.
-        abrirInicio();
+        // Ventas es la primera pantalla: es donde se pasa el turno. Entrar a un
+        // escritorio vacío obliga a ir a buscar al menú lo que se debería ver de
+        // entrada. Si la caja está cerrada, abrirPuntoDeVenta() ofrece abrirla.
+        abrirPuntoDeVenta();
     }
 
     private void initUI() {
@@ -87,16 +88,6 @@ public class MainWindow extends JFrame {
         JMenuBar menuBar = new JMenuBar();
         menuBar.setBackground(Theme.CARD_WHITE);
         menuBar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER_LIGHT));
-
-        // --- MENÚ INICIO — siempre visible: el panel se arma solo con lo que el
-        //     usuario puede ver, así que no hay permiso que filtrar acá.
-        JMenu menuInicio = new JMenu("Inicio");
-        menuInicio.setForeground(Theme.TEXT_PRIMARY);
-        JMenuItem itemInicio = new JMenuItem("Ver el Inicio (F3)");
-        itemInicio.setAccelerator(KeyStroke.getKeyStroke("F3"));
-        itemInicio.addActionListener(e -> abrirInicio());
-        menuInicio.add(itemInicio);
-        menuBar.add(menuInicio);
 
         // --- MENÚ CAJA ---
         JMenu menuCaja = new JMenu("Caja");
@@ -298,15 +289,7 @@ public class MainWindow extends JFrame {
         abrirInternalFrame(new CuentasPagarFrame(usuarioActual));
     }
 
-    // ── Navegación desde la pantalla de inicio ──────────────────────────────
-    //
-    // Cada tarjeta del inicio ofrece el salto a la pantalla donde se actúa. Son
-    // los MISMOS destinos que arma el menú; la tarjeta decide cuál ofrecer según
-    // el permiso, igual que se decide ahí si el ítem se agrega o no.
-
-    public void abrirInicio() {
-        abrirInternalFrame(new InicioFrame(usuarioActual, this));
-    }
+    // ── Navegación entre pantallas ───────────────────────────
 
     public void abrirProductos() {
         abrirInternalFrame(new ProductManagementFrame(usuarioActual));

@@ -29,8 +29,17 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     private final VentaPresenter presenter;
     private final Usuario usuarioActual;
 
+    /**
+     * Todas las ventas de esta pantalla se registran con el mismo tipo.
+     *
+     * Había un combo "Tipo" con PUBLICO / INTERNA arriba de todo, que el cajero
+     * tenía que mirar en cada venta aunque siempre eligiera lo mismo. El campo es
+     * un String libre en Venta, así que las ventas viejas conservan su "PUBLICO" o
+     * "INTERNA" en el historial: solo cambia lo que se registra de acá en más.
+     */
+    private static final String TIPO_VENTA = "VENTA";
+
     // --- Izquierda ---
-    private JComboBox<String> cmbTipoVenta;
     private JTextField txtBuscarCli;
     private JLabel lblDatosCliente;
     private Autocomplete<Cliente> autoCli;
@@ -82,7 +91,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         this.bancoConfig = configService.getString("banco_transferencia", "");
         initUI();
         this.presenter.iniciarNuevaVenta();
-        this.presenter.setTipoVenta((String) cmbTipoVenta.getSelectedItem());
+        this.presenter.setTipoVenta(TIPO_VENTA);
     }
 
     // ════════════════════════════ LAYOUT ════════════════════════════
@@ -99,15 +108,6 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
         JPanel pTop = new JPanel();
         pTop.setLayout(new BoxLayout(pTop, BoxLayout.Y_AXIS));
-
-        // Tipo de venta (compacto)
-        JPanel pTipo = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 2));
-        pTipo.add(new JLabel("Tipo:"));
-        cmbTipoVenta = new JComboBox<>(new String[]{"PUBLICO", "INTERNA"});
-        cmbTipoVenta.addActionListener(e -> presenter.setTipoVenta((String) cmbTipoVenta.getSelectedItem()));
-        pTipo.add(cmbTipoVenta);
-        pTipo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        pTop.add(pTipo);
 
         // Cliente
         JPanel pCli = new JPanel(new BorderLayout(5, 2));
@@ -237,6 +237,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         addToggle(pToggles, FormaPago.TRANSFERENCIA, "Transf.");
         addToggle(pToggles, FormaPago.CREDITO);
         addToggle(pToggles, FormaPago.CUENTA_CORRIENTE);
+        sincronizarBotonFiado(); // arranca sin cliente, o sea apagado
         pMetodosContainer = new JPanel();
         pMetodosContainer.setLayout(new BoxLayout(pMetodosContainer, BoxLayout.Y_AXIS));
         lblEstadoPago = new JLabel(" ");
@@ -245,7 +246,19 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         JPanel pPagoCenter = new JPanel(new BorderLayout());
         pPagoCenter.add(pMetodosContainer, BorderLayout.NORTH);
         pPagoCenter.add(lblEstadoPago, BorderLayout.SOUTH);
-        pPago.add(pToggles, BorderLayout.NORTH);
+        // Los toggles son 5 botones que se pueden prender a la vez, pero eso no lo
+        // dice nada en pantalla: se leen como opciones excluyentes. El aviso va
+        // dentro de un contenedor propio porque pToggles es un GridLayout de una
+        // fila -meterlo ahí lo pondría como sexto botón al lado, no debajo-.
+        JLabel lblAvisoCombinar = new JLabel("Podés combinar varios medios de pago");
+        lblAvisoCombinar.setFont(lblAvisoCombinar.getFont().deriveFont(Font.ITALIC, 11f));
+        lblAvisoCombinar.setForeground(Color.GRAY);
+        lblAvisoCombinar.setBorder(BorderFactory.createEmptyBorder(3, 2, 0, 0));
+
+        JPanel pTogglesCont = new JPanel(new BorderLayout());
+        pTogglesCont.add(pToggles, BorderLayout.CENTER);
+        pTogglesCont.add(lblAvisoCombinar, BorderLayout.SOUTH);
+        pPago.add(pTogglesCont, BorderLayout.NORTH);
         pPago.add(pPagoCenter, BorderLayout.CENTER);
         p.add(pPago);
 
@@ -269,6 +282,29 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     /** Botón con la etiqueta canónica de la forma de pago. */
     private void addToggle(JPanel cont, String forma) {
         addToggle(cont, forma, FormaPago.etiqueta(forma));
+    }
+
+    /**
+     * Fiado sigue al cliente: sin cliente no hay cuenta corriente donde anotar.
+     *
+     * El botón se podía apretar siempre y recién ahí saltaba un cartel diciendo
+     * que faltaba el cliente. Ahora el estado del botón lo dice antes de tocarlo.
+     * El chequeo de toggleMetodo() se queda igual como red de seguridad.
+     *
+     * Un solo lugar para los tres momentos en que esto cambia -al construir la
+     * pantalla, al elegir cliente y al limpiar la venta- para que no puedan
+     * quedar en desacuerdo. Si se apaga con el Fiado activo, también se baja el
+     * toggle y se saca su fila de monto: si no, quedaba un pago a cuenta
+     * corriente sin cliente a quien cobrarle.
+     */
+    private void sincronizarBotonFiado() {
+        JToggleButton btnFiado = botonesMetodo.get(FormaPago.CUENTA_CORRIENTE);
+        if (btnFiado == null) return;
+        btnFiado.setEnabled(clienteSeleccionado);
+        if (!clienteSeleccionado && btnFiado.isSelected()) {
+            btnFiado.setSelected(false);
+            toggleMetodo(FormaPago.CUENTA_CORRIENTE, false);
+        }
     }
 
     /** Variante con texto propio, solo para cuando no entra el canónico. */
@@ -398,6 +434,11 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
             pMetodosContainer.add(m.panel);
             // Sugerir el restante (o el total si es el primero)
             m.txtMonto.setText(restanteSugerido().toPlainString());
+            // Seleccionado, no solo enfocado: el monto sugerido casi siempre sirve,
+            // pero cuando no, había que ir al campo y borrarlo antes de escribir.
+            // Con todo seleccionado, tipear lo reemplaza y no tipear lo acepta.
+            m.txtMonto.requestFocusInWindow();
+            m.txtMonto.selectAll();
         } else {
             MetodoPago m = metodosActivos.remove(forma);
             if (m != null) pMetodosContainer.remove(m.panel);
@@ -551,7 +592,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     // ════════════════════════════ COBRAR ════════════════════════════
     private void cobrar() {
         if (carritoActual.isEmpty()) return;
-        presenter.setTipoVenta((String) cmbTipoVenta.getSelectedItem());
+        presenter.setTipoVenta(TIPO_VENTA);
 
         BigDecimal total = totalActual;
         List<Pago> aRegistrar = new ArrayList<>();
@@ -656,6 +697,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         }
         metodosActivos.clear();
         if (pMetodosContainer != null) { pMetodosContainer.removeAll(); pMetodosContainer.revalidate(); pMetodosContainer.repaint(); }
+        sincronizarBotonFiado(); // la venta nueva arranca sin cliente
         recomputarEstado();
 
         if (autoCli != null) autoCli.ocultar();
@@ -740,6 +782,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     @Override
     public void mostrarInfoCliente(String nombre, BigDecimal deudaActual) {
         clienteSeleccionado = !"Consumidor Final".equals(nombre);
+        sincronizarBotonFiado();
         String texto = nombre;
         if (deudaActual != null && deudaActual.compareTo(BigDecimal.ZERO) > 0) {
             lblDatosCliente.setForeground(Color.RED);

@@ -5,6 +5,8 @@ import com.kiosco.model.CajaTurno;
 import com.kiosco.service.CajaService;
 
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.math.BigDecimal;
@@ -141,6 +143,17 @@ public class CierreCajaDialog extends JDialog {
     
     private void setupEvents() {
         txtMontoFisico.addActionListener(e -> calcularDiferencia());
+
+        // La diferencia se recalcula con cada tecla, no solo al apretar Enter:
+        // contar la plata y ver el faltante recién al confirmar obliga a volver
+        // atrás. Los tres métodos hacen lo mismo porque a un JTextField le
+        // llegan los tres (insert al tipear, remove al borrar, changed nunca en
+        // un documento sin atributos, pero se implementa igual por contrato).
+        txtMontoFisico.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e)  { calcularDiferencia(); }
+            @Override public void removeUpdate(DocumentEvent e)  { calcularDiferencia(); }
+            @Override public void changedUpdate(DocumentEvent e) { calcularDiferencia(); }
+        });
         
         btnCerrarTurno.addActionListener(this::handleCerrarTurno);
         btnCancelar.addActionListener(e -> dispose());
@@ -183,8 +196,13 @@ public class CierreCajaDialog extends JDialog {
             }
             
         } catch (NumberFormatException ex) {
-            txtDiferencia.setText("Error");
-            txtDiferencia.setBackground(Color.YELLOW);
+            // Numero a medio escribir ("1.", "-"): con el DocumentListener esto
+            // pasa en casi cada tecla, asi que no es un error que mostrar sino un
+            // "todavia no se". Se deja el recuadro neutro y se espera. Cerrar el
+            // turno con un monto invalido sigue avisando en handleCerrarTurno().
+            txtDiferencia.setText("");
+            txtDiferencia.setBackground(Color.WHITE);
+            txtDiferencia.setForeground(Color.BLACK);
         }
     }
     

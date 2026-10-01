@@ -152,7 +152,14 @@ public class CajaService {
             managed.setFechaCierre(LocalDateTime.now());
             managed.setMontoCierre(montoFisico); // lo que hay físicamente
             managed.setEstado(EstadoCaja.CERRADO);
-            managed.setObservaciones(observaciones + " | Diferencia: " + diferencia);
+            // El " | " separa la nota del cajero de la diferencia calculada, asi que
+            // sin nota no hay nada que separar: quedaba un pipe colgando al principio
+            // ("| Diferencia: -900.00") en todo cierre sin observaciones, que son casi
+            // todos. Y la diferencia iba por el toString del BigDecimal —"-900.00"—
+            // mientras el resto de la pantalla muestra "$-900,00".
+            String nota = observaciones == null ? "" : observaciones.trim();
+            String detalleDif = "Diferencia: " + com.kiosco.util.Formato.moneda(diferencia);
+            managed.setObservaciones(nota.isEmpty() ? detalleDif : nota + " | " + detalleDif);
             // Contadores finales por seguridad (valor autoritativo, sobre el running del trigger)
             managed.setMontoVentas(ventas);
             managed.setMontoRetiros(egresos);

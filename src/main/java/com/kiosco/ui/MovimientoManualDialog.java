@@ -56,7 +56,7 @@ public class MovimientoManualDialog extends JDialog {
         
         cmbMotivo = new JComboBox<>();
         if (esIngreso) {
-            cmbMotivo.addItem("Traje más cambio");
+            cmbMotivo.addItem("Fondo de cambio");
             cmbMotivo.addItem("Ingreso extra");
             cmbMotivo.addItem("Devolución de proveedor");
             cmbMotivo.addItem("Otro ingreso");

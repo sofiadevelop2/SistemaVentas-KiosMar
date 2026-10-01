@@ -17,26 +17,24 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
+
 import javax.swing.JTextField;
 import javax.swing.Timer;
 
 import com.kiosco.model.CajaTurno;
 import com.kiosco.model.Usuario;
-import com.kiosco.service.AuditoriaService;
+
 import com.kiosco.service.CajaService;
 
 public class AperturaCajaDialog extends JDialog {
     
     private final CajaService cajaService;
-    private final AuditoriaService auditoriaService;
+
     private final Usuario usuarioActual;
     
     private JTextField txtMontoApertura;
     private JTextField txtFechaHora;
-    private JTextArea txtObservaciones;
-    private JScrollPane scrollObservaciones;
+
     private JButton btnAbrirCaja;
     private JButton btnCancelar;
     private JLabel lblEstado;
@@ -49,7 +47,7 @@ public class AperturaCajaDialog extends JDialog {
         super(parent, "Apertura de Caja", true);
         this.usuarioActual = usuario;
         this.cajaService = new CajaService();
-        this.auditoriaService = new AuditoriaService();
+
         
         initializeComponents();
         setupLayout();
@@ -64,11 +62,7 @@ public class AperturaCajaDialog extends JDialog {
         txtFechaHora.setEditable(false);
         txtFechaHora.setText(LocalDateTime.now().format(DF));
         
-        txtObservaciones = new JTextArea(3, 30);
-        txtObservaciones.setLineWrap(true);
-        txtObservaciones.setWrapStyleWord(true);
-        scrollObservaciones = new JScrollPane(txtObservaciones);
-        
+
         btnAbrirCaja = new JButton("Abrir Caja");
         com.kiosco.util.Theme.applyButtonStyle(btnAbrirCaja, "positive");
 
@@ -102,18 +96,12 @@ public class AperturaCajaDialog extends JDialog {
         gbc.gridx = 2;
         mainPanel.add(new JLabel("(Efectivo en caja al iniciar)"), gbc);
         
-        // Observaciones
-        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 3;
-        mainPanel.add(new JLabel("Observaciones:"), gbc);
-        gbc.gridy = 3;
-        mainPanel.add(scrollObservaciones, gbc);
-        
         // Estado
-        gbc.gridx = 0; gbc.gridy = 4; gbc.gridwidth = 3;
+        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 3;
         mainPanel.add(lblEstado, gbc);
         
         // Botones
-        gbc.gridy = 5; gbc.gridwidth = 1;
+        gbc.gridy = 3; gbc.gridwidth = 1;
         gbc.anchor = GridBagConstraints.CENTER;
         mainPanel.add(btnAbrirCaja, gbc);
         gbc.gridx = 2;
@@ -148,7 +136,6 @@ public class AperturaCajaDialog extends JDialog {
                 lblEstado.setForeground(new Color(46, 125, 50));
                 btnAbrirCaja.setEnabled(false);
                 txtMontoApertura.setEnabled(false);
-                txtObservaciones.setEnabled(false);
                 
                 // Auto-cerrar después de 3 segundos
                 Timer timer = new Timer(3000, e -> {
@@ -163,7 +150,6 @@ public class AperturaCajaDialog extends JDialog {
                 lblEstado.setForeground(new Color(0xEA580C)); // naranja (no amarillo)
                 btnAbrirCaja.setEnabled(false);
                 txtMontoApertura.setEnabled(false);
-                txtObservaciones.setEnabled(false);
             } else {
                 // Se necesita abrir caja
                 lblEstado.setText(com.kiosco.util.Theme.AVISO + " Debe abrir la caja para comenzar a operar");
@@ -183,12 +169,6 @@ public class AperturaCajaDialog extends JDialog {
         
         BigDecimal montoApertura = new BigDecimal(txtMontoApertura.getText().trim());
         cajaService.abrirCaja(usuarioActual, montoApertura);
-        
-        String observaciones = txtObservaciones.getText().trim();
-        if (!observaciones.isEmpty()) {
-            auditoriaService.registrarAccion(usuarioActual, "APERTURA_CAJA_NOTAS", "caja_turnos", 
-                "monto=" + montoApertura + ", obs=" + observaciones);
-        }
         
         JOptionPane.showMessageDialog(this, "Caja abierta exitosamente", "Éxito", JOptionPane.INFORMATION_MESSAGE);
         cajaAbierta = true;
