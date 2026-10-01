@@ -14,3 +14,9 @@ replay_pid*.log
 .idea/
 *.iml
 .vscode/
+.claude/
+.agents/
+.cursor/
+CLAUDE.md
+AGENTS.md
+.github/copilot-instructions.md
