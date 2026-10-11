@@ -10,10 +10,31 @@ import com.kiosco.model.Proveedor;
 import com.kiosco.model.Usuario;
 import com.kiosco.util.ValidationUtils;
 
+/**
+ * Reglas de negocio de los proveedores (a quienes el kiosco les compra mercadería).
+ * Las pantallas piden acá y este service valida y aplica permisos antes de pasarle el
+ * trabajo a {@code ProveedorDAO} (DAO = clase de acceso a datos: la que lee y escribe la
+ * tabla {@code proveedores}).
+ *
+ * <ul>
+ *   <li>Alta y edición con validación: nombre obligatorio, CUIT obligatorio y válido,
+ *       teléfono y email correctos si se cargan, y nombre y CUIT sin repetirse.
+ *       CUIT es la clave tributaria argentina de 11 dígitos; se valida su dígito
+ *       verificador para detectar errores de tipeo.</li>
+ *   <li>Baja lógica (desactivar sin borrar) y borrado real, con las restricciones que
+ *       protegen el historial de compras.</li>
+ *   <li>Las operaciones de escritura exigen el permiso {@code PROVEEDORES_GESTION}
+ *       (si falta, se lanza {@code SinPermisoException}) y quedan registradas en
+ *       {@code AuditoriaService}. Las consultas no piden permiso.</li>
+ * </ul>
+ */
 public class ProveedorService {
     
+    /** Acceso a la tabla de proveedores. */
     private final ProveedorDAO proveedorDAO;
+    /** Registro de quién hizo cada acción de escritura. */
     private final AuditoriaService auditoriaService;
+    /** Verifica los permisos del usuario. */
     private final UsuarioService usuarioService;
     
     public ProveedorService() {
@@ -22,9 +43,11 @@ public class ProveedorService {
         this.usuarioService = new UsuarioService();
     }
 
+    /** Búsqueda por texto libre en nombre, CUIT, teléfono, email y dirección. */
     public List<Proveedor> findByFiltro(String filtro) throws SQLException {
     return proveedorDAO.findByFiltro(filtro);
 }
+    /** Todos los proveedores, activos e inactivos, ordenados por nombre. */
     public List<Proveedor> findAll() throws SQLException {
         return proveedorDAO.findAll();
     }
@@ -36,7 +59,13 @@ public class ProveedorService {
         return proveedorDAO.findById(id);
     }
     
-    // === VALIDACIONES ===
+    // --- Validaciones ---
+    /**
+     * Reglas de formato, sin consultar la base. Lanza {@code IllegalArgumentException} con
+     * un mensaje para el usuario si falta el nombre, si el CUIT falta o es inválido
+     * (formato y dígito verificador), o si el teléfono o el email cargados tienen un
+     * formato incorrecto. Teléfono y email son opcionales: solo se validan si vienen con datos.
+     */
     private void validarFormato(Proveedor proveedor) {
         if (proveedor.getNombre() == null || proveedor.getNombre().trim().isEmpty())
             throw new IllegalArgumentException("El nombre del proveedor es obligatorio.");
@@ -52,8 +81,13 @@ public class ProveedorService {
             ValidationUtils.validarEmail(proveedor.getEmail(), "Email");
     }
     
+    /**
+     * Impide dos proveedores con el mismo nombre (sin distinguir mayúsculas) o el mismo
+     * CUIT (con o sin guiones). Se excluye el propio id para poder editar un proveedor
+     * sin que choque consigo mismo.
+     */
     private void validarDuplicados(Proveedor proveedor) throws SQLException {
-        // Verificar nombre duplicado (case-insensitive)
+        // Verificar nombre duplicado (sin distinguir mayúsculas)
         if (proveedorDAO.existeNombre(proveedor.getNombre(), proveedor.getId()))
             throw new IllegalArgumentException(
                 "Ya existe un proveedor con el nombre: " + proveedor.getNombre());
@@ -66,26 +100,36 @@ public class ProveedorService {
         }
     }
     
-    // === CRUD CON VALIDACIONES ===
+    // --- Alta, edición y baja con validaciones ---
     /**
-     * @throws SinPermisoException si el usuario no tiene el permiso PROVEEDORES_GESTION
+     * Crea o edita un proveedor (es nuevo si no tiene id) y registra la acción en la auditoría.
+     *
+     * <p>Pasos: 1) verificar permiso, 2) normalizar (nombre sin espacios sobrantes, CUIT
+     * con formato XX-XXXXXXXX-X, email en minúsculas, para que el mismo dato no se guarde
+     * escrito de dos formas), 3) validar formato, 4) validar duplicados, 5) guardar.</p>
+     *
+     * @return el proveedor guardado (con id si era nuevo)
+     * @throws SinPermisoException      si el usuario no tiene el permiso PROVEEDORES_GESTION
+     * @throws IllegalArgumentException si falla alguna validación o hay duplicados
+     * @throws SQLException             si falla el guardado
      */
     public Proveedor save(Proveedor proveedor, Usuario usuario) throws Exception {
         if (!usuarioService.hasPermission(usuario, Permisos.PROVEEDORES_GESTION)) {
             throw new SinPermisoException(Permisos.PROVEEDORES_GESTION,
                 "No tiene permiso para crear o editar proveedores.");
         }
-        // Normalización
+        // 1) Normalización
         proveedor.setNombre(proveedor.getNombre().trim());
         if (proveedor.getCuit() != null && !proveedor.getCuit().trim().isEmpty())
             proveedor.setCuit(ValidationUtils.normalizarCUIT(proveedor.getCuit()));
         if (proveedor.getEmail() != null)
             proveedor.setEmail(proveedor.getEmail().trim().toLowerCase());
         
-        // Validaciones
+        // 2) Validaciones
         validarFormato(proveedor);
         validarDuplicados(proveedor);
         
+        // 3) Guardar y auditar
         boolean esNuevo = proveedor.getId() == null;
         proveedorDAO.save(proveedor);
         
@@ -97,10 +141,16 @@ public class ProveedorService {
     }
     
     /**
-     * Cambia el estado activo/inactivo de un proveedor.
-     * No permite desactivar si tiene compras pendientes de pago.
+     * Cambia el estado activo/inactivo de un proveedor (baja lógica: la fila se conserva
+     * junto con su historial de compras). Se audita la acción.
      *
-     * @throws SinPermisoException si el usuario no tiene el permiso PROVEEDORES_GESTION
+     * <p>Regla: no se puede desactivar un proveedor que tiene compras en estado PENDIENTE
+     * (pedidas y todavía no recibidas), para no dejar compras en curso con un proveedor
+     * dado de baja. Activar no tiene restricciones.</p>
+     *
+     * @param activar {@code true} para activar, {@code false} para desactivar
+     * @throws SinPermisoException   si el usuario no tiene el permiso PROVEEDORES_GESTION
+     * @throws IllegalStateException si al desactivar tiene compras pendientes
      */
     public void cambiarEstado(Integer proveedorId, boolean activar, Usuario usuario) throws Exception {
         if (!usuarioService.hasPermission(usuario, Permisos.PROVEEDORES_GESTION)) {
@@ -108,7 +158,7 @@ public class ProveedorService {
                 "No tiene permiso para activar o desactivar proveedores.");
         }
         if (!activar) {
-            // Verificar compras pendientes antes de desactivar
+            // Solo desactivar tiene restricción: se consulta si hay compras pendientes.
             boolean tieneDeuda = proveedorDAO.tieneComprasPendientes(proveedorId);
             if (tieneDeuda)
                 throw new IllegalStateException(
@@ -120,13 +170,16 @@ public class ProveedorService {
         auditoriaService.registrarAccion(usuario,
             activar ? "ACTIVAR_PROVEEDOR" : "DESACTIVAR_PROVEEDOR",
             "proveedores", "ProveedorId: " + proveedorId);
-        
     }
     
     /**
-     * Elimina un proveedor si no tiene historial de compras.
+     * Elimina definitivamente un proveedor, solo si no tiene compras registradas ni
+     * productos asignados: borrarlo dejaría esos datos sin proveedor. Si tiene historial,
+     * el mensaje indica usar "Desactivar", que lo saca de circulación sin perder nada.
+     * Se audita la acción.
      *
-     * @throws SinPermisoException si el usuario no tiene el permiso PROVEEDORES_GESTION
+     * @throws SinPermisoException   si el usuario no tiene el permiso PROVEEDORES_GESTION
+     * @throws IllegalStateException si el proveedor tiene compras o productos asociados
      */
     public void delete(Integer proveedorId, Usuario usuario) throws Exception {
         if (!usuarioService.hasPermission(usuario, Permisos.PROVEEDORES_GESTION)) {
@@ -143,13 +196,14 @@ public class ProveedorService {
         
         auditoriaService.registrarAccion(usuario, "ELIMINAR_PROVEEDOR",
             "proveedores", "ProveedorId: " + proveedorId);
-        
     }
     
+    /** Búsqueda por texto; equivale a {@link #findByFiltro(String)} (también mira CUIT, teléfono, email y dirección). */
     public List<Proveedor> findByNombre(String nombre) throws SQLException {
         return proveedorDAO.findByName(nombre);
     }
     
+    /** Igual que {@link #findByNombre(String)}: búsqueda por texto libre sobre los datos del proveedor. */
     public List<Proveedor> buscar(String termino) throws SQLException {
         return proveedorDAO.findByName(termino);
     }

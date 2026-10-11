@@ -22,31 +22,35 @@ import com.kiosco.model.Proveedor;
 import com.kiosco.service.CategoriaService;
 
 /**
- * Alta mínima de producto, para usar en medio de otra tarea.
- *
- * Existe aparte de {@link ProductoEditFrame} a propósito: ese formulario pide
- * nueve campos, y en el medio de cargar una compra eso es abandonar la tarea.
- * Acá se piden los dos que el negocio exige de verdad —nombre y precio de
- * venta, los únicos que valida ProductoService y los únicos NOT NULL en la
- * tabla— más código y categoría, que casi siempre se saben en ese momento.
- *
- * Dos valores se resuelven solos y no se preguntan:
- *
- *  - El PROVEEDOR viene dado: se está creando el producto adentro de una compra
- *    a ese proveedor. Se muestra para que quede claro, sin poder cambiarlo.
- *  - El STOCK arranca en 0. La mercadería entra por la compra que se está
- *    cargando; ponerle stock acá la contaría dos veces.
- *
- * Lo que falte (stock mínimo, vencimiento, precio de costo) se completa después
- * desde Productos, con el formulario largo.
+ * Diálogo modal de alta mínima de producto, pensado para usarse en medio de otra tarea: cargar una
+ * compra ({@code NuevaCompraFrame}) o atender una venta en el mostrador ({@code PointOfSaleFrame}).
+ * <p>Este diálogo solo pide y valida los datos y arma un {@code Producto} en memoria; NO lo guarda.
+ * Quien lo abre consulta {@link #isConfirmado()} y {@link #getProducto()} y lo entrega a
+ * {@code ProductoService.save}, que exige el permiso {@code PRODUCTOS_GESTION}, valida de nuevo,
+ * guarda y audita. Para los combos usa {@code CategoriaService} y {@code ProveedorService}.</p>
+ * <p>Existe aparte de {@link ProductoEditFrame} a propósito: ese formulario pide nueve campos, y en el
+ * medio de cargar una compra eso implica abandonar la tarea. Acá se piden los dos datos que el
+ * negocio exige de verdad (nombre y precio de venta, los únicos que valida {@code ProductoService} y los
+ * únicos NOT NULL en la tabla), más código de barras y categoría, que casi siempre se conocen en ese
+ * momento.</p>
+ * <p>Hay dos modos, según la fábrica con la que se cree:</p>
+ * <ul>
+ *   <li>{@link #paraCompra}: el proveedor viene dado por la compra y se muestra sin poder cambiarlo; el
+ *       stock arranca en 0 porque la mercadería entra por esa misma compra, y ponerle stock acá la
+ *       contaría dos veces.</li>
+ *   <li>{@link #suelto}: se puede elegir un proveedor (opcional) y hay que indicar el stock inicial.</li>
+ * </ul>
+ * <p>Lo que falte (stock mínimo, vencimiento, precio de costo) se completa después desde Productos, con
+ * el formulario largo. Mientras tanto el producto se crea con costo 0, mínimo 0 y activo.</p>
  */
 public class ProductoRapidoDialog extends JDialog {
 
+    // Servicios usados solo para cargar las listas de los combos (categorías y proveedores).
     private final CategoriaService categoriaService = new CategoriaService();
     private final com.kiosco.service.ProveedorService proveedorService =
         new com.kiosco.service.ProveedorService();
 
-    /** Proveedor impuesto por el contexto (la compra). Null si no hay contexto. */
+    /** Proveedor impuesto por el contexto (la compra). Null si no hay contexto o la compra no tiene proveedor. */
     private final Proveedor proveedorFijo;
     /** true cuando se abre desde una compra: el stock lo va a poner esa compra. */
     private final boolean desdeCompra;
@@ -58,30 +62,37 @@ public class ProductoRapidoDialog extends JDialog {
     private JComboBox<Proveedor> cmbProveedor;   // solo si NO viene de una compra
     private JTextField txtStockInicial;          // idem
 
+    // Producto armado al confirmar; null mientras no se haya guardado en el diálogo.
     private Producto producto;
+    // true solo si el usuario completó la validación y apretó Guardar (no si cerró la ventana).
     private boolean confirmado = false;
 
     /**
-     * Alta desde una compra: el proveedor viene dado y el stock arranca en 0,
-     * porque la mercadería la va a sumar esa misma compra.
+     * Crea el diálogo en modo "desde una compra": el proveedor viene dado (el de la compra en curso) y
+     * el stock arranca en 0, porque la mercadería la suma esa misma compra.
+     *
+     * @param parent    ventana sobre la que se centra el diálogo
+     * @param proveedor proveedor de la compra; puede ser {@code null} si la compra no tiene uno elegido
+     *                  (se muestra "(sin proveedor)")
      */
     public static ProductoRapidoDialog paraCompra(Window parent, Proveedor proveedor) {
         return new ProductoRapidoDialog(parent, proveedor, true);
     }
 
     /**
-     * Alta suelta (por ejemplo desde el punto de venta): se puede elegir el
-     * proveedor —opcional, como en el resto del sistema— y hay que decir con
-     * cuánto stock entra, porque no hay ninguna compra que lo cargue.
+     * Alta suelta (por ejemplo desde el punto de venta): se puede elegir el proveedor (opcional,
+     * como en el resto del sistema) y hay que indicar con cuánto stock entra, porque no hay ninguna
+     * compra que lo cargue.
      *
-     * Ese campo no es un lujo: {@code VentaService.validarStockSuficiente}
-     * rechaza la venta si el stock quedaría negativo, y solo perdona al
-     * administrador. Un producto creado en 0 no se le podría vender a nadie.
+     * El stock inicial es necesario: {@code VentaService.validarStockSuficiente} rechaza la venta si
+     * el stock quedaría negativo y solo exceptúa al administrador. Un producto creado en 0 no se
+     * podría vender a nadie más.
      */
     public static ProductoRapidoDialog suelto(Window parent) {
         return new ProductoRapidoDialog(parent, null, false);
     }
 
+    /** Constructor privado: se usa a través de {@link #paraCompra} o {@link #suelto}, que fijan el modo. */
     private ProductoRapidoDialog(Window parent, Proveedor proveedor, boolean desdeCompra) {
         super(parent, "Nuevo producto (alta rápida)", ModalityType.APPLICATION_MODAL);
         this.proveedorFijo = proveedor;
@@ -91,6 +102,12 @@ public class ProductoRapidoDialog extends JDialog {
         setLocationRelativeTo(parent);
     }
 
+    /**
+     * Arma el formulario. Los campos fijos son nombre, código, precio de venta y categoría. Según el
+     * modo se agrega, para la compra, el proveedor como texto fijo; para el alta suelta, el combo de
+     * proveedor (con "(ninguno)" como primera opción) y el campo de stock inicial. Enter equivale a
+     * Guardar (botón por defecto).
+     */
     private void initComponents() {
         setLayout(new BorderLayout());
 
@@ -112,28 +129,31 @@ public class ProductoRapidoDialog extends JDialog {
         }
 
         int y = 0;
-        g.gridx = 0; g.gridy = y; form.add(new JLabel("Nombre (*):"), g);
+        g.gridx = 0; g.gridy = y; form.add(com.kiosco.util.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), g);
         g.gridx = 1; form.add(txtNombre, g); y++;
 
-        g.gridx = 0; g.gridy = y; form.add(new JLabel("Código de barras:"), g);
+        g.gridx = 0; g.gridy = y; form.add(com.kiosco.util.Accesibilidad.etiqueta("Código de barras:", txtCodigo, java.awt.event.KeyEvent.VK_C), g);
         g.gridx = 1; form.add(txtCodigo, g); y++;
 
-        g.gridx = 0; g.gridy = y; form.add(new JLabel("Precio de venta (*):"), g);
+        g.gridx = 0; g.gridy = y; form.add(com.kiosco.util.Accesibilidad.etiqueta("Precio de venta (*):", txtPrecioVenta, java.awt.event.KeyEvent.VK_P), g);
         g.gridx = 1; form.add(txtPrecioVenta, g); y++;
 
-        g.gridx = 0; g.gridy = y; form.add(new JLabel("Categoría:"), g);
+        g.gridx = 0; g.gridy = y; form.add(com.kiosco.util.Accesibilidad.etiqueta("Categoría:", cmbCategoria, java.awt.event.KeyEvent.VK_A), g);
         g.gridx = 1; form.add(cmbCategoria, g); y++;
 
-        g.gridx = 0; g.gridy = y; form.add(new JLabel("Proveedor:"), g);
+        JLabel lblProveedor = new JLabel("Proveedor:");
+        lblProveedor.setDisplayedMnemonic(java.awt.event.KeyEvent.VK_R);
+        g.gridx = 0; g.gridy = y; form.add(lblProveedor, g);
         if (desdeCompra) {
             // No se elige: es el de la compra que se está cargando.
             JLabel lblProv = new JLabel(proveedorFijo != null
                 ? proveedorFijo.getNombre() : "(sin proveedor)");
             lblProv.setFont(lblProv.getFont().deriveFont(java.awt.Font.BOLD));
+            lblProveedor.setLabelFor(lblProv);
             g.gridx = 1; form.add(lblProv, g); y++;
         } else {
-            // Opcional, como en el resto del sistema: ni ProductoService ni la
-            // columna proveedor_id lo exigen. La primera opción es "(ninguno)".
+            // Opcional, como en el resto del sistema: ni ProductoService ni la columna
+            // proveedor_id lo exigen. La primera opción es "(ninguno)".
             cmbProveedor = new JComboBox<>();
             cmbProveedor.addItem(null);
             try {
@@ -149,12 +169,14 @@ public class ProductoRapidoDialog extends JDialog {
                     return this;
                 }
             });
+            lblProveedor.setLabelFor(cmbProveedor);
+            com.kiosco.util.Accesibilidad.nombre(cmbProveedor, "Proveedor");
             g.gridx = 1; form.add(cmbProveedor, g); y++;
 
             // Sin este campo el producto entraría en 0 y no se podría vender:
             // VentaService rechaza el stock negativo salvo para el administrador.
-            g.gridx = 0; g.gridy = y; form.add(new JLabel("Stock inicial:"), g);
             txtStockInicial = new JTextField("0", 22);
+            g.gridx = 0; g.gridy = y; form.add(com.kiosco.util.Accesibilidad.etiqueta("Stock inicial:", txtStockInicial, java.awt.event.KeyEvent.VK_S), g);
             g.gridx = 1; form.add(txtStockInicial, g); y++;
         }
 
@@ -163,11 +185,13 @@ public class ProductoRapidoDialog extends JDialog {
             ? "<html><i>Entra con stock 0: la mercadería la suma esta compra."
               + "<br>El resto de los datos se completa después desde Productos.</i></html>"
             : "<html><i>El resto de los datos se completa después desde Productos.</i></html>");
-        nota.setForeground(java.awt.Color.GRAY);
+        nota.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);   // color con contraste de al menos 4,6:1 (accesibilidad)
         form.add(nota, g);
 
         JButton btnGuardar = new JButton("Guardar");
         JButton btnLimpiar = new JButton("Limpiar Campos");
+        btnGuardar.setMnemonic(java.awt.event.KeyEvent.VK_G);
+        btnLimpiar.setMnemonic(java.awt.event.KeyEvent.VK_L);
         btnGuardar.addActionListener(e -> onGuardar());
         btnLimpiar.addActionListener(e -> limpiarCampos());
 
@@ -181,6 +205,7 @@ public class ProductoRapidoDialog extends JDialog {
         getRootPane().setDefaultButton(btnGuardar);
     }
 
+    /** Vacía los campos y deja los valores iniciales (stock inicial en 0, primera categoría, sin proveedor). */
     private void limpiarCampos() {
         txtNombre.setText("");
         txtCodigo.setText("");
@@ -192,14 +217,25 @@ public class ProductoRapidoDialog extends JDialog {
     }
 
     /**
-     * Arma el Producto en memoria. NO lo guarda: quien abre el diálogo decide
-     * cuándo persistirlo, igual que hacen los demás *Dialog del sistema.
+     * Valida los datos y arma el {@code Producto} en memoria. NO lo guarda en la base: quien abre el
+     * diálogo decide cuándo persistirlo (con {@code ProductoService.save}), igual que hacen los demás
+     * diálogos del sistema.
+     *
+     * <ul>
+     *   <li>1) El nombre no puede estar vacío.</li>
+     *   <li>2) El precio de venta debe ser un número (acepta coma o punto) mayor a cero. Se usa
+     *       {@code BigDecimal}, el tipo exacto para dinero.</li>
+     *   <li>3) Solo en el alta suelta: el stock inicial debe ser un entero no negativo.</li>
+     *   <li>4) Si todo es válido, arma el producto y cierra el diálogo; ante el primer error muestra el
+     *       mensaje, vuelve el foco al campo y deja el diálogo abierto.</li>
+     * </ul>
+     * Valores que se fijan sin preguntar: costo 0, mínimo 0 y producto activo. En modo compra el stock
+     * queda en 0 y el proveedor es el de la compra.
      */
     private void onGuardar() {
         String nombre = txtNombre.getText().trim();
         if (nombre.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "El nombre es obligatorio.",
-                "Validación", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, "El nombre es obligatorio.");
             txtNombre.requestFocus();
             return;
         }
@@ -208,14 +244,12 @@ public class ProductoRapidoDialog extends JDialog {
         try {
             precio = new BigDecimal(txtPrecioVenta.getText().trim().replace(",", "."));
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "El precio de venta tiene que ser un número.",
-                "Validación", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, "El precio de venta tiene que ser un número.");
             txtPrecioVenta.requestFocus();
             return;
         }
         if (precio.compareTo(BigDecimal.ZERO) <= 0) {
-            JOptionPane.showMessageDialog(this, "El precio de venta debe ser mayor a cero.",
-                "Validación", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, "El precio de venta debe ser mayor a cero.");
             txtPrecioVenta.requestFocus();
             return;
         }
@@ -225,14 +259,12 @@ public class ProductoRapidoDialog extends JDialog {
             try {
                 stock = Integer.parseInt(txtStockInicial.getText().trim());
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "El stock inicial tiene que ser un número entero.",
-                    "Validación", JOptionPane.WARNING_MESSAGE);
+                com.kiosco.util.Avisos.advertencia(this, "El stock inicial tiene que ser un número entero.");
                 txtStockInicial.requestFocus();
                 return;
             }
             if (stock < 0) {
-                JOptionPane.showMessageDialog(this, "El stock inicial no puede ser negativo.",
-                    "Validación", JOptionPane.WARNING_MESSAGE);
+                com.kiosco.util.Avisos.advertencia(this, "El stock inicial no puede ser negativo.");
                 txtStockInicial.requestFocus();
                 return;
             }
@@ -256,7 +288,9 @@ public class ProductoRapidoDialog extends JDialog {
         dispose();
     }
 
+    /** Indica si el usuario confirmó el alta; si es false, el producto no debe guardarse. */
     public boolean isConfirmado() { return confirmado; }
 
+    /** Devuelve el producto armado (todavía sin guardar en la base), o {@code null} si no se confirmó. */
     public Producto getProducto() { return producto; }
 }

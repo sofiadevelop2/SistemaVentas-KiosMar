@@ -4,9 +4,6 @@ Aplicacion de escritorio desarrollada en Java para administrar la operatoria de
 un kiosco: ventas, stock, caja, clientes, cuentas corrientes, compras a
 proveedores, reportes y auditoria.
 
-Es un sistema utilizado por un comercio en su operativa diaria y mantenido
-para acompañar sus necesidades de ventas, stock y administración.
-
 Este proyecto fue creado como sistema de gestion completo, con foco en separar
 responsabilidades, mantener reglas de negocio fuera de la interfaz grafica y
 organizar el acceso a datos de forma mantenible.
@@ -39,10 +36,10 @@ historiales.
 - Java 17
 - Swing
 - Maven
-- MySQL (servidor 9.1, driver mysql-connector-java 8.0.33)
+- MySQL (servidor 9.1, driver com.mysql:mysql-connector-j 8.4.0)
 - JPA / Hibernate 5.6.15
 - HikariCP 5.1.0
-- SLF4J 1.7.36 + Logback 1.2.12
+- SLF4J 1.7.36 + Logback 1.2.13
 - jBCrypt 0.4
 - JUnit 4.13.2
 
@@ -96,9 +93,12 @@ cuentas corrientes.
 
 - **Logging con SLF4J + Logback** a archivo rotativo en
   `~/.kiosco-sistema/logs/kiosco.log` (10 MB por archivo, tope de 100 MB).
-  No quedan `printStackTrace` ni `System.err` en el codigo: un fallo en
+  La aplicacion en si no usa `printStackTrace` ni `System.err`: un fallo en
   produccion deja rastro consultable en vez de perderse en una consola que
-  nadie mira. La severidad se asigna por consecuencia real: `ERROR` cuando la
+  nadie mira. (La unica excepcion es `SetupAdminInicial`, una herramienta de
+  linea de comandos aparte que no corre dentro de la app y usa `System.err`
+  a proposito, porque se ejecuta antes de que haya nada mas mirando el log).
+  La severidad se asigna por consecuencia real: `ERROR` cuando la
   operacion que el usuario pidio no se completo, `WARN` cuando falla una carga
   secundaria y la aplicacion sigue operando.
 - Los mensajes registran el hecho, no los datos del negocio: numero de venta si,
@@ -127,7 +127,7 @@ database/
 ```
 
 - **`schema.sql`** crea las 21 tablas y carga los datos sin los cuales el
-  sistema no arranca: los 3 roles, los 24 permisos, las 49 asignaciones de
+  sistema no arranca: los 3 roles, los 25 permisos, las 51 asignaciones de
   permiso por rol, y el usuario `admin` inicial (marcado para cambio obligatorio
   de contrasena en el primer ingreso). La estructura se regenera desde la base
   real con `mysqldump --no-data --routines --triggers`, para que no pueda quedar
@@ -153,7 +153,16 @@ CREATE DATABASE kiosco_ventas
 ```bash
 mysql -u root kiosco_ventas < database/schema.sql
 mysql -u root kiosco_ventas < database/seed.sql    # opcional: datos de ejemplo
+
+# Usuario con privilegios acotados para que use la app en tiempo de ejecucion
+# (editar antes la contrasena del script, no dejar el placeholder):
+mysql -u root kiosco_ventas < database/migrations/2026-09-24_usuario_bd_privilegios_acotados.sql
 ```
+
+`root` es solo para estos pasos de instalacion (crear tablas, cargar datos
+iniciales): es un usuario administrativo que vos usas una vez, nunca el que
+la app guarda en su configuracion. La app en si corre con `kiosmar_app`,
+creado por la migracion de arriba.
 
 **Las migraciones NO van en una instalacion nueva.** `schema.sql` se regenera
 desde la base real, asi que ya las tiene incorporadas; correrlas encima falla
@@ -175,14 +184,36 @@ Como consecuencia, `schema.sql` tampoco borra nada: si la base ya tiene las
 tablas, falla en vez de pisarlas. Rehacerla desde cero es una decision explicita
 de quien administra (`DROP DATABASE ...`), no un efecto de ejecutar el script.
 
-Las credenciales locales se configuran en un archivo `db.properties`, que esta
-en `.gitignore` y no se versiona para evitar exponer datos sensibles.
+Las credenciales se configuran en `~/.kiosco-sistema/.env` (en el home de
+quien corre la app, no dentro del proyecto): copiar `.env.example` a esa
+ruta y completar `db.password` con la contrasena del usuario `kiosmar_app`.
+No es solo por costumbre — Maven empaqueta todo lo que hay en
+`src/main/resources` dentro del `.jar` final (`jar-with-dependencies`), asi
+que un archivo de credenciales ahi adentro termina viajando con la
+aplicacion que se entrega, sin importar que este en `.gitignore` (eso solo
+protege el repositorio git, no lo que el build empaqueta). Con el archivo
+fuera del arbol del proyecto, Maven no tiene nada que empaquetar.
 
 ## Pruebas
 
-`mvn test` ejecuta la suite de JUnit sobre las validaciones de dominio
-(obligatoriedad, formatos, telefono, email, y digito verificador de CUIT segun
-el algoritmo de modulo 11 de AFIP).
+`mvn test` corre 69 tests contra una base H2 en memoria (activada con
+`-Dkiosco.env=test`, ver `src/test/resources/db-test.properties`), sin tocar
+MySQL:
+
+- Validaciones de dominio (obligatoriedad, formatos, telefono, email, y
+  digito verificador de CUIT segun el algoritmo de modulo 11 de AFIP).
+- `VentaServiceTest` / `CajaServiceTest`: casos de negocio de punta a punta
+  (venta con stock insuficiente, venta fiada, anulacion y su reversa en caja,
+  cierre de turno y diferencia de arqueo, entre otros), no solo unidades
+  aisladas.
+- `PermissionMatrixTest`: la matriz de permisos por rol contra los datos
+  reales de `schema.sql` (no una lista inventada), mas la mecanica de cache
+  de `PermissionManager` (invalidacion al cambiar de rol).
+
+Tres DAOs con SQL nativo especifico de MySQL (`ReporteDAO`, `ConfiguracionDAO`,
+y la consulta de racha de `CuentaCorrienteDAO`) quedan fuera de esta suite:
+usan sintaxis que H2 no soporta (funciones de ventana, `ON DUPLICATE KEY
+UPDATE`, `DATEDIFF`), y no tienen tests automatizados propios todavia.
 
 ## Privacidad de los datos
 

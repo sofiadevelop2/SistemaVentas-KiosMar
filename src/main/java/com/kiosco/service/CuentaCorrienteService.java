@@ -24,17 +24,48 @@ import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
 import com.kiosco.util.HibernateUtil;
 
+/**
+ * Reglas de negocio de la cuenta corriente (CC) de clientes, es decir el fiado: saldo,
+ * límite de crédito, deudas y pagos. Cada movimiento actualiza en una misma transacción
+ * JPA (API estándar de persistencia) el saldo de la cuenta y el espejo deuda_total del
+ * cliente, e impacta en caja si el pago es en efectivo. Las escrituras exigen el permiso
+ * CUENTAS_CORRIENTES_GESTION y se registran en AuditoriaService.
+ * <p>
+ * Cómo funciona el fiado: un cliente con cuenta corriente puede llevarse mercadería sin pagar
+ * en el momento. Cada compra a cuenta suma deuda y cada cobro la resta, y la cuenta guarda
+ * el saldo actual ({@code saldo_deuda}).
+ * <ul>
+ *   <li>Cada cambio de saldo deja un movimiento ({@code CcMovimiento}) con el saldo anterior y el
+ *       nuevo, de modo que se puede reconstruir la historia de la cuenta.</li>
+ *   <li>El saldo se copia también en {@code deuda_total} del cliente (un espejo, para mostrarlo
+ *       sin consultar la cuenta). Se actualizan los dos en la misma transacción, así nunca difieren.</li>
+ *   <li>Una deuda nueva no puede superar el límite de crédito de la cuenta (si el límite es 0 o
+ *       está vacío, no hay tope).</li>
+ *   <li>Un cobro en efectivo suma un INGRESO al turno de caja abierto; con otras formas de pago
+ *       (tarjeta, transferencia) no se toca la caja porque no entra plata al cajón.</li>
+ * </ul>
+ * Las lecturas no exigen permiso (ver {@link #exigirGestionCC}). Todos los importes son
+ * {@code BigDecimal}, para no acumular errores de redondeo con los centavos.
+ */
 public class CuentaCorrienteService {
 
+    /** Registro técnico (logs) de la aplicación. */
     private static final org.slf4j.Logger log =
         org.slf4j.LoggerFactory.getLogger(CuentaCorrienteService.class);
 
+    /** Acceso a las cuentas corrientes. */
     private final CuentaCorrienteDAO ccDAO;
+    /** Acceso a los movimientos (deudas y pagos) de cada cuenta. */
     private final CcMovimientoDAO movDAO;
+    /** Para guardar el ingreso de caja de un cobro en efectivo. */
     private final CajaMovimientoDAO cajaMovimientoDAO;
+    /** Para obtener el turno de caja abierto. */
     private final CajaService cajaService;
+    /** Deja constancia de cobros, deudas, límites y bajas. */
     private final AuditoriaService auditoriaService;
+    /** Consulta de permisos del usuario. */
     private final UsuarioService usuarioService;
+    /** Lee parámetros del sistema, como el plazo del fiado. */
     private final ConfiguracionService configuracionService;
 
     public CuentaCorrienteService() {
@@ -44,8 +75,8 @@ public class CuentaCorrienteService {
         this.cajaService = new CajaService();
         this.auditoriaService = new AuditoriaService();
         this.usuarioService = new UsuarioService();
-        // Sin ciclo: ConfiguracionService solo construye UsuarioService, que no
-        // vuelve acá. Ver el ciclo que hubo entre Services al agregar permisos.
+        // No hay ciclo de construcción: ConfiguracionService solo construye
+        // UsuarioService, que no vuelve a CuentaCorrienteService.
         this.configuracionService = new ConfiguracionService();
     }
 
@@ -54,9 +85,8 @@ public class CuentaCorrienteService {
      *
      * Las lecturas (findAll, findById, findByClienteId, getMovimientos, findConDeuda)
      * NO se validan a propósito: el POS consulta la cuenta del cliente para vender
-     * fiado (VentaPresenter:163) y gatearlas dejaría a Vendedor sin poder fiar, que es
-     * justamente parte de su trabajo. Lo que se restringe es cobrar, ajustar el límite
-     * y dar de baja cuentas.
+     * fiado, y bloquearlas dejaría a Vendedor sin poder fiar, que es parte de su
+     * trabajo. Lo que se restringe es cobrar, ajustar el límite y dar de baja cuentas.
      */
     private void exigirGestionCC(Usuario usuario, String accion) {
         if (!usuarioService.hasPermission(usuario, Permisos.CUENTAS_CORRIENTES_GESTION)) {
@@ -65,6 +95,7 @@ public class CuentaCorrienteService {
         }
     }
 
+    /** @return todas las cuentas corrientes. */
     public List<CuentaCorriente> findAll() throws SQLException {
         return ccDAO.findAll();
     }
@@ -74,14 +105,15 @@ public class CuentaCorrienteService {
         return movDAO.findByCuentaCorriente(ccId);
     }
 
+    /** @return la cuenta corriente de un cliente, o null si el cliente no tiene. */
     public CuentaCorriente findByClienteId(Integer clienteId) throws SQLException {
         return ccDAO.findByClienteId(clienteId);
     }
 
-    public void saveConfiguracion(CuentaCorriente cc) throws SQLException {
-        ccDAO.update(cc);
-    }
-
+    /**
+     * Busca cuentas por datos del cliente (el criterio lo define el DAO). Con filtro vacío o
+     * null devuelve todas las cuentas.
+     */
     public List<CuentaCorriente> findByCliente(String filtro) throws SQLException {
         if (filtro == null || filtro.trim().isEmpty()) {
             return findAll();
@@ -96,6 +128,7 @@ public class CuentaCorrienteService {
         return ccDAO.findById(id);
     }
 
+    /** @return las cuentas que tienen deuda pendiente. */
     public List<CuentaCorriente> findConDeuda() throws SQLException {
         return ccDAO.findConDeuda();
     }
@@ -110,6 +143,9 @@ public class CuentaCorrienteService {
      * afuera de {@code cantidad} y de {@code total}, pero contada en
      * {@code sinOrigen} —y logueada— para que la diferencia sea visible en vez de
      * silenciosa.
+     * <p>
+     * Esta clase solo agrupa los cuatro valores del resumen; en esta clase de servicio no hay un
+     * método que la construya.
      */
     public static class ResumenVencidas {
         /** Cuentas cuya deuda superó el plazo. */
@@ -130,67 +166,12 @@ public class CuentaCorrienteService {
     }
 
     /**
-     * Resume la deuda de clientes que pasó el plazo de fiado.
-     *
-     * Vencida = la cuenta lleva más de {@code dias_plazo_fiado} días sin quedar
-     * saldada. La antigüedad NO se cuenta desde el último movimiento (un pago
-     * parcial la rejuvenecería) sino desde que arrancó la racha de deuda actual.
-     *
-     * El día número {@code diasPlazo} todavía está a tiempo: vence al pasarlo.
-     */
-    public ResumenVencidas resumenVencidas() throws SQLException {
-        int diasPlazo = configuracionService.getInt(
-            ConfiguracionService.DIAS_PLAZO_FIADO,
-            ConfiguracionService.DIAS_PLAZO_FIADO_DEFAULT);
-
-        java.time.LocalDate hoy = java.time.LocalDate.now();
-        int cantidad = 0;
-        int sinOrigen = 0;
-        BigDecimal total = BigDecimal.ZERO;
-        List<Integer> idsSinOrigen = new java.util.ArrayList<>();
-
-        for (CuentaCorrienteDAO.DeudaVigente d : ccDAO.findDeudasVigentes()) {
-            if (!d.tieneOrigen()) {
-                sinOrigen++;
-                idsSinOrigen.add(d.ccId);
-                continue;
-            }
-            long dias = java.time.temporal.ChronoUnit.DAYS.between(
-                d.inicio.toLocalDate(), hoy);
-            if (dias > diasPlazo) {
-                cantidad++;
-                total = total.add(d.saldo != null ? d.saldo : BigDecimal.ZERO);
-            }
-        }
-
-        if (sinOrigen > 0) {
-            // Solo los ids: el monto y el nombre del cliente juntos no van al log.
-            log.warn("Cuentas con saldo y sin fecha de origen, excluidas del resumen "
-                   + "de vencidas: {} (ids {})", sinOrigen, idsSinOrigen);
-        }
-
-        return new ResumenVencidas(cantidad, total, sinOrigen, diasPlazo);
-    }
-
-    public void save(CuentaCorriente cuenta) throws SQLException {
-        validateCuenta(cuenta);
-        ccDAO.save(cuenta);
-    }
-
-    public void update(CuentaCorriente cuenta) throws SQLException {
-        validateCuenta(cuenta);
-        ccDAO.update(cuenta);
-    }
-
-    public void actualizarSaldo(Integer id, BigDecimal monto) throws SQLException {
-        if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0) return;
-        ccDAO.actualizarSaldo(id, monto);
-    }
-
-    /**
      * Elimina una cuenta corriente si no tiene saldo pendiente ni historial.
+     * Es un borrado definitivo: se bloquea si hay deuda o si existe cualquier movimiento, para no
+     * perder el registro de lo que el cliente compró o pagó. Queda constancia en la auditoría.
      *
      * @throws SinPermisoException si el usuario no tiene el permiso CUENTAS_CORRIENTES_GESTION
+     * @throws IllegalStateException si la cuenta tiene saldo pendiente o historial de movimientos
      */
     public void delete(Integer ccId, Usuario usuario) throws Exception {
         exigirGestionCC(usuario, "eliminar cuentas corrientes");
@@ -211,6 +192,9 @@ public class CuentaCorrienteService {
 
     /**
      * Valida el límite de crédito antes de permitir una deuda.
+     * Un límite vacío o menor o igual a cero significa "sin tope" y siempre se permite. Si no,
+     * se calcula el saldo que quedaría (deuda actual + monto nuevo) y se rechaza si supera el límite;
+     * el mensaje informa cuánto crédito disponible queda y cuánto se pidió.
      * @throws IllegalStateException si se excedería el límite
      */
     private void validarLimiteCredito(CuentaCorriente cc, BigDecimal montoNuevo) {
@@ -233,8 +217,22 @@ public class CuentaCorrienteService {
     /**
      * Registra un movimiento (DEUDA o PAGO) en cuenta corriente.
      * Actualiza saldo (cuenta + cliente.deuda_total) de forma atómica (JPA).
+     * <p>
+     * DEUDA (y COMPRA, que se trata igual) suma al saldo; PAGO resta. El saldo nunca queda
+     * negativo: si un pago superara la deuda, el saldo se deja en cero. Los datos del movimiento
+     * guardan el saldo anterior y el nuevo. Este método NO toca la caja: para cobrar una deuda
+     * en efectivo se usa {@link #registrarPagoDeuda}.
+     * <p>
+     * Pasos: 1) verificar el permiso, 2) validar fuera de la transacción (la cuenta existe y está
+     * activa, el monto es mayor a cero, el tipo es válido y, si es deuda, no supera el límite),
+     * 3) en una transacción guardar el movimiento y actualizar los saldos, 4) auditar.
      *
+     * @param ccId           cuenta corriente afectada
+     * @param tipoMovimiento DEUDA, COMPRA o PAGO (constantes de {@code TipoMovimientoCC})
+     * @param ventaId        venta que origina el movimiento, o null si no viene de una venta
      * @throws SinPermisoException si el usuario no tiene el permiso CUENTAS_CORRIENTES_GESTION
+     * @throws IllegalArgumentException si la cuenta no existe, el monto no es positivo o el tipo es inválido
+     * @throws IllegalStateException si la cuenta está inactiva o la deuda superaría el límite de crédito
      */
     public void registrarMovimiento(
             Integer ccId,
@@ -246,7 +244,7 @@ public class CuentaCorrienteService {
 
         exigirGestionCC(usuario, "registrar movimientos en cuenta corriente");
 
-        // Validación previa fuera de transacción
+        // Validación previa, fuera de la transacción
         CuentaCorriente ccPrevio = ccDAO.findById(ccId);
         if (ccPrevio == null)
             throw new IllegalArgumentException("Cuenta corriente no encontrada.");
@@ -266,13 +264,16 @@ public class CuentaCorrienteService {
         try {
             em.getTransaction().begin();
 
+            // Se vuelve a leer la cuenta dentro de la transacción: el valor de arriba solo servía para validar.
             CuentaCorriente cc = em.find(CuentaCorriente.class, ccId);
             Usuario u = em.merge(usuario);
 
+            // Saldo nuevo: la deuda suma, el pago resta, y nunca baja de cero.
             BigDecimal saldoAnterior = cc.getSaldoDeuda();
             BigDecimal saldoNuevo = esDeuda ? saldoAnterior.add(monto) : saldoAnterior.subtract(monto);
             if (saldoNuevo.compareTo(BigDecimal.ZERO) < 0) saldoNuevo = BigDecimal.ZERO;
 
+            // Se deja el movimiento con el antes y el después del saldo.
             CcMovimiento ccm = new CcMovimiento();
             ccm.setCuentaCorriente(cc);
             if (ventaId != null) ccm.setVenta(em.getReference(Venta.class, ventaId));
@@ -284,8 +285,9 @@ public class CuentaCorrienteService {
             ccm.setUsuario(u);
             movDAO.save(ccm, em);
 
-            // saldo real + espejo deuda_total (entidades gestionadas → dirty checking)
+            // saldo real + espejo deuda_total (entidades gestionadas: JPA detecta el cambio y hace el UPDATE)
             cc.setSaldoDeuda(saldoNuevo);
+            cc.actualizarVencimiento(saldoAnterior, diasPlazoFiado());
             cc.getCliente().setDeudaTotal(saldoNuevo);
             if (esDeuda) cc.setFechaUltimaCompra(java.time.LocalDateTime.now());
 
@@ -306,13 +308,26 @@ public class CuentaCorrienteService {
     /**
      * Registra un pago de deuda (CC + Historial + Caja si es efectivo) en una
      * única transacción JPA.
+     * <p>
+     * Pasos: 1) verificar el permiso y validar el monto (mayor a cero, hasta 2 decimales y dentro
+     * del máximo), 2) en una transacción: verificar que el monto no supere la deuda actual, bajar el
+     * saldo de la cuenta y el espejo {@code deuda_total} del cliente y guardar el movimiento PAGO,
+     * 3) si la forma de pago es EFECTIVO, registrar un INGRESO en el turno de caja abierto (si no hay
+     * caja abierta se lanza un error y se deshace todo, incluido el pago), 4) confirmar y auditar.
+     * <p>
+     * Se guarda todo junto para que el saldo del cliente y el efectivo del cajón siempre
+     * coincidan: no puede quedar el cobro anotado sin su ingreso de caja ni al revés.
      *
+     * @param formaPago forma en que el cliente pagó (EFECTIVO, débito, transferencia, etc.); solo EFECTIVO afecta la caja
      * @throws SinPermisoException si el usuario no tiene el permiso CUENTAS_CORRIENTES_GESTION
+     * @throws IllegalArgumentException si el monto es inválido, la cuenta no existe o el monto supera la deuda
+     * @throws IllegalStateException si el pago es en efectivo y la caja está cerrada
      */
     public void registrarPagoDeuda(Integer ccId, BigDecimal monto, String formaPago, Usuario usuario) throws Exception {
         exigirGestionCC(usuario, "cobrar deuda de cuenta corriente");
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto debe ser mayor a cero.");
+        com.kiosco.util.Montos.validarEscalaYMaximo(monto, "El monto del pago", com.kiosco.util.Montos.MAXIMO);
 
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -327,6 +342,7 @@ public class CuentaCorrienteService {
 
             Usuario u = em.merge(usuario);
 
+            // Se baja la deuda, se deja el movimiento PAGO y se actualiza también el espejo del cliente.
             BigDecimal saldoAnterior = cc.getSaldoDeuda();
             BigDecimal saldoNuevo = saldoAnterior.subtract(monto);
             if (saldoNuevo.compareTo(BigDecimal.ZERO) < 0) saldoNuevo = BigDecimal.ZERO;
@@ -342,9 +358,11 @@ public class CuentaCorrienteService {
             movDAO.save(ccm, em);
 
             cc.setSaldoDeuda(saldoNuevo);
+            cc.actualizarVencimiento(saldoAnterior, diasPlazoFiado());
             cc.getCliente().setDeudaTotal(saldoNuevo);
 
-            // Si es efectivo, impacta en caja (ingreso)
+            // Si es efectivo, impacta en caja (ingreso). El movimiento queda referido a la cuenta
+            // corriente para poder rastrear de dónde vino esa plata.
             if (FormaPago.EFECTIVO.equals(formaPago)) {
                 CajaTurno turno = cajaService.getTurnoActivo();
                 if (turno == null) throw new IllegalStateException("Caja cerrada. No se puede recibir efectivo.");
@@ -375,22 +393,15 @@ public class CuentaCorrienteService {
         }
     }
 
-    // Unificado con registrarPagoDeuda.
+    /** Mismo comportamiento que {@link #registrarPagoDeuda}; es un nombre alternativo para quien lo invoca. */
     public void registrarPago(Integer ccId, BigDecimal monto, String formaPago, Usuario usuario) throws Exception {
         registrarPagoDeuda(ccId, monto, formaPago, usuario);
     }
 
-    private void validateCuenta(CuentaCorriente cuenta) {
-        if (cuenta.getCliente() == null || cuenta.getCliente().getId() == null) {
-            throw new IllegalArgumentException("La cuenta debe estar asociada a un Cliente válido.");
-        }
-        if (cuenta.getLimiteCredito() == null || cuenta.getLimiteCredito().compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("El límite de crédito no puede ser negativo.");
-        }
-    }
-
     /**
-     * Actualiza el límite de crédito de una cuenta.
+     * Actualiza el límite de crédito de una cuenta: el tope de deuda que se le permite al cliente.
+     * Cero significa sin tope. Bajar el límite por debajo de la deuda actual no obliga al cliente a
+     * pagar: solo impide nuevas deudas que lo superen.
      *
      * @throws SinPermisoException si el usuario no tiene el permiso CUENTAS_CORRIENTES_GESTION
      */
@@ -399,11 +410,18 @@ public class CuentaCorrienteService {
         if (nuevoLimite == null || nuevoLimite.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("El límite de crédito no puede ser negativo.");
         }
+        com.kiosco.util.Montos.validarEscalaYMaximo(nuevoLimite, "El límite de crédito", com.kiosco.util.Montos.MAXIMO);
 
         ccDAO.actualizarLimite(ccId, nuevoLimite);
 
         auditoriaService.registrarAccion(usuario, "UPDATE_LIMITE_CC", "cuentas_corrientes",
             "Nuevo límite: $" + nuevoLimite + " para CC ID: " + ccId);
 
+    }
+
+    /** Días de plazo de fiado de la configuración (30 si no está cargado). */
+    private int diasPlazoFiado() {
+        return Math.max(0, configuracionService.getInt(
+            ConfiguracionService.DIAS_PLAZO_FIADO, ConfiguracionService.DIAS_PLAZO_FIADO_DEFAULT));
     }
 }

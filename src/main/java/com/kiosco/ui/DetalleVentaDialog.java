@@ -13,32 +13,78 @@ import java.awt.*;
 import java.util.List;
 
 /**
- * Detalle de una venta con sus ítems y devolución parcial.
- * Estilo DetalleCompraDialog. La devolución está gateada por el permiso DEVOLVER_VENTAS.
+ * Ventana emergente (diálogo modal: bloquea la ventana de atrás mientras está abierta)
+ * con el detalle de una venta. Se abre desde el historial de ventas.
+ * <ul>
+ *   <li>Cabecera: número de venta, cliente (o "Consumidor Final" si no hay) y estado.</li>
+ *   <li>Tabla: por cada producto, cantidad original, cantidad ya devuelta, cantidad
+ *       disponible para devolver, precio unitario y subtotal.</li>
+ *   <li>Botón "Devolver ítem": pide la cantidad y registra una devolución parcial.</li>
+ * </ul>
+ * El botón solo se habilita si el usuario tiene el permiso {@code DEVOLVER_VENTAS} y
+ * la venta no está anulada. La devolución en sí la hace {@code VentaService.devolverItem},
+ * que repite esas validaciones, repone el stock y reembolsa (cuenta corriente o caja)
+ * en una única transacción; esta pantalla solo pide los datos y muestra el resultado.
+ * Tiene la misma estructura que {@code DetalleCompraDialog}.
  */
 public class DetalleVentaDialog extends JDialog {
 
+    /** Venta cuyo detalle se muestra. */
     private final Venta venta;
+    /** Usuario logueado; se registra como autor de la devolución. */
     private final Usuario usuarioActual;
+    /** Service que lee los ítems y registra las devoluciones; se recibe ya creado para compartirlo con la pantalla que abre el diálogo. */
     private final VentaService ventaService;
+    /** Indica si se habilita la devolución: usuario con permiso y venta no anulada. */
     private final boolean puedeDevolver;
 
+    /** Tabla visual de ítems; sus datos viven en {@code model}. */
     private JTable table;
+    /** Datos de la tabla; la columna 0 (id del detalle) está oculta en la vista. */
     private DefaultTableModel model;
 
+    /**
+     * Arma y deja lista la ventana (quien la crea llama luego a {@code setVisible(true)}).
+     * Calcula si se puede devolver: la venta no debe estar anulada y el usuario debe
+     * tener el permiso {@code DEVOLVER_VENTAS}.
+     *
+     * @param parent        ventana sobre la que se centra
+     * @param venta         venta a mostrar
+     * @param usuarioActual usuario logueado; se usa para chequear el permiso y queda como autor de la devolución
+     * @param ventaService  service con el que se leen los ítems y se registran las devoluciones
+     */
     public DetalleVentaDialog(Frame parent, Venta venta, Usuario usuarioActual, VentaService ventaService) {
         super(parent, "Detalle de Venta " + venta.getNumeroVenta(), ModalityType.APPLICATION_MODAL);
         this.venta = venta;
         this.usuarioActual = usuarioActual;
         this.ventaService = ventaService;
-        this.puedeDevolver = new UsuarioService().hasPermission(usuarioActual, Permisos.DEVOLVER_VENTAS);
+        // Una venta anulada ya tuvo su stock repuesto y su dinero revertido, así que
+        // devolver sobre ella duplicaría ambos. La validación definitiva está en
+        // VentaService.devolverItem(); acá solo se deshabilita el botón para
+        // que el usuario no lo apriete y reciba un error.
+        boolean estaAnulada = com.kiosco.constants.EstadoVenta.ANULADA.equals(venta.getEstadoVenta());
+        this.puedeDevolver = !estaAnulada &&
+            new UsuarioService().hasPermission(usuarioActual, Permisos.DEVOLVER_VENTAS);
 
+        // 1) construir la interfaz  2) cargar los ítems  3) dimensionar y centrar.
         initComponents();
         loadDetalles();
-        setSize(740, 430);
+
+        // Mismo criterio que DetalleCompraDialog: el tamaño se calcula según la
+        // cantidad de ítems, con un mínimo de 3 y un máximo de 10 filas visibles.
+        table.setRowHeight(26);
+        int filas = Math.min(Math.max(model.getRowCount(), 3), 10);
+        table.setPreferredScrollableViewportSize(new Dimension(700, filas * table.getRowHeight()));
+        pack();
+        setMinimumSize(new Dimension(660, 320));
         setLocationRelativeTo(parent);
     }
 
+    /**
+     * Arma la interfaz: cabecera con datos de la venta, tabla de ítems y botones
+     * Devolver y Cerrar. El botón Devolver queda deshabilitado si no se puede
+     * devolver, con un texto de ayuda (tooltip) que explica el motivo.
+     */
     private void initComponents() {
         setLayout(new BorderLayout(5, 5));
 
@@ -49,11 +95,13 @@ public class DetalleVentaDialog extends JDialog {
         JLabel lbl = new JLabel("Venta: " + venta.getNumeroVenta()
             + "    Cliente: " + cliente
             + "    Estado: " + venta.getEstadoVenta());
-        lbl.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lbl.setFont(com.kiosco.util.Theme.FONT_RESUMEN);
         pHeader.add(lbl);
         add(pHeader, BorderLayout.NORTH);
 
-        // Tabla (columna ID oculta de la vista pero presente en el modelo)
+        // Tabla (columna ID oculta de la vista pero presente en el modelo).
+        // El id del detalle no le sirve al usuario, pero hace falta para decirle al
+        // service qué ítem se devuelve; por eso se saca de la vista y no del modelo.
         model = new DefaultTableModel(
             new String[]{"ID", "Producto", "Cant. Original", "Devuelto", "Disponible", "Precio Unit.", "Subtotal"}, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
@@ -67,6 +115,11 @@ public class DetalleVentaDialog extends JDialog {
         JPanel pFooter = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton btnDevolver = new JButton("Devolver ítem");
         btnDevolver.setEnabled(puedeDevolver);
+        if (com.kiosco.constants.EstadoVenta.ANULADA.equals(venta.getEstadoVenta())) {
+            btnDevolver.setToolTipText("Esta venta ya está anulada.");
+        } else if (!puedeDevolver) {
+            btnDevolver.setToolTipText("No tenés permiso para devolver ítems.");
+        }
         btnDevolver.addActionListener(e -> devolverSeleccionado());
         JButton btnCerrar = new JButton("Cerrar");
         btnCerrar.addActionListener(e -> dispose());
@@ -75,11 +128,18 @@ public class DetalleVentaDialog extends JDialog {
         add(pFooter, BorderLayout.SOUTH);
     }
 
+    /**
+     * Consulta los ítems de la venta (con cantidad devuelta y disponible) y los vuelca
+     * en la tabla, reemplazando lo que hubiera. Se vuelve a llamar después de cada
+     * devolución para que las columnas "Devuelto" y "Disponible" se actualicen.
+     * Si la consulta falla, avisa con un mensaje de error de carga.
+     */
     private void loadDetalles() {
         try {
             model.setRowCount(0);
             List<VentaDetalle> detalles = ventaService.getDetallesDeVenta(venta.getId());
             for (VentaDetalle d : detalles) {
+                // Si nunca se devolvió nada, la base guarda null: se muestra como 0.
                 int dev = d.getCantidadDevuelta() != null ? d.getCantidadDevuelta() : 0;
                 String nombre = (d.getProducto() != null && d.getProducto().getNombre() != null)
                     ? d.getProducto().getNombre() : "—";
@@ -98,21 +158,33 @@ public class DetalleVentaDialog extends JDialog {
         }
     }
 
+    /**
+     * Registra la devolución del ítem seleccionado en la tabla.
+     * <p>Regla de negocio: la cantidad debe estar entre 1 y las unidades disponibles
+     * (vendidas menos ya devueltas), para no devolver más de lo que se vendió.</p>
+     * Pasos: 1) verificar permiso, 2) verificar que haya un ítem elegido con unidades
+     * disponibles, 3) pedir y validar la cantidad, 4) llamar a
+     * {@code VentaService.devolverItem}, que repone stock, recalcula el total de la
+     * venta y reembolsa (baja la deuda si fue fiado, o saca dinero de caja si fue en
+     * efectivo; esto último exige un turno de caja abierto). 5) recargar la tabla.
+     * Si el service rechaza la operación (permiso, caja cerrada, etc.), se muestra
+     * el motivo y no se cambia nada, porque el service trabaja en una transacción.
+     */
     private void devolverSeleccionado() {
         if (!puedeDevolver) {
-            JOptionPane.showMessageDialog(this, "No tenés permiso para devolver ítems.",
-                "Permisos", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, "No tenés permiso para devolver ítems.");
             return;
         }
+        // El id y las unidades disponibles se leen del modelo (el id está oculto en la vista).
         int row = table.getSelectedRow();
         if (row < 0) {
-            JOptionPane.showMessageDialog(this, "Seleccioná un ítem.");
+            com.kiosco.util.Avisos.advertencia(this, "Seleccioná un ítem.");
             return;
         }
         Integer detalleId = (Integer) model.getValueAt(row, 0);
         int disponible = ((Number) model.getValueAt(row, 4)).intValue();
         if (disponible <= 0) {
-            JOptionPane.showMessageDialog(this, "Este ítem no tiene unidades disponibles para devolver.");
+            com.kiosco.util.Avisos.advertencia(this, "Este ítem no tiene unidades disponibles para devolver.");
             return;
         }
 
@@ -120,22 +192,22 @@ public class DetalleVentaDialog extends JDialog {
             "Cantidad a devolver (disponible: " + disponible + "):", "1");
         if (input == null) return;
 
+        // Se valida en pantalla para dar un mensaje claro; el service vuelve a validar.
         int cant;
         try {
             cant = Integer.parseInt(input.trim());
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Cantidad inválida.", "Validación", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, "Cantidad inválida.");
             return;
         }
         if (cant <= 0 || cant > disponible) {
-            JOptionPane.showMessageDialog(this, "La cantidad debe estar entre 1 y " + disponible + ".",
-                "Validación", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, "La cantidad debe estar entre 1 y " + disponible + ".");
             return;
         }
 
         try {
             ventaService.devolverItem(venta.getId(), detalleId, cant, usuarioActual);
-            JOptionPane.showMessageDialog(this, "Devolución registrada.", "OK", JOptionPane.INFORMATION_MESSAGE);
+            com.kiosco.util.Avisos.exito(this, "Devolución registrada.");
             loadDetalles();
         } catch (com.kiosco.constants.SinPermisoException ex) {
             com.kiosco.util.UiErrores.sinPermiso(this, ex);

@@ -10,9 +10,17 @@ import com.kiosco.util.HibernateUtil;
 
 import javax.persistence.EntityManager;
 
+/**
+ * DAO de los movimientos de caja (ingresos, egresos, retiros, ventas en efectivo) de un turno.
+ * Las sumas alimentan el arqueo (cuadre del efectivo) que hace {@code CajaService}: al cerrar
+ * el turno se compara el efectivo que debería haber en el cajón (apertura + ingresos - egresos)
+ * con el efectivo realmente contado.
+ * Los tipos de movimiento son los de {@code TipoMovimientoCaja}.
+ * Usa JPA con un EntityManager (sesión con la base) y declara {@code throws SQLException}.
+ */
 public class CajaMovimientoDAO {
 
-    /** Variante JPA: persiste el movimiento con el EntityManager del caller. */
+    /** Persiste el movimiento con el EntityManager de quien llama, para que forme parte de su transacción. */
     public void save(CajaMovimiento mov, EntityManager em) {
         em.persist(mov);
     }
@@ -62,6 +70,11 @@ public class CajaMovimientoDAO {
         return sumarPorTipos(turnoId, List.of(TipoMovimientoCaja.VENTA_EFECTIVO));
     }
 
+    /**
+     * Suma el monto de los movimientos del turno cuyos tipos están en la lista.
+     * Devuelve cero (y no null) cuando no hay ninguno, porque {@code SUM} sobre cero filas es
+     * NULL en SQL y los cálculos del arqueo necesitan un número.
+     */
     private BigDecimal sumarPorTipos(Integer turnoId, List<String> tipos) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {

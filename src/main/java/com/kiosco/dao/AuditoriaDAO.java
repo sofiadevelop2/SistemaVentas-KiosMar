@@ -11,12 +11,31 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * DAO de Auditoría migrado a JPA. Conserva las firmas del DAO JDBC original
- * (insert con parámetros primitivos, findAll) y el contrato throws SQLException
- * para no romper a AuditoriaService ni a sus callers (que cachean SQLException).
+ * DAO (Data Access Object: clase que concentra el acceso a la base de una tabla) de la
+ * bitácora de auditoría: el registro de quién hizo qué y cuándo sobre los datos sensibles
+ * del sistema (ventas, caja, ediciones). Sirve para poder reconstruir y justificar cambios
+ * ante el dueño del negocio. Usa JPA (API estándar de Java para mapear tablas a objetos, con
+ * Hibernate como implementación) y un EntityManager (la "sesión" con la base) por operación.
+ * Declara {@code throws SQLException} para que {@code AuditoriaService} y la UI manejen
+ * un único tipo de error de base.
  */
 public class AuditoriaDAO {
 
+    /**
+     * Registra una fila de auditoría: quién (usuario), sobre qué tabla y registro, qué acción
+     * y los valores antes/después. Corre en su propia transacción.
+     *
+     * Si falla, se deshace (rollback) y se lanza {@code SQLException}; el service decide si
+     * ese fallo debe frenar la operación original.
+     *
+     * @param usuarioId         id del usuario que realizó la acción (obligatorio)
+     * @param tablaAfectada     nombre de la tabla modificada
+     * @param registroId        id de la fila afectada; si es null se guarda 0
+     * @param accion            tipo de acción (por ejemplo ELIMINAR_CLIENTE o UPDATE_MASIVO)
+     * @param valoresAnteriores estado previo del registro, en texto
+     * @param valoresNuevos     estado posterior del registro, en texto
+     * @param ipAddress         dirección IP o equipo desde el que se hizo
+     */
     public void insert(Integer usuarioId, String tablaAfectada, Integer registroId, String accion,
                        String valoresAnteriores, String valoresNuevos, String ipAddress) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -48,27 +67,29 @@ public class AuditoriaDAO {
      * Registros de auditoría de un rango de fechas, opcionalmente acotados por acción y
      * por usuario, con tope de filas.
      *
-     * Reemplaza al findAll() sin argumentos que traía la tabla ENTERA. auditoria solo
-     * crece —cada venta, cada movimiento de caja y cada edición escriben una fila— así
-     * que sin rango ni límite la pantalla de logs se vuelve imposible de abrir con el
-     * tiempo.
+     * La tabla solo crece (cada venta, movimiento de caja o edición escribe una fila), por eso
+     * siempre se consulta con rango y límite para que la pantalla de logs siga siendo usable.
      *
      * accion y usuarioId van al WHERE y no se filtran en memoria a propósito: si se
-     * filtraran después del tope, "buscar por acción" pasaría a significar en silencio
+     * filtraran después del tope, "buscar por acción" significaría en silencio
      * "buscar entre las últimas {@code max} filas" en vez de "en todo el rango". El
-     * texto libre sí queda en la UI, porque no es indexable de forma simple.
+     * texto libre se filtra en la UI, porque no es indexable de forma simple.
      *
      * La condición sobre fecha_accion es una comparación directa sobre la columna, sin
      * envolverla en ninguna función, para que pueda usar idx_auditoria_fecha. El límite
      * superior es EXCLUSIVO (mismo patrón que VentaDAO.findByFecha y
-     * MovimientoStockDAO.findByFecha): el caller pasa el inicio del día siguiente. Se
-     * evita así el 23:59:59.999999999 que MySQL redondea al segundo siguiente.
+     * MovimientoStockDAO.findByFecha): quien llama pasa el inicio del día siguiente. Así
+     * se evita el 23:59:59.999999999 que MySQL redondea al segundo siguiente.
      *
-     * Se conserva el LEFT JOIN FETCH del usuario (evita el N+1 al pintar la tabla);
-     * LEFT para no perder filas de acciones de sistema con usuario nulo.
+     * Usa LEFT JOIN FETCH del usuario para evitar el problema N+1 (una consulta extra por
+     * fila) al llenar la tabla; es LEFT para no perder las acciones de sistema, sin usuario.
      *
+     * @param desde     inicio del rango (inclusive); obligatorio
+     * @param hasta     fin del rango (exclusivo); obligatorio
      * @param accion    null = todas
      * @param usuarioId null = todos
+     * @param max       cantidad máxima de filas a devolver
+     * @throws IllegalArgumentException si falta {@code desde} o {@code hasta}
      */
     public List<Auditoria> findByFecha(LocalDateTime desde, LocalDateTime hasta,
                                        String accion, Integer usuarioId, int max) throws SQLException {

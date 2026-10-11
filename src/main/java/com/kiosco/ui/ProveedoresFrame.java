@@ -19,7 +19,6 @@ import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
@@ -31,27 +30,49 @@ import com.kiosco.model.Proveedor;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.ProveedorService;
 
+/**
+ * Pantalla de gestión de proveedores (las empresas o personas a las que el kiosco le compra
+ * mercadería). Es una ventana interna ({@code JInternalFrame}) dentro de la ventana principal, en el
+ * grupo "Catálogo", y solo aparece para usuarios con el permiso {@code PROVEEDORES_GESTION}.
+ * <p>Qué ve el usuario: un buscador de texto libre (nombre, CUIT, teléfono, email o dirección), una
+ * casilla para incluir inactivos, y una tabla con nombre, CUIT, teléfono, email, dirección y estado
+ * (ACTIVO / INACTIVO). Al pie, un resumen con la cantidad de proveedores, activos e inactivos.</p>
+ * <p>Acciones:</p>
+ * <ul>
+ *   <li>"Nuevo Proveedor": abre {@code ProveedorDialog} vacío.</li>
+ *   <li>Doble clic en una fila: edita ese proveedor con el mismo diálogo (no hay botón "Editar").</li>
+ *   <li>"Eliminar": pregunta si desactivar (baja lógica, conserva el historial) o borrar
+ *       definitivamente (solo si no tiene compras ni productos asignados).</li>
+ *   <li>"Ver Historial": abre {@code ProveedorHistorialDialog} con sus compras, pagos y deuda.</li>
+ * </ul>
+ * <p>La pantalla solo arma la interfaz. Las reglas (permisos, validación de CUIT y duplicados,
+ * auditoría) las aplica {@code ProveedorService}; si el usuario no tiene permiso o se viola una regla,
+ * el service lanza una excepción y la pantalla muestra el mensaje con {@code UiErrores}.</p>
+ */
 public class ProveedoresFrame extends JInternalFrame {
 
+    // Service de proveedores: toda lectura y escritura pasa por acá.
     private final ProveedorService proveedorService;
+    // Usuario logueado: el service lo usa para validar el permiso y registrar la auditoría.
     private Usuario usuarioActual;
 
     private JTable table;
+    // Línea inferior con el conteo de proveedores, activos e inactivos.
     private JLabel lblResumen;
+    // Modelo de datos de la tabla (solo lectura); la primera columna es el id, oculta.
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
     private JCheckBox chkMostrarInactivos;
     
     /**
-     * La fila se identifica por id, no por nombre.
+     * Índice de la columna oculta con el id del proveedor.
      *
-     * Editar, eliminar y ver historial buscaban el proveedor con
-     * findByFiltro(nombre) y se quedaban con el primero que coincidiera. Dos
-     * proveedores con el mismo nombre -que la base permite- y se editaba o se
-     * borraba cualquiera de los dos. Es el mismo defecto que ClientesFrame ya
-     * documenta y resolvió con una columna de id oculta.
+     * La fila se identifica por id y no por nombre: la base permite dos
+     * proveedores con el mismo nombre, y buscar por nombre podría editar o
+     * borrar el equivocado. ClientesFrame usa el mismo criterio.
      */
     private static final int COL_ID     = 0;
+    // Índice de la columna Estado (Boolean: true = activo).
     private static final int COL_ESTADO = 6;
 
     private JButton btnBuscar;
@@ -60,6 +81,12 @@ public class ProveedoresFrame extends JInternalFrame {
     private JButton btnEliminar;
     private JButton btnHistorial;
 
+    /**
+     * Crea la pantalla: arma componentes, diseño y eventos, y carga la lista con {@code invokeLater}
+     * para que la ventana se dibuje antes de consultar la base.
+     *
+     * @param usuarioActual usuario logueado; se usa para validar permisos y auditar cada cambio
+     */
     public ProveedoresFrame(Usuario usuarioActual) {
         super("Gestión de Proveedores", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -72,8 +99,15 @@ public class ProveedoresFrame extends JInternalFrame {
         SwingUtilities.invokeLater(this::loadProveedores);
     }
     
+    /**
+     * Crea la tabla, sus renderers (cómo se dibuja cada celda) y los botones.
+     *
+     * Las filas de proveedores inactivos se pintan rosadas con letra gris; la columna Estado se dibuja
+     * como etiqueta de color según el tema del sistema, y la columna del id se oculta (ver
+     * {@code COL_ID}).
+     */
     private void initializeComponents() {
-        // Modelo de tabla
+        // Modelo de tabla: sin celdas editables; los tipos declarados son los reales de cada columna.
         tableModel = new DefaultTableModel() {
             @Override public boolean isCellEditable(int row, int col) { return false; }
             @Override public Class<?> getColumnClass(int col) {
@@ -86,7 +120,7 @@ public class ProveedoresFrame extends JInternalFrame {
         String[] cols = {"ID", "Nombre", "CUIT", "Teléfono", "Email", "Dirección", "Estado"};
         for(String c : cols) tableModel.addColumn(c);
         
-        // --- 1. RENDERER GENERAL (Para filas inactivas) ---
+        // --- 1. RENDERER GENERAL: color de fila según el estado (inactivo = rosado y gris) ---
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer(){
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasF, int row, int col) {
@@ -98,8 +132,8 @@ public class ProveedoresFrame extends JInternalFrame {
                         Boolean activo = (Boolean)tableModel.getValueAt(modelRow, COL_ESTADO);
                         
                         if(!activo) {
-                            c.setBackground(new Color(255, 240, 240)); // Rojo muy suave para toda la fila
-                            c.setForeground(Color.GRAY);
+                            c.setBackground(com.kiosco.util.Theme.FILA_INACTIVA);
+                            c.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
                         } else {
                             c.setBackground(Color.WHITE);
                             c.setForeground(Color.BLACK);
@@ -112,7 +146,9 @@ public class ProveedoresFrame extends JInternalFrame {
             }
         });
         
-        // --- 2. RENDERER ESPECÍFICO PARA COLUMNA ESTADO ---
+        // --- 2. RENDERER PARA LA COLUMNA ESTADO: texto ACTIVO / INACTIVO con fondo verde o rojo ---
+        // Este renderer queda reemplazado por el de la línea siguiente (Theme.badgeRenderer), que es
+        // el que efectivamente se usa para dibujar esta columna.
         table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasFocus, int row, int col) {
@@ -124,12 +160,8 @@ public class ProveedoresFrame extends JInternalFrame {
                     setText(activo ? "ACTIVO" : "INACTIVO");
                     
                     if (!isSel) {
-                        if (activo) {
-                            setBackground(new Color(200, 255, 200)); // Verde claro
-                        } else {
-                            setBackground(new Color(255, 200, 200)); // Rojo claro
-                        }
-                        setForeground(Color.BLACK);
+                        setBackground(activo ? com.kiosco.util.Theme.BADGE_ACTIVE_BG : com.kiosco.util.Theme.BADGE_DANGER_BG);
+                        setForeground(activo ? com.kiosco.util.Theme.BADGE_ACTIVE_TEXT : com.kiosco.util.Theme.BADGE_DANGER_TEXT);
                     } else {
                         setBackground(table.getSelectionBackground());
                         setForeground(table.getSelectionForeground());
@@ -138,10 +170,10 @@ public class ProveedoresFrame extends JInternalFrame {
                 return this;
             }
         });
-        // Tema AMELIA: badge en la columna Estado
+        // La columna Estado se dibuja como etiqueta de color según el tema del sistema
         table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
 
-        // El id está en el modelo pero no se muestra: no le dice nada al usuario.
+        // El id está en el modelo pero se oculta: no aporta nada al usuario.
         javax.swing.table.TableColumn colIdProv = table.getColumnModel().getColumn(COL_ID);
         colIdProv.setMinWidth(0); colIdProv.setMaxWidth(0);
         colIdProv.setPreferredWidth(0); colIdProv.setWidth(0);
@@ -157,13 +189,16 @@ public class ProveedoresFrame extends JInternalFrame {
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
         
-        // Sin botón "Editar": se edita con doble clic en la fila. Existía el campo
-        // y se lo habilitaba en updateButtons(), pero nunca se agregó a un panel.
+        // No hay botón "Editar": la edición se hace con doble clic en la fila.
         btnNuevo = new JButton("Nuevo Proveedor");
         btnEliminar = new JButton("Eliminar");
         btnHistorial = new JButton("Ver Historial");
     }
     
+    /**
+     * Acomoda los componentes: arriba la búsqueda y los botones; al centro la tabla (con un mensaje
+     * cuando no hay filas); abajo el resumen.
+     */
     private void setupLayout() {
         setLayout(new BorderLayout());
         
@@ -188,13 +223,21 @@ public class ProveedoresFrame extends JInternalFrame {
         top.add(pBtns, BorderLayout.CENTER);
         
         add(top, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(com.kiosco.util.Theme.tablaConEstadoVacio(table,
+            "No hay proveedores para mostrar",
+            "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Proveedor\""), BorderLayout.CENTER);
 
         lblResumen = new JLabel(" ");
         lblResumen.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         add(lblResumen, BorderLayout.SOUTH);
     }
     
+    /**
+     * Conecta cada control con su acción. Buscar se dispara con el botón, con Enter en el campo de texto
+     * y al tildar "Mostrar Inactivos". "Limpiar" borra el texto, destilda la casilla y recarga. Doble
+     * clic en una fila edita el proveedor. Los botones Eliminar e Historial se habilitan con una fila
+     * seleccionada.
+     */
     private void setupEvents() {
         btnBuscar.addActionListener(this::handleBuscar);
         btnLimpiar.addActionListener(e -> {
@@ -218,6 +261,16 @@ public class ProveedoresFrame extends JInternalFrame {
         });
     }
     
+    /**
+     * Recarga la tabla con el texto de búsqueda actual.
+     *
+     * <ul>
+     *   <li>1) Sin texto trae todos los proveedores; con texto usa la búsqueda libre del service.</li>
+     *   <li>2) Salvo que esté tildada la casilla, descarta los inactivos.</li>
+     *   <li>3) Reemplaza las filas de la tabla y recalcula el resumen (total, activos, inactivos).</li>
+     * </ul>
+     * Si la consulta falla, informa el error con {@code UiErrores} y deja la tabla como estaba.
+     */
     private void loadProveedores() {
         try {
             String filtro = txtBuscar.getText().trim();
@@ -247,10 +300,17 @@ public class ProveedoresFrame extends JInternalFrame {
         }
     }
     
+    /** Ejecuta la búsqueda: es lo mismo que recargar la lista con el filtro escrito. */
     private void handleBuscar(ActionEvent e) {
         loadProveedores();
     }
     
+    /**
+     * Alta de proveedor. Abre el diálogo vacío; si el usuario confirma, entrega el proveedor a
+     * {@code ProveedorService.save} (que valida, controla duplicados, guarda y audita), recarga la
+     * tabla y avisa que se guardó. Si el service rechaza el guardado (por ejemplo por falta de permiso
+     * o CUIT repetido), se muestra el error y no se recarga.
+     */
     private void handleNuevo(ActionEvent e) {
         Window parent = SwingUtilities.getWindowAncestor(this);
         ProveedorDialog dialog = new ProveedorDialog(parent, "Nuevo Proveedor", null);
@@ -260,7 +320,7 @@ public class ProveedoresFrame extends JInternalFrame {
             try {
                 proveedorService.save(dialog.getProveedor(), usuarioActual);
                 loadProveedores();
-                JOptionPane.showMessageDialog(this, "Proveedor guardado.");
+                com.kiosco.util.Avisos.exito(this, "Proveedor guardado.");
             } catch (Exception ex) {
                 com.kiosco.util.UiErrores.operacion(this, "guardar el proveedor", ex);
             }
@@ -268,10 +328,10 @@ public class ProveedoresFrame extends JInternalFrame {
     }
     
     /**
-     * El id del proveedor de la fila seleccionada, o null si no hay ninguna.
+     * Devuelve el id del proveedor de la fila seleccionada, o null si no hay ninguna.
      *
-     * Un solo lugar donde se resuelve "qué fila eligió el usuario", para que
-     * editar, eliminar e historial no puedan diferir.
+     * Centraliza la resolución de "qué fila eligió el usuario" para que editar,
+     * eliminar e historial siempre actúen sobre el mismo registro.
      */
     private Integer idSeleccionado() {
         int row = table.getSelectedRow();
@@ -279,6 +339,13 @@ public class ProveedoresFrame extends JInternalFrame {
         return (Integer) tableModel.getValueAt(table.convertRowIndexToModel(row), COL_ID);
     }
 
+    /**
+     * Edición del proveedor de la fila seleccionada (doble clic).
+     *
+     * Vuelve a leer el proveedor desde la base por id, para editar los datos vigentes y no los de la
+     * tabla; si ya no existe, avisa. Si el usuario confirma el diálogo, guarda con
+     * {@code ProveedorService.save} y recarga la tabla.
+     */
     private void handleEditar(ActionEvent e) {
         Integer id = idSeleccionado();
         if (id == null) return;
@@ -286,7 +353,7 @@ public class ProveedoresFrame extends JInternalFrame {
         try {
             Proveedor p = proveedorService.findById(id);
             if (p == null) {
-                JOptionPane.showMessageDialog(this, "No se encontró el proveedor.");
+                com.kiosco.util.Avisos.advertencia(this, "No se encontró el proveedor.");
                 return;
             }
             Window parent = SwingUtilities.getWindowAncestor(this);
@@ -302,6 +369,21 @@ public class ProveedoresFrame extends JInternalFrame {
         }
     }
     
+    /**
+     * Da de baja el proveedor seleccionado, según lo que elija el usuario en el diálogo.
+     *
+     * <ul>
+     *   <li>Desactivar: lo marca inactivo con {@code ProveedorService.cambiarEstado}, que exige el
+     *       permiso, rechaza la baja si hay compras pendientes y deja registro en la auditoría;
+     *       conserva el historial de compras y se puede revertir.</li>
+     *   <li>Eliminar definitivamente: {@code ProveedorService.delete} lo borra solo si no tiene compras
+     *       ni productos asignados; si no, lanza {@code IllegalStateException}.</li>
+     *   <li>Cancelar: no hace nada.</li>
+     * </ul>
+     * Las reglas "tiene historial" y "tiene compras pendientes" se muestran tal cual al usuario, porque es una regla del negocio y no
+     * una falla del sistema. Cualquier otro error (incluida la falta de permiso) se informa con
+     * {@code UiErrores}.
+     */
     private void handleEliminar(ActionEvent e) {
         Integer id = idSeleccionado();
         if (id == null) return;
@@ -309,12 +391,12 @@ public class ProveedoresFrame extends JInternalFrame {
         try {
             Proveedor proveedorSeleccionado = proveedorService.findById(id);
             if (proveedorSeleccionado == null) {
-                JOptionPane.showMessageDialog(this, "No se encontró el proveedor.");
+                com.kiosco.util.Avisos.advertencia(this, "No se encontró el proveedor.");
                 return;
             }
 
-            // El nombre sale del objeto recién leído, no de la tabla: es para el
-            // texto del diálogo, mientras que el id es lo que manda para actuar.
+            // El nombre sale del objeto leído de la base y sólo se usa en el texto del
+            // diálogo; para actuar sobre el registro manda el id.
             String nombre = proveedorSeleccionado.getNombre();
 
             com.kiosco.util.DialogoBaja.Opcion opcion = com.kiosco.util.DialogoBaja.preguntar(
@@ -322,9 +404,7 @@ public class ProveedoresFrame extends JInternalFrame {
                 "Solo se puede eliminar si no tiene compras registradas ni productos asignados.");
 
             if (opcion == com.kiosco.util.DialogoBaja.Opcion.DESACTIVAR) {
-                Proveedor p = proveedorService.findById(id);
-                p.setActivo(false);
-                proveedorService.save(p, usuarioActual);
+                proveedorService.cambiarEstado(id, false, usuarioActual);
                 loadProveedores();
             } else if (opcion == com.kiosco.util.DialogoBaja.Opcion.ELIMINAR) {
                 proveedorService.delete(id, usuarioActual);
@@ -332,20 +412,20 @@ public class ProveedoresFrame extends JInternalFrame {
             }
         } catch (IllegalStateException ex) {
             // Regla de negocio, no falla del sistema: se muestra tal cual.
-            JOptionPane.showMessageDialog(this, ex.getMessage(),
-                "No se puede eliminar", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
             com.kiosco.util.UiErrores.operacion(this, "eliminar o desactivar el proveedor", ex);
         }
     }
     
+    /** Abre el historial de compras y pagos del proveedor seleccionado (diálogo de solo lectura). */
     private void handleHistorial(ActionEvent e) {
         Integer id = idSeleccionado();
         if (id == null) return;
         try {
             Proveedor p = proveedorService.findById(id);
             if (p == null) {
-                JOptionPane.showMessageDialog(this, "No se encontró el proveedor.");
+                com.kiosco.util.Avisos.advertencia(this, "No se encontró el proveedor.");
                 return;
             }
             Window parent = SwingUtilities.getWindowAncestor(this);
@@ -355,6 +435,7 @@ public class ProveedoresFrame extends JInternalFrame {
         }
     }
 
+    /** Habilita "Eliminar" y "Ver Historial" solo si hay una fila seleccionada. */
     private void updateButtons() {
         boolean sel = table.getSelectedRow() >= 0;
         btnEliminar.setEnabled(sel);

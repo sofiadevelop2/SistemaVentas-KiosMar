@@ -1,5 +1,8 @@
-# Credenciales de BD - nunca al repo (usar db.properties.example como plantilla)
-src/main/resources/db.properties
+# Credenciales de BD - viven en ~/.kiosco-sistema/.env (fuera del proyecto,
+# para que Maven no las empaquete en el .jar - ver HibernateUtil.loadDesdeEnv).
+# Esta línea es por si alguien deja un .env suelto en el proyecto por error:
+# nunca debería subirse. Plantilla real: .env.example, en la raíz.
+.env
 
 # Compilados
 target/
@@ -14,9 +17,11 @@ replay_pid*.log
 .idea/
 *.iml
 .vscode/
+
+# Config local de herramientas de agente/IA - no es del proyecto
 .claude/
-.agents/
-.cursor/
-CLAUDE.md
-AGENTS.md
-.github/copilot-instructions.md
+
+# Logs de sesiones de herramientas de modernizacion (VS Code/Copilot AppMod, etc).
+# Uno de estos logs llego a contener el comando que genero el hash BCrypt del
+# admin de prueba en texto plano (2026-09-20) - nunca deberian versionarse.
+.github/modernize/

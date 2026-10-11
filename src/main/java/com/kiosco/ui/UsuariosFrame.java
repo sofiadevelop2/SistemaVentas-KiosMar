@@ -19,7 +19,6 @@ import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
@@ -29,13 +28,38 @@ import javax.swing.table.DefaultTableModel;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
 
+/**
+ * Pantalla interna de gestión de usuarios: listado con búsqueda, alta, edición
+ * (doble clic), baja y reseteo de contraseña, restringida a quien tenga permiso.
+ *
+ * <ul>
+ *   <li>Qué se ve: tabla con usuario, rol, nombre, email y estado (activo/inactivo). Los
+ *       inactivos se ocultan salvo que se tilde "Mostrar Inactivos", y se pintan en
+ *       tono rojizo. Al pie, un resumen con el total y la cantidad por rol.</li>
+ *   <li>Acciones: buscar por texto, "Nuevo Usuario" (abre {@link UsuarioDialog}), edición
+ *       con doble clic en la fila, "Eliminar" (desactivar o eliminar) y "Reset Pass".</li>
+ *   <li>Permiso: el menú principal solo muestra la entrada si el usuario tiene
+ *       {@code USUARIOS_GESTION}. Además, cada operación de escritura vuelve a exigirlo en
+ *       {@code UsuarioService}; si falta se muestra el aviso de falta de permiso.</li>
+ *   <li>Las reglas de negocio (no cambiarse el propio rol, no eliminarse a sí mismo, no
+ *       eliminar a quien tiene historial, política de contraseñas, auditoría) están en
+ *       el service; esta pantalla solo las dispara y muestra el resultado.</li>
+ *   <li>Baja: desactivar es una baja lógica (el usuario no puede entrar pero conserva su
+ *       historial); eliminar borra el registro y solo se permite si no tiene ventas,
+ *       movimientos de caja ni auditoría.</li>
+ * </ul>
+ */
 public class UsuariosFrame extends JInternalFrame {
     
+    /** Acceso a las operaciones sobre usuarios; controla permisos y registra la auditoría. */
     private final UsuarioService usuarioService;
+    /** Quien está operando la pantalla; se pasa al service como autor y para controlar permisos. */
     private Usuario usuarioActual;
     
     private JTable table;
+    /** Línea al pie con el total de usuarios, el desglose por rol y la cantidad de inactivos. */
     private JLabel lblResumen;
+    /** Datos de la tabla; la columna 0 (ID) está oculta pero se lee para saber qué usuario es. */
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
     private JCheckBox chkMostrarInactivos;
@@ -44,8 +68,15 @@ public class UsuariosFrame extends JInternalFrame {
     private JButton btnLimpiar;
     private JButton btnNuevo;
     private JButton btnEliminar;
-    private JButton btnResetPassword; // Botón extra para usuarios
+    private JButton btnResetPassword; // Botón para resetear la contraseña del usuario seleccionado
     
+    /**
+     * Crea la ventana. La primera carga de datos se difiere con {@code invokeLater} para
+     * que se haga recién cuando la ventana ya está armada, en el hilo de la interfaz
+     * gráfica (EDT, el único hilo donde se pueden tocar los componentes Swing).
+     *
+     * @param usuario el usuario que inició sesión
+     */
     public UsuariosFrame(Usuario usuario) {
         super("Gestión de Usuarios", true, true, true, true);
         this.usuarioService = new UsuarioService();
@@ -57,6 +88,11 @@ public class UsuariosFrame extends JInternalFrame {
         SwingUtilities.invokeLater(this::loadUsuarios);
     }
     
+    /**
+     * Crea la tabla, sus renderers (objetos que dibujan las celdas) y los controles.
+     * La columna Estado guarda un booleano (activo o no) y se muestra como etiqueta
+     * coloreada; la columna ID se esconde con ancho cero pero sigue en el modelo.
+     */
     private void initializeComponents() {
         tableModel = new DefaultTableModel() {
             @Override public boolean isCellEditable(int row, int col) { return false; }
@@ -69,7 +105,7 @@ public class UsuariosFrame extends JInternalFrame {
         // Columnas: 0:ID, 1:Usuario, 2:Rol, 3:Nombre Completo, 4:Email, 5:Estado
         String[] cols = {"ID", "Usuario", "Rol", "Nombre", "Email", "Estado"};
         for(String c : cols) tableModel.addColumn(c);
-        // FIX 3: ocultar columna ID (sigue accesible en el modelo)
+        // Se oculta la columna ID; sigue disponible en el modelo
         javax.swing.table.TableColumn colIdUsr = table.getColumnModel().getColumn(0);
         colIdUsr.setMinWidth(0); colIdUsr.setMaxWidth(0); colIdUsr.setPreferredWidth(0); colIdUsr.setWidth(0);
         // --- RENDERER GENERAL (tinte tenue de filas inactivas; la col Estado usa el badge) ---
@@ -82,8 +118,8 @@ public class UsuariosFrame extends JInternalFrame {
                         int modelRow = table.convertRowIndexToModel(row);
                         Boolean activo = (Boolean)tableModel.getValueAt(modelRow, 5);
                         if(!activo) {
-                            c.setBackground(new Color(255, 240, 240)); // Rojo suave
-                            c.setForeground(Color.GRAY);
+                            c.setBackground(com.kiosco.util.Theme.FILA_INACTIVA);
+                            c.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
                         } else {
                             c.setBackground(Color.WHITE);
                             c.setForeground(Color.BLACK);
@@ -106,13 +142,13 @@ public class UsuariosFrame extends JInternalFrame {
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
         
-        // Sin botón "Editar": se edita con doble clic en la fila. Existía el campo
-        // y se lo habilitaba en updateButtons(), pero nunca se agregó a pBtns.
+        // No hay botón "Editar": la edición se hace con doble clic en la fila.
         btnNuevo = new JButton("Nuevo Usuario");
         btnEliminar = new JButton("Eliminar");
         btnResetPassword = new JButton("Reset Pass");
     }
     
+    /** Ubica la búsqueda y los botones arriba, la tabla (con mensaje cuando está vacía) en el centro y el resumen abajo. */
     private void setupLayout() {
         setLayout(new BorderLayout());
         
@@ -138,13 +174,20 @@ public class UsuariosFrame extends JInternalFrame {
         top.add(pBtns, BorderLayout.CENTER);
         
         add(top, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(com.kiosco.util.Theme.tablaConEstadoVacio(table,
+            "No hay usuarios para mostrar",
+            "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Usuario\""), BorderLayout.CENTER);
 
         lblResumen = new JLabel(" ");
         lblResumen.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         add(lblResumen, BorderLayout.SOUTH);
     }
     
+    /**
+     * Conecta los controles. Buscar, Enter en el cuadro de texto y tildar "Mostrar
+     * Inactivos" recargan la lista. Los botones Eliminar y Reset Pass se habilitan según
+     * la selección, y el doble clic en una fila abre la edición.
+     */
     private void setupEvents() {
         btnBuscar.addActionListener(this::handleBuscar);
         btnLimpiar.addActionListener(e -> {
@@ -167,13 +210,26 @@ public class UsuariosFrame extends JInternalFrame {
         });
     }
     
+    /**
+     * Recarga la tabla y el resumen del pie.
+     *
+     * <ol>
+     *   <li>Trae todos los usuarios, o los que coinciden con el texto de búsqueda.</li>
+     *   <li>Si "Mostrar Inactivos" no está tildado, descarta los inactivos (el filtro
+     *       se aplica aquí, en pantalla, no en la consulta).</li>
+     *   <li>Llena la tabla y cuenta usuarios por rol e inactivos.</li>
+     *   <li>Arma el texto del resumen. El nombre del rol se muestra con solo la primera
+     *       letra en mayúscula.</li>
+     * </ol>
+     * Si falla la lectura se informa el error. Un usuario sin rol se muestra como "-".
+     */
     private void loadUsuarios() {
         try {
             String filtro = txtBuscar.getText().trim();
             List<Usuario> lista;
             
             if(filtro.isEmpty()) lista = usuarioService.findAll();
-            else lista = usuarioService.findByFiltro(filtro); // Implementado en DAO/Service
+            else lista = usuarioService.findByFiltro(filtro); // DAO = clase de acceso a datos
             
             if(!chkMostrarInactivos.isSelected()) {
                 lista = lista.stream().filter(Usuario::isActivo).collect(Collectors.toList());
@@ -194,8 +250,8 @@ public class UsuariosFrame extends JInternalFrame {
                 porRol.merge(rol, 1, Integer::sum);
             }
 
-            // Acá el desglose útil es por rol: saber cuántos administradores hay
-            // es justamente lo que uno viene a controlar a esta pantalla.
+            // El desglose útil es por rol: saber cuántos administradores hay es lo
+            // que se controla en esta pantalla.
             StringBuilder roles = new StringBuilder();
             for (java.util.Map.Entry<String, Integer> e : porRol.entrySet()) {
                 if (roles.length() > 0) roles.append("   ·   ");
@@ -212,6 +268,12 @@ public class UsuariosFrame extends JInternalFrame {
     
     private void handleBuscar(ActionEvent e) { loadUsuarios(); }
     
+    /**
+     * Alta de un usuario. Abre {@link UsuarioDialog} (modal); si se confirma, pide al
+     * service guardarlo con la contraseña ingresada. El service hashea la contraseña,
+     * valida duplicados y registra la auditoría. Si falta el permiso se muestra el aviso
+     * correspondiente; cualquier otro error se informa como falla de la operación.
+     */
     private void handleNuevo(ActionEvent e) {
         Window parent = SwingUtilities.getWindowAncestor(this);
         UsuarioDialog dialog = new UsuarioDialog(parent, "Nuevo Usuario", null);
@@ -220,7 +282,7 @@ public class UsuariosFrame extends JInternalFrame {
             try {
                 usuarioService.save(dialog.getUsuario(), dialog.getPasswordIngresado(), usuarioActual);
                 loadUsuarios();
-                JOptionPane.showMessageDialog(this, "Usuario creado exitosamente.");
+                com.kiosco.util.Avisos.exito(this, "Usuario creado exitosamente.");
             } catch(com.kiosco.constants.SinPermisoException ex) {
                 com.kiosco.util.UiErrores.sinPermiso(this, ex);
             } catch(Exception ex) {
@@ -229,6 +291,13 @@ public class UsuariosFrame extends JInternalFrame {
         }
     }
     
+    /**
+     * Edición del usuario de la fila seleccionada (se llama con doble clic).
+     * Vuelve a leer el usuario de la base por id para editar datos actuales, abre el
+     * diálogo y, si se confirma, guarda con contraseña vacía, lo que significa
+     * "mantener la contraseña actual". Las reglas de cambio de rol las aplica el
+     * service y se informan como error de operación.
+     */
     private void handleEditar(ActionEvent e) {
         int row = table.getSelectedRow();
         if(row < 0) return;
@@ -251,6 +320,17 @@ public class UsuariosFrame extends JInternalFrame {
         }
     }
     
+    /**
+     * Baja del usuario seleccionado. Pregunta con {@code DialogoBaja} si se quiere
+     * desactivar, eliminar definitivamente o cancelar.
+     * <ul>
+     *   <li>Desactivar: baja lógica; el usuario conserva su historial pero no puede entrar.</li>
+     *   <li>Eliminar: borra el registro; el service lo rechaza (IllegalStateException) si es
+     *       el propio usuario o si tiene ventas, caja o auditoría. Ese mensaje es una regla
+     *       de negocio y se muestra tal cual, no como falla del sistema.</li>
+     * </ul>
+     * Cancelar o cerrar el diálogo no hace nada.
+     */
     private void handleEliminar(ActionEvent e) {
         int row = table.getSelectedRow();
         if(row < 0) return;
@@ -275,8 +355,7 @@ public class UsuariosFrame extends JInternalFrame {
             com.kiosco.util.UiErrores.sinPermiso(this, ex);
         } catch (IllegalStateException ex) {
             // Regla de negocio, no falla del sistema: se muestra tal cual.
-            JOptionPane.showMessageDialog(this, ex.getMessage(),
-                "No se puede eliminar", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
         } catch(Exception ex) {
             com.kiosco.util.UiErrores.operacion(this, "eliminar el usuario", ex);
         }
@@ -285,12 +364,10 @@ public class UsuariosFrame extends JInternalFrame {
     /**
      * Resetea la contraseña del usuario seleccionado.
      *
-     * Antes le pedía al admin que TIPEARA la contraseña nueva en un
-     * JOptionPane.showInputDialog — o sea: en un campo de texto visible, elegida
-     * por una persona (con lo que eso implica: "1234", el nombre del local), y sin
-     * marcar que hubiera que cambiarla después. Ahora la genera el sistema con
-     * SecureRandom, queda marcada como "debe cambiarse" y el próximo login del
-     * usuario fuerza el cambio antes de dejarlo entrar.
+     * La contraseña nueva no la elige una persona: la genera el sistema con
+     * SecureRandom (evita claves predecibles como "1234"), queda marcada como
+     * "debe cambiarse" y el próximo inicio de sesión del usuario fuerza el cambio
+     * antes de permitirle entrar.
      *
      * La temporal se muestra una sola vez, para que el admin se la dicte al usuario.
      * No se deja en ningún campo editable ni se escribe en la auditoría (el registro
@@ -328,11 +405,12 @@ public class UsuariosFrame extends JInternalFrame {
     private void mostrarPasswordTemporal(String username, String temporal) {
         JTextField campo = new JTextField(temporal);
         campo.setEditable(false);
-        campo.setFont(new java.awt.Font("Monospaced", java.awt.Font.BOLD, 18));
+        campo.setFont(com.kiosco.util.Theme.FONT_MONO_GRANDE);
         campo.setHorizontalAlignment(JTextField.CENTER);
 
         JPanel panel = new JPanel(new BorderLayout(0, 8));
-        panel.add(new JLabel("<html>Contraseña temporal para <b>" + username + "</b>:</html>"),
+        panel.add(new JLabel("<html>Contraseña temporal para <b>"
+                + com.kiosco.util.Formato.htmlSeguro(username) + "</b>:</html>"),
                   BorderLayout.NORTH);
         panel.add(campo, BorderLayout.CENTER);
         panel.add(new JLabel("<html><i>Anotala o copiala ahora: no se vuelve a mostrar.<br>"
@@ -343,6 +421,7 @@ public class UsuariosFrame extends JInternalFrame {
         campo.setText("");   // no queda en memoria del componente tras cerrar
     }
     
+    /** Habilita Eliminar y Reset Pass solo cuando hay una fila seleccionada. */
     private void updateButtons() {
         boolean sel = table.getSelectedRow() >= 0;
         btnEliminar.setEnabled(sel);

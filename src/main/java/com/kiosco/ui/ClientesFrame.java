@@ -16,7 +16,6 @@ import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -28,28 +27,59 @@ import com.kiosco.model.Cliente;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.ClienteService;
 
+/**
+ * Ventana interna (dentro del escritorio de la aplicación) para administrar clientes: buscar,
+ * crear, editar (doble clic) y dar de baja (desactivar o eliminar) o reactivar. Con "Mostrar
+ * Inactivos" se listan sólo los clientes inactivos. Usa {@link ClienteService}.
+ * <p>
+ * Qué ve el usuario: una barra de búsqueda (por nombre, apellido, documento, email o teléfono),
+ * la casilla "Mostrar Inactivos", los botones "Nuevo Cliente" y "Eliminar" (que pasa a ser
+ * "Reactivar" al ver inactivos) y una tabla con los datos de contacto y el estado.
+ * <p>
+ * Reglas importantes:
+ * <ul>
+ *   <li>Se muestra en el menú a quien tiene el permiso {@code CLIENTES_GESTION}; el service vuelve a
+ *       verificarlo al guardar, y exige {@code CLIENTES_ELIMINAR} para desactivar, reactivar o eliminar.</li>
+ *   <li>Desactivar es una baja lógica (el cliente se conserva con sus ventas y su cuenta corriente,
+ *       el fiado) y se rechaza si tiene deuda pendiente.</li>
+ *   <li>Eliminar es un borrado definitivo, solo posible si el cliente nunca tuvo ventas ni
+ *       movimientos de cuenta corriente.</li>
+ *   <li>Las reglas las aplica el service; esta clase muestra su mensaje cuando rechaza la operación.</li>
+ * </ul>
+ * Alta y edición se hacen en {@link ClienteDialog}. EDT es el hilo de eventos de Swing: la carga
+ * inicial se difiere con {@code invokeLater} para que la ventana aparezca antes de consultar la base.
+ */
 public class ClientesFrame extends JInternalFrame {
 
-    /** Columna oculta con el id: es lo que identifica la fila, no el nombre. */
+    /** Columna oculta con el id: es lo que identifica la fila, ya que el nombre puede repetirse. */
     private static final int COL_ID = 0;
-    /** Última columna, solo cuando se muestran los activos. */
+    /** Última columna ("Estado"); existe sólo cuando no se está viendo el listado de inactivos. */
     private static final int COL_ESTADO = 7;
 
+    /** Service con las reglas de clientes (permisos, validaciones, duplicados, bajas) y acceso a la base. */
     private final ClienteService clienteService;
+    /** Usuario logueado; se pasa al service para verificar permisos y registrar la auditoría. */
     private final Usuario usuarioActual;
 
     private JTable table;
+    /** Datos de la tabla (solo lectura); la columna ID va oculta. */
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
+    /** Cambia entre el listado de activos (por defecto) y el de inactivos. */
     private JCheckBox chkMostrarInactivos;
+    /** Pie con la cantidad de clientes listados. */
     private JLabel lblTotalRegistros;
 
     private JButton btnBuscar;
     private JButton btnLimpiar;
     private JButton btnNuevo;
     private JButton btnEditar;
+    /** Botón de baja: dice "Eliminar" con el listado de activos y "Reactivar" con el de inactivos. */
     private JButton btnAccionEstado;
 
+    /**
+     * @param usuarioActual usuario que opera la pantalla; el service verifica sus permisos en cada acción
+     */
     public ClientesFrame(Usuario usuarioActual) {
         super("Gestión de Clientes", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -61,6 +91,7 @@ public class ClientesFrame extends JInternalFrame {
         SwingUtilities.invokeLater(this::loadData);
     }
 
+    /** Arma la pantalla: búsqueda, botones, tabla y pie con el total. */
     private void initComponents() {
         setLayout(new BorderLayout());
         
@@ -79,7 +110,8 @@ public class ClientesFrame extends JInternalFrame {
         JPanel pCrud = new JPanel(new FlowLayout(FlowLayout.LEFT));
         btnNuevo = new JButton("Nuevo Cliente");
         pCrud.add(btnNuevo);
-        btnEditar = new JButton("Editar"); // no se agrega: se edita con doble clic
+        btnEditar = new JButton("Editar");
+        pCrud.add(btnEditar);
         btnAccionEstado = new JButton("Eliminar");
         pCrud.add(btnAccionEstado);
         JLabel hintCli = new JLabel("  (doble clic en una fila para editar)");
@@ -99,7 +131,9 @@ public class ClientesFrame extends JInternalFrame {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setDefaultRenderer(Object.class, new ClienteColorRenderer()); 
         
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(com.kiosco.util.Theme.tablaConEstadoVacio(table,
+            "No hay clientes para mostrar",
+            "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Cliente\""), BorderLayout.CENTER);
 
         JPanel pSouth = new JPanel(new BorderLayout());
         lblTotalRegistros = new JLabel("Registros: 0");
@@ -107,6 +141,7 @@ public class ClientesFrame extends JInternalFrame {
         add(pSouth, BorderLayout.SOUTH);
     }
 
+    /** Conecta búsqueda, limpieza, alternancia de inactivos, botones y doble clic de edición. */
     private void setupEvents() {
         btnBuscar.addActionListener(e -> loadData());
         btnLimpiar.addActionListener(e -> {
@@ -125,6 +160,7 @@ public class ClientesFrame extends JInternalFrame {
         });
 
         btnNuevo.addActionListener(e -> handleNuevo());
+        btnEditar.addActionListener(e -> handleEditar());
         btnAccionEstado.addActionListener(e -> handleAccionBoton());
         
         table.addMouseListener(new MouseAdapter() {
@@ -134,19 +170,22 @@ public class ClientesFrame extends JInternalFrame {
         });
     }
 
+    /**
+     * Recarga la tabla con los clientes que cumplen el estado elegido y el texto de búsqueda.
+     * <p>
+     * Con "Mostrar Inactivos" la tabla no lleva la columna "Estado" (todos son inactivos); con los
+     * activos sí, para distinguir cada fila. Como las columnas cambian entre un modo y otro, se
+     * reasignan en cada carga y se vuelve a ocultar el id. Si la consulta falla muestra el error.
+     */
     private void loadData() {
         try {
             boolean mostrarSoloInactivos = chkMostrarInactivos.isSelected();
             List<Cliente> lista = clienteService.findByFiltroGlobal(txtBuscar.getText(), mostrarSoloInactivos);
             
-            // La columna 0 es el ID y va oculta. Antes la tabla arrancaba en
-            // "Nombre" y editar/eliminar volvían a buscar el cliente POR NOMBRE:
-            //   findByNombre(nombre).filter(c -> c.getNombre().equals(nombre)).findFirst()
-            // El problema es que los clientes son únicos por nombre + apellido, no
-            // por nombre: "Juan Pérez" y "Juan Gómez" conviven perfectamente, y ahí
-            // findFirst() devolvía cualquiera de los dos. O sea que se podía
-            // eliminar definitivamente al cliente equivocado. Con el id no hay
-            // ambigüedad posible. (UsuariosFrame ya lo hacía así.)
+            // La columna 0 es el ID y va oculta. Editar y eliminar buscan al cliente por id
+            // y no por nombre: los clientes son únicos por nombre + apellido, no por nombre
+            // ("Juan Pérez" y "Juan Gómez" conviven), así que buscar por nombre podría
+            // afectar al cliente equivocado. Mismo criterio que UsuariosFrame.
             String[] cols = mostrarSoloInactivos ?
                 new String[]{"ID", "Nombre", "Apellido", "Documento", "Teléfono", "Email", "Dirección"} :
                 new String[]{"ID", "Nombre", "Apellido", "Documento", "Teléfono", "Email", "Dirección", "Estado"};
@@ -181,7 +220,7 @@ public class ClientesFrame extends JInternalFrame {
         }
     }
 
-    /** El id está en el modelo pero no se muestra: no le dice nada al usuario. */
+    /** El id está en el modelo pero se oculta (ancho 0): no aporta al usuario, sólo identifica la fila. */
     private void ocultarColumnaId() {
         javax.swing.table.TableColumn col = table.getColumnModel().getColumn(COL_ID);
         col.setMinWidth(0);
@@ -193,9 +232,9 @@ public class ClientesFrame extends JInternalFrame {
     /**
      * El id del cliente de la fila seleccionada, o null si no hay ninguna.
      *
-     * Un solo lugar donde se resuelve "qué fila eligió el usuario", para que
-     * editar y eliminar no puedan diferir. {@code convertRowIndexToModel} es
-     * obligatorio: la vista puede estar ordenada distinto que el modelo.
+     * Punto único donde se resuelve "qué fila eligió el usuario", compartido por
+     * editar y eliminar. {@code convertRowIndexToModel} es necesario porque la vista
+     * puede estar ordenada distinto que el modelo.
      */
     private Integer idSeleccionado() {
         int row = table.getSelectedRow();
@@ -203,6 +242,10 @@ public class ClientesFrame extends JInternalFrame {
         return (Integer) tableModel.getValueAt(table.convertRowIndexToModel(row), COL_ID);
     }
 
+    /**
+     * Acción de "Nuevo Cliente": abre el diálogo con un cliente vacío y, si se confirma, lo guarda
+     * con el service (permiso, formato, duplicados y auditoría) y recarga la tabla.
+     */
     private void handleNuevo() {
         Cliente nuevo = new Cliente();
         ClienteDialog dialog = new ClienteDialog(SwingUtilities.getWindowAncestor(this), "Nuevo Cliente", nuevo);
@@ -210,7 +253,7 @@ public class ClientesFrame extends JInternalFrame {
         if (dialog.isConfirmed()) {
             try {
                 clienteService.save(dialog.getCliente(), usuarioActual);
-                JOptionPane.showMessageDialog(this, "Cliente guardado.");
+                com.kiosco.util.Avisos.exito(this, "Cliente guardado.");
                 loadData();
             } catch (Exception ex) {
                 com.kiosco.util.UiErrores.operacion(this, "guardar el cliente", ex);
@@ -218,6 +261,10 @@ public class ClientesFrame extends JInternalFrame {
         }
     }
 
+    /**
+     * Acción de doble clic sobre una fila: relee el cliente de la base por id, abre el diálogo con
+     * sus datos y guarda si se confirma. Si el cliente ya no existe, avisa y no hace nada.
+     */
     private void handleEditar() {
         Integer id = idSeleccionado();
         if (id == null) return;
@@ -226,7 +273,7 @@ public class ClientesFrame extends JInternalFrame {
             Cliente c = clienteService.findById(id);
 
             if (c == null) {
-                JOptionPane.showMessageDialog(this, "No se encontró el cliente.");
+                com.kiosco.util.Avisos.advertencia(this, "No se encontró el cliente.");
                 return;
             }
 
@@ -235,7 +282,7 @@ public class ClientesFrame extends JInternalFrame {
             
             if (dialog.isConfirmed()) {
                 clienteService.save(dialog.getCliente(), usuarioActual);
-                JOptionPane.showMessageDialog(this, "Cambios guardados.");
+                com.kiosco.util.Avisos.exito(this, "Cambios guardados.");
                 loadData();
             }
         } catch (Exception ex) {
@@ -243,10 +290,20 @@ public class ClientesFrame extends JInternalFrame {
         }
     }
 
+    /**
+     * Acción del botón de baja, que depende de qué listado se está viendo.
+     * <ul>
+     *   <li>Listado de inactivos: reactiva al cliente seleccionado.</li>
+     *   <li>Listado de activos: pregunta si desactivarlo o eliminarlo definitivamente. El service
+     *       rechaza desactivar con deuda pendiente y eliminar con historial de ventas o de cuenta corriente.</li>
+     * </ul>
+     * El rechazo por una regla de negocio (IllegalStateException) se muestra como advertencia con el
+     * mensaje del service; cualquier otro error se informa como falla de la operación.
+     */
     private void handleAccionBoton() {
         Integer id = idSeleccionado();
         if (id == null) {
-            JOptionPane.showMessageDialog(this, "Seleccione un cliente.");
+            com.kiosco.util.Avisos.advertencia(this, "Seleccione un cliente.");
             return;
         }
 
@@ -254,19 +311,19 @@ public class ClientesFrame extends JInternalFrame {
             Cliente clienteSeleccionado = clienteService.findById(id);
 
             if (clienteSeleccionado == null) {
-                JOptionPane.showMessageDialog(this, "No se encontró el cliente.");
+                com.kiosco.util.Avisos.advertencia(this, "No se encontró el cliente.");
                 return;
             }
 
-            // Para el diálogo: nombre y apellido, que es como el usuario lo
-            // reconoce. El id manda para actuar; el nombre completo, para leer.
+            // Nombre y apellido para el texto del diálogo (como el usuario reconoce al
+            // cliente); la acción se hace por id.
             String nombre = (clienteSeleccionado.getNombre() + " "
                 + (clienteSeleccionado.getApellido() != null
                     ? clienteSeleccionado.getApellido() : "")).trim();
 
             if (chkMostrarInactivos.isSelected()) {
                 clienteService.cambiarEstado(id, true, usuarioActual);
-                JOptionPane.showMessageDialog(this, "Cliente Reactivado Exitosamente.");
+                com.kiosco.util.Avisos.exito(this, "Cliente Reactivado Exitosamente.");
                 loadData();
             } else {
                 com.kiosco.util.DialogoBaja.Opcion opcion = com.kiosco.util.DialogoBaja.preguntar(
@@ -275,23 +332,28 @@ public class ClientesFrame extends JInternalFrame {
 
                 if (opcion == com.kiosco.util.DialogoBaja.Opcion.DESACTIVAR) {
                     clienteService.cambiarEstado(id, false, usuarioActual);
-                    JOptionPane.showMessageDialog(this, "Cliente enviado a Inactivos.");
+                    com.kiosco.util.Avisos.exito(this, "Cliente enviado a Inactivos.");
                     loadData();
                 } else if (opcion == com.kiosco.util.DialogoBaja.Opcion.ELIMINAR) {
                     clienteService.deleteFisico(id, usuarioActual);
-                    JOptionPane.showMessageDialog(this, "Cliente eliminado permanentemente.");
+                    com.kiosco.util.Avisos.exito(this, "Cliente eliminado permanentemente.");
                     loadData();
                 }
             }
         } catch (IllegalStateException ex) {
-            // Regla de negocio, no falla del sistema: se muestra tal cual.
-            JOptionPane.showMessageDialog(this, ex.getMessage(),
-                "No se puede eliminar", JOptionPane.WARNING_MESSAGE);
+            // Incumplimiento de una regla de negocio (p. ej. tiene ventas), no una falla del sistema: se muestra el mensaje tal cual.
+            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
             com.kiosco.util.UiErrores.operacion(this, "cambiar el estado del cliente", ex);
         }
     }
 
+    /**
+     * Pinta con tinte rojizo y texto gris las filas de clientes inactivos, para distinguirlas de un vistazo.
+     * Con el listado de inactivos no hay columna "Estado" y todas las filas se pintan así; con el de
+     * activos se mira el texto de la columna "Estado" de cada fila. Las filas seleccionadas conservan
+     * el color de selección.
+     */
     class ClienteColorRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -303,15 +365,15 @@ public class ClientesFrame extends JInternalFrame {
                 if (estadoColumn >= 0) {
                     String estado = (String) table.getValueAt(row, estadoColumn); 
                     if ("INACTIVO".equals(estado)) {
-                        c.setBackground(new Color(255, 240, 240));
-                        c.setForeground(Color.GRAY);
+                        c.setBackground(com.kiosco.util.Theme.FILA_INACTIVA);
+                        c.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
                     } else {
                         c.setBackground(Color.WHITE);
                         c.setForeground(Color.BLACK);
                     }
                 } else {
-                    c.setBackground(new Color(255, 240, 240));
-                    c.setForeground(Color.GRAY);
+                    c.setBackground(com.kiosco.util.Theme.FILA_INACTIVA);
+                    c.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
                 }
             }
             return c;

@@ -5,51 +5,79 @@ import java.time.LocalDateTime;
 import org.hibernate.Hibernate;
 
 /**
- * Entidad JPA mapeada a la tabla 'auditoria'.
+ * Registro de auditoría: deja constancia de quién hizo qué acción sobre qué
+ * registro de qué tabla, con los valores anteriores y nuevos. Es el "libro de
+ * actas" del sistema: permite reconstruir quién cambió un precio, anuló una venta
+ * o exportó un reporte, y cuándo.
  *
- * usuario es @ManyToOne EAGER (la UI usa getUsuario().getNombreCompleto()/getId()).
- * 'accion' era ENUM('INSERT','UPDATE','DELETE') → migrado a VARCHAR(50) para que
- * 'validate' acepte el mapeo String y para no perder las acciones largas que
- * registra el service (CC_PAGO, UPDATE_LIMITE_CC, EXPORTAR_REPORTE_STOCK_CSV, ...).
- * 'fecha_accion' la estampa la BD (DEFAULT CURRENT_TIMESTAMP): insertable/updatable=false.
- * La columna 'mensaje' de la tabla queda sin mapear (no se usa en el dominio).
+ * Entidad JPA (Java Persistence API, estándar de mapeo objeto-tabla que usa
+ * Hibernate) mapeada a la tabla 'auditoria'. Cada instancia es una fila. Las filas
+ * las escribe {@code AuditoriaDAO.insert} (en su propia transacción) a pedido de los
+ * services, y las lee la pantalla de logs a través de {@code AuditoriaService}.
+ * Colabora con Usuario.
+ *
+ * <ul>
+ *   <li>El usuario se carga EAGER (junto con la auditoría, en la misma consulta) porque
+ *   la UI (interfaz de usuario) muestra su nombre. Con LAZY (carga recién al pedirlo)
+ *   fallaría si la sesión ya está cerrada.</li>
+ *   <li>'accion' es VARCHAR(50) y no un ENUM, para admitir INSERT/UPDATE/DELETE y también
+ *   acciones largas de los services (CC_PAGO, UPDATE_LIMITE_CC,
+ *   EXPORTAR_REPORTE_STOCK_CSV, ...) sin tocar la estructura de la base.</li>
+ *   <li>'fecha_accion' la estampa la base de datos (DEFAULT CURRENT_TIMESTAMP), por eso
+ *   no es insertable ni actualizable desde JPA.</li>
+ *   <li>La columna 'mensaje' de la tabla no se mapea porque el dominio no la usa.</li>
+ * </ul>
  */
 @Entity
 @Table(name = "auditoria")
 public class Auditoria {
 
+    // Clave primaria; la genera la base con AUTO_INCREMENT (IDENTITY).
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Integer id;
 
+    // Usuario que realizó la acción.
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
+    // Nombre de la tabla sobre la que se actuó (ej. ventas, productos).
     @Column(name = "tabla_afectada", nullable = false, length = 50)
     private String tablaAfectada;
 
+    // Id de la fila afectada dentro de esa tabla (0 si la acción no apunta a una fila puntual).
     @Column(name = "registro_id", nullable = false)
     private Integer registroId;
 
     @Column(name = "accion", nullable = false, length = 50)
     private String accion; // INSERT, UPDATE, DELETE u otras acciones del service
 
+    // Estado del registro antes de la acción, como texto libre (null en altas).
     @Column(name = "valores_anteriores", columnDefinition = "TEXT")
     private String valoresAnteriores;
 
+    // Estado del registro después de la acción, como texto libre (null en bajas).
     @Column(name = "valores_nuevos", columnDefinition = "TEXT")
     private String valoresNuevos;
 
+    // Momento de la acción; lo completa la base al insertar (ver nota de la clase).
     @Column(name = "fecha_accion", insertable = false, updatable = false)
     private LocalDateTime fechaAccion;
 
+    // Dirección IP desde donde se hizo la acción; 45 caracteres alcanzan para IPv6.
     @Column(name = "ip_address", length = 45)
     private String ipAddress;
 
+    /** Constructor vacío que exige JPA para crear las instancias al leer de la base. */
     public Auditoria() {}
 
+    /**
+     * Arma un registro con todos sus datos. {@code fechaAccion} se completa con la hora
+     * actual solo para que el objeto sea coherente en memoria; al insertar, la fecha
+     * que vale es la que estampa la base.
+     */
     public Auditoria(Usuario usuario, String tablaAfectada, Integer registroId,
                     String accion, String valoresAnteriores, String valoresNuevos,
                     String ipAddress) {
@@ -90,6 +118,7 @@ public class Auditoria {
     public String getIpAddress() { return ipAddress; }
     public void setIpAddress(String ipAddress) { this.ipAddress = ipAddress; }
 
+    /** Texto corto para listas y logs: acción, tabla, fecha, id del registro y usuario. */
     @Override
     public String toString() {
         return String.format("%s - %s en %s (ID: %d) - %s",
@@ -98,18 +127,9 @@ public class Auditoria {
     }
 
     /**
-     * Igualdad por identidad de base: el id. Dos precauciones propias de JPA:
-     *
-     * 1. Hibernate.getClass() y no getClass() pelado. Una relacion LAZY entrega un
-     *    proxy, que es una subclase generada, y el getClass() del proxy NO es igual
-     *    al de la instancia real de la misma fila. Verificado contra esta base: el
-     *    cliente id 1 cargado como proxy y cargado directo da getClass() distintos,
-     *    asi que un equals() con getClass() los daria por distintos siendo la misma
-     *    fila. Hibernate.getClass() desenvuelve el proxy y devuelve la clase real.
-     *
-     * 2. id null = entidad transitoria: solo es igual a si misma. Dos objetos nuevos
-     *    con los mismos datos son cosas distintas mientras no se persistan, porque
-     *    todavia no hay identidad de base que comparar.
+     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
+     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
+     * null (entidad aún no persistida) sólo es igual a sí misma.
      */
     @Override
     public boolean equals(Object o) {
@@ -120,13 +140,9 @@ public class Auditoria {
     }
 
     /**
-     * Constante por clase, a proposito, y no derivado del id: al persistir, el id
-     * pasa de null a un valor real, y un hashCode que dependiera de el cambiaria,
-     * dejando a la entidad perdida dentro de cualquier HashSet donde ya estuviera.
-     *
-     * Se usa la clase literal y no getClass(), por lo mismo del punto 1: getClass()
-     * sobre un proxy da otra clase, o sea otro hash, y el proxy y su instancia real
-     * caerian en buckets distintos del Set.
+     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
+     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
+     * literal porque getClass() de un proxy daría otro hash.
      */
     @Override
     public int hashCode() {

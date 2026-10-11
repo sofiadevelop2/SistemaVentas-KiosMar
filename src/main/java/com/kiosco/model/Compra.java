@@ -10,87 +10,117 @@ import java.util.List;
 import org.hibernate.Hibernate;
 
 /**
- * Entidad JPA mapeada a la tabla 'compras'.
+ * Compra de mercadería a un proveedor: es el "encabezado" de la factura que el kiosco
+ * recibe cuando repone productos. Guarda el proveedor, el número de factura, el total,
+ * la forma de pago, el saldo que todavía se le debe al proveedor, la fecha de
+ * vencimiento de esa deuda y el estado de la compra. De ella cuelgan sus líneas
+ * ({@link CompraDetalle}, un producto por línea) y sus pagos ({@link CompraPago}).
  *
- * La columna real se llama 'estado' (no 'estado_compra'); el getter mantiene
- * getEstadoCompra() por compatibilidad. fecha_compra es DATE en la BD → se
- * mapea como LocalDate con getter/setter de compatibilidad que aceptan/devuelven
- * LocalDateTime (como el POJO original).
+ * <ul>
+ *   <li>Entidad JPA (Java Persistence API: la forma estándar de Java de guardar objetos
+ *       en tablas): se mapea a la tabla {@code compras}.</li>
+ *   <li>Colabora con {@link Proveedor}, {@link Usuario} (quien registró la compra),
+ *       {@link CompraDetalle} y {@link CompraPago}.</li>
+ *   <li>La crea y completa {@code CompraService.registrarCompra}, que calcula el total, el
+ *       saldo y el estado, y exige el permiso de compras. Los pagos posteriores los
+ *       registra {@code CuentaPagarService}, que va bajando el saldo pendiente.</li>
+ *   <li>El estado de la compra ({@code estadoCompra}) es logístico: indica si la mercadería
+ *       ingresó. Si la compra está paga o no se deduce del saldo pendiente
+ *       (ver {@link #getEstadoPago()}).</li>
+ *   <li>Los importes son {@code BigDecimal} (decimales exactos) y no {@code double}, para
+ *       no arrastrar errores de redondeo al sumar dinero.</li>
+ * </ul>
+ *
+ * La columna se llama {@code estado} pero el atributo y el getter usan "estadoCompra".
+ * {@code fecha_compra} es DATE en la base (sin hora): internamente es {@code LocalDate}, y
+ * {@code getFechaCompra()}/{@code setFechaCompra()} la exponen como {@code LocalDateTime}
+ * (a las 00:00) para quienes la piden con hora.
  */
 @Entity
 @Table(name = "compras")
 public class Compra {
 
+    // Clave primaria; la genera la base (autoincremental, IDENTITY).
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Integer id;
 
+    // Proveedor al que se le compró. EAGER: se trae junto con la compra, así los listados
+    // pueden mostrar su nombre aunque la sesión de la base ya se haya cerrado.
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "proveedor_id", nullable = false)
     private Proveedor proveedor;
 
+    // Número de la factura o remito del proveedor (texto libre, opcional).
     @Column(name = "numero_factura", length = 50)
     private String numeroFactura;
 
-    // fecha_compra es DATE en BD → LocalDate
+    // Fecha de la compra (columna DATE, sin hora).
     @Column(name = "fecha_compra", nullable = false)
     private LocalDate fechaCompraDate;
 
+    // Total de la compra: suma de los subtotales de los detalles. Lo calcula el service al registrar.
     @Column(name = "total_compra", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalCompra;
 
+    // Forma de pago de la compra (constantes de FormaPago): la del único pago, MIXTO si hubo
+    // varios, o CREDITO si no se pagó nada al registrar.
     @Column(name = "forma_pago", length = 50)
     private String formaPago;
 
+    // Lo que todavía se le debe al proveedor: total menos los pagos hechos. Es la base de la
+    // pantalla de Cuentas a Pagar; 0 significa compra saldada.
     @Column(name = "saldo_pendiente", precision = 12, scale = 2)
     private BigDecimal saldoPendiente;
 
+    // Fecha límite para pagar el saldo. CompraService la exige cuando la compra es a crédito.
     @Column(name = "fecha_vencimiento")
     private LocalDate fechaVencimiento;
 
-    // columna real: 'estado' (no 'estado_compra')
+    // Estado logístico de la compra (constantes de EstadoCompra); la columna se llama 'estado'.
     @Column(name = "estado", length = 20)
     private String estadoCompra;
 
+    // Usuario que registró la compra (queda para saber quién cargó la mercadería).
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
+    // Notas libres sobre la compra.
     @Column(name = "observaciones", columnDefinition = "TEXT")
     private String observaciones;
 
+    // Momento en que la base insertó la fila; la completa la base y JPA nunca la escribe.
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    // Sin orphanRemoval, a propósito. Antes estaba en true y era una mina: si alguien
-    // hacía em.merge(compra) con esta colección YA INICIALIZADA y con menos elementos
-    // que los que hay en la BD, Hibernate BORRABA los faltantes, en silencio y sin
-    // error. La seguridad dependía de que nadie tocara compra.getDetalles() antes de
-    // un merge — o sea, de que todos leyeran un comentario. Un `size()` agregado para
-    // loguear alcanzaba para borrar filas de una compra real.
-    //
-    // Y no aportaba nada: los detalles de una compra no se editan después de creada.
-    // registrarCompra los persiste junto con la compra y nadie los quita después.
-    //
-    // REMOVE se conserva (no se pasa a {PERSIST, MERGE} a secas) porque
-    // CompraDAO.delete hace em.remove(compra) y las FK compra_detalles.compra_id y
-    // compra_pagos.compra_id son NO ACTION: sin la cascada de borrado, eliminar una
-    // compra fallaría contra la restricción de la base. Se dejan afuera REFRESH y
-    // DETACH, que nadie usa. Quitar orphanRemoval ya elimina el riesgo por completo:
-    // el borrado silencioso lo causaba esa marca, no la cascada.
+    // Líneas de la compra (un producto por línea). LAZY: se cargan recién cuando se piden.
+    // Sin orphanRemoval a propósito: con esa marca, un merge de
+    // una compra con la colección ya inicializada y con menos elementos que la base
+    // borraría en silencio los faltantes. Además no hace falta, porque los detalles no
+    // se editan después de creados (registrarCompra los persiste junto con la compra).
+    // Se conserva REMOVE porque CompraDAO.delete hace em.remove(compra) y las claves
+    // foráneas de compra_detalles y compra_pagos (NO ACTION) impedirían borrar la compra
+    // sin la cascada.
     @OneToMany(mappedBy = "compra", fetch = FetchType.LAZY,
                cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE })
     private List<CompraDetalle> detalles = new ArrayList<>();
 
+    // Pagos hechos al proveedor por esta compra (puede haber varios parciales). LAZY, igual que
+    // los detalles, y con la misma cascada: borrar la compra borra también sus pagos.
     @OneToMany(mappedBy = "compra", fetch = FetchType.LAZY,
                cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE })
     private List<CompraPago> pagos = new ArrayList<>();
 
-    // @Transient — compatibilidad con callers que usan IDs directamente
+    // Ids de conveniencia para quien no tiene el objeto completo (no se persisten).
     @Transient private Integer proveedorId;
     @Transient private Integer usuarioId;
 
+    /**
+     * Crea una compra vacía con valores de partida: fecha de hoy, estado PENDIENTE y
+     * total y saldo en cero. {@code CompraService} los reemplaza al registrarla.
+     */
     public Compra() {
         this.fechaCompraDate = LocalDate.now();
         this.estadoCompra    = EstadoCompra.PENDIENTE;
@@ -98,21 +128,15 @@ public class Compra {
         this.saldoPendiente  = BigDecimal.ZERO;
     }
 
-    // ── Lógica de negocio (sin cambios) ─────────────────────────────────────
-
-    public void recalcularTotales() {
-        BigDecimal total = BigDecimal.ZERO;
-        for (CompraDetalle d : detalles) total = total.add(d.getSubtotal());
-        this.totalCompra    = total;
-        this.saldoPendiente = total;
-    }
-
-    // ── Compatibilidad: callers usan getFechaCompra() → LocalDateTime ────────
-
+    /**
+     * Fecha de compra como {@code LocalDateTime} a las 00:00. La base solo guarda el día, así
+     * que la hora es siempre medianoche; se expone así por compatibilidad con quienes la piden con hora.
+     */
     public LocalDateTime getFechaCompra() {
         return fechaCompraDate != null ? fechaCompraDate.atStartOfDay() : null;
     }
 
+    /** Guarda solo el día de la fecha recibida (se descarta la hora, porque la columna es DATE). */
     public void setFechaCompra(LocalDateTime fechaCompra) {
         this.fechaCompraDate = fechaCompra != null ? fechaCompra.toLocalDate() : null;
     }
@@ -135,30 +159,24 @@ public class Compra {
     public void setNumeroFactura(String numeroFactura) { this.numeroFactura = numeroFactura; }
 
     public BigDecimal getTotalCompra() { return totalCompra; }
-    public BigDecimal totalCompra()    { return totalCompra; } // alias del POJO original
+    public BigDecimal totalCompra()    { return totalCompra; } // alias de getTotalCompra()
     public void setTotalCompra(BigDecimal totalCompra) { this.totalCompra = totalCompra; }
 
     public String getEstadoCompra() { return estadoCompra; }
     public void setEstadoCompra(String estadoCompra) { this.estadoCompra = estadoCompra; }
 
-    /**
-     * Saldo pendiente sin nulos. La columna admite NULL y media docena de
-     * pantallas venían escribiendo {@code saldo != null ? saldo : ZERO} por su
-     * cuenta antes de poder operar con él.
-     */
+    /** Saldo pendiente sin nulos: la columna admite NULL, así que devuelve cero en ese caso. */
     @Transient
     public BigDecimal getSaldoPendienteOCero() {
         return saldoPendiente != null ? saldoPendiente : BigDecimal.ZERO;
     }
 
     /**
-     * Si a esta compra le falta pagar algo.
+     * Indica si a esta compra le falta pagar algo (saldo pendiente mayor que cero).
      *
-     * Es la MISMA regla que usa {@link #getEstadoPago()} para decir "Pagada",
-     * expresada una sola vez. Antes vivía repetida en cuatro pantallas
-     * (CuentasPagar ×2, HistorialCompras, ProveedorHistorial), cada una con su
-     * propio manejo del null: el escenario exacto en el que dos pantallas
-     * empiezan a dar cifras distintas sobre la misma plata.
+     * Es la misma regla que usa {@link #getEstadoPago()} para decir "Pagada", definida
+     * en un solo lugar para que todas las pantallas coincidan (por ejemplo, Cuentas a
+     * Pagar y el historial de compras).
      */
     @Transient
     public boolean tieneSaldoPendiente() {
@@ -166,15 +184,21 @@ public class Compra {
     }
 
     /**
-     * Estado de PAGO derivado del saldo pendiente (NO persistido, @Transient).
-     * Independiente del estado logístico (estadoCompra): responde "¿le pagué al
-     * proveedor?". saldo == total → "Sin pagos"; 0 &lt; saldo &lt; total → "Pago
-     * parcial"; saldo == 0 → "Pagada".
+     * Estado de PAGO derivado del saldo pendiente (NO persistido, @Transient: se calcula
+     * cada vez que se pide y no tiene columna).
+     *
+     * Es independiente del estado logístico ({@code estadoCompra}): responde "¿le pagué al
+     * proveedor?", no "¿llegó la mercadería?". Se deduce así:
+     * <ul>
+     *   <li>saldo == 0: "Pagada".</li>
+     *   <li>saldo &gt;= total: "Sin pagos" (no se abonó nada).</li>
+     *   <li>0 &lt; saldo &lt; total: "Pago parcial".</li>
+     * </ul>
+     * Se calcula en vez de guardarse para que no pueda quedar desactualizado respecto del saldo.
      */
     @Transient
     public String getEstadoPago() {
-        // Se apoya en tieneSaldoPendiente() para que "Pagada" y "tiene saldo"
-        // no puedan discrepar nunca: son la misma pregunta.
+        // Se apoya en tieneSaldoPendiente() para que "Pagada" y "tiene saldo" nunca discrepen.
         if (!tieneSaldoPendiente()) return "Pagada";
         BigDecimal total = totalCompra != null ? totalCompra : BigDecimal.ZERO;
         if (getSaldoPendienteOCero().compareTo(total) >= 0) return "Sin pagos";
@@ -210,6 +234,7 @@ public class Compra {
 
     public LocalDateTime getFechaCreacion() { return fechaCreacion; }
 
+    /** Texto corto para listas y logs: factura (o "N° id" si no tiene), estado y total formateado. */
     @Override
     public String toString() {
         return "Compra " + (numeroFactura != null ? numeroFactura : "N° " + id)
@@ -218,18 +243,9 @@ public class Compra {
     }
 
     /**
-     * Igualdad por identidad de base: el id. Dos precauciones propias de JPA:
-     *
-     * 1. Hibernate.getClass() y no getClass() pelado. Una relacion LAZY entrega un
-     *    proxy, que es una subclase generada, y el getClass() del proxy NO es igual
-     *    al de la instancia real de la misma fila. Verificado contra esta base: el
-     *    cliente id 1 cargado como proxy y cargado directo da getClass() distintos,
-     *    asi que un equals() con getClass() los daria por distintos siendo la misma
-     *    fila. Hibernate.getClass() desenvuelve el proxy y devuelve la clase real.
-     *
-     * 2. id null = entidad transitoria: solo es igual a si misma. Dos objetos nuevos
-     *    con los mismos datos son cosas distintas mientras no se persistan, porque
-     *    todavia no hay identidad de base que comparar.
+     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
+     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
+     * null (entidad aún no persistida) sólo es igual a sí misma.
      */
     @Override
     public boolean equals(Object o) {
@@ -240,13 +256,9 @@ public class Compra {
     }
 
     /**
-     * Constante por clase, a proposito, y no derivado del id: al persistir, el id
-     * pasa de null a un valor real, y un hashCode que dependiera de el cambiaria,
-     * dejando a la entidad perdida dentro de cualquier HashSet donde ya estuviera.
-     *
-     * Se usa la clase literal y no getClass(), por lo mismo del punto 1: getClass()
-     * sobre un proxy da otra clase, o sea otro hash, y el proxy y su instancia real
-     * caerian en buckets distintos del Set.
+     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
+     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
+     * literal porque getClass() de un proxy daría otro hash.
      */
     @Override
     public int hashCode() {

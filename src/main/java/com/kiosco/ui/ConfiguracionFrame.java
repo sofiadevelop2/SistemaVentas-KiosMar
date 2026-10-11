@@ -25,33 +25,74 @@ import javax.swing.JTextField;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 import com.kiosco.service.ConfiguracionService;
+import com.kiosco.service.BackupService;
 
 /**
- * Configuracion del local: nombre, datos de contacto, datos de transferencia
- * (CBU/Alias/Banco) y logo del login.
+ * Ventana interna (JInternalFrame: una ventana hija dentro de la ventana principal) donde se
+ * ajusta el comportamiento general del sistema, sin tocar el código.
+ * <ul>
+ *   <li>Qué ve el usuario: un formulario con secciones (datos del local, datos de transferencia,
+ *       fiado, stock, ventas, seguridad, ticket/login y respaldo de la base) y un botón Guardar.</li>
+ *   <li>Qué guarda: cada opción es un par clave/valor (por ejemplo {@code "cbu"} y su número) que
+ *       {@link ConfiguracionService} lee y escribe en la tabla de configuración de la base.
+ *       CBU es la Clave Bancaria Uniforme, el número de 22 dígitos que identifica una cuenta
+ *       bancaria en Argentina; el alias es el nombre corto equivalente.</li>
+ *   <li>Respaldos: {@link BackupService} genera la copia de la base (backup) con mysqldump.</li>
+ *   <li>Permiso: todo guardado y todo respaldo exigen {@code CONFIGURACION_SISTEMA}. La
+ *       validación vive en los services, no en esta pantalla: si falta el permiso lanzan
+ *       {@code SinPermisoException} y la pantalla solo muestra el aviso.</li>
+ *   <li>Los números se validan antes de escribir nada (ver {@code leerEntero}).</li>
+ * </ul>
  */
 public class ConfiguracionFrame extends JInternalFrame {
 
+    /** Carpeta de datos locales de la aplicación en el perfil del usuario (guarda el logo y los backups por defecto). */
     private static final Path APP_CONFIG_DIR = Path.of(System.getProperty("user.home"), ".kiosco-sistema");
 
+    /** Lee y escribe las opciones (clave/valor) en la base; es quien controla el permiso al guardar. */
     private final ConfiguracionService cfg;
+    /** Genera los respaldos de la base y el script de respaldo diario. */
+    private final BackupService backupService;
+    /** Usuario con la sesión abierta; se pasa a los services para que verifiquen su permiso y dejen constancia de quién cambió cada opción. */
     private final com.kiosco.model.Usuario usuarioActual;
 
+    // Un campo de texto por opción; se llenan en cargar() y se leen en guardar().
     private JTextField txtNombre, txtDireccion, txtTelefono;
     private JTextField txtCbu, txtAlias, txtBanco;
     private JTextField txtPie, txtLogo;
+    /** Días que tiene un cliente para pagar una deuda de fiado antes de considerarla vencida. */
     private JTextField txtPlazoFiado;
+    /** Porcentaje del stock mínimo a partir del cual se avisa "stock bajo". */
     private JTextField txtStockPorcentaje;
+    /** Tope de descuento (% de la venta) para quienes no son administrador. */
+    private JTextField txtDescuentoMaximo;
+    /** Minutos sin actividad tras los cuales se bloquea la pantalla (0 = nunca). */
+    private JTextField txtBloqueoMinutos;
+    private JTextField txtCarpetaBackup;
 
+    /**
+     * Arma la ventana y la llena con los valores guardados.
+     *
+     * @param usuarioActual usuario logueado; los services usan su permiso para aceptar o rechazar los cambios
+     */
     public ConfiguracionFrame(com.kiosco.model.Usuario usuarioActual) {
         super("Configuración del Sistema", true, true, true, true);
         this.usuarioActual = usuarioActual;
         this.cfg = new ConfiguracionService();
+        this.backupService = new BackupService();
         initUI();
         cargar();
-        setSize(640, 520);
+        // pack() ajusta la ventana al alto real del formulario (incluida la sección de
+        // Respaldo); un tamaño fijo cortaría el contenido.
+        pack();
+        setMinimumSize(new java.awt.Dimension(640, 560));
     }
 
+    /**
+     * Construye el formulario: una columna de etiquetas y otra de campos, agrupados por secciones,
+     * más la botonera de respaldo y el botón Guardar. Solo arma componentes; los valores
+     * se cargan después en {@code cargar()}.
+     */
     private void initUI() {
         setLayout(new BorderLayout());
 
@@ -79,15 +120,25 @@ public class ConfiguracionFrame extends JInternalFrame {
         y = seccion(form, g, y, "STOCK");
         txtStockPorcentaje = campo(form, g, y++, "Avisar al llegar al (% del mínimo):");
 
+        y = seccion(form, g, y, "VENTAS");
+        txtDescuentoMaximo = campo(form, g, y++, "Descuento máximo (% de la venta):");
+        txtDescuentoMaximo.setToolTipText("Tope para todos los usuarios que no son administrador. 100 = sin tope.");
+
+        y = seccion(form, g, y, "SEGURIDAD");
+        txtBloqueoMinutos = campo(form, g, y++, "Bloquear pantalla tras (minutos sin usar):");
+        txtBloqueoMinutos.setToolTipText("0 = nunca. Rige desde el próximo inicio de sesión.");
+
         y = seccion(form, g, y, "TICKET / LOGIN");
         txtPie = campo(form, g, y++, "Pie del ticket:");
 
+        // Logo: campo con la ruta del archivo más un botón para elegirlo en disco.
         g.gridx = 0;
         g.gridy = y;
         g.weightx = 0;
         form.add(new JLabel("Logo (login):"), g);
         txtLogo = new JTextField(22);
         JButton btnExaminar = new JButton("Examinar...");
+        com.kiosco.util.Accesibilidad.nombreExplicito(btnExaminar, "Examinar logo del login");
         btnExaminar.addActionListener(e -> elegirLogo());
         JPanel pLogo = new JPanel(new BorderLayout(6, 0));
         pLogo.add(txtLogo, BorderLayout.CENTER);
@@ -96,6 +147,41 @@ public class ConfiguracionFrame extends JInternalFrame {
         g.gridy = y++;
         g.weightx = 1.0;
         form.add(pLogo, g);
+
+        // Respaldo: carpeta de destino y dos acciones (respaldar ahora / generar script diario).
+        y = seccion(form, g, y, "RESPALDO DE LA BASE DE DATOS");
+        g.gridx = 0;
+        g.gridy = y;
+        g.weightx = 0;
+        form.add(new JLabel("Carpeta de destino:"), g);
+        txtCarpetaBackup = new JTextField(22);
+        JButton btnElegirCarpeta = new JButton("Examinar...");
+        com.kiosco.util.Accesibilidad.nombreExplicito(btnElegirCarpeta, "Examinar carpeta de destino del respaldo");
+        btnElegirCarpeta.addActionListener(e -> elegirCarpetaBackup());
+        JPanel pCarpeta = new JPanel(new BorderLayout(6, 0));
+        pCarpeta.add(txtCarpetaBackup, BorderLayout.CENTER);
+        pCarpeta.add(btnElegirCarpeta, BorderLayout.EAST);
+        g.gridx = 1;
+        g.gridy = y++;
+        g.weightx = 1.0;
+        form.add(pCarpeta, g);
+
+        g.gridx = 0;
+        g.gridy = y;
+        g.gridwidth = 2;
+        g.fill = GridBagConstraints.NONE;
+        g.anchor = GridBagConstraints.WEST;
+        JButton btnRespaldarAhora = new JButton("Respaldar Ahora");
+        btnRespaldarAhora.addActionListener(e -> respaldarAhora());
+        JButton btnGenerarScript = new JButton("Generar Script para Tarea Programada");
+        btnGenerarScript.addActionListener(e -> generarScriptProgramado());
+        JPanel pBotonesBackup = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        pBotonesBackup.add(btnRespaldarAhora);
+        pBotonesBackup.add(btnGenerarScript);
+        form.add(pBotonesBackup, g);
+        g.gridwidth = 1;
+        g.fill = GridBagConstraints.HORIZONTAL;
+        y++;
 
         add(form, BorderLayout.CENTER);
 
@@ -107,9 +193,14 @@ public class ConfiguracionFrame extends JInternalFrame {
         add(pBot, BorderLayout.SOUTH);
     }
 
+    /**
+     * Agrega un título de sección (texto en negrita ocupando las dos columnas).
+     *
+     * @return la próxima fila libre del formulario
+     */
     private int seccion(JPanel form, GridBagConstraints g, int y, String titulo) {
         JLabel l = new JLabel(titulo);
-        l.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        l.setFont(com.kiosco.util.Theme.FONT_HEADER);
         l.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
         g.gridx = 0;
         g.gridy = y;
@@ -120,6 +211,11 @@ public class ConfiguracionFrame extends JInternalFrame {
         return y + 1;
     }
 
+    /**
+     * Agrega una fila "etiqueta + campo de texto" en la fila {@code y}.
+     *
+     * @return el campo creado, para que quien llama lo guarde en su atributo
+     */
     private JTextField campo(JPanel form, GridBagConstraints g, int y, String label) {
         g.gridx = 0;
         g.gridy = y;
@@ -132,6 +228,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         return tf;
     }
 
+    /** Abre el selector de archivos limitado a imágenes y deja la ruta elegida en el campo del logo (todavía no se copia ni se guarda). */
     private void elegirLogo() {
         JFileChooser fc = new JFileChooser();
         fc.setDialogTitle("Elegir imagen de logo");
@@ -141,6 +238,104 @@ public class ConfiguracionFrame extends JInternalFrame {
         }
     }
 
+    /** Abre el selector de carpetas (parte de la carpeta ya escrita, si hay) y deja la elegida en el campo de destino del respaldo. */
+    private void elegirCarpetaBackup() {
+        JFileChooser fc = new JFileChooser();
+        fc.setDialogTitle("Elegir carpeta para los backups");
+        fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        if (!txtCarpetaBackup.getText().isBlank()) {
+            fc.setCurrentDirectory(new File(txtCarpetaBackup.getText()));
+        }
+        if (fc.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            txtCarpetaBackup.setText(fc.getSelectedFile().getAbsolutePath());
+        }
+    }
+
+    /**
+     * Genera un respaldo inmediato de la base en la carpeta elegida.
+     * <ul>
+     *   <li>Si no hay carpeta escrita, avisa y no hace nada.</li>
+     *   <li>mysqldump (herramienta de MySQL que vuelca la base a un archivo) puede tardar unos
+     *       segundos incluso en una base chica, por lo que se ejecuta en un hilo aparte para no
+     *       congelar la ventana (el EDT, el hilo de eventos de Swing, que dibuja y atiende los
+     *       clics); mientras tanto se muestra el cursor de espera.</li>
+     *   <li>Swing solo se puede tocar desde el EDT, así que el resultado se informa volviendo a
+     *       él con {@code invokeLater}: éxito (ruta del archivo), {@code BackupException}
+     *       (mensaje del service) o {@code SinPermisoException} (falta {@code CONFIGURACION_SISTEMA}).</li>
+     *   <li>En los tres casos se restaura el cursor normal.</li>
+     * </ul>
+     */
+    private void respaldarAhora() {
+        String carpetaTexto = txtCarpetaBackup.getText().trim();
+        if (carpetaTexto.isEmpty()) {
+            com.kiosco.util.Avisos.advertencia(this, "Elegí primero una carpeta de destino.");
+            return;
+        }
+        File carpeta = new File(carpetaTexto);
+
+        setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        new Thread(() -> {
+            try {
+                File resultado = backupService.ejecutarBackup(carpeta, usuarioActual);
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    setCursor(java.awt.Cursor.getDefaultCursor());
+                    com.kiosco.util.Avisos.info(this, "Backup creado:\n" + resultado.getAbsolutePath());
+                });
+            } catch (BackupService.BackupException ex) {
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    setCursor(java.awt.Cursor.getDefaultCursor());
+                    com.kiosco.util.Avisos.error(this, ex.getMessage());
+                });
+            } catch (com.kiosco.constants.SinPermisoException ex) {
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    setCursor(java.awt.Cursor.getDefaultCursor());
+                    com.kiosco.util.UiErrores.sinPermiso(this, ex);
+                });
+            }
+        }, "backup-manual").start();
+    }
+
+    /**
+     * Genera en la carpeta elegida el script {@code .bat} de respaldo diario y su archivo de
+     * credenciales, y explica al usuario cómo registrarlo en el Programador de Tareas de Windows.
+     * Un botón manual depende de que alguien se acuerde de apretarlo; la tarea programada
+     * hace el respaldo sola. La ruta de mysqldump sale de la configuración (por defecto,
+     * simplemente {@code "mysqldump"}). Los errores del service se muestran como aviso; no se
+     * escribe nada en la base.
+     */
+    private void generarScriptProgramado() {
+        String carpetaTexto = txtCarpetaBackup.getText().trim();
+        if (carpetaTexto.isEmpty()) {
+            com.kiosco.util.Avisos.advertencia(this, "Elegí primero una carpeta de destino.");
+            return;
+        }
+        try {
+            String rutaMysqldump = cfg.getString(BackupService.CLAVE_RUTA_MYSQLDUMP, "mysqldump");
+            File script = backupService.generarScriptTareaProgramada(
+                new File(carpetaTexto), rutaMysqldump, usuarioActual);
+            com.kiosco.util.Avisos.info(this, "Script generado en:\n" + script.getAbsolutePath() +
+                "\n\nJunto a él se generó \"backup_credenciales.cnf\", con los datos de acceso " +
+                "a la base. El script lo necesita al lado para funcionar — no lo borres ni lo " +
+                "muevas a otro lado por separado del .bat.\n\n" +
+                "Para que corra solo todos los días, hay que registrarlo UNA vez en el " +
+                "Programador de Tareas de Windows:\n" +
+                "1. Abrir \"Programador de tareas\" (buscarlo en el menú de Windows).\n" +
+                "2. \"Crear tarea básica\" → elegir que se repita \"Diariamente\", a la hora que prefieras.\n" +
+                "3. En \"Acción\", elegir \"Iniciar un programa\" y seleccionar este archivo .bat.\n" +
+                "4. Guardar. De ahí en adelante, el backup se hace solo, sin que nadie tenga que acordarse.");
+        } catch (BackupService.BackupException ex) {
+            com.kiosco.util.Avisos.error(this, ex.getMessage());
+        } catch (com.kiosco.constants.SinPermisoException ex) {
+            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+        }
+    }
+
+    /**
+     * Llena cada campo con el valor guardado. Si una opción nunca se guardó (o está vacía)
+     * se muestra su valor por defecto: el nombre del local "KIOSCO", los defaults numéricos
+     * de {@link ConfiguracionService} y, para el respaldo, la carpeta {@code backups}
+     * dentro de la carpeta de datos locales de la aplicación.
+     */
     private void cargar() {
         txtNombre.setText(cfg.getString("nombre_negocio", "KIOSCO"));
         txtDireccion.setText(cfg.getString("direccion", ""));
@@ -156,48 +351,79 @@ public class ConfiguracionFrame extends JInternalFrame {
         txtStockPorcentaje.setText(String.valueOf(cfg.getInt(
             ConfiguracionService.STOCK_BAJO_PORCENTAJE,
             ConfiguracionService.STOCK_BAJO_PORCENTAJE_DEFAULT)));
+        txtDescuentoMaximo.setText(String.valueOf(cfg.getInt(
+            ConfiguracionService.DESCUENTO_MAXIMO_PORCENTAJE,
+            ConfiguracionService.DESCUENTO_MAXIMO_PORCENTAJE_DEFAULT)));
+        txtBloqueoMinutos.setText(String.valueOf(cfg.getInt(
+            ConfiguracionService.BLOQUEO_INACTIVIDAD_MINUTOS,
+            ConfiguracionService.BLOQUEO_INACTIVIDAD_MINUTOS_DEFAULT)));
+        txtCarpetaBackup.setText(cfg.getString(BackupService.CLAVE_CARPETA_BACKUP,
+            APP_CONFIG_DIR.resolve("backups").toString()));
     }
 
     /**
      * Lee un campo numérico, o devuelve null habiendo avisado ya al usuario.
      *
-     * Se valida ANTES de escribir nada: {@code getInt()} degrada al default cuando
-     * el valor no es un número, así que un "treinta" guardado se aplicaría en
-     * silencio como 30 y nadie se enteraría de que no quedó lo que escribió.
+     * Se valida ANTES de escribir nada: {@code getInt()} usa el valor por defecto cuando
+     * lo guardado no es un número, así que un texto inválido se aplicaría en silencio
+     * como el valor por defecto sin que el usuario lo note.
      */
     private Integer leerEntero(JTextField campo, String queEs, int minimo) {
         int valor;
         try {
             valor = Integer.parseInt(campo.getText().trim());
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this,
-                queEs + " tiene que ser un número entero.",
-                "Validación", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, queEs + " tiene que ser un número entero.");
             campo.requestFocus();
             return null;
         }
         if (valor < minimo) {
-            JOptionPane.showMessageDialog(this,
-                queEs + " no puede ser menor que " + minimo + ".",
-                "Validación", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, queEs + " no puede ser menor que " + minimo + ".");
             campo.requestFocus();
             return null;
         }
         return valor;
     }
 
+    /**
+     * Valida y guarda todas las opciones del formulario.
+     * <ul>
+     *   <li>1) Valida los cuatro campos numéricos: plazo de fiado (mínimo 0), porcentaje de aviso
+     *       de stock (mínimo 1), descuento máximo (0 a 100) y minutos de bloqueo (mínimo 0).
+     *       Ante el primer error avisa, devuelve el foco al campo y corta sin escribir nada.</li>
+     *   <li>2) Valida y copia el logo (ver {@code guardarLogoLocal}); puede fallar por archivo inválido.</li>
+     *   <li>3) Escribe cada opción con {@code cfg.set(...)}, una por una. Cada llamada vuelve a
+     *       verificar el permiso {@code CONFIGURACION_SISTEMA} en el service y deja constancia del usuario.</li>
+     * </ul>
+     * Los errores se muestran con {@code UiErrores}: sin permiso, de base de datos o de logo. No hay
+     * una transacción única para todas las claves, por eso la validación previa evita llegar a
+     * escribir con datos inválidos.
+     */
     private void guardar() {
         try {
+            // 1) Validar los números antes de escribir nada.
             Integer plazoFiado = leerEntero(txtPlazoFiado, "El plazo para pagar el fiado (días)", 0);
             if (plazoFiado == null) return;
 
             // Mínimo 1: con 0 el umbral sería 0 y "bajo mínimo" no avisaría nunca,
-            // que es apagar la alerta por la puerta de atrás en vez de decidirlo.
+            // lo que desactivaría la alerta de stock sin que sea una decisión explícita.
             Integer stockPorcentaje = leerEntero(txtStockPorcentaje, "El porcentaje de aviso de stock", 1);
             if (stockPorcentaje == null) return;
 
+            Integer descuentoMaximo = leerEntero(txtDescuentoMaximo, "El descuento máximo", 0);
+            if (descuentoMaximo == null) return;
+            Integer bloqueoMinutos = leerEntero(txtBloqueoMinutos, "Los minutos de bloqueo por inactividad", 0);
+            if (bloqueoMinutos == null) return;
+            if (descuentoMaximo > 100) {
+                com.kiosco.util.Avisos.advertencia(this, "El descuento máximo no puede superar 100 %.");
+                txtDescuentoMaximo.requestFocus();
+                return;
+            }
+
+            // 2) Validar el logo y copiarlo a la carpeta de la aplicación.
             String logoPath = guardarLogoLocal(txtLogo.getText().trim());
 
+            // 3) Guardar cada opción (el service exige el permiso en cada llamada).
             cfg.set("nombre_negocio", txtNombre.getText().trim(), "Nombre del local", usuarioActual);
             cfg.set("direccion", txtDireccion.getText().trim(), "Dirección del local", usuarioActual);
             cfg.set("telefono", txtTelefono.getText().trim(), "Teléfono del local", usuarioActual);
@@ -210,11 +436,16 @@ public class ConfiguracionFrame extends JInternalFrame {
                 "Días para considerar vencida una deuda de fiado", usuarioActual);
             cfg.set(ConfiguracionService.STOCK_BAJO_PORCENTAJE, String.valueOf(stockPorcentaje),
                 "Porcentaje del stock minimo para avisar stock bajo (100=stock_minimo)", usuarioActual);
+            cfg.set(ConfiguracionService.DESCUENTO_MAXIMO_PORCENTAJE, String.valueOf(descuentoMaximo),
+                "Descuento maximo (% de la venta) para usuarios que no son administrador; 100 = sin tope", usuarioActual);
+            cfg.set(ConfiguracionService.BLOQUEO_INACTIVIDAD_MINUTOS, String.valueOf(bloqueoMinutos),
+                "Minutos sin usar el sistema antes de bloquear la pantalla; 0 = nunca", usuarioActual);
+            cfg.set(BackupService.CLAVE_CARPETA_BACKUP, txtCarpetaBackup.getText().trim(),
+                "Carpeta donde se guardan los backups de la base", usuarioActual);
+            // Muestra la ruta definitiva del logo (la copia), no la que se eligió en disco.
             txtLogo.setText(logoPath);
 
-            JOptionPane.showMessageDialog(this,
-                "Configuración guardada.\nEl nombre y el logo se verán al volver a iniciar sesión.",
-                "OK", JOptionPane.INFORMATION_MESSAGE);
+            com.kiosco.util.Avisos.info(this, "Configuración guardada.\nEl nombre y el logo se verán al volver a iniciar sesión.");
         } catch (com.kiosco.constants.SinPermisoException ex) {
             com.kiosco.util.UiErrores.sinPermiso(this, ex);
         } catch (SQLException ex) {
@@ -224,6 +455,19 @@ public class ConfiguracionFrame extends JInternalFrame {
         }
     }
 
+    /**
+     * Valida el logo elegido (archivo existente, PNG/JPG/JPEG/GIF e imagen legible) y lo copia a
+     * la carpeta de configuración de la aplicación como "logo.ext".
+     * <p>
+     * Se copia a una carpeta propia de la aplicación para que el login siga mostrando el logo
+     * aunque el archivo original se mueva o se borre. Como el nombre destino es siempre
+     * {@code logo.<extensión>}, un logo nuevo con la misma extensión reemplaza al anterior.
+     * Si el archivo elegido ya es el de destino, no se vuelve a copiar.
+     *
+     * @return ruta del logo copiado, o cadena vacía si no se eligió ninguno
+     * @throws IOException si el archivo no existe, no es una imagen legible o falla la copia
+     * @throws IllegalArgumentException si la extensión no es png, jpg, jpeg o gif
+     */
     private String guardarLogoLocal(String logoPath) throws IOException {
         if (logoPath == null || logoPath.isBlank()) {
             return "";
@@ -252,6 +496,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         return destino.toString();
     }
 
+    /** Devuelve la extensión en minúsculas, sin el punto, o cadena vacía si el nombre no tiene (o termina en punto). */
     private String extension(String fileName) {
         int dot = fileName.lastIndexOf('.');
         if (dot < 0 || dot == fileName.length() - 1) {

@@ -21,8 +21,27 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Pantalla de cuentas a pagar: lo que el kiosco le debe a sus proveedores por facturas de compra
+ * hechas a crédito. Es la contracara de las cuentas corrientes de clientes (esas son deudas que
+ * le deben al kiosco; estas son deudas del kiosco).
+ * <ul>
+ *   <li>Arriba: lista de compras con su total, saldo pendiente y vencimiento. Se puede buscar por
+ *       proveedor o número de factura, mostrar solo las que tienen saldo, ordenar por columna y ver
+ *       el historial completo (incluidas las pagadas). Cada fila se colorea por urgencia: gris si
+ *       está saldada, rojo si venció, ámbar si vence en los próximos 7 días.</li>
+ *   <li>Abajo: pagos ya hechos a la factura elegida (fecha, forma, monto, referencia, usuario).</li>
+ *   <li>Acciones: registrar un pago (total o parcial) y anular un pago ya registrado.</li>
+ *   <li>Colabora con {@link CuentaPagarService}, que exige el permiso {@code CUENTAS_PAGAR}, hace cada
+ *       pago o anulación en una sola transacción y, si el pago es en efectivo, asienta el egreso
+ *       en la caja abierta. La pantalla no verifica permisos: muestra el aviso si el service los rechaza.</li>
+ *   <li>Los importes son {@code BigDecimal}: decimal exacto, sin errores de redondeo.</li>
+ * </ul>
+ */
 public class CuentasPagarFrame extends JInternalFrame {
 
+    // Índices de columna del modelo de la tabla de compras. Las columnas 7 (Estado logístico) y
+    // 8 (Estado Pago) solo se muestran; no hace falta leerlas por índice.
     private static final int COL_ID          = 0;
     private static final int COL_FECHA       = 1;
     private static final int COL_PROVEEDOR   = 2;
@@ -31,31 +50,49 @@ public class CuentasPagarFrame extends JInternalFrame {
     private static final int COL_SALDO       = 5;
     private static final int COL_VENCIMIENTO = 6;
 
+    /** Ordenador y filtro de la tabla de compras (trabaja sobre la vista, sin reconsultar la base). */
     private TableRowSorter<DefaultTableModel> sorter;
 
+    /** Usuario logueado; el service verifica su permiso y lo registra en pagos y anulaciones. */
     private final Usuario usuarioActual;
+    /** Service de cuentas a pagar: consulta deudas con proveedores y registra o anula pagos. */
     private final CuentaPagarService cuentaPagarService;
 
     // Componentes UI
+    /** Tabla de arriba: una fila por factura de compra. */
     private JTable tblCompras;
     private DefaultTableModel comprasModel;
 
+    /** Tabla de abajo: pagos de la factura seleccionada. */
     private JTable tblPagos;
     /** Aviso de "no hay nada elegido"; se esconde apenas hay una factura. */
-    private JLabel lblSinSeleccion;
+    private JLabel lblSinSeleccion;    
     private DefaultTableModel pagosModel;
 
+    /** Se habilita al elegir una factura. */
     private JButton btnRegistrarPago;
+    /** Se habilita al elegir un pago de la tabla inferior. */
     private JButton btnAnularPago;
+    /** Marcado: se consultan todas las compras; sin marcar: solo las que tienen saldo pendiente. */
     private JCheckBox chkVerHistorial;
+    /** Filtro de vista: oculta las facturas con saldo cero. */
     private JCheckBox chkSoloConSaldo;
     private JTextField txtBuscar;
+    /** Línea con la cantidad de registros visibles y la suma de sus saldos pendientes. */
     private JLabel lblResumen;
 
     // Datos
+    /** Compras cargadas, en el mismo orden que las filas del modelo (se usa para obtener la compra seleccionada). */
     private List<Compra> compras;
+    /** Formato día/mes/año con que se muestran las fechas de la tabla de compras. */
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    /**
+     * Crea la ventana; la carga de datos se difiere con {@code invokeLater} para que primero
+     * se termine de construir y mostrar la pantalla.
+     *
+     * @param usuarioActual usuario logueado, usado para permisos y para registrar quién paga o anula
+     */
     public CuentasPagarFrame(Usuario usuarioActual) {
         super("Cuentas a Pagar - Proveedores", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -71,6 +108,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         SwingUtilities.invokeLater(this::cargarDatos);
     }
 
+    /** Crea las dos tablas (con sus modelos de solo lectura), los botones y los controles de filtro. */
     private void initializeComponents() {
         // --- 1. Tabla de Compras (Arriba) ---
         comprasModel = new DefaultTableModel() {
@@ -78,14 +116,12 @@ public class CuentasPagarFrame extends JInternalFrame {
             public boolean isCellEditable(int row, int column) { return false; }
 
             /**
-             * El modelo guarda VALORES; el formato lo pone el renderer.
+             * El modelo guarda VALORES tipados; el formato lo pone el renderer.
              *
-             * Sin esto la tabla no se puede ordenar: las fechas iban como texto
-             * "dd/MM/yyyy" (que ordena 01/12/2025 antes que 05/03/2026) y los
-             * importes, aunque ya eran BigDecimal, se comparaban por toString
-             * porque la columna no declaraba su tipo — "$9,00" después de
-             * "$10,00". Es el mismo defecto que en Productos hizo que ordenar por
-             * precio lanzara ClassCastException.
+             * Declarar el tipo de cada columna es lo que permite ordenar bien:
+             * las fechas como texto "dd/MM/yyyy" ordenarían 01/12/2025 antes que
+             * 05/03/2026, y los importes sin tipo se compararían por su texto
+             * ("$9,00" quedaría después de "$10,00").
              */
             @Override
             public Class<?> getColumnClass(int c) {
@@ -118,7 +154,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         tblCompras.getColumnModel().getColumn(0).setMaxWidth(0);
         tblCompras.getColumnModel().getColumn(0).setWidth(0);
 
-        // Aplicar renderer de colores inmediatamente
+        // Renderer de colores y ordenamiento de la tabla de compras.
         aplicarColoresTabla();
         configurarOrdenamiento();
 
@@ -142,14 +178,13 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         btnAnularPago = new JButton("Anular Pago Seleccionado");
         btnAnularPago.setEnabled(false);
-        btnAnularPago.setForeground(new Color(150, 0, 0)); // Rojo para advertencia
+        btnAnularPago.setForeground(com.kiosco.util.Theme.TEXT_DANGER); // Rojo para advertencia
 
         chkVerHistorial = new JCheckBox("Ver Historial Completo (Pagadas)");
-        chkVerHistorial.setFont(new Font("Arial", Font.BOLD, 12));
+        chkVerHistorial.setFont(com.kiosco.util.Theme.FONT_HEADER);
 
-        // Era la única lista larga del sistema sin filtro NI orden, y es la de la
-        // plata que se debe: con 34 facturas ya había que recorrerla a ojo para
-        // encontrar a un proveedor.
+        // Búsqueda por proveedor o factura y filtro de facturas con saldo, para
+        // ubicar rápido una deuda en una lista larga.
         txtBuscar = new JTextField(18);
         txtBuscar.setToolTipText("Filtra por proveedor o número de factura");
         chkSoloConSaldo = new JCheckBox("Solo con saldo");
@@ -157,6 +192,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         lblResumen = new JLabel(" ");
     }
 
+    /** Ubica los componentes: barra de acciones y filtros arriba, y un divisor entre compras y pagos. */
     private void setupLayout() {
         setLayout(new BorderLayout());
 
@@ -178,10 +214,9 @@ public class CuentasPagarFrame extends JInternalFrame {
         JPanel pnlDetalle = new JPanel(new BorderLayout());
         pnlDetalle.setBorder(BorderFactory.createTitledBorder("Historial de Pagos de la Factura Seleccionada"));
         
-        // Una tabla vacía sin explicación se lee como que algo falló. El aviso
-        // es solo para "no hay ninguna factura elegida": una factura elegida sin
-        // pagos SÍ corresponde que muestre la tabla vacía, porque el badge de
-        // Estado Pago ya dice "Sin pagos".
+        // Aviso para que una tabla vacía no se interprete como un error. Se muestra
+        // solo cuando no hay ninguna factura elegida: una factura elegida sin pagos
+        // sí muestra la tabla vacía, porque la columna Estado Pago ya dice "Sin pagos".
         lblSinSeleccion = new JLabel("Seleccioná una factura para ver su historial de pagos.");
         lblSinSeleccion.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
         lblSinSeleccion.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
@@ -191,13 +226,16 @@ public class CuentasPagarFrame extends JInternalFrame {
         // Split Central
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
         split.setResizeWeight(0.60); // 60% para compras, 40% para pagos
-        split.setTopComponent(new JScrollPane(tblCompras));
+        split.setTopComponent(com.kiosco.util.Theme.tablaConEstadoVacio(tblCompras,
+            "No hay facturas para mostrar",
+            "Probá cambiar los filtros o tildar \"Ver Historial Completo\""));
         split.setBottomComponent(pnlDetalle);
 
         add(top, BorderLayout.NORTH);
         add(split, BorderLayout.CENTER);
     }
 
+    /** Conecta los eventos: filtros, botones de pago y selección en las dos tablas. */
     private void setupEvents() {
         // Acción: Cargar datos al cambiar el check
         chkVerHistorial.addActionListener(e -> cargarDatos());
@@ -236,6 +274,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         });
     }
 
+    /** Fija el tamaño inicial y habilita cerrar, maximizar, minimizar y redimensionar la ventana interna. */
     private void setupWindow() {
         setSize(1100, 700);
         setClosable(true);
@@ -246,6 +285,18 @@ public class CuentasPagarFrame extends JInternalFrame {
 
     // --- Lógica de Carga de Datos ---
 
+    /**
+     * Consulta las compras (solo pendientes, o todas si está marcado "Ver Historial
+     * Completo"), rearma la tabla y selecciona la primera fila para mostrar sus pagos.
+     * <ul>
+     *   <li>1) Pide la lista al service según el checkbox.</li>
+     *   <li>2) Copia cada compra como fila del modelo, guardando los valores tipados (fecha, importe) y
+     *       no texto; el formato lo da el renderer. Sin proveedor se muestra "S/P" (sin proveedor).</li>
+     *   <li>3) Reaplica los filtros de vista, que además actualizan el resumen.</li>
+     *   <li>4) Si hay filas, selecciona la primera; si no, vacía los pagos y deshabilita el botón de pago.</li>
+     * </ul>
+     * Solo lee de la base.
+     */
     private void cargarDatos() {
         try {
             // Decidir qué lista traer del servicio según el CheckBox
@@ -256,11 +307,9 @@ public class CuentasPagarFrame extends JInternalFrame {
             }
 
             comprasModel.setRowCount(0);
-            BigDecimal totalVisible = BigDecimal.ZERO;
 
             for (Compra c : compras) {
                 BigDecimal saldo = c.getSaldoPendienteOCero();
-                totalVisible = totalVisible.add(saldo);
 
                 comprasModel.addRow(new Object[]{
                     c.getId(),
@@ -295,11 +344,14 @@ public class CuentasPagarFrame extends JInternalFrame {
     /**
      * Aplica los filtros de la vista y recalcula el total con lo que queda.
      *
-     * Filtra en la VISTA, no re-consultando: así el modelo y la lista {@code
+     * Filtra en la VISTA, sin reconsultar: así el modelo y la lista {@code
      * compras} siguen alineados fila a fila, que es de lo que depende
-     * {@link #getCompraSeleccionada}. Y el total se suma sobre las filas que se
-     * ven — antes decía "Saldo Pendiente Total Visible" pero sumaba todo lo
-     * cargado, así que con cualquier filtro el rótulo mentía.
+     * {@link #getCompraSeleccionada}. El total se suma solo sobre las filas
+     * visibles, para que el rótulo coincida con lo que se ve en pantalla.
+     * <p>
+     * Criterios: "Solo con saldo" deja las filas con saldo mayor a cero; el texto buscado se
+     * compara, sin distinguir mayúsculas, contra el proveedor y el número de factura. Al terminar
+     * selecciona la primera fila visible (o deja sin selección si no quedó ninguna).
      */
     private void aplicarFiltros() {
         String texto = txtBuscar.getText().trim().toLowerCase();
@@ -342,14 +394,15 @@ public class CuentasPagarFrame extends JInternalFrame {
         if (tblCompras.getRowCount() > 0) {
             tblCompras.setRowSelectionInterval(0, 0);
         } else {
-            // Un filtro que no trae nada deja la tabla de abajo en blanco: acá es
-            // donde más se necesita el aviso.
+            // Si el filtro no trae nada, la tabla de pagos queda en blanco y se
+            // muestra el aviso de "sin selección".
             pagosModel.setRowCount(0);
             btnRegistrarPago.setEnabled(false);
         }
         actualizarAvisoSinSeleccion();
     }
 
+    /** Devuelve la compra de la fila seleccionada (convirtiendo de vista a modelo) o null si no hay selección. */
     private Compra getCompraSeleccionada() {
         int row = tblCompras.getSelectedRow();
         if (row < 0) return null;
@@ -367,6 +420,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         }
     }
 
+    /** Carga en la tabla inferior los pagos de la factura seleccionada; si el pago no tiene usuario, se muestra "Sistema". */
     private void cargarPagosSeleccionado() {
         actualizarAvisoSinSeleccion();
         Compra compra = getCompraSeleccionada();
@@ -395,6 +449,19 @@ public class CuentasPagarFrame extends JInternalFrame {
 
     // --- Manejadores de Acciones ---
 
+    /**
+     * Registra un pago a proveedor sobre la factura seleccionada.
+     * <ul>
+     *   <li>1) Rechaza la operación si la factura ya está pagada.</li>
+     *   <li>2) Pide en un solo diálogo el monto (propone el saldo completo), el medio de pago y una
+     *       referencia opcional (por ejemplo, el número de transferencia).</li>
+     *   <li>3) Regla de negocio: el monto debe ser mayor a cero y no puede superar el saldo pendiente
+     *       (no se paga de más). Acepta coma o punto decimal.</li>
+     *   <li>4) Llama a {@code registrarPago} del service, que baja el saldo pendiente y, si el medio es
+     *       efectivo, descuenta la plata de la caja abierta (si está cerrada, rechaza todo el pago).</li>
+     * </ul>
+     * Tras un pago exitoso se recargan los datos.
+     */
     private void handlePagarProveedor() {
         Compra compra = getCompraSeleccionada();
         if (compra == null) return;
@@ -403,13 +470,11 @@ public class CuentasPagarFrame extends JInternalFrame {
         
         // Validación de negocio
         if (!compra.tieneSaldoPendiente()) {
-            JOptionPane.showMessageDialog(this, "Esta factura ya está pagada.", "Info", JOptionPane.INFORMATION_MESSAGE);
+            com.kiosco.util.Avisos.info(this, "Esta factura ya está pagada.");
             return;
         }
 
-        // Un solo diálogo en vez de tres encadenados. Los showInputDialog salían
-        // con el título "Input" y botones OK/Cancel en inglés, y había que pasar
-        // por tres para registrar un pago: monto, medio y referencia.
+        // Un único diálogo pide monto, medio de pago y referencia.
         JTextField txtMonto = new JTextField(saldo.toPlainString(), 12);
         JComboBox<String> cmbForma = new JComboBox<>(new String[]{
             FormaPago.EFECTIVO, FormaPago.TRANSFERENCIA, FormaPago.TARJETA, FormaPago.OTRO});
@@ -435,8 +500,9 @@ public class CuentasPagarFrame extends JInternalFrame {
         g.gridx = 0; g.gridy = 3; form.add(new JLabel("Referencia (opcional):"), g);
         g.gridx = 1; form.add(txtRef, g);
 
-        // Botones que nombran su acción y foco en el que no hace nada, igual que
-        // en los demás diálogos del sistema.
+        // Los botones nombran su acción y el foco inicial queda en "Cancelar",
+        // igual que en los demás diálogos del sistema.
+        com.kiosco.util.Accesibilidad.asociarEtiquetas(form);
         Object[] opciones = { "Cancelar", "Registrar pago" };
         int r = JOptionPane.showOptionDialog(this, form,
             "Registrar pago a proveedor",
@@ -456,11 +522,11 @@ public class CuentasPagarFrame extends JInternalFrame {
             // Llamada al servicio
             cuentaPagarService.registrarPago(compra.getId(), monto, forma, ref, usuarioActual);
             
-            JOptionPane.showMessageDialog(this, "Pago registrado con éxito.");
+            com.kiosco.util.Avisos.exito(this, "Pago registrado con éxito.");
             cargarDatos(); // Refresco automático
 
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Monto inválido.");
+            com.kiosco.util.Avisos.advertencia(this, "Monto inválido.");
         } catch (com.kiosco.constants.SinPermisoException ex) {
             com.kiosco.util.UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
@@ -468,7 +534,15 @@ public class CuentasPagarFrame extends JInternalFrame {
         }
     }
 
-private void handleAnularPago() {
+    /**
+     * Anula el pago seleccionado de la tabla inferior; al anularlo, el saldo de la
+     * deuda aumenta nuevamente. Pide confirmación antes de ejecutar.
+     * <p>
+     * Si el pago había sido en efectivo, el service devuelve la plata a la caja con un ingreso
+     * (por eso exige caja abierta) y elimina el registro del pago. Se vuelve a pedir la lista de
+     * pagos al service para tomar el id del pago correcto a partir de la fila elegida.
+     */
+    private void handleAnularPago() {
         int row = tblPagos.getSelectedRow();
         if (row < 0) return;
 
@@ -480,18 +554,18 @@ private void handleAnularPago() {
 
         try {
             Compra compra = getCompraSeleccionada();
-            // Importante: Volver a buscar la lista actualizada o usar la que ya tienes en memoria
-            // para asegurar que el índice 'row' coincida con el objeto correcto.
+            // Se vuelve a consultar la lista de pagos para que el índice 'row'
+            // coincida con el pago correcto.
             List<CompraPago> pagos = cuentaPagarService.getPagosDeCompra(compra.getId());
             
             if (row >= pagos.size()) return; // Protección por si la lista cambió
             
             CompraPago pago = pagos.get(row); 
 
-            // CORRECCIÓN AQUÍ: Pasamos pago.getId() en lugar del objeto 'pago'
+            // El service recibe el id del pago, no el objeto.
             cuentaPagarService.anularPago(pago.getId(), usuarioActual);
             
-            JOptionPane.showMessageDialog(this, "Pago anulado correctamente.");
+            com.kiosco.util.Avisos.exito(this, "Pago anulado correctamente.");
             cargarDatos(); // Refresco automático de ambas tablas
 
         } catch (com.kiosco.constants.SinPermisoException ex) {
@@ -500,15 +574,16 @@ private void handleAnularPago() {
             com.kiosco.util.UiErrores.operacion(this, "anular el pago", ex);
         }
     }
+
     /**
-     * Orden por columna, con nulos al final en descendente.
+     * Configura el orden por columna, tolerando valores nulos.
      *
-     * "Vencimiento" es el caso: una compra al contado no tiene fecha de
-     * vencimiento, y el orden natural de Swing haría compareTo sobre el null y
-     * reventaría con NPE al primer clic en ese encabezado.
+     * "Vencimiento" puede ser null (una compra al contado no tiene fecha de
+     * vencimiento) y el orden natural de Swing fallaría con NullPointerException
+     * al comparar; por eso se usan comparadores propios.
      *
-     * El primer clic en Saldo ordena de mayor a menor: en una pantalla de deudas,
-     * "¿a quién le debo más?" es la pregunta, no al revés.
+     * El primer clic en Total o Saldo ordena de mayor a menor, porque en una
+     * pantalla de deudas la pregunta habitual es "¿a quién le debo más?".
      */
     private void configurarOrdenamiento() {
         sorter = new TableRowSorter<DefaultTableModel>(comprasModel) {
@@ -532,6 +607,7 @@ private void handleAnularPago() {
         tblCompras.setRowSorter(sorter);
     }
 
+    /** Compara importes poniendo los nulos primero (al final en orden descendente). */
     private static final java.util.Comparator<BigDecimal> NUMERO_CON_NULOS = (a, b) -> {
         if (a == null && b == null) return 0;
         if (a == null) return -1;
@@ -539,6 +615,7 @@ private void handleAnularPago() {
         return a.compareTo(b);
     };
 
+    /** Compara fechas poniendo los nulos primero (al final en orden descendente). */
     private static final java.util.Comparator<LocalDate> FECHA_CON_NULOS = (a, b) -> {
         if (a == null && b == null) return 0;
         if (a == null) return -1;
@@ -546,16 +623,25 @@ private void handleAnularPago() {
         return a.compareTo(b);
     };
 
-    // --- Renderer: formatea por columna y colorea la fila por urgencia de pago ---
+    /**
+     * Instala en todas las columnas de la tabla de compras un renderer que da formato a los valores
+     * (moneda, fecha) y colorea la fila por urgencia de pago:
+     * <ul>
+     *   <li>sin saldo: texto gris (saldada);</li>
+     *   <li>vencimiento anterior a hoy: color de peligro (vencida);</li>
+     *   <li>vence dentro de los próximos 7 días: color de advertencia;</li>
+     *   <li>resto: colores normales (deuda sin apuro, o al contado sin vencimiento).</li>
+     * </ul>
+     * Una fila seleccionada conserva el color de selección.
+     */
     private void aplicarColoresTabla() {
         DefaultTableCellRenderer r = new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
                 Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
 
-                // Formato. Antes no había ninguno: los importes se veían como
-                // "150.00" (el toString del BigDecimal) en vez de "$150,00", en la
-                // pantalla donde se mira cuánto se le debe a cada proveedor.
+                // Formato: los importes se muestran como moneda ("$150,00") y las
+                // fechas como dd/MM/yyyy; un vencimiento vacío se muestra como "-".
                 int modelo = table.convertColumnIndexToModel(column);
                 if (value instanceof BigDecimal) {
                     setText(com.kiosco.util.Formato.moneda((BigDecimal) value));
@@ -569,9 +655,9 @@ private void handleAnularPago() {
                 }
 
                 if (!isSelected) {
-                    // El saldo y el vencimiento salen del MODELO por su índice, no
-                    // de las columnas 5 y 6 de la vista: con la tabla ordenable y
-                    // columnas movibles, ese 5 puede no ser el saldo.
+                    // El saldo y el vencimiento se leen del MODELO por su índice, no
+                    // de la posición en la vista: con la tabla ordenable y columnas
+                    // movibles, la posición visual puede no coincidir.
                     int filaModelo = table.convertRowIndexToModel(row);
                     Object v = table.getModel().getValueAt(filaModelo, COL_SALDO);
                     boolean conSaldo = (v instanceof BigDecimal)
@@ -590,9 +676,7 @@ private void handleAnularPago() {
                         c.setBackground(Theme.BADGE_WARNING_BG);    // vence esta semana
                         c.setForeground(Theme.BADGE_WARNING_TEXT);
                     } else {
-                        // Deuda sin apuro. Antes toda fila con saldo iba en rojo
-                        // claro, así que el rojo no distinguía "vencida" de "la pago
-                        // el mes que viene" — que es lo único que se viene a mirar acá.
+                        // Deuda sin apuro: no está vencida ni vence esta semana.
                         c.setBackground(Theme.CARD_WHITE);
                         c.setForeground(Theme.TEXT_PRIMARY);
                     }
@@ -601,10 +685,9 @@ private void handleAnularPago() {
             }
         };
 
-        // Un mismo renderer en TODAS las columnas: con el modelo tipado ya no
-        // alcanza setDefaultRenderer(Object.class) —Swing elige el renderer por
-        // getColumnClass, así que BigDecimal y LocalDate se irían por otro lado y
-        // perderían el color de la fila.
+        // Se asigna el mismo renderer a TODAS las columnas: Swing elige el renderer
+        // por getColumnClass, así que con el modelo tipado un renderer por defecto
+        // no alcanzaría y BigDecimal/LocalDate perderían el color de la fila.
         for (int i = 0; i < comprasModel.getColumnCount(); i++) {
             tblCompras.getColumnModel().getColumn(i).setCellRenderer(r);
         }

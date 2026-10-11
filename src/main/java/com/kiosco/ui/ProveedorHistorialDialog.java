@@ -16,27 +16,49 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * Historial de un proveedor: todas sus compras, los pagos de cada compra
- * y el saldo total que se le debe hoy. Solo agrupa datos ya existentes.
+ * Diálogo modal de solo lectura con el historial de cuenta de un proveedor. Se abre desde la pantalla
+ * de proveedores ({@code ProveedoresFrame}) para responder "qué le compré y cuánto le debo".
+ * <p>Qué ve el usuario:</p>
+ * <ul>
+ *   <li>Arriba, el nombre del proveedor y el "Saldo total a pagar" (rojo si hay deuda, verde si no).</li>
+ *   <li>Una tabla con todas sus compras (fecha, factura, total, saldo, vencimiento, estado de la compra
+ *       y estado de pago). Las compras con saldo pendiente se resaltan en rojo.</li>
+ *   <li>Debajo, los pagos de la compra seleccionada (fecha, forma de pago, monto, referencia y quién
+ *       lo registró). Al abrir se selecciona la primera compra.</li>
+ * </ul>
+ * <p>No modifica nada: solo lee. Las compras las trae {@code CompraService} y los pagos
+ * {@code CuentaPagarService} (cuentas a pagar: lo que el kiosco le debe a sus proveedores). Los pagos
+ * se registran y anulan en otra pantalla, no acá. El diálogo no pide permiso propio; el acceso lo
+ * controla quien lo abre.</p>
  */
 public class ProveedorHistorialDialog extends JDialog {
 
+    // Proveedor cuyo historial se muestra.
     private final Proveedor proveedor;
     private final CompraService compraService = new CompraService();
     private final CuentaPagarService cuentaPagarService = new CuentaPagarService();
 
+    // Suma de los saldos pendientes de las compras listadas; se pinta según haya deuda o no.
     private JLabel lblSaldoTotal;
     private JTable tblCompras;
     private JTable tblPagos;
     private DefaultTableModel comprasModel;
     private DefaultTableModel pagosModel;
-    /** Aviso para un proveedor al que nunca se le compró. */
+    /** Aviso para un proveedor al que nunca se le compró; solo se ve cuando la tabla de compras está vacía. */
     private JLabel lblSinCompras;
+    // Compras mostradas, en el mismo orden que las filas de la tabla (la tabla no se reordena),
+    // para poder buscar la compra de la fila seleccionada y traer sus pagos.
     private List<Compra> compras;
 
     private static final DateTimeFormatter DF  = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DFH = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    /**
+     * Arma el diálogo y carga los datos del proveedor desde la base.
+     *
+     * @param parent    ventana sobre la que se centra
+     * @param proveedor proveedor a consultar (no puede ser {@code null}: su nombre va en el título)
+     */
     public ProveedorHistorialDialog(Window parent, Proveedor proveedor) {
         super(parent, "Historial - " + proveedor.getNombre(), ModalityType.APPLICATION_MODAL);
         this.proveedor = proveedor;
@@ -46,6 +68,10 @@ public class ProveedorHistorialDialog extends JDialog {
         setLocationRelativeTo(parent);
     }
 
+    /**
+     * Construye la interfaz: encabezado, tabla de compras, tabla de pagos y botón Cerrar.
+     * Las dos tablas son de solo lectura. Al cambiar la compra seleccionada se recargan sus pagos.
+     */
     private void initUI() {
         setLayout(new BorderLayout(0, 8));
         getContentPane().setBackground(Theme.PAGE_BACKGROUND);
@@ -55,15 +81,17 @@ public class ProveedorHistorialDialog extends JDialog {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         JLabel lblTit = new JLabel(proveedor.getNombre());
-        lblTit.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        lblTit.setFont(com.kiosco.util.Theme.FONT_TITULO_GRANDE);
         lblTit.setForeground(Theme.TEXT_PRIMARY);
         header.add(lblTit, BorderLayout.WEST);
         lblSaldoTotal = new JLabel(" ");
-        lblSaldoTotal.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblSaldoTotal.setFont(com.kiosco.util.Theme.FONT_TITULO);
         header.add(lblSaldoTotal, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
-        // Tabla de compras (coloreada por saldo)
+        // Tabla de compras. Cada fila se pinta de rojo si su saldo es mayor que cero (deuda
+        // pendiente) y en gris tenue si ya está saldada; la fila seleccionada conserva el color
+        // de selección.
         comprasModel = new DefaultTableModel(
             new String[]{"Fecha", "Factura", "Total", "Saldo", "Vencimiento", "Estado", "Estado Pago"}, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
@@ -80,8 +108,8 @@ public class ProveedorHistorialDialog extends JDialog {
                         BigDecimal sal = (sv instanceof BigDecimal) ? (BigDecimal) sv : new BigDecimal(sv.toString());
                         conSaldo = sal.compareTo(BigDecimal.ZERO) > 0;
                     } catch (Exception e) { conSaldo = false; }
-                    c.setBackground(conSaldo ? new Color(255, 235, 235) : Color.WHITE);
-                    c.setForeground(conSaldo ? new Color(150, 0, 0) : Color.GRAY);
+                    c.setBackground(conSaldo ? com.kiosco.util.Theme.BADGE_DANGER_BG : Color.WHITE);
+                    c.setForeground(conSaldo ? com.kiosco.util.Theme.BADGE_DANGER_TEXT : Color.GRAY);
                 }
                 return c;
             }
@@ -98,10 +126,9 @@ public class ProveedorHistorialDialog extends JDialog {
         spCompras.setBorder(BorderFactory.createTitledBorder("Compras"));
         JScrollPane spPagos = new JScrollPane(tblPagos);
 
-        // Un proveedor sin compras deja las DOS tablas vacías y sin explicación.
-        // El aviso es solo para ese caso: con al menos una compra se autoselecciona
-        // la primera, y si esa compra no tiene pagos la tabla vacía de abajo es
-        // correcta tal cual.
+        // Un proveedor sin compras deja las dos tablas vacías; el aviso se muestra
+        // solo en ese caso. Con al menos una compra se autoselecciona la primera y,
+        // si no tiene pagos, la tabla de pagos vacía es el estado correcto.
         lblSinCompras = new JLabel("Este proveedor no tiene compras registradas.");
         lblSinCompras.setForeground(Theme.TEXT_SECONDARY);
         lblSinCompras.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
@@ -128,6 +155,21 @@ public class ProveedorHistorialDialog extends JDialog {
         });
     }
 
+    /**
+     * Lee las compras del proveedor y llena la tabla y el saldo total.
+     *
+     * <ul>
+     *   <li>1) Pide al service las compras del proveedor (más recientes primero).</li>
+     *   <li>2) Por cada una agrega una fila y suma su saldo pendiente (un saldo nulo cuenta como cero).
+     *       Todas las compras se muestran en la tabla, pero las CANCELADAS no suman al saldo: ya no
+     *       se deben, aunque conserven un saldo viejo. Se usa {@code BigDecimal} porque es el tipo
+     *       exacto para dinero.</li>
+     *   <li>3) Muestra el saldo total y lo pinta rojo si es mayor que cero, verde si no.</li>
+     *   <li>4) Si hay compras selecciona la primera (lo que carga sus pagos); si no hay, muestra el
+     *       aviso de que no tiene compras.</li>
+     * </ul>
+     * Si la consulta falla, se informa el error y el diálogo queda vacío.
+     */
     private void cargar() {
         try {
             compras = compraService.findByProveedor(proveedor.getId());
@@ -136,7 +178,8 @@ public class ProveedorHistorialDialog extends JDialog {
 
             for (Compra c : compras) {
                 BigDecimal saldo = c.getSaldoPendienteOCero();
-                saldoTotal = saldoTotal.add(saldo);
+                if (!com.kiosco.constants.EstadoCompra.CANCELADA.equals(c.getEstadoCompra()))
+                    saldoTotal = saldoTotal.add(saldo);
                 comprasModel.addRow(new Object[]{
                     c.getFechaCompra() != null ? c.getFechaCompra().format(DF) : "",
                     c.getNumeroFactura(),
@@ -150,7 +193,7 @@ public class ProveedorHistorialDialog extends JDialog {
 
             lblSaldoTotal.setText("Saldo total a pagar: $" + com.kiosco.util.Formato.numero(saldoTotal));
             lblSaldoTotal.setForeground(saldoTotal.compareTo(BigDecimal.ZERO) > 0
-                ? new Color(0xDC2626) : new Color(0x16A34A));
+                ? com.kiosco.util.Theme.BADGE_DANGER_TEXT : com.kiosco.util.Theme.BADGE_ACTIVE_TEXT);
 
             if (comprasModel.getRowCount() > 0) {
                 tblCompras.setRowSelectionInterval(0, 0);
@@ -162,6 +205,11 @@ public class ProveedorHistorialDialog extends JDialog {
         }
     }
 
+    /**
+     * Llena la tabla de pagos con los de la compra seleccionada. Primero la vacía; si no hay fila
+     * seleccionada no muestra nada. Si el pago no tiene fecha se muestra "-", y si no tiene usuario
+     * asociado se muestra "Sistema". Si la consulta falla, se informa el error.
+     */
     private void cargarPagos() {
         int row = tblCompras.getSelectedRow();
         pagosModel.setRowCount(0);

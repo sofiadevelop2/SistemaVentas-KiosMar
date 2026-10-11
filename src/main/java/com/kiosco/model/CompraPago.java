@@ -7,47 +7,71 @@ import java.time.format.DateTimeFormatter;
 import org.hibernate.Hibernate;
 
 /**
- * Entidad JPA mapeada a la tabla 'compra_pagos'.
+ * Pago realizado a un proveedor por una compra: forma de pago, monto, referencia
+ * (ej. número de comprobante o transferencia) y usuario que lo registró. Una compra
+ * puede pagarse en varios pagos parciales; cada uno es una fila de esta clase.
  *
- * compra_pagos (id, compra_id, forma_pago, monto, referencia, usuario_id, fecha_pago)
+ * <ul>
+ *   <li>Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
+ *       mapeada a {@code compra_pagos}. Colabora con {@link Compra} y {@link Usuario}.</li>
+ *   <li>Se crea en dos momentos: al registrar la compra con un abono inicial
+ *       ({@code CompraService.registrarCompra}) y después, cuando se salda deuda desde
+ *       Cuentas a Pagar ({@code CuentaPagarService.registrarPago}).</li>
+ *   <li>Cada pago baja el saldo pendiente de la compra. Solo los pagos en efectivo generan
+ *       además un egreso en la caja; los demás medios no mueven efectivo.</li>
+ *   <li>Si un pago se anula desde Cuentas a Pagar, la fila se borra y el saldo se restituye.</li>
+ *   <li>El monto es {@code BigDecimal} (decimales exactos) para no perder centavos.</li>
+ * </ul>
+ *
+ * La fecha de pago la asigna la base de datos.
  */
 @Entity
 @Table(name = "compra_pagos")
 public class CompraPago {
 
+    // Clave primaria; la genera la base (autoincremental, IDENTITY).
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Integer id;
 
+    // Compra que se está pagando. LAZY: no se trae hasta que se pide.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "compra_id", nullable = false)
     private Compra compra;
 
+    // Medio con que se pagó (constantes de FormaPago: EFECTIVO, DEBITO, TRANSFERENCIA, etc.).
     @Column(name = "forma_pago", nullable = false, length = 50)
     private String formaPago;
 
+    // Importe pagado; siempre mayor a cero (lo valida el service).
     @Column(name = "monto", nullable = false, precision = 15, scale = 2)
     private BigDecimal monto;
 
+    // Dato libre para identificar el pago (comprobante, transferencia). Al registrar la compra el
+    // service pone "Pago mixto", "Abono inicial" o "Pago total".
     @Column(name = "referencia", length = 100)
     private String referencia;
 
+    // Usuario que registró el pago.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
+    // Momento del pago. La asigna la base (JPA no la escribe).
     @Column(name = "fecha_pago", insertable = false, updatable = false)
     private LocalDateTime fechaPago;
 
-    // @Transient — compatibilidad con callers que usan IDs directamente
+    // Ids de conveniencia para quien no tiene el objeto completo (no se persisten).
     @Transient private Integer compraId;
     @Transient private Integer usuarioId;
 
+    /** Pago vacío; la fecha local solo sirve para mostrarlo antes de guardar, la real la pone la base. */
     public CompraPago() {
         this.fechaPago = LocalDateTime.now();
     }
 
+    /** Pago con los datos mínimos (compra por id, forma de pago y monto); usuario y referencia se completan después. */
     public CompraPago(Integer compraId, String formaPago, BigDecimal monto) {
         this();
         this.compraId  = compraId;
@@ -90,6 +114,7 @@ public class CompraPago {
     public LocalDateTime getFechaPago() { return fechaPago; }
     public void setFechaPago(LocalDateTime fechaPago) { this.fechaPago = fechaPago; }
 
+    /** Texto corto para listas: forma de pago, monto formateado y fecha (dd/MM/yyyy HH:mm, o "-" si no tiene). */
     @Override
     public String toString() {
         return "Pago " + formaPago
@@ -100,18 +125,9 @@ public class CompraPago {
     }
 
     /**
-     * Igualdad por identidad de base: el id. Dos precauciones propias de JPA:
-     *
-     * 1. Hibernate.getClass() y no getClass() pelado. Una relacion LAZY entrega un
-     *    proxy, que es una subclase generada, y el getClass() del proxy NO es igual
-     *    al de la instancia real de la misma fila. Verificado contra esta base: el
-     *    cliente id 1 cargado como proxy y cargado directo da getClass() distintos,
-     *    asi que un equals() con getClass() los daria por distintos siendo la misma
-     *    fila. Hibernate.getClass() desenvuelve el proxy y devuelve la clase real.
-     *
-     * 2. id null = entidad transitoria: solo es igual a si misma. Dos objetos nuevos
-     *    con los mismos datos son cosas distintas mientras no se persistan, porque
-     *    todavia no hay identidad de base que comparar.
+     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
+     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
+     * null (entidad aún no persistida) sólo es igual a sí misma.
      */
     @Override
     public boolean equals(Object o) {
@@ -122,13 +138,9 @@ public class CompraPago {
     }
 
     /**
-     * Constante por clase, a proposito, y no derivado del id: al persistir, el id
-     * pasa de null a un valor real, y un hashCode que dependiera de el cambiaria,
-     * dejando a la entidad perdida dentro de cualquier HashSet donde ya estuviera.
-     *
-     * Se usa la clase literal y no getClass(), por lo mismo del punto 1: getClass()
-     * sobre un proxy da otra clase, o sea otro hash, y el proxy y su instancia real
-     * caerian en buckets distintos del Set.
+     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
+     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
+     * literal porque getClass() de un proxy daría otro hash.
      */
     @Override
     public int hashCode() {

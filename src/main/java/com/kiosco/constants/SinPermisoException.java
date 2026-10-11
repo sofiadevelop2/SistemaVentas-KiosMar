@@ -3,9 +3,9 @@ package com.kiosco.constants;
 /**
  * Se lanza cuando un usuario intenta una operación para la que no tiene permiso.
  *
- * Existe para que la UI pueda distinguir "no estás autorizado" de "no se puede hacer
- * ahora" o "falló la base". Antes los tres casos viajaban como IllegalStateException
- * y los diálogos los mostraban todos igual, con un texto de error técnico.
+ * Existe para que la UI pueda distinguir "no está autorizado" de "no se puede hacer
+ * ahora" (regla de negocio, IllegalStateException) o "falló la base" (SQLException),
+ * y mostrar cada caso con su propio mensaje.
  *
  * Es RuntimeException a propósito: los Services ya declaran throws SQLException /
  * throws Exception, y agregar una checked más obligaría a tocar cada firma de la
@@ -15,7 +15,7 @@ package com.kiosco.constants;
  * EntityManager. Varios Services envuelven las RuntimeException que ocurren dentro de
  * su transacción en un SQLException con un prefijo ("Error al anular la venta: ..."),
  * así que un chequeo hecho adentro del try le llegaría al usuario disfrazado de error
- * técnico — justo lo que esta clase viene a evitar.
+ * técnico, justo lo que esta clase busca evitar.
  *
  * @see Permisos para los nombres válidos de permiso.
  */
@@ -26,6 +26,10 @@ public class SinPermisoException extends RuntimeException {
     /** Nombre del permiso que faltó, tal como está en la tabla {@code permisos}. */
     private final String permiso;
 
+    /**
+     * @param permiso nombre del permiso exigido (ver {@link Permisos})
+     * @param mensaje texto que la pantalla muestra tal cual al usuario
+     */
     public SinPermisoException(String permiso, String mensaje) {
         super(mensaje);
         this.permiso = permiso;

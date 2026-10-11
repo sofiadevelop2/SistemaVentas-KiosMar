@@ -1,0 +1,256 @@
+package com.kiosco.ui;
+
+import com.kiosco.model.Producto;
+import com.kiosco.model.Rol;
+import com.kiosco.model.Usuario;
+import com.kiosco.model.Venta;
+import com.kiosco.service.CajaService;
+import com.kiosco.util.HibernateUtil;
+import com.kiosco.util.PasswordUtils;
+
+import org.junit.Before;
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+import javax.persistence.EntityManager;
+import javax.swing.*;
+import java.awt.*;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.Assert.*;
+
+/**
+ * Test de PointOfSaleFrame (pantalla de venta, POS = punto de venta, donde la cajera arma el
+ * carrito y cobra): venta completa de punta a punta manejando la pantalla real, igual que
+ * LoginFrameTest. Usa H2 (base de datos en memoria) con -Dkiosco.env=test.
+ *
+ * Escenario: antes de cada test se vacían las tablas; el test crea un administrador, un producto
+ * con stock y abre un turno de caja (sin caja abierta el sistema no deja vender).
+ *
+ * Camino feliz: buscar un producto por nombre único y Enter (lo agrega directo,
+ * sin pasar por el popup de autocompletar cuando hay un solo resultado), cobrar
+ * sin elegir método de pago (cobrar() usa EFECTIVO por el total completo cuando
+ * no hay ninguno activo) y confirmar que la venta quedó registrada en la base.
+ */
+public class PointOfSaleFrameTest {
+
+    /** Id del rol administrador en la tabla roles. */
+    private static final int ROL_ADMIN = 1;
+
+    /** Activa el perfil de pruebas: el sistema se conecta a H2 en memoria en vez de MySQL. */
+    @BeforeClass
+    public static void activarH2() {
+        System.setProperty("kiosco.env", "test");
+    }
+
+    /**
+     * Vacía las tablas en orden de dependencia (primero las hijas, con claves foráneas hacia las
+     * demás) y deja sólo los tres roles base.
+     */
+    @Before
+    public void limpiarBD() {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.createNativeQuery("DELETE FROM auditoria").executeUpdate();
+            em.createNativeQuery("DELETE FROM venta_pagos").executeUpdate();
+            em.createNativeQuery("DELETE FROM cc_movimientos").executeUpdate();
+            em.createNativeQuery("DELETE FROM venta_detalles").executeUpdate();
+            em.createNativeQuery("DELETE FROM ventas").executeUpdate();
+            em.createNativeQuery("DELETE FROM caja_movimientos").executeUpdate();
+            em.createNativeQuery("DELETE FROM caja_turnos").executeUpdate();
+            em.createNativeQuery("DELETE FROM productos").executeUpdate();
+            em.createNativeQuery("DELETE FROM cuentas_corrientes").executeUpdate();
+            em.createNativeQuery("DELETE FROM clientes").executeUpdate();
+            em.createNativeQuery("DELETE FROM usuarios").executeUpdate();
+            em.createNativeQuery("DELETE FROM roles WHERE id > 3").executeUpdate();
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+
+    /** Inserta un usuario activo con el rol indicado; la clave se guarda como hash BCrypt. */
+    private Usuario crearUsuario(int rolId, String username) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Rol rol = em.find(Rol.class, rolId);
+            Usuario u = new Usuario();
+            u.setUsername(username);
+            u.setPasswordHash(PasswordUtils.hashear("x"));
+            u.setNombre("Test");
+            u.setApellido(username);
+            u.setRol(rol);
+            u.setActivo(true);
+            u.setDebeCambiarPassword(false);
+            em.persist(u);
+            em.getTransaction().commit();
+            return u;
+        } finally {
+            em.close();
+        }
+    }
+
+    /** Inserta un producto activo que controla stock (sin vencimiento), con el precio y el stock indicados. */
+    private Producto crearProducto(String nombre, BigDecimal precio, int stock) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Producto p = new Producto();
+            p.setNombre(nombre);
+            p.setPrecioVenta(precio);
+            p.setStockActual(stock);
+            p.setControlaStock(true);
+            p.setControlaVencimiento(false);
+            p.setActivo(true);
+            em.persist(p);
+            em.getTransaction().commit();
+            return p;
+        } finally {
+            em.close();
+        }
+    }
+
+    /** Recorre el árbol de componentes y devuelve todos los de un tipo. */
+    private static <T> List<T> find(Container root, Class<T> tipo) {
+        List<T> out = new ArrayList<>();
+        for (Component c : root.getComponents()) {
+            if (tipo.isInstance(c)) out.add(tipo.cast(c));
+            if (c instanceof Container) out.addAll(find((Container) c, tipo));
+        }
+        return out;
+    }
+
+    /** Espera (bombeando el EDT) hasta que la condición se cumpla o venza el timeout. */
+    private void esperar(java.util.function.BooleanSupplier condicion, long timeoutMs) throws Exception {
+        long limite = System.currentTimeMillis() + timeoutMs;
+        while (System.currentTimeMillis() < limite) {
+            boolean[] cumplida = new boolean[1];
+            SwingUtilities.invokeAndWait(() -> cumplida[0] = condicion.getAsBoolean());
+            if (cumplida[0]) return;
+            Thread.sleep(50);
+        }
+        fail("Timeout esperando la condición (" + timeoutMs + "ms)");
+    }
+
+    /**
+     * Busca, entre las ventanas abiertas, la primera NUEVA (no presente en
+     * `antes`) que coincida con el tipo dado. El filtro por "nueva" importa al
+     * correr toda la suite: Surefire (ejecutor de tests de Maven) comparte la JVM
+     * y el EDT (hilo de eventos de Swing) entre clases de test, y sin el filtro
+     * podría tomarse una ventana vieja de otra clase en vez del diálogo esperado.
+     */
+    private <T extends Window> T esperarVentana(Class<T> tipo, java.util.Set<Window> antes, long timeoutMs) throws Exception {
+        long limite = System.currentTimeMillis() + timeoutMs;
+        while (System.currentTimeMillis() < limite) {
+            for (Window w : Window.getWindows()) {
+                if (tipo.isInstance(w) && w.isDisplayable() && !antes.contains(w)) return tipo.cast(w);
+            }
+            Thread.sleep(50);
+        }
+        fail("Timeout esperando una ventana de tipo " + tipo.getSimpleName());
+        return null; // inalcanzable
+    }
+
+    // ── Test ─────────────────────────────────────────────────────────────────
+
+    /**
+     * Venta completa: se busca un producto, se cobra sin elegir método de pago y la venta queda
+     * guardada por el total del producto (efectivo por defecto); el carrito se vacía para la
+     * próxima venta. Verifica que la pantalla, el servicio de ventas y la base trabajan juntos.
+     */
+    @Test
+    public void ventaCompleta_productoUnico_pagoEfectivoPorDefecto_quedaRegistrada() throws Exception {
+        // Preparar: administrador, producto de $1500 con stock 10 y caja abierta.
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_pos_test");
+        Producto producto = crearProducto("Gaseosa 1.5L Test", new BigDecimal("1500.00"), 10);
+        // VentaService.procesarVentaCompleta exige un turno de caja abierto
+        // ("Debe abrir la caja antes de registrar ventas").
+        new CajaService().abrirCaja(admin, new BigDecimal("5000.00"));
+
+        PointOfSaleFrame[] holder = new PointOfSaleFrame[1];
+        SwingUtilities.invokeAndWait(() -> holder[0] = new PointOfSaleFrame(admin));
+        PointOfSaleFrame frame = holder[0];
+
+        try {
+            // Al no estar dentro de un JDesktopPane real, el JInternalFrame no
+            // es "displayable" por sí solo; igual se puede operar sobre sus
+            // componentes y su estado interno (presenter), que es lo que importa acá.
+            // De los varios JTextField de la pantalla (cliente, producto,
+            // descuento %, descuento $), el único con ActionListener propio es
+            // txtBuscarProd (dispara buscarProductoUI(true) al tocar Enter);
+            // se lo identifica por eso y no por su posición en el árbol.
+            List<JTextField> campos = find(frame, JTextField.class);
+            JTextField txtBuscarProd = campos.stream()
+                .filter(t -> !(t instanceof JPasswordField))
+                .filter(t -> t.getActionListeners().length > 0)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No se encontró el campo de búsqueda de producto"));
+
+            // recomputarEstado() agrega el total al texto del botón ("COBRAR · $0.00"),
+            // por lo que se lo busca por prefijo y no por igualdad.
+            JButton btnCobrar = find(frame, JButton.class).stream()
+                .filter(b -> b.getText() != null && b.getText().startsWith("COBRAR"))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No se encontró el botón COBRAR"));
+
+            // 1. Buscar el producto por nombre único y confirmar con Enter
+            //    (dispara buscarProductoUI(true), que agrega directo cuando hay 1 resultado).
+            SwingUtilities.invokeAndWait(() -> {
+                txtBuscarProd.setText("Gaseosa 1.5L Test");
+                for (java.awt.event.ActionListener l : txtBuscarProd.getActionListeners()) {
+                    l.actionPerformed(new java.awt.event.ActionEvent(txtBuscarProd, 0, ""));
+                }
+            });
+
+            boolean[] carritoTieneUnItem = new boolean[1];
+            SwingUtilities.invokeAndWait(() -> carritoTieneUnItem[0] =
+                find(frame, JLabel.class).stream().anyMatch(l -> "Items: 1".equals(l.getText())));
+            assertTrue("El carrito debería tener 1 ítem tras buscar y confirmar el producto",
+                carritoTieneUnItem[0]);
+
+            // 2. Cobrar sin elegir método de pago (cae a EFECTIVO por el total).
+            //    El aviso de "Venta registrada" es un cartel que no bloquea (Avisos.exito), así
+            //    que el clic vuelve enseguida y no hay diálogo que cerrar.
+            SwingUtilities.invokeAndWait(btnCobrar::doClick);
+
+            // 3. Esperar a que la vista se reinicie: es la señal de que la venta terminó.
+            esperar(() -> find(frame, JLabel.class).stream().anyMatch(l -> "Items: 0".equals(l.getText())), 5000);
+
+            // 4. No se espera TicketPreviewDialog: TicketPrinter.buildTicket() lee
+            //    la configuración del negocio vía ConfiguracionDAO (DAO = clase de
+            //    acceso a datos), que usa SQL nativo de MySQL (ON DUPLICATE KEY
+            //    UPDATE) no soportado por H2. VentaService.construirTextoTicket
+            //    atrapa esa excepción y devuelve null a propósito (el ticket es
+            //    accesorio y no revierte la venta), y mostrarTicket(null) no abre
+            //    ninguna ventana; esperarla dejaría el test colgado.
+
+            // 5. La venta quedó en la base, y la vista se resetea para la próxima.
+            EntityManager em = HibernateUtil.getEntityManager();
+            List<Venta> ventas;
+            try {
+                // JOIN FETCH: getTotalFinal() recorre detalles, que es lazy —
+                // sin esto, la colección queda sin inicializar al cerrar el EM.
+                ventas = em.createQuery(
+                    "SELECT DISTINCT v FROM Venta v LEFT JOIN FETCH v.detalles", Venta.class)
+                    .getResultList();
+            } finally {
+                em.close();
+            }
+            assertEquals(1, ventas.size());
+            assertEquals(new BigDecimal("1500.00"), ventas.get(0).getTotalFinal().setScale(2));
+
+            boolean[] carritoVacio = new boolean[1];
+            SwingUtilities.invokeAndWait(() -> carritoVacio[0] =
+                find(frame, JLabel.class).stream().anyMatch(l -> "Items: 0".equals(l.getText())));
+            assertTrue("El carrito debería quedar vacío tras cobrar (resetearVista)", carritoVacio[0]);
+        } finally {
+            SwingUtilities.invokeAndWait(frame::dispose);
+        }
+    }
+}
