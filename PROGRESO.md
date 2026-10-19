@@ -1076,6 +1076,9 @@
   conocible como "admin"/"admin".
 
 ## Ojo
+- 2026-10-11: `ConfiguracionFrame` ahora muestra el formulario dentro de un `JScrollPane` vertical.
+- El borde del scroll queda eliminado y el desplazamiento de rueda avanza 16 píxeles por unidad.
+- Validación pendiente: `mvn` no está disponible en el `PATH` de este entorno.
 - El entorno de este agente es efímero: si se reinicia, se pierde todo archivo
   no guardado por Sofia. Este PROGRESO.md es la memoria entre sesiones — si algo
   importante pasa, anotarlo acá antes de cerrar.
