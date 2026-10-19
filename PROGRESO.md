@@ -1,6 +1,7 @@
 # Progreso KiosMar
 
 ## Hecho
+- Limpieza (tanda 35c): nuevo `database/limpiar_datos.sql` vacía ventas, compras, caja, CC, clientes, productos, categorías, proveedores y auditoría sin borrar la base (deja usuarios, roles, permisos y configuración; reinicia la numeración de ventas). `CargarEscenariosPrueba` crea los clientes y productos de prueba si faltan. Probado 2 veces seguidas en MariaDB (limpiar → cargar → 3 pruebas).
 - Herramienta (tanda 35b): `util/CargarEscenariosPrueba` deja en una base de prueba (schema + seed) las 3 ventas para verificar a mano la tanda 35, registradas con los services, e imprime el orden y el resultado esperado. Probada en MariaDB: los 3 resultados coinciden. Se niega a correr si la base ya tiene ventas o movimientos de CC.
 - Corrección (tanda 35): `anularVenta` restituye la deuda previa cobrada con la venta (movimiento DEUDA "Anulación - restituye deuda previa"); `devolverItem` reembolsa fiado primero (hasta lo fiado en la venta no reembolsado y sin dejar la deuda negativa) y el resto por caja. AGENTS.md: reglas de no-merge y de reversas espejadas. 5 tests nuevos; suite 197 verde con `xvfb-run`.
 - Documentación (tanda 34): README (sección Pruebas: 192 tests en 25 clases, tests de ui/ con `xvfb-run`) y AGENTS.md (sacada la nota vieja de "solo ValidationUtilsTest") alineados con el código. Conteos de 18 entidades, 21 tablas, 25 permisos y 51 asignaciones verificados contra `schema.sql`. Suite 192 verde con `xvfb-run`.

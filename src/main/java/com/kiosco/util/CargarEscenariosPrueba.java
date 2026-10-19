@@ -27,9 +27,10 @@ import java.nio.charset.StandardCharsets;
  * <p>Las ventas se registran con los mismos services que usa la aplicación (no con SQL a
  * mano), así la caja, el stock y las cuentas corrientes quedan coherentes entre sí.</p>
  *
- * <p>Requisitos: una base recién creada con {@code database/schema.sql} +
- * {@code database/seed.sql} (usa los clientes Ana Martínez y Carlos Rodríguez y los
- * productos de ejemplo). Se niega a correr si la base ya tiene ventas, para no ensuciar
+ * <p>Requisitos: una base sin ventas ni movimientos de cuenta corriente, por ejemplo recién
+ * vaciada con {@code database/limpiar_datos.sql} o recién creada con {@code schema.sql}.
+ * Usa los clientes Ana Martínez y Carlos Rodríguez y dos productos de {@code seed.sql}, y
+ * los crea si no están. Se niega a correr si la base ya tiene ventas, para no ensuciar
  * nunca una base en uso.</p>
  *
  * <p>Cómo correrla (desde la raíz del proyecto, con el .jar ya compilado):</p>
@@ -60,17 +61,17 @@ public final class CargarEscenariosPrueba {
         // dejar la deuda de prueba sin ninguna venta, y repetirla la duplicaría.
         if (contar("SELECT COUNT(v) FROM Venta v") > 0 || contar("SELECT COUNT(m) FROM CcMovimiento m") > 0)
             throw new IllegalStateException("la base ya tiene ventas o movimientos de cuenta corriente. "
-                + "Esta herramienta es solo para una base de prueba recién creada con schema.sql + seed.sql.");
+                + "Vaciala antes con database/limpiar_datos.sql (solo en una base de prueba).");
 
         Usuario admin = new UsuarioDAO().findByUsername("admin");
         if (admin == null) throw new IllegalStateException("no existe el usuario admin (¿se aplicó schema.sql?).");
 
-        Cliente ana = cliente("20000001");
-        Cliente carlos = cliente("20000002");
-        Producto gaseosa = producto("7790000000011"); // $1200
-        Producto leche = producto("7790000000035");   // $950
-        if (ana == null || carlos == null || gaseosa == null || leche == null)
-            throw new IllegalStateException("faltan los datos de ejemplo (¿se aplicó seed.sql?).");
+        // Los mismos clientes y productos que trae seed.sql; si no están (por ejemplo, después
+        // de limpiar_datos.sql) se crean.
+        Cliente ana = asegurarCliente("20000001", "Ana", "Martínez", new BigDecimal("50000.00"), admin);
+        Cliente carlos = asegurarCliente("20000002", "Carlos", "Rodríguez", new BigDecimal("30000.00"), admin);
+        Producto gaseosa = asegurarProducto("7790000000011", "Gaseosa Cola 2L", new BigDecimal("1200.00"));
+        Producto leche = asegurarProducto("7790000000035", "Leche Entera 1L", new BigDecimal("950.00"));
 
         CajaService caja = new CajaService();
         VentaService ventas = new VentaService();
@@ -127,6 +128,59 @@ public final class CargarEscenariosPrueba {
         try {
             return em.createQuery(jpql, Long.class).getSingleResult();
         } finally {
+            em.close();
+        }
+    }
+
+    /** Devuelve el cliente con ese documento; si no existe, lo crea con su cuenta corriente activa. */
+    private static Cliente asegurarCliente(String documento, String nombre, String apellido,
+                                           BigDecimal limite, Usuario admin) throws Exception {
+        Cliente c = cliente(documento);
+        if (c != null && new CuentaCorrienteDAO().findByClienteId(c.getId()) != null) return c;
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            if (c == null) {
+                c = new Cliente(nombre, apellido);
+                c.setDocumento(documento);
+                em.persist(c);
+            }
+            CuentaCorriente cc = new CuentaCorriente();
+            cc.setCliente(em.getReference(Cliente.class, c.getId()));
+            cc.setUsuario(em.getReference(Usuario.class, admin.getId()));
+            cc.setLimiteCredito(limite);
+            cc.setSaldoDeuda(BigDecimal.ZERO);
+            cc.setActiva(true);
+            em.persist(cc);
+            em.getTransaction().commit();
+            return c;
+        } finally {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            em.close();
+        }
+    }
+
+    /** Devuelve el producto con ese código de barras; si no existe, lo crea con stock 50. */
+    private static Producto asegurarProducto(String codigo, String nombre, BigDecimal precio) {
+        Producto p = producto(codigo);
+        if (p != null) return p;
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            p = new Producto();
+            p.setCodigoBarras(codigo);
+            p.setNombre(nombre);
+            p.setPrecioVenta(precio);
+            p.setStockActual(50);
+            p.setStockMinimo(5);
+            p.setControlaStock(true);
+            p.setControlaVencimiento(false);
+            p.setActivo(true);
+            em.persist(p);
+            em.getTransaction().commit();
+            return p;
+        } finally {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
             em.close();
         }
     }
