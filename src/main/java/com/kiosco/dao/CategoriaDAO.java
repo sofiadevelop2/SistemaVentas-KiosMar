@@ -8,13 +8,14 @@ import java.sql.SQLException;
 import java.util.List;
 
 /**
- * CategoriaDAO — JPA puro.
- *
- * API pública idéntica a la versión JDBC original para no romper callers
- * (CategoriaService, ProductoService.findAllCategorias, etc.).
+ * DAO de las categorías de productos (rubros como bebidas, golosinas, cigarrillos) que
+ * sirven para ordenar el catálogo. Lo usan CategoriaService y ProductoService.
+ * Usa JPA con un EntityManager (sesión con la base) por operación y declara
+ * {@code throws SQLException}.
  */
 public class CategoriaDAO {
 
+    /** Todas las categorías, ordenadas por nombre. */
     public List<Categoria> findAll() throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -28,7 +29,11 @@ public class CategoriaDAO {
         }
     }
 
-    /** Busca por nombre o descripción (LIKE, case-insensitive del lado SQL). */
+    /**
+     * Busca por nombre o descripción (LIKE, case-insensitive del lado SQL).
+     * El texto se rodea con {@code %} para que coincida en cualquier parte; se pasa como
+     * parámetro y no concatenado a la consulta, para evitar inyección SQL.
+     */
     public List<Categoria> findByFiltro(String texto) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -80,30 +85,22 @@ public class CategoriaDAO {
         }
     }
 
+    /** Indica si la categoría tiene al menos un producto (activo o no). */
     public boolean tieneProductos(Integer categoriaId) throws SQLException {
         return contarProductos(categoriaId, false);
     }
 
+    /** Indica si la categoría tiene al menos un producto activo. */
     public boolean tieneProductosActivos(Integer categoriaId) throws SQLException {
         return contarProductos(categoriaId, true);
-    }
-
-    /** Alias histórico de tieneProductos (se conserva la firma pública). */
-    /**
-     * Si algun producto usa esta categoria. Bloquea el borrado.
-     */
-    public boolean tieneProductosAsociados(Integer id) throws SQLException {
-        return contarProductos(id, false);
     }
 
     /** Cuántos productos tiene cada categoría: {@code [activos, total]} por id. */
     public java.util.Map<Integer, int[]> contarProductosPorCategoria() throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
-            // UNA consulta para toda la tabla, no una por fila. La pantalla de
-            // Categorías es corta hoy, pero el patrón de consultar dentro del bucle
-            // que llena la tabla es el que ya hizo falta desarmar en el Historial
-            // de Caja.
+            // Una sola consulta agrupada para todas las categorías, en lugar de una consulta
+            // por fila al llenar la tabla (evita el problema N+1).
             List<Object[]> filas = em.createQuery(
                 "SELECT p.categoria.id, COUNT(p), SUM(CASE WHEN p.activo = true THEN 1 ELSE 0 END) " +
                 "FROM Producto p WHERE p.categoria IS NOT NULL GROUP BY p.categoria.id",
@@ -138,13 +135,18 @@ public class CategoriaDAO {
         }
     }
 
+    /**
+     * Crea o actualiza la categoría; al crear, deja el id generado en el objeto recibido.
+     * Corre en su propia transacción: si algo falla se deshace (rollback) y se lanza
+     * {@code SQLException}.
+     */
     public void save(Categoria c) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
             if (c.getId() == null) {
                 em.persist(c);
-                em.flush();          // asigna el id generado sobre el objeto recibido
+                em.flush();          // asigna el id generado al objeto recibido
             } else {
                 em.merge(c);
             }
@@ -157,6 +159,11 @@ public class CategoriaDAO {
         }
     }
 
+    /**
+     * Elimina físicamente la categoría (borra la fila). Si todavía tiene productos asociados
+     * la base puede rechazar el borrado; esa verificación previa ({@link #tieneProductos}) la
+     * hace el service. Si el id no existe, no hace nada.
+     */
     public void delete(Integer id) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -172,6 +179,10 @@ public class CategoriaDAO {
         }
     }
 
+    /**
+     * Activa o desactiva la categoría sin borrarla (baja lógica). Es la alternativa segura al
+     * borrado cuando la categoría ya tiene productos. Si el id no existe, no hace nada.
+     */
     public void cambiarEstado(Integer id, boolean activa) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {

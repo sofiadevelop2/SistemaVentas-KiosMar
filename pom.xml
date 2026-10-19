@@ -9,7 +9,7 @@
     <version>1.0.0</version>
     <packaging>jar</packaging>
 
-    <name>Sistema de ventas</name>
+    <name>KiosMar</name>
     <description>Sistema completo de ventas para kioscos con gestión de stock, cuentas corrientes y reportes</description>
 
     <properties>
@@ -22,9 +22,16 @@
         <!-- MySQL Connector -->
 <!-- MySQL Connector -->
 <dependency>
-    <groupId>mysql</groupId>
-    <artifactId>mysql-connector-java</artifactId>
-    <version>8.0.33</version>
+    <!-- Antes: mysql:mysql-connector-java:8.0.33 — esas coordenadas quedaron
+         discontinuadas y esa versión puntual tiene un CVE conocido
+         (CVE-2023-22102, corregido recién en 8.2.0). Se sube a 8.4.0, la
+         última versión que sigue siendo "familia 8.x" antes de que el
+         proyecto renumerara a 9.x/26.x — mismo comportamiento esperado,
+         sin el salto de varios años de cambios que implicaría ir a la
+         última versión disponible. -->
+    <groupId>com.mysql</groupId>
+    <artifactId>mysql-connector-j</artifactId>
+    <version>8.4.0</version>
 </dependency>
 
         <!-- JPA/Hibernate -->
@@ -64,31 +71,46 @@
         </dependency>
 
         <!--
-            Logging. SE CONSERVAN A PROPOSITO aunque hoy el codigo no tenga ni un
-            Logger: no hay un solo import de org.slf4j en src/.
+            Logging: EN USO, este comentario estaba desactualizado (decia que no
+            habia ni un Logger ni logback.xml - hoy hay 11 archivos en src/ con
+            import org.slf4j y un src/main/resources/logback.xml real, con
+            appender de consola + archivo rotativo en ~/.kiosco-sistema/logs/,
+            ver ese archivo para el detalle). Corregido 2026-09-21 al auditar el
+            repo (Seccion 10) y notar que la practica ya no coincidia con lo que
+            decia el comentario.
 
-            El motivo de dejarlos es que su ausencia es un problema abierto, no una
-            dependencia sobrante. El sistema reporta errores con printStackTrace y
-            System.err (~40 lugares), asi que NO QUEDA REGISTRO PERSISTENTE de nada:
-            cuando un cobro falla en el mostrador no hay adonde ir a mirar. Cambiar
-            esas llamadas por SLF4J con un appender a archivo rotativo es trabajo
-            pendiente, y sacar las dependencias ahora obligaria a volver a agregarlas.
-
-            Efecto lateral a tener en cuenta: logback-classic esta en el classpath SIN
-            configuracion (no hay logback.xml), asi que toma su default y escupe todo
-            Hibernate en DEBUG por consola. Al conectar el logging conviene agregar el
-            logback.xml que hoy falta.
+            Todavia quedan printStackTrace/System.err en SetupAdminInicial.java,
+            pero es una herramienta de linea de comandos aparte (no corre dentro
+            de la app), asi que salida por consola ahi es apropiada, no un
+            resabio de la migracion.
         -->
         <dependency>
+            <!-- 2.0.20 — subida junto con logback-classic (ver el comentario de
+                 abajo), no por separado: logback 1.5.x espera el mecanismo de
+                 binding de SLF4J 2.x (ServiceLoader), no el StaticLoggerBinder
+                 de la rama 1.x. Probado en ejecución real: con slf4j-api 1.7.36
+                 y logback-classic 1.5.38 juntos, el logging no tiraba ningún
+                 error — simplemente dejaba de escribir nada ("SLF4J: Defaulting
+                 to no-operation (NOP) logger implementation"), silencioso y
+                 fácil de no notar hasta que hace falta mirar un log real. -->
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
-            <version>1.7.36</version>
+            <version>2.0.20</version>
         </dependency>
 
         <dependency>
+            <!-- Historia: 1.2.12 (CVE-2023-6378, alto, en el "receiver" — no
+                 explotable acá, logback.xml solo tiene appenders de archivo) ->
+                 1.2.13 (mismo fix, sin cambiar de rama) -> 1.5.38 (2026-10-07,
+                 rama activamente mantenida; la 1.2.x fue declarada EOL por el
+                 propio proyecto Logback, sin parches de seguridad futuros).
+                 Requirió subir slf4j-api de 1.x a 2.x junto con esta (ver
+                 comentario de arriba) — probado en ejecución real: mvn test,
+                 mvn package, y un logueo real con Logger/MDC después de armar
+                 el .jar final, sin el NOP logger ni ningún otro error. -->
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
-            <version>1.2.12</version>
+            <version>1.5.38</version>
         </dependency>
 
         <!-- Testing -->
@@ -99,11 +121,42 @@
             <scope>test</scope>
         </dependency>
 
+        <!--
+            H2 en modo MySQL, solo para tests de servicio/DAO que no dependen de
+            SQL nativo específico de MySQL (ver PROGRESO.md / AGENTS.md: DATEDIFF,
+            ON DUPLICATE KEY UPDATE y funciones de ventana en ReporteDAO,
+            ConfiguracionDAO y CuentaCorrienteDAO NO están garantizados en H2 y
+            quedan fuera de esta suite — se siguen verificando aparte contra
+            MySQL real). No se usa en producción: HibernateUtil solo la elige
+            cuando corre con -Dkiosco.env=test.
+        -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>2.2.224</version>
+            <scope>test</scope>
+        </dependency>
+
         <!-- BCrypt para hash de contraseñas -->
         <dependency>
             <groupId>org.mindrot</groupId>
             <artifactId>jbcrypt</artifactId>
             <version>0.4</version>
+        </dependency>
+
+        <!--
+            FlatLaf - Look & Feel moderno para Swing (flat, sin relieve 3D,
+            con soporte real para bordes redondeados, focus rings y escalado).
+            Reemplaza el L&F nativo de Windows como base; Theme.java sigue
+            siendo la única fuente de verdad para los colores AMELIA, ahora
+            expresados también en las claves propias de FlatLaf (arcos,
+            accentColor, etc.) además de las claves estándar de Swing que
+            ya se pisaban en Theme.install().
+        -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf</artifactId>
+            <version>3.5.4</version>
         </dependency>
     </dependencies>
 
@@ -151,6 +204,53 @@
                         <phase>package</phase>
                         <goals>
                             <goal>single</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!--
+                OWASP Dependency-Check: escanea las dependencias de arriba contra
+                CVEs conocidos en cada build (mvn verify). Ya veníamos revisando
+                esto a mano (ver comentarios de mysql-connector-j y logback-classic
+                arriba); esto lo automatiza para no tener que acordarse de hacerlo
+                de nuevo cada vez que se agrega o sube una dependencia.
+
+                failBuildOnCVSS=7: corta el build solo ante un hallazgo ALTO/CRÍTICO
+                (CVSS >= 7). Uno medio/bajo queda en el reporte
+                (target/dependency-check-report.html) sin romper mvn verify, para
+                no bloquear el día a día por cada hallazgo menor.
+
+                suppressionFile: hibernate-core 5.6.15 trae un falso positivo
+                conocido (CVE-2026-0603, issue ya cerrado por el propio proyecto
+                dependency-check — ver PROGRESO.md, auditoría de seguridad) que si
+                no se suprime corta el build por algo que ya se investigó y
+                descartó.
+            -->
+            <plugin>
+                <groupId>org.owasp</groupId>
+                <artifactId>dependency-check-maven</artifactId>
+                <version>13.0.0</version>
+                <configuration>
+                    <failBuildOnCVSS>7</failBuildOnCVSS>
+                    <suppressionFiles>
+                        <suppressionFile>dependency-check-suppressions.xml</suppressionFile>
+                    </suppressionFiles>
+                    <!--
+                        Desde hace poco, el NVD (la fuente de CVEs) exige una API
+                        key para actualizar la base local — sin esto, el escaneo
+                        falla de entrada con "Invalid API Key" (probado en
+                        ejecución real). Se lee de una variable de entorno, NUNCA
+                        hardcodeada acá: pedí la tuya, gratis, en
+                        https://nvd.nist.gov/developers/request-an-api-key y
+                        seteala como NVD_API_KEY antes de correr
+                        "mvn dependency-check:check" o "mvn verify".
+                    -->
+                    <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
                         </goals>
                     </execution>
                 </executions>

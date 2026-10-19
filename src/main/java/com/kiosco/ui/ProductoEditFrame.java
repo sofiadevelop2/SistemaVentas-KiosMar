@@ -14,7 +14,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
 import javax.swing.BorderFactory;
-import javax.swing.Box; // Para espaciado
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -32,11 +31,35 @@ import com.kiosco.service.CategoriaService;
 import com.kiosco.service.ProductoService;
 import com.kiosco.service.ProveedorService;
 
+/**
+ * Formulario completo para crear o editar un producto. Es un diálogo modal: mientras está abierto no
+ * se puede usar el resto de la aplicación. Si recibe un producto lo edita; si recibe {@code null}
+ * arranca vacío para dar de alta uno nuevo.
+ * <p>Campos: código de barras, nombre, categoría, proveedor, precio de venta, precio de costo, stock
+ * actual y mínimo, vencimiento (opcional) y estado activo. Los botones "+" junto a categoría y
+ * proveedor permiten crear una al vuelo sin salir del formulario.</p>
+ * <p>Flujo al guardar: 1) la pantalla valida lo obligatorio y que el nombre no esté repetido, 2) arma el
+ * {@code Producto} con los datos del formulario, 3) lo entrega a {@code ProductoService.save}, que exige
+ * el permiso {@code PRODUCTOS_GESTION}, vuelve a validar, guarda en una transacción (EntityManager de
+ * JPA: o se graba todo o no se graba nada) y deja registrado el movimiento de stock y la auditoría.
+ * Si algo falla se informa en un mensaje y el formulario queda abierto para corregir.</p>
+ * <p>Colabora con {@code CategoriaService} y {@code ProveedorService} (listas de los combos y alta
+ * rápida). Avisa a la pantalla que lo abrió mediante {@link ProductoEditCallback}. No tiene botón
+ * "Cancelar": se cierra con la X de la ventana. Atajos: Alt + la letra subrayada de cada etiqueta
+ * y de los botones.</p>
+ */
 public class ProductoEditFrame extends JDialog {
     
+    /**
+     * Canal de aviso hacia la pantalla que abrió el formulario, para que se refresque.
+     * El que implementa decide qué hacer en cada caso (normalmente, recargar su tabla o sus combos).
+     */
     public interface ProductoEditCallback {
+        /** Se llama después de guardar el producto con éxito. */
         void onProductoGuardado(Producto producto);
+        /** Pensado para avisar que se creó una categoría desde el botón "+". */
         void onCategoriaCreada();
+        /** Pensado para avisar que se creó un proveedor desde el botón "+". */
         void onProveedorCreado();
     }
     
@@ -44,9 +67,13 @@ public class ProductoEditFrame extends JDialog {
     private final CategoriaService categoriaService;
     private final ProveedorService proveedorService;
     
+    // Producto que se edita; null cuando el formulario se abrió para un alta.
     private final Producto producto;
+    // Usuario logueado: el service lo usa para verificar permisos y registrar la auditoría.
     private final Usuario usuarioActual;
+    // Queda en true cuando el guardado terminó bien.
     private boolean saved = false;
+    // Quien quiere enterarse de lo que pasó en el formulario (puede ser null).
     private ProductoEditCallback callback;
     
     // Campos
@@ -63,10 +90,18 @@ public class ProductoEditFrame extends JDialog {
     private JCheckBox chkActivo;
     
     private JButton btnGuardar;
-    private JButton btnLimpiar; // Lejos del guardar
+    private JButton btnLimpiar; // Va a la izquierda, lejos de Guardar, para no apretarlo por error
     private JButton btnNuevaCategoria;
     private JButton btnNuevoProveedor;
     
+    /**
+     * Arma el formulario y lo centra respecto de la ventana madre.
+     *
+     * @param parent   ventana sobre la que se centra y de la que depende el diálogo modal
+     * @param producto producto a editar, o {@code null} para crear uno nuevo (cambia el título y
+     *                 los valores iniciales de los campos)
+     * @param usuario  usuario logueado, usado para permisos y auditoría al guardar
+     */
     public ProductoEditFrame(Window parent, Producto producto, Usuario usuario) {
         super(parent, producto == null ? "Nuevo Producto" : "Editar Producto", ModalityType.APPLICATION_MODAL);
         this.producto = producto;
@@ -85,6 +120,7 @@ public class ProductoEditFrame extends JDialog {
         setLocationRelativeTo(parent);
     }
     
+    /** Crea los campos y botones, con sus atajos de teclado (mnemónicos) y nombres para lectores de pantalla. */
     private void initializeComponents() {
         txtCodigoBarras = new JTextField(20);
         txtNombre = new JTextField(30);
@@ -94,26 +130,33 @@ public class ProductoEditFrame extends JDialog {
         txtStockMinimo = new JTextField(15);
         txtFechaVencimiento = new JTextField(10);
         txtFechaVencimiento.setToolTipText("dd/MM/yyyy");
+        com.kiosco.util.Accesibilidad.nombreExplicito(txtStockMinimo, "Stock mínimo");
         
         cmbCategoria = new JComboBox<>();
         cmbProveedor = new JComboBox<>();
         
         chkControlaVencimiento = new JCheckBox("Controla Vencimiento");
+        chkControlaVencimiento.setMnemonic(java.awt.event.KeyEvent.VK_R);
         chkActivo = new JCheckBox("Activo");
-        chkActivo.setSelected(true);
+        chkActivo.setMnemonic(java.awt.event.KeyEvent.VK_T);
+        chkActivo.setSelected(true);   // un producto nuevo nace activo
         
         // Botones
         btnGuardar = new JButton("Guardar");
-        // Quitamos colores extraños para que se vea normal
+        btnGuardar.setMnemonic(java.awt.event.KeyEvent.VK_G);
         
         btnLimpiar = new JButton("Limpiar Campos");
+        btnLimpiar.setMnemonic(java.awt.event.KeyEvent.VK_L);
         
         btnNuevaCategoria = new JButton("+");
+        com.kiosco.util.Accesibilidad.nombreExplicito(btnNuevaCategoria, "Nueva categoría");
         btnNuevaCategoria.setMargin(new Insets(2, 4, 2, 4));
         btnNuevoProveedor = new JButton("+");
+        com.kiosco.util.Accesibilidad.nombreExplicito(btnNuevoProveedor, "Nuevo proveedor");
         btnNuevoProveedor.setMargin(new Insets(2, 4, 2, 4));
     }
     
+    /** Distribuye los campos en una grilla de dos columnas (etiqueta y campo) y los botones abajo. */
     private void setupLayout() {
         setLayout(new BorderLayout());
         
@@ -124,22 +167,22 @@ public class ProductoEditFrame extends JDialog {
         gbc.anchor = GridBagConstraints.WEST;
         gbc.fill = GridBagConstraints.HORIZONTAL;
         
-        // Filas del formulario (Respetando tu GridBag original)
+        // Filas del formulario (GridBagLayout)
         // 0: Código
         gbc.gridx = 0; gbc.gridy = 0;
-        panelForm.add(new JLabel("Código Barras (*):"), gbc);
+        panelForm.add(com.kiosco.util.Accesibilidad.etiqueta("Código Barras (*):", txtCodigoBarras, java.awt.event.KeyEvent.VK_C), gbc);
         gbc.gridx = 1;
         panelForm.add(txtCodigoBarras, gbc);
         
         // 1: Nombre
         gbc.gridx = 0; gbc.gridy = 1;
-        panelForm.add(new JLabel("Nombre (*):"), gbc);
+        panelForm.add(com.kiosco.util.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), gbc);
         gbc.gridx = 1;
         panelForm.add(txtNombre, gbc);
         
         // 2: Categoría
         gbc.gridx = 0; gbc.gridy = 2;
-        panelForm.add(new JLabel("Categoría:"), gbc);
+        panelForm.add(com.kiosco.util.Accesibilidad.etiqueta("Categoría:", cmbCategoria, java.awt.event.KeyEvent.VK_A), gbc);
         gbc.gridx = 1;
         JPanel pnlCat = new JPanel(new BorderLayout(5, 0));
         pnlCat.add(cmbCategoria, BorderLayout.CENTER);
@@ -148,7 +191,7 @@ public class ProductoEditFrame extends JDialog {
         
         // 3: Proveedor
         gbc.gridx = 0; gbc.gridy = 3;
-        panelForm.add(new JLabel("Proveedor:"), gbc);
+        panelForm.add(com.kiosco.util.Accesibilidad.etiqueta("Proveedor:", cmbProveedor, java.awt.event.KeyEvent.VK_P), gbc);
         gbc.gridx = 1;
         JPanel pnlProv = new JPanel(new BorderLayout(5, 0));
         pnlProv.add(cmbProveedor, BorderLayout.CENTER);
@@ -157,19 +200,19 @@ public class ProductoEditFrame extends JDialog {
         
         // 4: Precio Venta
         gbc.gridx = 0; gbc.gridy = 4;
-        panelForm.add(new JLabel("Precio Venta (*):"), gbc);
+        panelForm.add(com.kiosco.util.Accesibilidad.etiqueta("Precio Venta (*):", txtPrecioVenta, java.awt.event.KeyEvent.VK_V), gbc);
         gbc.gridx = 1;
         panelForm.add(txtPrecioVenta, gbc);
 
         // 5: Precio Costo
         gbc.gridx = 0; gbc.gridy = 5;
-        panelForm.add(new JLabel("Precio Costo:"), gbc);
+        panelForm.add(com.kiosco.util.Accesibilidad.etiqueta("Precio Costo:", txtPrecioCompra, java.awt.event.KeyEvent.VK_O), gbc);
         gbc.gridx = 1;
         panelForm.add(txtPrecioCompra, gbc);
 
         // 6: Stocks
         gbc.gridx = 0; gbc.gridy = 6;
-        panelForm.add(new JLabel("Stock Actual / Mín:"), gbc);
+        panelForm.add(com.kiosco.util.Accesibilidad.etiqueta("Stock Actual / Mín:", txtStockActual, java.awt.event.KeyEvent.VK_S), gbc);
         gbc.gridx = 1;
         JPanel pnlStock = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         pnlStock.add(txtStockActual);
@@ -179,7 +222,7 @@ public class ProductoEditFrame extends JDialog {
 
         // 7: Vencimiento
         gbc.gridx = 0; gbc.gridy = 7;
-        panelForm.add(new JLabel("Vencimiento (dd/MM/yyyy):"), gbc);
+        panelForm.add(com.kiosco.util.Accesibilidad.etiqueta("Vencimiento (dd/MM/yyyy):", txtFechaVencimiento, java.awt.event.KeyEvent.VK_E), gbc);
         gbc.gridx = 1;
         JPanel pnlVenc = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         pnlVenc.add(txtFechaVencimiento);
@@ -190,17 +233,22 @@ public class ProductoEditFrame extends JDialog {
         gbc.gridx = 1; gbc.gridy = 8;
         panelForm.add(chkActivo, gbc);
         
-        // PANEL BOTONES CORREGIDO
+        // Panel de botones
         JPanel panelBtn = new JPanel(new BorderLayout());
         panelBtn.setBorder(BorderFactory.createEmptyBorder(10, 8, 8, 8));
         panelBtn.add(btnLimpiar, BorderLayout.WEST);   // Limpiar a la izquierda
         panelBtn.add(btnGuardar, BorderLayout.EAST);   // Guardar a la derecha
-        // NO AGREGAMOS BOTÓN CANCELAR (Se usa la X de la ventana)
+        // Sin botón Cancelar: se cierra con la X de la ventana
 
         add(panelForm, BorderLayout.CENTER);
         add(panelBtn, BorderLayout.SOUTH);
     }
     
+    /**
+     * Conecta los botones y la casilla "Controla Vencimiento": solo tildada se habilita el campo de
+     * fecha. El campo arranca deshabilitado y {@code loadData} lo habilita si el producto ya controlaba
+     * vencimiento.
+     */
     private void setupEvents() {
         btnGuardar.addActionListener(this::handleGuardar);
         btnLimpiar.addActionListener(e -> limpiarCampos());
@@ -211,6 +259,12 @@ public class ProductoEditFrame extends JDialog {
         txtFechaVencimiento.setEnabled(false); // Inicialmente deshabilitado
     }
     
+    /**
+     * Carga los combos y, si se está editando, vuelca los datos del producto en los campos.
+     *
+     * Si el producto no tiene precio de costo se muestra "0.00". Para un alta se proponen valores
+     * iniciales: stock 0, mínimo 5 y precios en 0.00.
+     */
     private void loadData() {
         refrescarCombos();
         
@@ -239,32 +293,39 @@ public class ProductoEditFrame extends JDialog {
         }
     }
     
+    /**
+     * Valida, arma y guarda el producto.
+     *
+     * <ul>
+     *   <li>1) Obligatorios en pantalla: nombre, precio de venta y código de barras.</li>
+     *   <li>2) Nombre repetido: consulta al service excluyendo al propio producto cuando se edita (si no,
+     *       siempre chocaría consigo mismo).</li>
+     *   <li>3) Armado y guardado con {@code createProductoFromForm} y {@code ProductoService.save}.</li>
+     *   <li>4) Si salió bien: avisa al callback, muestra confirmación y cierra el diálogo.</li>
+     * </ul>
+     * Errores: los datos inválidos ({@code IllegalArgumentException}) se muestran como advertencia de
+     * validación; la falta de permiso con el aviso de permisos; cualquier otra falla (por ejemplo, la
+     * base de datos) como error de la operación. En todos los casos el formulario queda abierto.
+     */
     private void handleGuardar(ActionEvent e) {
         try {
             // ── Obligatorios ────────────────────────────────────────────────
             //
-            // Solo tres, y por dos motivos distintos:
+            // Solo tres, por dos motivos distintos:
             //
-            // NOMBRE y PRECIO VENTA son los que exige ProductoService y los únicos
-            // NOT NULL de la tabla. Son obligatorios porque el producto no existe
-            // sin ellos.
+            // NOMBRE y PRECIO VENTA son los que exige ProductoService y los únicos NOT NULL de la
+            // tabla: el producto no existe sin ellos.
             //
-            // CÓDIGO DE BARRAS es obligatorio por una REGLA DEL NEGOCIO, no por
-            // una restricción técnica: ni el Service ni la columna lo piden. Pero
-            // el POS vende con lector, y un producto sin código es un producto que
-            // el cajero tiene que buscar a mano en cada venta. Está acá a
-            // propósito — NO es un resto de la validación vieja, no lo saques
-            // "para emparejar con el Service".
+            // CÓDIGO DE BARRAS es obligatorio por una REGLA DEL NEGOCIO, no por una restricción
+            // técnica (ni el Service ni la columna lo piden): el POS vende con lector, y un
+            // producto sin código obliga al cajero a buscarlo a mano en cada venta. No debe
+            // quitarse "para emparejar con el Service".
             //
-            // Lo que se quitó (2026-08-27): Categoría, Proveedor, Precio Costo y
-            // Stock actual/mínimo. Los cuatro son NULL-ables en la base, ninguno lo
-            // exige el Service, y esta pantalla era más estricta que el alta rápida
-            // (ProductoRapidoDialog), que fue diseñada a propósito para pedir el
-            // mínimo. La contradicción era alcanzable: un producto creado desde el
-            // POS sin proveedor —la primera opción de ese combo es "(ninguno)"— no
-            // se podía volver a guardar acá ni para corregirle el precio, sin
-            // inventarle un proveedor. Además createProductoFromForm() ya estaba
-            // escrito para tolerar vacíos (código → null, costo → ZERO).
+            // Categoría, Proveedor, Precio Costo y Stock actual/mínimo son opcionales: son NULL-ables
+            // en la base y el Service no los exige. Así esta pantalla no es más estricta que el alta
+            // rápida (ProductoRapidoDialog): un producto creado desde el POS sin proveedor
+            // ("(ninguno)") se puede volver a guardar aquí sin inventarle uno.
+            // createProductoFromForm() tolera los vacíos (código → null, costo → ZERO).
             if (txtNombre.getText().trim().isEmpty()) {
                 throw new IllegalArgumentException("El nombre es obligatorio.");
             }
@@ -290,13 +351,13 @@ public class ProductoEditFrame extends JDialog {
             saved = true;
             if (callback != null) callback.onProductoGuardado(prodToSave);
             
-            JOptionPane.showMessageDialog(this, "Producto guardado correctamente.");
+            com.kiosco.util.Avisos.exito(this, "Producto guardado correctamente.");
             dispose();
             
         } catch (com.kiosco.constants.SinPermisoException ex) {
             com.kiosco.util.UiErrores.sinPermiso(this, ex);
         } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
             com.kiosco.util.UiErrores.operacion(this, "guardar el producto", ex);
         } catch (Exception ex) {
@@ -304,12 +365,34 @@ public class ProductoEditFrame extends JDialog {
         }
     }
     
-    /** Un campo de stock vacío vale 0; con texto, tiene que ser un entero de verdad. */
+    /**
+     * Convierte el texto de un campo de stock a entero. Vacío vale 0; si tiene texto debe ser un entero,
+     * y si no, {@code Integer.parseInt} lanza {@code NumberFormatException}, que quien llama traduce a
+     * un mensaje para el usuario.
+     */
     private int enteroOCero(String texto) {
         String t = texto == null ? "" : texto.trim();
         return t.isEmpty() ? 0 : Integer.parseInt(t);
     }
 
+    /**
+     * Construye el {@code Producto} a guardar con lo escrito en el formulario.
+     *
+     * Si se está editando, modifica el mismo objeto recibido (conserva su id, de modo que el guardado
+     * actualiza en vez de insertar); si no, crea uno nuevo. Reglas:
+     * <ul>
+     *   <li>Los precios aceptan coma o punto decimal y se guardan como {@code BigDecimal}, el tipo
+     *       exacto para dinero (con {@code double} aparecerían errores de redondeo). El costo vacío vale
+     *       cero.</li>
+     *   <li>El stock debe ser entero y no negativo; el mínimo vacío vale 0.</li>
+     *   <li>La fecha de vencimiento solo se toma si está tildado "Controla Vencimiento" y tiene
+     *       texto, en formato dd/MM/yyyy; en otro caso queda en {@code null}.</li>
+     *   <li>El producto siempre se marca como que controla stock.</li>
+     * </ul>
+     *
+     * @throws IllegalArgumentException si algún precio, el stock o la fecha no son válidos, con el
+     *                                  mensaje que se le muestra al usuario
+     */
     private Producto createProductoFromForm() {
         Producto p = (producto != null) ? producto : new Producto();
         
@@ -329,9 +412,7 @@ public class ProductoEditFrame extends JDialog {
             p.setPrecioCompra(costoStr.isEmpty() ? BigDecimal.ZERO : new BigDecimal(costoStr));
         } catch (Exception e) { throw new IllegalArgumentException("Precio de costo inválido"); }
         
-        // Vacío entra como 0, igual que en el alta rápida. Antes reventaba el
-        // parseInt, pero eso no se notaba porque la validación de arriba exigía los
-        // dos campos; al dejar de exigirlos, el vacío tiene que tener un valor.
+        // Un stock vacío entra como 0, igual que en el alta rápida.
         int stockActual, stockMinimo;
         try {
             stockActual = enteroOCero(txtStockActual.getText());
@@ -357,11 +438,12 @@ public class ProductoEditFrame extends JDialog {
         }
         
         p.setActivo(chkActivo.isSelected());
-        p.setControlaStock(true); // Siempre controla stock por defecto en este form
+        p.setControlaStock(true); // desde este formulario el producto siempre lleva control de stock
         
         return p;
     }
     
+    /** Deja el formulario con los mismos valores iniciales de un alta (incluido Activo tildado). */
     private void limpiarCampos() {
         txtCodigoBarras.setText("");
         txtNombre.setText("");
@@ -374,14 +456,17 @@ public class ProductoEditFrame extends JDialog {
         if (cmbProveedor.getItemCount() > 0) cmbProveedor.setSelectedIndex(0);
         chkControlaVencimiento.setSelected(false);
         txtFechaVencimiento.setEnabled(false);
-        // Faltaba: era el único campo que "Limpiar" no restablecía. Si se venía de
-        // editar un producto inactivo, quedaba destildado sobre un formulario por lo
-        // demás vacío, y el próximo alta nacía inactiva sin que nadie lo pidiera.
-        // Vuelve al mismo valor con el que arranca el formulario.
+        // "Limpiar" también restablece Activo al valor con el que arranca el formulario (tildado):
+        // si no, tras editar un producto inactivo el próximo alta nacería inactiva sin pedirlo.
         chkActivo.setSelected(true);
     }
     
     // Auxiliares
+    /**
+     * Vuelve a leer categorías y proveedores desde la base y recarga los dos combos. El primer ítem de
+     * cada combo es {@code null} (sin categoría / sin proveedor), porque ambos datos son opcionales.
+     * Se llama al abrir y después de crear una categoría o proveedor con los botones "+".
+     */
     public void refrescarCombos() {
         try {
             cmbCategoria.removeAllItems(); cmbCategoria.addItem(null);
@@ -394,6 +479,7 @@ public class ProductoEditFrame extends JDialog {
         }
     }
     
+    /** Selecciona en el combo la categoría o proveedor con ese id; si el id es null o no está, no cambia nada. */
     private void seleccionarItemPorId(JComboBox<?> combo, Integer id) {
         if (id == null) return;
         for (int i=0; i<combo.getItemCount(); i++) {
@@ -403,9 +489,16 @@ public class ProductoEditFrame extends JDialog {
         }
     }
     
+    /** Registra quién será avisado cuando se guarde el producto. */
     public void setCallback(ProductoEditCallback callback) { this.callback = callback; }
     
     // Botones "+"
+    /**
+     * Abre el diálogo de categoría, la guarda con {@code CategoriaService.save} y recarga los combos
+     * para que aparezca. Ese guardado exige el permiso {@code CATEGORIAS_GESTION} (distinto del de
+     * productos) y deja auditoría; si el usuario no lo tiene, se informa el error. Al guardar avisa al callback
+     * ({@code onCategoriaCreada}) para que la pantalla de productos actualice su filtro de categorías.
+     */
     private void handleNuevaCategoria(ActionEvent e) {
         CategoriaDialog dialog = new CategoriaDialog(this, "Nueva Categoría", null);
         dialog.setVisible(true);
@@ -413,11 +506,16 @@ public class ProductoEditFrame extends JDialog {
             try {
                 categoriaService.save(dialog.getCategoria(), usuarioActual);
                 refrescarCombos();
+                if (callback != null) callback.onCategoriaCreada();
             } catch (Exception ex) {
                 com.kiosco.util.UiErrores.operacion(this, "guardar la categoria", ex);
             }
         }
     }
+    /**
+     * Igual que la categoría, pero con el diálogo de proveedor y {@code ProveedorService.save}, que exige
+     * el permiso {@code PROVEEDORES_GESTION}. Al guardar avisa al callback ({@code onProveedorCreado}).
+     */
     private void handleNuevoProveedor(ActionEvent e) {
         ProveedorDialog dialog = new ProveedorDialog(this, "Nuevo Proveedor", null);
         dialog.setVisible(true);
@@ -425,6 +523,7 @@ public class ProductoEditFrame extends JDialog {
             try {
                 proveedorService.save(dialog.getProveedor(), usuarioActual);
                 refrescarCombos();
+                if (callback != null) callback.onProveedorCreado();
             } catch (Exception ex) {
                 com.kiosco.util.UiErrores.operacion(this, "guardar el proveedor", ex);
             }

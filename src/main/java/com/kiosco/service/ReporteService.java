@@ -12,9 +12,26 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Reportes de gestión: números para que el dueño entienda cómo anda el negocio.
+ * <ul>
+ *   <li>Ventas por día, vendedor, categoría, producto y forma de pago.</li>
+ *   <li>Resumen de caja por turno (lo esperado, lo contado y la diferencia).</li>
+ *   <li>Deuda de clientes: los mayores morosos y la antigüedad del fiado (ventas a cuenta
+ *       corriente, es decir, "anotadas" para pagar después).</li>
+ * </ul>
+ *
+ * <p>Todos los reportes exigen el permiso {@code REPORTES_VER}: si falta, se lanza
+ * {@code SinPermisoException}. El control está en el service y no en la pantalla para que
+ * valga desde cualquier lugar que lo invoque. Después de controlar permiso y rango de
+ * fechas, la consulta la hace {@code ReporteDAO} (DAO = clase de acceso a datos). Este
+ * service solo lee: no modifica ninguna tabla. Lo muestra {@code ReportesFrame}.</p>
+ */
 public class ReporteService {
 
+    /** Ejecuta las consultas de agregación (sumas y conteos) sobre la base. */
     private final ReporteDAO reporteDAO;
+    /** Verifica los permisos del usuario. */
     private final UsuarioService usuarioService;
 
     public ReporteService() {
@@ -23,9 +40,10 @@ public class ReporteService {
     }
 
     /**
-     * Exige REPORTES_VER. Los reportes agregan ventas, caja y deuda de clientes de todo
-     * el negocio; no son parte de la operación diaria de venta. Lo tienen Administrador
-     * y Encargado, no Vendedor.
+     * Corta la operación con {@code SinPermisoException} si el usuario no tiene
+     * REPORTES_VER. Los reportes agregan ventas, caja y deuda de clientes de todo
+     * el negocio y no son parte de la operación diaria de venta: los tienen
+     * Administrador y Encargado, no Vendedor.
      */
     private void exigirVerReportes(Usuario usuario) {
         if (!usuarioService.hasPermission(usuario, Permisos.REPORTES_VER)) {
@@ -35,7 +53,12 @@ public class ReporteService {
     }
 
     /**
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
+     * Total vendido y cantidad de ventas de cada día del rango (las ventas anuladas no se cuentan).
+     *
+     * @param desde primer día, inclusive
+     * @param hasta último día, inclusive
+     * @throws SinPermisoException      si el usuario no tiene el permiso REPORTES_VER
+     * @throws IllegalArgumentException si falta alguna fecha o "hasta" es anterior a "desde"
      */
     public List<ReporteVentaItem> ventasPorDia(LocalDate desde, LocalDate hasta, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
@@ -44,7 +67,11 @@ public class ReporteService {
     }
 
     /**
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
+     * Total vendido por cada vendedor (usuario que registró la venta) en el rango, del que
+     * más vendió al que menos. No cuenta ventas anuladas.
+     *
+     * @throws SinPermisoException      si el usuario no tiene el permiso REPORTES_VER
+     * @throws IllegalArgumentException si el rango de fechas es inválido
      */
     public List<ReporteVentaItem> ventasPorVendedor(LocalDate desde, LocalDate hasta, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
@@ -53,7 +80,11 @@ public class ReporteService {
     }
 
     /**
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
+     * Total vendido por categoría de producto en el rango; los productos sin categoría
+     * se agrupan como "Sin categoría". No cuenta ventas anuladas.
+     *
+     * @throws SinPermisoException      si el usuario no tiene el permiso REPORTES_VER
+     * @throws IllegalArgumentException si el rango de fechas es inválido
      */
     public List<ReporteVentaItem> ventasPorCategoria(LocalDate desde, LocalDate hasta, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
@@ -62,17 +93,26 @@ public class ReporteService {
     }
 
     /**
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
+     * Los productos que más importe generaron en el rango (un "top N"). No cuenta ventas anuladas.
+     *
+     * @param limit cantidad de productos a mostrar; si es nulo o no es mayor a cero se usan 50
+     * @throws SinPermisoException      si el usuario no tiene el permiso REPORTES_VER
+     * @throws IllegalArgumentException si el rango de fechas es inválido
      */
     public List<ReporteVentaItem> ventasPorProducto(LocalDate desde, LocalDate hasta, Integer limit, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
         validarRangoFechas(desde, hasta);
+        // Un límite ausente o inválido no falla: se usa el valor por defecto.
         int lim = (limit == null || limit <= 0) ? 50 : limit;
         return reporteDAO.ventasPorProducto(desde, hasta, lim);
     }
 
     /**
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
+     * Total cobrado por cada forma de pago (efectivo, tarjeta, etc.) en el rango. Una venta
+     * pagada con varias formas suma a cada una. No cuenta ventas anuladas.
+     *
+     * @throws SinPermisoException      si el usuario no tiene el permiso REPORTES_VER
+     * @throws IllegalArgumentException si el rango de fechas es inválido
      */
     public List<ReporteVentaItem> ventasPorFormaPago(LocalDate desde, LocalDate hasta, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
@@ -81,9 +121,13 @@ public class ReporteService {
     }
 
     /**
-     * Un renglon por turno de caja, con lo esperado, lo contado y la diferencia.
+     * Un renglón por turno de caja, con lo esperado, lo contado y la diferencia (el arqueo:
+     * comparar el efectivo que debería haber con el que realmente se contó al cerrar).
+     * El rango se aplica a la fecha y hora de apertura del turno. Acá las fechas llevan
+     * hora, porque un día puede tener varios turnos.
      *
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
+     * @throws SinPermisoException      si el usuario no tiene el permiso REPORTES_VER
+     * @throws IllegalArgumentException si falta alguna fecha o "hasta" es anterior a "desde"
      */
     public List<ReporteCajaTurnoItem> resumenCajaPorTurno(LocalDateTime desde, LocalDateTime hasta, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
@@ -97,18 +141,23 @@ public class ReporteService {
     }
 
     /**
-     * Clientes ordenados por deuda, de mayor a menor.
+     * Clientes ordenados por deuda, de mayor a menor (los "morosos": los que más deben).
+     * No depende de fechas: muestra la deuda actual.
      *
+     * @param limit cantidad de clientes a mostrar; si es nulo o no es mayor a cero se usan 20
      * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
      */
     public List<ReporteMorosoItem> topMorosos(Integer limit, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
+        // Un límite ausente o inválido no falla: se usa el valor por defecto.
         int lim = (limit == null || limit <= 0) ? 20 : limit;
         return reporteDAO.topMorosos(lim);
     }
 
     /**
-     * Deuda de cuenta corriente agrupada por antiguedad.
+     * Deuda de cuenta corriente agrupada por antigüedad ("aging"): cuánto se debe sin
+     * vencer y cuánto está vencido hace 1-30, 31-60, 61-90 o más de 90 días, para saber
+     * qué tan atrasada está la cobranza.
      *
      * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
      */
@@ -117,6 +166,12 @@ public class ReporteService {
         return reporteDAO.fiadoAging();
     }
 
+    /**
+     * Valida un rango de días: ambas fechas son obligatorias y "hasta" no puede ser anterior
+     * a "desde". Se hace acá para dar un mensaje claro antes de consultar la base.
+     *
+     * @throws IllegalArgumentException si no se cumple
+     */
     private void validarRangoFechas(LocalDate desde, LocalDate hasta) {
         if (desde == null || hasta == null) {
             throw new IllegalArgumentException("Debe especificar fecha desde y hasta");

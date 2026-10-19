@@ -5,52 +5,82 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import org.hibernate.Hibernate;
 
+/**
+ * Movimiento de la cuenta corriente (CC, el crédito/fiado de un cliente): una
+ * deuda generada por una venta o un pago que la reduce. Guarda el saldo antes y
+ * después, para poder reconstruir el historial.
+ *
+ * Es el renglón del "cuaderno del fiado": cada vez que un cliente se lleva mercadería a
+ * cuenta o paga parte de lo que debe, se agrega un movimiento y nunca se edita uno
+ * anterior. Así, el saldo actual se puede explicar sumando y restando desde el
+ * principio, y cada fila deja ver cuánto debía el cliente antes y cuánto después.
+ *
+ * Entidad JPA (Java Persistence API, mapeo objeto-tabla) mapeada a 'cc_movimientos'.
+ * Lo crean {@code CuentaCorrienteService} y {@code VentaService} dentro de la misma
+ * transacción que actualiza el saldo de la cuenta. Los tipos están en
+ * {@code TipoMovimientoCC} (DEUDA, PAGO, COMPRA). Colabora con CuentaCorriente,
+ * Venta (opcional) y Usuario; las tres relaciones son LAZY (se cargan recién cuando
+ * se piden), por eso las consultas que las muestran usan JOIN FETCH.
+ */
 @Entity
 @Table(name = "cc_movimientos")
 public class CcMovimiento {
 
+    // Clave primaria; la genera la base con AUTO_INCREMENT (IDENTITY).
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Integer id;
 
+    // Cuenta corriente (del cliente) a la que pertenece el movimiento.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cc_id", nullable = false)
     private CuentaCorriente cuentaCorriente;
 
-    // venta_id es nullable en la BD
+    // Venta que originó el movimiento; es opcional (un pago de deuda no tiene venta).
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "venta_id", nullable = true)
     private Venta venta;
 
+    // Usuario que registró el movimiento.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
-    // VARCHAR(10) tras el ALTER ENUM→VARCHAR
+    // Tipo de movimiento (texto de hasta 10 caracteres, ej. un cargo de deuda o un pago).
     @Column(name = "tipo_movimiento", nullable = false, length = 10)
     private String tipoMovimiento;
 
+    // Importe del movimiento, siempre positivo; el tipo dice si suma o resta a la deuda.
+    // BigDecimal (y no double) para no arrastrar errores de redondeo con el dinero.
     @Column(name = "monto", precision = 12, scale = 2, nullable = false)
     private BigDecimal monto;
 
+    // Deuda del cliente justo antes de este movimiento.
     @Column(name = "saldo_anterior", precision = 12, scale = 2, nullable = false)
     private BigDecimal saldoAnterior;
 
+    // Deuda del cliente justo después de este movimiento.
     @Column(name = "saldo_nuevo", precision = 12, scale = 2, nullable = false)
     private BigDecimal saldoNuevo;
 
+    // Texto libre que ve el usuario en el historial de la cuenta.
     @Column(name = "descripcion", length = 200)
     private String descripcion;
 
+    // Momento del movimiento; lo completa la base al insertar (no insertable desde JPA).
     @Column(name = "fecha_movimiento", insertable = false, updatable = false)
     private LocalDateTime fechaMovimiento;
 
+    /**
+     * Constructor vacío (también lo usa JPA). Deja la fecha en la hora actual solo para
+     * que el objeto sea coherente en memoria; al guardar, la fecha que vale es la de la base.
+     */
     public CcMovimiento() {
         this.fechaMovimiento = LocalDateTime.now();
     }
 
-    // --- Getters / Setters (API preservada del POJO original) ---
+    // --- Getters / Setters ---
 
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
@@ -58,7 +88,11 @@ public class CcMovimiento {
     public CuentaCorriente getCuentaCorriente() { return cuentaCorriente; }
     public void setCuentaCorriente(CuentaCorriente cuentaCorriente) { this.cuentaCorriente = cuentaCorriente; }
 
-    /** Compatibilidad: ccm.setCcId(id) usado en CcMovimientoDAO JDBC */
+    /**
+     * Asigna la cuenta corriente sólo por id (lo usa el DAO, objeto de acceso a datos).
+     * Crea una {@code CuentaCorriente} vacía con ese id: alcanza para que JPA escriba la
+     * clave foránea {@code cc_id}, sin leer la cuenta completa.
+     */
     public void setCcId(Integer id) {
         if (this.cuentaCorriente == null) this.cuentaCorriente = new CuentaCorriente();
         this.cuentaCorriente.setId(id);
@@ -67,7 +101,7 @@ public class CcMovimiento {
     public Venta getVenta() { return venta; }
     public void setVenta(Venta venta) { this.venta = venta; }
 
-    /** Compatibilidad: ccm.setVentaId(id) usado en DAO */
+    /** Asigna la venta sólo por id; con null no hace nada porque la venta es opcional. */
     public void setVentaId(Integer id) {
         if (id == null) return;
         if (this.venta == null) this.venta = new Venta();
@@ -77,7 +111,7 @@ public class CcMovimiento {
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
-    /** Compatibilidad: ccm.setUsuarioId(id) usado en DAO */
+    /** Asigna el usuario sólo por id (lo usa el DAO), con un {@code Usuario} vacío que lleva solo el id para la clave foránea. */
     public void setUsuarioId(Integer id) {
         if (this.usuario == null) this.usuario = new Usuario();
         this.usuario.setId(id);
@@ -101,22 +135,10 @@ public class CcMovimiento {
     public LocalDateTime getFechaMovimiento() { return fechaMovimiento; }
     public void setFechaMovimiento(LocalDateTime fechaMovimiento) { this.fechaMovimiento = fechaMovimiento; }
 
-    // setCuentaCorrienteId(Integer) eliminado: lanzaba UnsupportedOperationException
-    // y no tiene callers; setCcId(Integer) cubre el caso real.
-
     /**
-     * Igualdad por identidad de base: el id. Dos precauciones propias de JPA:
-     *
-     * 1. Hibernate.getClass() y no getClass() pelado. Una relacion LAZY entrega un
-     *    proxy, que es una subclase generada, y el getClass() del proxy NO es igual
-     *    al de la instancia real de la misma fila. Verificado contra esta base: el
-     *    cliente id 1 cargado como proxy y cargado directo da getClass() distintos,
-     *    asi que un equals() con getClass() los daria por distintos siendo la misma
-     *    fila. Hibernate.getClass() desenvuelve el proxy y devuelve la clase real.
-     *
-     * 2. id null = entidad transitoria: solo es igual a si misma. Dos objetos nuevos
-     *    con los mismos datos son cosas distintas mientras no se persistan, porque
-     *    todavia no hay identidad de base que comparar.
+     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
+     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
+     * null (entidad aún no persistida) sólo es igual a sí misma.
      */
     @Override
     public boolean equals(Object o) {
@@ -127,13 +149,9 @@ public class CcMovimiento {
     }
 
     /**
-     * Constante por clase, a proposito, y no derivado del id: al persistir, el id
-     * pasa de null a un valor real, y un hashCode que dependiera de el cambiaria,
-     * dejando a la entidad perdida dentro de cualquier HashSet donde ya estuviera.
-     *
-     * Se usa la clase literal y no getClass(), por lo mismo del punto 1: getClass()
-     * sobre un proxy da otra clase, o sea otro hash, y el proxy y su instancia real
-     * caerian en buckets distintos del Set.
+     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
+     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
+     * literal porque getClass() de un proxy daría otro hash.
      */
     @Override
     public int hashCode() {

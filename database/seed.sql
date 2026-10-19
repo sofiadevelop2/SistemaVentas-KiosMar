@@ -20,9 +20,8 @@
 -- usuarios en una instalación de verdad.
 -- =====================================================================
 
--- Sin USE a propósito: la base la elige quien ejecuta el comando. Antes este
--- script traía "USE kiosco_ventas;", así que ignoraba el nombre que se le
--- pasara y escribía en producción aunque uno apuntara a una base de prueba.
+-- Sin USE a propósito: la base la elige quien ejecuta el comando (así se puede apuntar
+-- a una base de prueba sin riesgo de escribir en la de producción).
 
 -- ── Usuarios de desarrollo ───────────────────────────────────────────
 -- vendedor1  / vendedor123   (rol VENDEDOR)

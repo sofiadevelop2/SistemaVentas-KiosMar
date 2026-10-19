@@ -10,15 +10,24 @@ import javax.persistence.JoinColumn;
 import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import java.time.LocalDateTime;
-// IMPORTANTE: necesario para hasPermission()
+// Necesario para hasPermission()
 import com.kiosco.util.PermissionManager;
 import org.hibernate.Hibernate;
 
 /**
- * Entidad JPA mapeada a la tabla 'usuarios'.
+ * Usuario del sistema (cajero, administrador, etc.): credenciales, datos personales,
+ * rol y control de bloqueo por intentos fallidos de inicio de sesión.
  *
- * Sigue siendo el mismo POJO que usa el resto del sistema (UI, servicios):
- * las anotaciones solo aplican dentro de un EntityManager. Acceso por campos.
+ * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
+ * mapeada a la tabla 'usuarios'. Colabora con Rol (qué tipo de usuario es) y con
+ * PermissionManager (qué puede hacer). La contraseña se guarda como hash BCrypt
+ * (algoritmo que convierte la contraseña en un texto irreversible y le agrega una "sal"
+ * aleatoria), nunca en texto plano: ni siquiera quien mira la base puede leerla.
+ *
+ * Seguridad del inicio de sesión: tras 5 intentos fallidos seguidos la cuenta queda
+ * bloqueada 15 minutos. Los contadores viven en esta entidad y los aplica
+ * {@code UsuarioService}. El usuario llega a otras entidades (por ejemplo {@code Venta})
+ * para saber quién hizo cada operación.
  */
 @Entity
 @Table(name = "usuarios")
@@ -29,13 +38,15 @@ public class Usuario {
     @Column(name = "id")
     private Integer id;
 
+    // Nombre con el que se inicia sesión; es único.
     @Column(name = "username", nullable = false, unique = true, length = 50)
     private String username;
 
-    // La columna en BD se llama "password"; en Java es passwordHash (hash BCrypt).
+    // La columna de la base se llama "password"; en Java es passwordHash (hash BCrypt).
     @Column(name = "password", nullable = false, length = 255)
     private String passwordHash;
 
+    // Datos personales: el nombre es obligatorio; apellido y email son opcionales.
     @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
 
@@ -45,26 +56,41 @@ public class Usuario {
     @Column(name = "email", length = 100)
     private String email;
 
-    // Muchos usuarios -> un rol. EAGER: el rol se necesita en casi toda
-    // operacion de seguridad, asi que se carga junto con el usuario.
+    // Muchos usuarios -> un rol. EAGER: el rol se necesita en casi toda operación de
+    // seguridad, así que se carga junto con el usuario.
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "rol_id", nullable = false)
     private Rol rol;
 
+    // Si es false o null, el usuario no está habilitado. Es Boolean (objeto) y no boolean
+    // porque la columna admite NULL; ver isActivo().
     @Column(name = "activo")
     private Boolean activo;
 
-    // La BD asigna el valor por defecto (CURRENT_TIMESTAMP); JPA no lo escribe.
+    // La base de datos asigna el valor por defecto (CURRENT_TIMESTAMP); JPA no lo escribe.
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    // Columna REAL en la tabla usuarios (NO transient): el DAO la lee en el
-    // login y la escribe al crear usuarios y al resetear contrasenas.
+    // Indica que el usuario debe cambiar su contraseña en el próximo inicio de sesión
+    // (al crearlo o tras un reseteo). Se persiste: el DAO la lee en el login.
     @Column(name = "debe_cambiar_password")
     private boolean debeCambiarPassword;
 
+    // Intentos fallidos consecutivos de inicio de sesión; vuelve a 0 al autenticar con
+    // éxito. Se guarda en la base y no en memoria a propósito: si no, reiniciar el
+    // programa reiniciaría el contador y se podrían probar contraseñas sin límite.
+    @Column(name = "intentos_fallidos")
+    private int intentosFallidos;
+
+    // Momento hasta el cual el usuario queda bloqueado tras superar el máximo de
+    // intentos. null = no bloqueado.
+    @Column(name = "bloqueado_hasta")
+    private LocalDateTime bloqueadoHasta;
+
+    /** Constructor vacío que JPA necesita; deja el cambio de contraseña y los intentos fallidos en su valor inicial. */
     public Usuario() {
         this.debeCambiarPassword = false;
+        this.intentosFallidos = 0;
     }
 
     public Integer getId() { return id; }
@@ -73,16 +99,21 @@ public class Usuario {
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
 
-    // getPassword()/setPassword() fueron eliminados a proposito: su nombre invitaba a
-    // escribir una contrasena en texto plano directo sobre el campo passwordHash (que
-    // es lo que hacia UsuarioDialog). El unico camino valido para fijar una contrasena
-    // es UsuarioService.save(Usuario, String, Usuario) o updatePassword(), que hashean
-    // con BCrypt. setPasswordHash() recibe un hash ya calculado, nunca texto plano.
+    // No hay getPassword()/setPassword() a propósito, para no escribir una contraseña en
+    // texto plano sobre passwordHash. La contraseña sólo se fija mediante
+    // UsuarioService.save(Usuario, String, Usuario) o updatePassword(), que la hashean con
+    // BCrypt. setPasswordHash() recibe un hash ya calculado, nunca texto plano.
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 
     public boolean isDebeCambiarPassword() { return debeCambiarPassword; }
     public void setDebeCambiarPassword(boolean debeCambiarPassword) { this.debeCambiarPassword = debeCambiarPassword; }
+
+    public int getIntentosFallidos() { return intentosFallidos; }
+    public void setIntentosFallidos(int intentosFallidos) { this.intentosFallidos = intentosFallidos; }
+
+    public LocalDateTime getBloqueadoHasta() { return bloqueadoHasta; }
+    public void setBloqueadoHasta(LocalDateTime bloqueadoHasta) { this.bloqueadoHasta = bloqueadoHasta; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
@@ -96,48 +127,43 @@ public class Usuario {
     public Rol getRol() { return rol; }
     public void setRol(Rol rol) { this.rol = rol; }
 
-    /** Null-safe: la columna admite NULL, y un usuario sin marca no esta activo. */
+    /** Null-safe: la columna admite NULL, y un usuario sin marca no está activo. */
     public boolean isActivo() { return activo != null && activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
 
     public LocalDateTime getFechaCreacion() { return fechaCreacion; }
     public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
 
+    /** Nombre y apellido; si no hay apellido, sólo el nombre. */
     public String getNombreCompleto() {
         if (apellido == null || apellido.isEmpty()) return nombre;
         return nombre + " " + apellido;
     }
 
-    // --------------------------------------------------------------------------
-    // Puente que conecta al Usuario con el PermissionManager (lo usan las vistas)
-    // --------------------------------------------------------------------------
+    /** Consulta al PermissionManager si este usuario tiene el permiso indicado (lo usan las vistas). */
     public boolean hasPermission(String permiso) {
         return PermissionManager.getInstance().hasPermission(this, permiso);
     }
 
-    // Auxiliar para verificar si es ADMIN directamente
+    /**
+     * Indica si el rol del usuario es el de administrador. Se usa, por ejemplo, para
+     * permitir vender con stock insuficiente: sólo el administrador puede hacerlo.
+     */
     public boolean isAdmin() {
-        return rol != null && rol.getNombre() != null && rol.getNombre().toUpperCase().contains("ADMIN");
+        // Comparación exacta del nombre del rol (ver Roles.esAdministrador), no "contiene ADMIN".
+        return rol != null && com.kiosco.util.Roles.esAdministrador(rol.getNombre());
     }
 
+    /** Devuelve el nombre de usuario, para mostrarlo en listas y combos de pantalla. */
     @Override
     public String toString() {
         return username;
     }
 
     /**
-     * Igualdad por identidad de base: el id. Dos precauciones propias de JPA:
-     *
-     * 1. Hibernate.getClass() y no getClass() pelado. Una relacion LAZY entrega un
-     *    proxy, que es una subclase generada, y el getClass() del proxy NO es igual
-     *    al de la instancia real de la misma fila. Verificado contra esta base: el
-     *    cliente id 1 cargado como proxy y cargado directo da getClass() distintos,
-     *    asi que un equals() con getClass() los daria por distintos siendo la misma
-     *    fila. Hibernate.getClass() desenvuelve el proxy y devuelve la clase real.
-     *
-     * 2. id null = entidad transitoria: solo es igual a si misma. Dos objetos nuevos
-     *    con los mismos datos son cosas distintas mientras no se persistan, porque
-     *    todavia no hay identidad de base que comparar.
+     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
+     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
+     * null (entidad aún no persistida) sólo es igual a sí misma.
      */
     @Override
     public boolean equals(Object o) {
@@ -148,13 +174,9 @@ public class Usuario {
     }
 
     /**
-     * Constante por clase, a proposito, y no derivado del id: al persistir, el id
-     * pasa de null a un valor real, y un hashCode que dependiera de el cambiaria,
-     * dejando a la entidad perdida dentro de cualquier HashSet donde ya estuviera.
-     *
-     * Se usa la clase literal y no getClass(), por lo mismo del punto 1: getClass()
-     * sobre un proxy da otra clase, o sea otro hash, y el proxy y su instancia real
-     * caerian en buckets distintos del Set.
+     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
+     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
+     * literal porque getClass() de un proxy daría otro hash.
      */
     @Override
     public int hashCode() {

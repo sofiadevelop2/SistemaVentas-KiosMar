@@ -5,53 +5,90 @@ import java.time.LocalDateTime;
 import org.hibernate.Hibernate;
 
 /**
- * Entidad JPA mapeada a la tabla 'movimientos_stock'.
+ * Movimiento de stock: es una línea del "libro de existencias". Registra cada cambio en la
+ * cantidad de un producto, con cuánto cambió, el stock antes y después, el motivo, el
+ * usuario responsable y, si corresponde, el documento que lo originó (referencia).
+ * Sirve para auditar por qué el stock tiene el valor que tiene.
  *
- * tipo_movimiento era ENUM(ENTRADA,SALIDA,AJUSTE) → alterado a VARCHAR(50).
+ * <ul>
+ *   <li>Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
+ *       mapeada a {@code movimientos_stock}. Colabora con {@link Producto} y {@link Usuario}.</li>
+ *   <li>El tipo se guarda como texto (VARCHAR(50)) y vale ENTRADA o SALIDA (ver
+ *       {@code TipoMovimientoStock}); un ajuste manual se registra como ENTRADA o SALIDA
+ *       según suba o baje el stock, con el motivo en {@code motivo} y {@code referencia_tipo} AJUSTE.</li>
+ *   <li>Lo generan los services en la misma transacción que modifica el stock del producto
+ *       (así stock e historial no pueden quedar desparejos): {@code CompraService} al
+ *       ingresar mercadería o revertir una compra cancelada, {@code ProductoService} en
+ *       ajustes manuales de stock.</li>
+ *   <li>Es un registro histórico: no se edita. La pantalla Movimientos de Stock lo consulta.</li>
+ * </ul>
+ *
+ * {@code referenciaId} y {@code referenciaTipo} (constantes de {@code ReferenciaTipo}) dicen de
+ * qué documento salió el movimiento, por ejemplo COMPRA con el id de la compra.
  */
 @Entity
 @Table(name = "movimientos_stock")
 public class MovimientoStock {
 
+    // Clave primaria; la genera la base (autoincremental, IDENTITY).
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Integer id;
 
+    // Producto cuyo stock cambió. EAGER: se trae con el movimiento para mostrar su nombre en el historial.
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "producto_id", nullable = false)
     private Producto producto;
 
+    // ENTRADA (suma stock) o SALIDA (resta stock).
     @Column(name = "tipo_movimiento", nullable = false, length = 50)
     private String tipoMovimiento;
 
+    // Unidades que se movieron (cantidad absoluta; el signo lo da el tipo).
     @Column(name = "cantidad", nullable = false)
     private Integer cantidad;
 
+    // Stock del producto justo antes del movimiento.
     @Column(name = "stock_anterior", nullable = false)
     private Integer stockAnterior;
 
+    // Stock del producto justo después del movimiento.
     @Column(name = "stock_nuevo", nullable = false)
     private Integer stockNuevo;
 
+    // Explicación legible (por ejemplo "Compra #15"), hasta 200 caracteres.
     @Column(name = "motivo", length = 200)
     private String motivo;
 
+    // Usuario que originó el movimiento.
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
+    // Momento del movimiento; lo asigna la base (JPA no la escribe).
     @Column(name = "fecha_movimiento", insertable = false, updatable = false)
     private LocalDateTime fechaMovimiento;
 
+    // Id del documento que originó el movimiento (compra, venta...), o null si no hay documento.
     @Column(name = "referencia_id")
     private Integer referenciaId;
 
+    // Qué clase de documento es (constantes de ReferenciaTipo); junto con referenciaId lo identifica.
     @Column(name = "referencia_tipo", length = 50)
     private String referenciaTipo;
 
+    /** Constructor vacío que exige JPA para poder crear el objeto al leer de la base. */
     public MovimientoStock() {}
 
+    /**
+     * Arma un movimiento completo listo para guardar. La fecha no se pasa: la pone la base.
+     *
+     * @param stockAnterior stock del producto antes del cambio
+     * @param stockNuevo    stock del producto después del cambio
+     * @param referenciaId  id del documento de origen, o null si no hay (ej. ajuste manual)
+     * @param referenciaTipo tipo del documento de origen (constantes de {@code ReferenciaTipo})
+     */
     public MovimientoStock(Producto producto, String tipoMovimiento, Integer cantidad,
                            Integer stockAnterior, Integer stockNuevo, String motivo,
                            Usuario usuario, Integer referenciaId, String referenciaTipo) {
@@ -101,6 +138,7 @@ public class MovimientoStock {
     public String getReferenciaTipo() { return referenciaTipo; }
     public void setReferenciaTipo(String referenciaTipo) { this.referenciaTipo = referenciaTipo; }
 
+    /** Texto corto para listas: tipo, nombre del producto, cantidad y el cambio de stock (anterior → nuevo). */
     @Override
     public String toString() {
         return String.format("%s - %s: %d unidades (%d → %d)",
@@ -110,18 +148,9 @@ public class MovimientoStock {
     }
 
     /**
-     * Igualdad por identidad de base: el id. Dos precauciones propias de JPA:
-     *
-     * 1. Hibernate.getClass() y no getClass() pelado. Una relacion LAZY entrega un
-     *    proxy, que es una subclase generada, y el getClass() del proxy NO es igual
-     *    al de la instancia real de la misma fila. Verificado contra esta base: el
-     *    cliente id 1 cargado como proxy y cargado directo da getClass() distintos,
-     *    asi que un equals() con getClass() los daria por distintos siendo la misma
-     *    fila. Hibernate.getClass() desenvuelve el proxy y devuelve la clase real.
-     *
-     * 2. id null = entidad transitoria: solo es igual a si misma. Dos objetos nuevos
-     *    con los mismos datos son cosas distintas mientras no se persistan, porque
-     *    todavia no hay identidad de base que comparar.
+     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
+     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
+     * null (entidad aún no persistida) sólo es igual a sí misma.
      */
     @Override
     public boolean equals(Object o) {
@@ -132,13 +161,9 @@ public class MovimientoStock {
     }
 
     /**
-     * Constante por clase, a proposito, y no derivado del id: al persistir, el id
-     * pasa de null a un valor real, y un hashCode que dependiera de el cambiaria,
-     * dejando a la entidad perdida dentro de cualquier HashSet donde ya estuviera.
-     *
-     * Se usa la clase literal y no getClass(), por lo mismo del punto 1: getClass()
-     * sobre un proxy da otra clase, o sea otro hash, y el proxy y su instancia real
-     * caerian en buckets distintos del Set.
+     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
+     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
+     * literal porque getClass() de un proxy daría otro hash.
      */
     @Override
     public int hashCode() {

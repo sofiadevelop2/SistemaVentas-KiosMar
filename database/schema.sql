@@ -43,11 +43,9 @@
 -- búsquedas por nombre no distingan mayúsculas ni acentos. Con otra collation
 -- el buscador de productos y clientes se comporta distinto.
 --
--- Este script NO elige la base ni la crea. Antes hacía
--- "DROP DATABASE IF EXISTS kiosco_ventas; CREATE DATABASE...; USE kiosco_ventas;",
--- así que ignoraba la base que se le pasara por línea de comandos y escribía
--- siempre en kiosco_ventas — apuntarlo a una base de prueba borraba la de
--- producción. Ahora el destino lo decide quien ejecuta el comando.
+-- Este script NO elige la base ni la crea: el destino lo decide quien ejecuta el comando
+-- (por ejemplo "mysql ... nombre_base < schema.sql"), de modo que se puede apuntar a una
+-- base de prueba sin tocar la de producción.
 --
 -- Tampoco borra nada: si la base ya tiene las tablas, falla en vez de pisarlas.
 -- Para rehacerla desde cero, el DROP va a mano y a conciencia:
@@ -387,6 +385,8 @@ CREATE TABLE `usuarios` (
   `activo` tinyint(1) DEFAULT '1',
   `fecha_creacion` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `debe_cambiar_password` tinyint(1) DEFAULT '0',
+  `intentos_fallidos` int NOT NULL DEFAULT '0',
+  `bloqueado_hasta` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `username` (`username`),
   KEY `fk_usuarios_rol` (`rol_id`),
@@ -526,6 +526,7 @@ INSERT INTO `permisos` (`id`, `nombre`, `descripcion`, `modulo`, `fecha_creacion
 INSERT INTO `permisos` (`id`, `nombre`, `descripcion`, `modulo`, `fecha_creacion`) VALUES (22,'DEVOLVER_VENTAS','Permite registrar devoluciones parciales de items',NULL,'2026-06-09 04:08:15');
 INSERT INTO `permisos` (`id`, `nombre`, `descripcion`, `modulo`, `fecha_creacion`) VALUES (23,'COMPRAS_ANULAR','Cancelar o eliminar compras','COMPRAS','2026-06-17 07:05:46');
 INSERT INTO `permisos` (`id`, `nombre`, `descripcion`, `modulo`, `fecha_creacion`) VALUES (24,'CUENTAS_CORRIENTES_GESTION','Cobrar deuda, ajustar limite de credito y dar de baja cuentas corrientes',NULL,'2026-08-08 19:22:07');
+INSERT INTO `permisos` (`id`, `nombre`, `descripcion`, `modulo`, `fecha_creacion`) VALUES (25,'CLIENTES_ELIMINAR','Desactivar o eliminar definitivamente clientes','VENTAS','2026-09-20 00:00:00');
 /*!40000 ALTER TABLE `permisos` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -580,6 +581,8 @@ INSERT INTO `roles_permisos` (`rol_id`, `permiso_id`) VALUES (3,22);
 INSERT INTO `roles_permisos` (`rol_id`, `permiso_id`) VALUES (1,23);
 INSERT INTO `roles_permisos` (`rol_id`, `permiso_id`) VALUES (1,24);
 INSERT INTO `roles_permisos` (`rol_id`, `permiso_id`) VALUES (3,24);
+INSERT INTO `roles_permisos` (`rol_id`, `permiso_id`) VALUES (1,25);
+INSERT INTO `roles_permisos` (`rol_id`, `permiso_id`) VALUES (3,25);
 /*!40000 ALTER TABLE `roles_permisos` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -614,17 +617,25 @@ ALTER TABLE auditoria
 -- =====================================================================
 -- USUARIO ADMINISTRADOR INICIAL
 -- =====================================================================
--- Contraseña inicial: admin  (hash BCrypt, NO texto plano).
+-- Antes esta fila traía una contraseña inicial fija ("admin", hasheada) que
+-- cualquiera podía ver leyendo este archivo (es público en el repo). Con
+-- debe_cambiar_password=TRUE el login exige cambiarla antes de poder usar el
+-- sistema, pero NO impide el primer login en sí — quien conociera "admin" y
+-- llegara antes que el instalador real se quedaba con la cuenta.
 --
--- Se marca debe_cambiar_password = TRUE, y el login SÍ lo hace cumplir: al
--- entrar con esta cuenta se abre un diálogo modal de cambio de contraseña, y
--- si se cancela, la sesión no se inicia. La contraseña por defecto no puede
--- quedar activa después del primer ingreso.
+-- Por eso este hash NO es de ninguna contraseña real: es el hash BCrypt de un
+-- valor aleatorio de 32 bytes generado una sola vez y descartado (no existe
+-- registro de ese valor en ningún lado). Con esto, NADIE puede loguearse como
+-- admin hasta que se corra la herramienta de instalación inicial, que genera
+-- una contraseña nueva con SecureRandom y la muestra una única vez.
+--
+-- Ver: com.kiosco.util.SetupAdminInicial (clase con main(), se corre una sola
+-- vez después de aplicar este schema.sql, antes de entregar el sistema).
 -- =====================================================================
 
 INSERT INTO usuarios (username, password, nombre, apellido, email, rol_id, activo, debe_cambiar_password)
 SELECT 'admin',
-  '$2a$10$si744D9q5iObkpEnwZPV7.5Qm1c.OStUWxgVxybLQUSZ9SunH23da',
+  '$2a$10$Evt3hdWGPuekGHVAIVs33eMNoKq2hoMlMfxeH/298CFdHJlnwfs9e',
        'Administrador', 'Sistema', 'admin@kiosco.local',
        r.id, TRUE, TRUE
 FROM roles r

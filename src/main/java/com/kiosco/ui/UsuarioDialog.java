@@ -1,21 +1,18 @@
 package com.kiosco.ui;
 
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
@@ -26,6 +23,30 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.util.ValidationUtils;
 
+/**
+ * Diálogo para dar de alta o editar un usuario del sistema (usuario, rol, datos
+ * personales y, sólo en el alta, la contraseña), con validación de los campos.
+ *
+ * <ul>
+ *   <li>Modo alta (se crea con {@code usuario == null}): pide usuario, contraseña y su
+ *       repetición, nombre, apellido, email y rol. Modo edición (se recibe un
+ *       {@code Usuario}): carga sus datos y no muestra los campos de contraseña; para
+ *       cambiarla existe el reseteo de contraseña en {@code UsuariosFrame}.</li>
+ *   <li>Es modal: bloquea el resto de la aplicación hasta que se guarda o se cierra con la X.</li>
+ *   <li>Este diálogo solo valida el formato y reúne los datos; <b>no guarda en la base</b>.
+ *       Quien lo abre ({@code UsuariosFrame}) lee {@link #isConfirmed()},
+ *       {@link #getUsuario()} y {@link #getPasswordIngresado()} y llama a
+ *       {@code UsuarioService.save}, que exige el permiso {@code USUARIOS_GESTION},
+ *       repite las validaciones, controla duplicados, aplica las reglas de cambio de
+ *       rol, hashea la contraseña con BCrypt (algoritmo de hash con sal pensado para
+ *       contraseñas) y registra la auditoría.</li>
+ *   <li>Las validaciones del diálogo existen para dar un mensaje inmediato al usuario;
+ *       la garantía final está en el service.</li>
+ *   <li>Atajos: Alt+G guarda, Alt+L limpia los campos, Alt+V tilda "Activo" y cada campo
+ *       tiene su letra subrayada (U usuario, C contraseña, R repetir, N nombre,
+ *       A apellido, E email, O rol).</li>
+ * </ul>
+ */
 public class UsuarioDialog extends JDialog {
     
     private JTextField txtUsername;
@@ -40,9 +61,13 @@ public class UsuarioDialog extends JDialog {
     private JButton btnGuardar;
     private JButton btnLimpiar;
     
+    /** Se usa solo para cargar la lista de roles del combo. */
     private final UsuarioService usuarioService;
+    /** Usuario que se edita; en el alta empieza en null y se crea al guardar. */
     private Usuario usuario;
+    /** Pasa a true solo si el usuario apretó Guardar y los datos son válidos. */
     private boolean confirmed = false;
+    /** true cuando se recibió un usuario existente; decide si se piden contraseñas. */
     private boolean isEditMode = false;
 
     /**
@@ -54,6 +79,11 @@ public class UsuarioDialog extends JDialog {
      */
     private String passwordIngresado = "";
     
+    /**
+     * @param parent  ventana sobre la que se centra el diálogo
+     * @param title   título de la ventana ("Nuevo Usuario" o "Editar Usuario")
+     * @param usuario el usuario a editar, o {@code null} para crear uno nuevo
+     */
     public UsuarioDialog(Window parent, String title, Usuario usuario) {
         super(parent, title, ModalityType.APPLICATION_MODAL);
         this.usuario = usuario;
@@ -68,6 +98,11 @@ public class UsuarioDialog extends JDialog {
         setLocationRelativeTo(parent);
     }
     
+    /**
+     * Crea los campos y botones, y carga los roles disponibles en el combo. Si no se
+     * pueden leer los roles se muestra un aviso y el combo queda vacío; en ese caso
+     * la validación impide guardar porque exige elegir un rol.
+     */
     private void initializeComponents() {
         txtUsername = new JTextField(20);
         txtNombre = new JTextField(20);
@@ -79,14 +114,17 @@ public class UsuarioDialog extends JDialog {
         
         cmbRol = new JComboBox<>();
         chkActivo = new JCheckBox("Activo");
+        chkActivo.setMnemonic(java.awt.event.KeyEvent.VK_V);
         chkActivo.setSelected(true);
         
         btnGuardar = new JButton("Guardar");
-        // "Limpiar Campos" y no "Cancelar", igual que Productos y Proveedores:
-        // para salir está la X de la ventana.
+        btnGuardar.setMnemonic(java.awt.event.KeyEvent.VK_G);
+        // El botón es "Limpiar Campos" y no "Cancelar", igual que en Productos y
+        // Proveedores: para salir se usa la X de la ventana.
         btnLimpiar = new JButton("Limpiar Campos");
+        btnLimpiar.setMnemonic(java.awt.event.KeyEvent.VK_L);
         
-        // Cargar roles
+        // Carga los roles disponibles en el combo
         try {
             List<Rol> roles = usuarioService.findAllRoles();
             for(Rol r : roles) cmbRol.addItem(r);
@@ -96,10 +134,26 @@ public class UsuarioDialog extends JDialog {
 
         btnGuardar.addActionListener(this::handleGuardar);
         btnLimpiar.addActionListener(e -> limpiarCampos());
+
+        // Teclado: Enter guarda, el cursor arranca en Usuario, y los campos se revisan al salir de ellos.
+        com.kiosco.util.Formularios.preparar(this, btnGuardar, txtUsername);
+        com.kiosco.util.Formularios.validarAlSalir(txtUsername, v -> com.kiosco.util.ValidationUtils.validarUsername(v, "Usuario"));
+        com.kiosco.util.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Nombre"));
+        com.kiosco.util.Formularios.validarAlSalir(txtApellido, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Apellido"));
+        com.kiosco.util.Formularios.validarAlSalir(txtEmail, v -> com.kiosco.util.ValidationUtils.validarEmail(v, "Email"));
     }
 
-    /** Deja el formulario en blanco, listo para cargar otro usuario. */
+    /**
+     * Alta: deja el formulario en blanco. Edición: descarta lo tipeado y vuelve a mostrar los
+     * datos guardados del usuario; no se vacía porque un Guardar posterior sobrescribiría a ese
+     * mismo usuario con otros datos. En ambos casos el objeto {@code Usuario} no cambia hasta guardar.
+     */
     private void limpiarCampos() {
+        if (isEditMode) {
+            loadData();
+            txtUsername.requestFocus();
+            return;
+        }
         txtUsername.setText("");
         txtNombre.setText("");
         txtApellido.setText("");
@@ -111,6 +165,11 @@ public class UsuarioDialog extends JDialog {
         txtUsername.requestFocus();
     }
     
+    /**
+     * Acomoda el formulario en una grilla de dos columnas (etiqueta y campo). Las
+     * etiquetas con "(*)" son obligatorias. Los campos de contraseña solo se agregan
+     * en el alta.
+     */
     private void setupLayout() {
         setLayout(new BorderLayout());
         JPanel pForm = new JPanel(new GridBagLayout());
@@ -122,29 +181,29 @@ public class UsuarioDialog extends JDialog {
         
         int y=0;
         // Username
-        g.gridx=0; g.gridy=y; pForm.add(new JLabel("Usuario (*):"), g);
+        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Usuario (*):", txtUsername, java.awt.event.KeyEvent.VK_U), g);
         g.gridx=1; pForm.add(txtUsername, g); y++;
         
         // Passwords (Solo si es nuevo)
         if(!isEditMode) {
-            g.gridx=0; g.gridy=y; pForm.add(new JLabel("Contraseña (*):"), g);
+            g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Contraseña (*):", txtPassword, java.awt.event.KeyEvent.VK_C), g);
             g.gridx=1; pForm.add(txtPassword, g); y++;
             
-            g.gridx=0; g.gridy=y; pForm.add(new JLabel("Repetir (*):"), g);
+            g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Repetir (*):", txtConfirmPassword, java.awt.event.KeyEvent.VK_R), g);
             g.gridx=1; pForm.add(txtConfirmPassword, g); y++;
         }
         
         // Datos personales
-        g.gridx=0; g.gridy=y; pForm.add(new JLabel("Nombre (*):"), g);
+        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), g);
         g.gridx=1; pForm.add(txtNombre, g); y++;
         
-        g.gridx=0; g.gridy=y; pForm.add(new JLabel("Apellido (*):"), g);
+        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Apellido (*):", txtApellido, java.awt.event.KeyEvent.VK_A), g);
         g.gridx=1; pForm.add(txtApellido, g); y++;
         
-        g.gridx=0; g.gridy=y; pForm.add(new JLabel("Email (*):"), g);
+        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Email (*):", txtEmail, java.awt.event.KeyEvent.VK_E), g);
         g.gridx=1; pForm.add(txtEmail, g); y++;
         
-        g.gridx=0; g.gridy=y; pForm.add(new JLabel("Rol (*):"), g);
+        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Rol (*):", cmbRol, java.awt.event.KeyEvent.VK_O), g);
         g.gridx=1; pForm.add(cmbRol, g); y++;
         
         g.gridx=1; g.gridy=y; pForm.add(chkActivo, g);
@@ -158,6 +217,11 @@ public class UsuarioDialog extends JDialog {
         add(pBtns, BorderLayout.SOUTH);
     }
     
+    /**
+     * En modo edición vuelca al formulario los datos del usuario y selecciona en el combo
+     * su rol actual (se busca por id porque son objetos distintos de la base). En el
+     * alta no hace nada: el formulario queda con "Activo" tildado por defecto.
+     */
     private void loadData() {
         if(isEditMode) {
             txtUsername.setText(usuario.getUsername());
@@ -177,6 +241,18 @@ public class UsuarioDialog extends JDialog {
         }
     }
     
+    /**
+     * Acción del botón Guardar.
+     *
+     * <ol>
+     *   <li>Valida el formulario; si algo está mal muestra el motivo y el diálogo sigue abierto.</li>
+     *   <li>Copia los datos a la entidad {@code Usuario} (nueva en el alta), sin espacios
+     *       sobrantes en los extremos.</li>
+     *   <li>En el alta, guarda la contraseña escrita en un campo aparte (no en la entidad).</li>
+     *   <li>Marca el diálogo como confirmado y lo cierra.</li>
+     * </ol>
+     * El guardado en la base lo hace quien abrió el diálogo, después de cerrarlo.
+     */
     private void handleGuardar(ActionEvent e) {
         try {
             validar();
@@ -191,17 +267,30 @@ public class UsuarioDialog extends JDialog {
             usuario.setActivo(chkActivo.isSelected());
             
             if(!isEditMode) {
-                // Se guarda aparte, no en la entidad: el hasheo BCrypt lo hace el Service.
+                // Se guarda aparte y no en la entidad: el hash BCrypt lo calcula el Service.
                 passwordIngresado = new String(txtPassword.getPassword());
             }
 
             confirmed = true;
             dispose();
         } catch(IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
         }
     }
     
+    /**
+     * Comprueba el formulario en este orden y se detiene en el primer error.
+     * Lanza {@code IllegalArgumentException} con un mensaje listo para mostrar.
+     * <ol>
+     *   <li>Usuario, nombre y apellido obligatorios (nombre y apellido solo con letras).</li>
+     *   <li>Formato del usuario (3 a 20 caracteres: letras, números y guión bajo).</li>
+     *   <li>Rol elegido.</li>
+     *   <li>Email obligatorio y con formato válido.</li>
+     *   <li>Solo en el alta: contraseña obligatoria, que cumpla la política
+     *       ({@code PasswordPolicy}: largo mínimo, no ser el usuario ni una clave
+     *       demasiado común) y que coincida con su repetición.</li>
+     * </ol>
+     */
     private void validar() {
         String username = txtUsername.getText().trim();
         String nombre = txtNombre.getText().trim();
@@ -231,12 +320,12 @@ public class UsuarioDialog extends JDialog {
             String p2 = new String(txtConfirmPassword.getPassword());
             
             ValidationUtils.validarObligatorio(p1, "Contraseña");
-            ValidationUtils.validarLongitudMinima(p1, "Contraseña", 4);
-            ValidationUtils.validarLongitudMaxima(p1, "Contraseña", 20);
+            com.kiosco.util.PasswordPolicy.validar(p1, txtUsername.getText().trim());
             ValidationUtils.validarCamposIguales(p1, p2, "Contraseña", "Confirmación de Contraseña");
         }
     }
     
+    /** El usuario con los datos del formulario; solo es confiable si {@link #isConfirmed()} es true. */
     public Usuario getUsuario() { return usuario; }
 
     /**
@@ -246,5 +335,6 @@ public class UsuarioDialog extends JDialog {
      */
     public String getPasswordIngresado() { return passwordIngresado; }
 
+    /** true si el usuario apretó Guardar con datos válidos; false si cerró el diálogo sin guardar. */
     public boolean isConfirmed() { return confirmed; }
 }

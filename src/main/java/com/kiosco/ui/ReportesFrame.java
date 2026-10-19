@@ -5,8 +5,6 @@ import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.KeyboardFocusManager;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.text.MessageFormat;
@@ -38,14 +36,51 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.ConfiguracionService;
 import com.kiosco.service.ReporteService;
 
+/**
+ * Pantalla interna de reportes con pestañas: Ventas, Rentabilidad, Caja y Fiado
+ * (cuentas corrientes), más Stock y Exportación embebidos. Permite exportar o imprimir
+ * el reporte activo.
+ *
+ * <ul>
+ *   <li>Ventas: totales y cantidad de ventas entre dos fechas, en subpestañas por día,
+ *       forma de pago, vendedor, categoría y producto (este último con un tope de
+ *       "Top productos", 50 si el campo queda vacío o no es un número).</li>
+ *   <li>Caja: un renglón por turno de caja cuya apertura cae en un rango de fecha y hora, con apertura,
+ *       ventas en efectivo, ingresos, egresos, monto de cierre y diferencia del arqueo
+ *       (lo contado menos lo esperado).</li>
+ *   <li>Fiado: "fiado" es vender y cobrar después, en cuenta corriente. Muestra los
+ *       clientes más morosos (los que más deben, con su vencimiento) y el "aging" de la
+ *       deuda, que agrupa lo adeudado por antigüedad (sin vencimiento, no vencida y
+ *       tramos de días vencidos: 1-30, 31-60, 61-90 y más de 90).</li>
+ *   <li>Rentabilidad: margen de cada producto = precio de venta - precio de compra, según
+ *       el catálogo actual (no según lo realmente vendido), y promedio por categoría.</li>
+ *   <li>Stock y Exportación: se reutilizan {@link ReporteStockFrame} y
+ *       {@code ExportacionFrame}, mostrando su contenido como pestañas.</li>
+ * </ul>
+ *
+ * Permisos: se entra desde el menú con {@code REPORTES_VER}. Además, los reportes de
+ * Ventas, Caja y Fiado vuelven a exigirlo dentro de {@code ReporteService}; si falta,
+ * la pantalla muestra el aviso de falta de permiso. Esta pantalla solo lee: no modifica
+ * datos.
+ *
+ * Los botones superiores Exportar (CSV) e Imprimir actúan sobre la tabla elegida por
+ * {@link #getTablaActual()}.
+ */
 public class ReportesFrame extends JInternalFrame {
 
+    /** Índice de la pestaña Ventas (la primera); es la que se abre por defecto. */
     public static final int TAB_VENTAS = 0;
+    /** Índice de la pestaña Caja (la segunda), para abrir la pantalla directamente en ella. */
     public static final int TAB_CAJA = 1;
-    public static final int TAB_FIADO = 2;
+    /** Índices de las pestañas Fiado y Rentabilidad dentro del panel principal. */
+    private static final int TAB_FIADO = 2;
+    private static final int TAB_RENTABILIDAD = 3;
 
+    /** Consultas de los reportes de Ventas, Caja y Fiado; valida permiso y rango de fechas. */
     private final ReporteService reporteService;
+    /** Símbolo de moneda configurado en el sistema (por defecto "$") que antecede a los importes. */
     private final String monedaSimbolo;
+    /** Usuario con sesión; se pasa al service para controlar el permiso. */
     private final Usuario usuarioActual;
 
     private JTabbedPane tabs;
@@ -99,15 +134,24 @@ public class ReportesFrame extends JInternalFrame {
     private JTable tblFiadoAging;
     private DefaultTableModel modelFiadoAging;
 
+    /** Formato de fecha (día/mes/año) que se tipea en los filtros y se muestra en las tablas. */
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    /** Formato de fecha y hora, usado en el filtro y en las columnas de Caja. */
     private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    /** Abre la pantalla en la pestaña Ventas. */
     public ReportesFrame(Usuario usuarioActual) {
         this(usuarioActual, TAB_VENTAS);
     }
 
+    /**
+     * Abre la pantalla en la pestaña indicada.
+     *
+     * @param initialTab {@link #TAB_VENTAS}, {@link #TAB_CAJA} u otro índice de pestaña
+     *                   válido; si está fuera de rango se deja la pestaña por defecto
+     */
     public ReportesFrame(Usuario usuarioActual, int initialTab) {
-        this.usuarioActual = usuarioActual; // 3. ASIGNAR EL CAMPO
+        this.usuarioActual = usuarioActual;
         this.reporteService = new ReporteService();
         this.monedaSimbolo = new ConfiguracionService().getString("moneda_simbolo", "$");
         
@@ -118,12 +162,18 @@ public class ReportesFrame extends JInternalFrame {
         selectTab(initialTab);
     }
 
+    /** Cambia a la pestaña con ese índice; ignora índices fuera de rango. */
     public void selectTab(int tabIndex) {
         if (tabIndex >= 0 && tabIndex < tabs.getTabCount()) {
             tabs.setSelectedIndex(tabIndex);
         }
     }
 
+    /**
+     * Crea los controles y los modelos de tabla. Las fechas arrancan con valores
+     * útiles: en Ventas, el día de hoy; en Caja, desde las 00:00 hasta las 23:59 de hoy.
+     * Todos los modelos son de solo lectura y se llenan recién al apretar "Generar".
+     */
     private void initializeComponents() {
         tabs = new JTabbedPane();
 
@@ -176,8 +226,8 @@ public class ReportesFrame extends JInternalFrame {
         txtCajaHasta.setText(now.withHour(23).withMinute(59).format(DTF));
         btnCajaGenerar = new JButton("Generar");
 
-        // "Egresos($)" y no "Retiros($)": la columna suma RETIRO + EGRESO +
-        // PAGO_PROVEEDOR, o sea todo lo que sale del cajón, no solo los retiros.
+        // La columna se llama "Egresos($)" porque suma RETIRO + EGRESO +
+        // PAGO_PROVEEDOR, es decir, todo lo que sale del cajón y no solo los retiros.
         modelCaja = new DefaultTableModel(new Object[]{"Turno", "Operador", "Apertura", "Cierre", "Apertura($)", "Ventas Ef($)", "Ingresos($)", "Egresos($)", "Cierre($)", "Diferencia($)"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
@@ -200,6 +250,10 @@ public class ReportesFrame extends JInternalFrame {
         tblFiadoAging = new JTable(modelFiadoAging);
     }
 
+    /**
+     * Ubica la barra superior (Exportar, Imprimir) y las pestañas. Stock y Exportación se
+     * crean aquí y se incorporan a las pestañas.
+     */
     private void setupLayout() {
         setLayout(new BorderLayout());
 
@@ -212,18 +266,19 @@ public class ReportesFrame extends JInternalFrame {
         tabs.addTab("Fiado", buildFiadoPanel());
         tabs.addTab("Rentabilidad", buildRentabilidadPanel());
 
-        // Unificado: Stock y Exportación embebidos como pestañas (antes ventanas aparte).
-        // Se reutiliza el content pane de cada frame (no se muestran como ventana).
+        // Stock y Exportación se embeben como pestañas: se reutiliza el content pane
+        // de cada frame, sin mostrarlos como ventanas propias.
         frameStock = new ReporteStockFrame(usuarioActual);
         tabs.addTab("Stock", (java.awt.Component) frameStock.getContentPane());
 
-        frameExport = new ExportacionFrame();
+        frameExport = new ExportacionFrame(usuarioActual);
         tabs.addTab("Exportación", (java.awt.Component) frameExport.getContentPane());
 
         add(topBar, BorderLayout.NORTH);
         add(tabs, BorderLayout.CENTER);
     }
 
+    /** Pestaña Ventas: filtros de fecha y Top productos, y cinco subpestañas con una tabla cada una. */
     private JPanel buildVentasPanel() {
         JPanel panel = new JPanel(new BorderLayout());
 
@@ -248,6 +303,7 @@ public class ReportesFrame extends JInternalFrame {
         return panel;
     }
 
+    /** Pestaña Caja: filtros de fecha y hora, y la tabla con un renglón por turno. */
     private JPanel buildCajaPanel() {
         JPanel panel = new JPanel(new BorderLayout());
 
@@ -264,6 +320,10 @@ public class ReportesFrame extends JInternalFrame {
         return panel;
     }
 
+    /**
+     * Pestaña Fiado: arriba el campo "Top morosos"; en el centro, dividida en dos,
+     * la tabla de clientes más morosos y la tabla de aging de la deuda.
+     */
     private JPanel buildFiadoPanel() {
         JPanel panel = new JPanel(new BorderLayout());
 
@@ -292,6 +352,7 @@ public class ReportesFrame extends JInternalFrame {
         return panel;
     }
 
+    /** Conecta cada botón con su acción. Ningún reporte se carga solo: siempre se pide con el botón. */
     private void setupEvents() {
         btnVentasGenerar.addActionListener(e -> generarVentas());
         btnCajaGenerar.addActionListener(e -> generarCaja());
@@ -301,6 +362,7 @@ public class ReportesFrame extends JInternalFrame {
         btnImprimir.addActionListener(e -> imprimirTablaActual());
     }
 
+    /** Título y tamaño inicial de la ventana interna, que se puede cerrar, maximizar, minimizar y redimensionar. */
     private void setupWindow() {
         setTitle("Reportes");
         setSize(1150, 750);
@@ -310,6 +372,20 @@ public class ReportesFrame extends JInternalFrame {
         setResizable(true);
     }
 
+    /**
+     * Genera los cinco reportes de Ventas para el rango de fechas elegido.
+     *
+     * <ol>
+     *   <li>Lee y valida las fechas (dd/MM/yyyy). Si no se pueden interpretar, avisa y
+     *       corta sin consultar nada.</li>
+     *   <li>Lee el límite de "Top productos" (50 si está vacío o no es un número).</li>
+     *   <li>Pide cada reporte a {@code ReporteService}, que exige el permiso
+     *       {@code REPORTES_VER} y valida el rango, y vuelca el resultado en su tabla.</li>
+     * </ol>
+     * Errores: falta de permiso se informa con el aviso estándar, un fallo de base de
+     * datos como error de operación y un rango inválido (IllegalArgumentException del
+     * service) con su mensaje tal cual.
+     */
     private void generarVentas() {
         LocalDate desde;
         LocalDate hasta;
@@ -317,7 +393,7 @@ public class ReportesFrame extends JInternalFrame {
             desde = LocalDate.parse(txtVentasDesde.getText().trim(), DF);
             hasta = LocalDate.parse(txtVentasHasta.getText().trim(), DF);
         } catch (DateTimeParseException ex) {
-            JOptionPane.showMessageDialog(this, "Fechas inválidas. Use dd/MM/yyyy", "Error", JOptionPane.ERROR_MESSAGE);
+            com.kiosco.util.Avisos.error(this, "Fechas inválidas. Use dd/MM/yyyy");
             return;
         }
 
@@ -349,10 +425,15 @@ public class ReportesFrame extends JInternalFrame {
         } catch (SQLException ex) {
             com.kiosco.util.UiErrores.operacion(this, "generar el reporte de ventas", ex);
         } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            com.kiosco.util.Avisos.error(this, ex.getMessage());
         }
     }
 
+    /**
+     * Reemplaza el contenido de la tabla por el reporte recibido. Cada renglón tiene la
+     * etiqueta (día, vendedor, etc.), la cantidad de ventas y el total formateado con
+     * el símbolo de moneda.
+     */
     private void renderVentas(DefaultTableModel model, List<ReporteVentaItem> data) {
         model.setRowCount(0);
         for (ReporteVentaItem it : data) {
@@ -364,6 +445,7 @@ public class ReportesFrame extends JInternalFrame {
         }
     }
 
+    /** Pestaña Rentabilidad: botón "Calcular" y dos subpestañas (por producto y por categoría). */
     private JPanel buildRentabilidadPanel() {
         JPanel panel = new JPanel(new BorderLayout());
 
@@ -392,10 +474,29 @@ public class ReportesFrame extends JInternalFrame {
         return panel;
     }
 
+    /**
+     * Calcula el margen de todos los productos del catálogo.
+     *
+     * <ul>
+     *   <li>Margen $ = precio de venta - precio de costo (precio de compra).</li>
+     *   <li>Margen % = margen / precio de venta (sobre la venta, no sobre el costo), con
+     *       cuatro decimales y redondeo {@code HALF_UP} (el habitual: 0,5 sube) antes de
+     *       pasarlo a porcentaje.</li>
+     *   <li>Si falta el costo o el precio, o alguno es cero o negativo, el margen no
+     *       se puede calcular: se muestra "-" y el producto no entra en el promedio
+     *       de su categoría.</li>
+     *   <li>El promedio por categoría es el promedio simple de los porcentajes de los
+     *       productos (cada producto pesa igual, sin ponderar por ventas ni stock). Los
+     *       productos sin categoría se agrupan como "Sin categoría".</li>
+     * </ul>
+     * Es un cálculo sobre los precios vigentes del catálogo; no mira ventas pasadas.
+     */
     private void generarRentabilidad() {
         try {
             java.util.List<com.kiosco.model.Producto> productos = productoService.findAll();
             modelRentProducto.setRowCount(0);
+            // Acumulador por categoría: nombre -> [suma de porcentajes, cantidad de productos].
+            // LinkedHashMap mantiene el orden en que aparecen las categorías.
             java.util.Map<String, double[]> porCat = new java.util.LinkedHashMap<>(); // cat -> [sumaPct, count]
 
             for (com.kiosco.model.Producto p : productos) {
@@ -432,6 +533,14 @@ public class ReportesFrame extends JInternalFrame {
         }
     }
 
+    /**
+     * Genera el reporte de caja: un renglón por turno cuya apertura cae dentro del rango
+     * de fecha y hora (formato dd/MM/yyyy HH:mm). Muestra apertura, ventas en efectivo,
+     * ingresos, egresos, monto de cierre y la diferencia del arqueo. Si el turno no tiene
+     * fecha de cierre, esa celda queda vacía. La columna "Egresos($)" suma todo lo que
+     * sale del cajón (retiros, egresos y pagos a proveedores). Maneja los errores igual que {@link #generarVentas()}: permiso,
+     * base de datos y rango inválido.
+     */
     private void generarCaja() {
         LocalDateTime desde;
         LocalDateTime hasta;
@@ -439,7 +548,7 @@ public class ReportesFrame extends JInternalFrame {
             desde = LocalDateTime.parse(txtCajaDesde.getText().trim(), DTF);
             hasta = LocalDateTime.parse(txtCajaHasta.getText().trim(), DTF);
         } catch (DateTimeParseException ex) {
-            JOptionPane.showMessageDialog(this, "Fechas inválidas. Use dd/MM/yyyy HH:mm", "Error", JOptionPane.ERROR_MESSAGE);
+            com.kiosco.util.Avisos.error(this, "Fechas inválidas. Use dd/MM/yyyy HH:mm");
             return;
         }
 
@@ -465,10 +574,16 @@ public class ReportesFrame extends JInternalFrame {
         } catch (SQLException ex) {
             com.kiosco.util.UiErrores.operacion(this, "generar el reporte de caja", ex);
         } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            com.kiosco.util.Avisos.error(this, ex.getMessage());
         }
     }
 
+    /**
+     * Carga las dos tablas de Fiado: los clientes más morosos (hasta el "Top" indicado, 20
+     * si el campo está vacío o no es un número) con su saldo, vencimiento y días vencidos,
+     * y el aging de la deuda. Si una cuenta no tiene vencimiento, esas columnas quedan
+     * vacías. Requiere {@code REPORTES_VER}.
+     */
     private void refrescarFiado() {
         int top;
         try {
@@ -507,25 +622,22 @@ public class ReportesFrame extends JInternalFrame {
         }
     }
 
-
     /** Lo que se lee en una tabla de reporte todavía sin resultados. */
     private static final String SIN_DATOS =
         "No hay datos para el rango seleccionado. Generá un reporte para ver resultados.";
 
     /**
-     * Envuelve una tabla en su scroll y le escribe un mensaje encima cuando no
+     * Envuelve una tabla en su scroll y le dibuja un mensaje encima cuando no
      * tiene filas.
      *
-     * Antes, al entrar a una pestaña —o al generar un reporte sin resultados— la
-     * tabla quedaba en blanco: no se distinguía "todavía no generaste nada" de
-     * "el sistema no responde". Mismo criterio que el rótulo de Cuentas
-     * Corrientes ("Seleccioná una cuenta para ver su historial").
-     *
-     * Se pinta sobre el scroll en vez de usar un CardLayout con un JLabel porque
-     * son DIEZ tablas repartidas en cuatro pestañas: un helper de una línea por
-     * tabla, y ninguna que se pueda olvidar de cambiar de estado.
+     * Así se distingue "todavía no se generó nada" de "el sistema no responde".
+     * El mensaje se pinta sobre el scroll en vez de alternar con un CardLayout,
+     * porque hay diez tablas en cuatro pestañas y este helper evita tener que
+     * cambiar el estado de cada una a mano.
      */
     private JScrollPane conMensajeVacio(JTable tabla) {
+        // Se redefine paintChildren: primero se dibuja el scroll normal y, si la tabla no
+        // tiene filas, se dibuja encima el texto centrado en el área visible.
         JScrollPane scroll = new JScrollPane(tabla) {
             @Override
             protected void paintChildren(java.awt.Graphics g) {
@@ -550,26 +662,46 @@ public class ReportesFrame extends JInternalFrame {
         };
         return scroll;
     }
+
+    /** Importe como texto: símbolo de moneda configurado + número formateado; null se toma como cero. */
     private String formatMoney(BigDecimal value) {
         BigDecimal v = value != null ? value : BigDecimal.ZERO;
         return monedaSimbolo + com.kiosco.util.Formato.numero(v);
     }
 
+    /**
+     * Elige la tabla sobre la que actúan Exportar e Imprimir, según la pestaña visible:
+     * en Ventas, según la subpestaña (día, forma de pago, vendedor, categoría o producto);
+     * en Caja, la tabla de caja; en Fiado, morosos o antigüedad de deuda; en Rentabilidad,
+     * por producto o por categoría. Devuelve {@code null} en Stock y Exportación, que
+     * traen sus propios botones de exportación.
+     */
     private JTable getTablaActual() {
         int tab = tabs.getSelectedIndex();
         if (tab == TAB_VENTAS) {
             int sub = tabsVentas.getSelectedIndex();
             if (sub == 0) return tblVentasDia;
-            if (sub == 1) return tblVentasVendedor;
-            if (sub == 2) return tblVentasCategoria;
+            if (sub == 1) return tblVentasFormaPago;
+            if (sub == 2) return tblVentasVendedor;
+            if (sub == 3) return tblVentasCategoria;
             return tblVentasProducto;
         }
         if (tab == TAB_CAJA) {
             return tblCaja;
         }
+        if (tab == TAB_RENTABILIDAD) {
+            Component foco = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+            if (foco != null && SwingUtilities.isDescendingFrom(foco, tblRentCategoria)) {
+                return tblRentCategoria;
+            }
+            return tblRentProducto;
+        }
+        if (tab != TAB_FIADO) {
+            return null;   // Stock y Exportación: tienen sus propios botones
+        }
         // Fiado
-        // Por defecto exporta/imprime morosos si está seleccionado, si no, aging.
-        // Detectamos por foco; fallback a morosos.
+        // Se exporta/imprime la tabla de morosos si está seleccionada; si no, la de
+        // antigüedad de deuda (aging). Se detecta por foco y, ante duda, se usa morosos.
         Component focusOwner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
         if (focusOwner != null) {
             if (SwingUtilities.isDescendingFrom(focusOwner, tblFiadoAging)) {
@@ -582,9 +714,28 @@ public class ReportesFrame extends JInternalFrame {
         return tblFiadoMorosos;
     }
 
+    /** Avisa que las pestañas Stock y Exportación se exportan con sus propios botones. */
+    private void avisarPestaniaSinExportar() {
+        com.kiosco.util.Avisos.info(this, "Esta pestaña tiene sus propios botones de exportación.");
+    }
+
+    /**
+     * Exporta a CSV la tabla activa tal como se ve (con sus importes ya formateados).
+     * Pide el destino, agrega la extensión {@code .csv} si falta y escribe el archivo
+     * con {@code CsvUtil}. Si se cancela el selector no hace nada; si falla la escritura
+     * informa el error.
+     */
     private void exportarTablaActual() {
+        // Exportar saca datos del sistema: exige REPORTES_EXPORTAR, aparte de poder ver reportes.
+        if (!new com.kiosco.service.UsuarioService().hasPermission(usuarioActual,
+                com.kiosco.constants.Permisos.REPORTES_EXPORTAR)) {
+            com.kiosco.util.UiErrores.sinPermiso(this, new com.kiosco.constants.SinPermisoException(
+                com.kiosco.constants.Permisos.REPORTES_EXPORTAR, "No tiene permiso para exportar reportes."));
+            return;
+        }
         JTable table = getTablaActual();
         if (table == null) {
+            avisarPestaniaSinExportar();
             return;
         }
 
@@ -602,46 +753,49 @@ public class ReportesFrame extends JInternalFrame {
 
         try {
             String csv = toCsv(table);
-            Files.write(path, csv.getBytes(StandardCharsets.UTF_8));
-            JOptionPane.showMessageDialog(this, "Exportado: " + path, "OK", JOptionPane.INFORMATION_MESSAGE);
+            com.kiosco.util.CsvUtil.escribir(path, csv);
+            com.kiosco.util.Avisos.info(this, "Exportado: " + path);
         } catch (Exception ex) {
             com.kiosco.util.UiErrores.operacion(this, "exportar el reporte", ex);
         }
     }
 
+    /**
+     * Arma el texto CSV: primero los nombres de columna y luego una línea por fila visible.
+     * Cada valor pasa por {@code CsvUtil.celda}, que escapa separadores y comillas y evita
+     * que un texto que empiece como fórmula se ejecute al abrirlo en una planilla.
+     */
     private String toCsv(JTable table) {
         StringBuilder sb = new StringBuilder();
         int cols = table.getColumnCount();
         int rows = table.getRowCount();
 
         for (int c = 0; c < cols; c++) {
-            sb.append(csvEscape(table.getColumnName(c)));
-            if (c < cols - 1) sb.append(',');
+            sb.append(com.kiosco.util.CsvUtil.celda(table.getColumnName(c)));
+            if (c < cols - 1) sb.append(com.kiosco.util.CsvUtil.SEPARADOR);
         }
         sb.append('\n');
 
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 Object val = table.getValueAt(r, c);
-                sb.append(csvEscape(val != null ? String.valueOf(val) : ""));
-                if (c < cols - 1) sb.append(',');
+                sb.append(com.kiosco.util.CsvUtil.celda(val));
+                if (c < cols - 1) sb.append(com.kiosco.util.CsvUtil.SEPARADOR);
             }
             sb.append('\n');
         }
         return sb.toString();
     }
 
-    private String csvEscape(String s) {
-        if (s == null) return "";
-        String t = s.replace("\r", " ").replace("\n", " ");
-        boolean needsQuotes = t.contains(",") || t.contains("\"");
-        t = t.replace("\"", "\"\"");
-        return needsQuotes ? ("\"" + t + "\"") : t;
-    }
-
+    /**
+     * Imprime la tabla activa con el diálogo de impresión del sistema. Ajusta las columnas
+     * al ancho de la hoja, pone el título del reporte como encabezado y el número de
+     * página como pie. Avisa si el usuario cancela la impresión.
+     */
     private void imprimirTablaActual() {
         JTable table = getTablaActual();
         if (table == null) {
+            avisarPestaniaSinExportar();
             return;
         }
 
@@ -654,6 +808,9 @@ public class ReportesFrame extends JInternalFrame {
             case TAB_CAJA:
                 titulo = "Reporte de Caja";
                 break;
+            case TAB_RENTABILIDAD:
+                titulo = "Reporte de Rentabilidad";
+                break;
             default:
                 titulo = "Reporte de Fiado";
                 break;
@@ -662,7 +819,7 @@ public class ReportesFrame extends JInternalFrame {
         try {
             boolean ok = table.print(JTable.PrintMode.FIT_WIDTH, new MessageFormat(titulo), new MessageFormat("Página {0}"));
             if (!ok) {
-                JOptionPane.showMessageDialog(this, "Impresión cancelada", "Info", JOptionPane.INFORMATION_MESSAGE);
+                com.kiosco.util.Avisos.info(this, "Impresión cancelada");
             }
         } catch (Exception ex) {
             com.kiosco.util.UiErrores.operacion(this, "imprimir el reporte", ex);
