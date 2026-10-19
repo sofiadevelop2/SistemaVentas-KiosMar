@@ -571,6 +571,124 @@ public class VentaServiceDevolucionTest {
         }
     }
 
+    /** Saldo de deuda actual del cliente, leído de la base. */
+    private BigDecimal deudaDe(Cliente cliente) throws Exception {
+        return new com.kiosco.dao.CuentaCorrienteDAO().findByClienteId(cliente.getId()).getSaldoDeuda();
+    }
+
+    /**
+     * Pago mixto: $900 en efectivo y $100 fiado. Al devolver el ítem, primero baja la deuda
+     * (hasta los $100 fiados) y el resto ($900) sale de la caja. Antes iba todo a la cuenta
+     * corriente y la deuda quedaba en -$900, sin devolver el efectivo.
+     */
+    @Test
+    public void devolverItem_pagoMixto_reembolsaFiadoPrimeroYElRestoEnEfectivo() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_mixto1");
+        Producto producto = crearProducto("Queso", new BigDecimal("1000.00"), 10);
+        Cliente cliente = crearCliente("Leo");
+        crearCuentaCorriente(cliente, admin, new BigDecimal("50000.00"), BigDecimal.ZERO);
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.setCliente(cliente);
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, new BigDecimal("900.00")));
+        venta.agregarPago(new Pago(FormaPago.CUENTA_CORRIENTE, new BigDecimal("100.00")));
+        ventaService.procesarVentaCompleta(venta, admin);
+
+        ventaService.devolverItem(venta.getId(), venta.getDetalles().get(0).getId(), 1, admin);
+
+        assertEquals("Los $100 fiados se descuentan de la deuda", 0,
+            BigDecimal.ZERO.compareTo(deudaDe(cliente)));
+        assertEquals("Los $900 en efectivo salen de la caja", 0,
+            BigDecimal.ZERO.compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+    }
+
+    /**
+     * Pago mixto devuelto en dos veces: lo fiado se reembolsa una sola vez. La primera
+     * devolución ($1000) cubre los $500 fiados y $500 en efectivo; la segunda va entera a caja.
+     */
+    @Test
+    public void devolverItem_pagoMixto_dosDevoluciones_noReembolsaFiadoDosVeces() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_mixto2");
+        Producto producto = crearProducto("Salame", new BigDecimal("1000.00"), 10);
+        Cliente cliente = crearCliente("Mara");
+        crearCuentaCorriente(cliente, admin, new BigDecimal("50000.00"), BigDecimal.ZERO);
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.setCliente(cliente);
+        venta.agregarDetalle(producto, 2);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, new BigDecimal("1500.00")));
+        venta.agregarPago(new Pago(FormaPago.CUENTA_CORRIENTE, new BigDecimal("500.00")));
+        ventaService.procesarVentaCompleta(venta, admin);
+        Integer detalleId = venta.getDetalles().get(0).getId();
+
+        ventaService.devolverItem(venta.getId(), detalleId, 1, admin);
+        assertEquals(0, BigDecimal.ZERO.compareTo(deudaDe(cliente)));
+        assertEquals("1500 cobrados - 500 devueltos", 0, new BigDecimal("1000.00")
+            .compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+
+        ventaService.devolverItem(venta.getId(), detalleId, 1, admin);
+        assertEquals("La deuda no queda negativa", 0, BigDecimal.ZERO.compareTo(deudaDe(cliente)));
+        assertEquals("Todo el efectivo devuelto", 0, BigDecimal.ZERO
+            .compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+    }
+
+    /**
+     * Si el cliente ya pagó la deuda de una venta mixta, devolver el ítem no puede dejarle la
+     * deuda en negativo: lo que no se puede descontar de la deuda se devuelve en efectivo.
+     */
+    @Test
+    public void devolverItem_fiadoYaPagado_reembolsaEnEfectivo() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_mixto3");
+        Producto producto = crearProducto("Vino", new BigDecimal("1000.00"), 10);
+        Cliente cliente = crearCliente("Teo");
+        CuentaCorriente cc = crearCuentaCorriente(cliente, admin, new BigDecimal("50000.00"), BigDecimal.ZERO);
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.setCliente(cliente);
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, new BigDecimal("600.00")));
+        venta.agregarPago(new Pago(FormaPago.CUENTA_CORRIENTE, new BigDecimal("400.00")));
+        ventaService.procesarVentaCompleta(venta, admin);
+        // El cliente salda los $400 en efectivo: la caja queda en 1000.
+        new CuentaCorrienteService().registrarPagoDeuda(cc.getId(), new BigDecimal("400.00"), FormaPago.EFECTIVO, admin);
+
+        ventaService.devolverItem(venta.getId(), venta.getDetalles().get(0).getId(), 1, admin);
+
+        assertEquals("La deuda sigue en cero", 0, BigDecimal.ZERO.compareTo(deudaDe(cliente)));
+        assertEquals("Se devuelven los $1000 en efectivo", 0, BigDecimal.ZERO
+            .compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+    }
+
+    /**
+     * Venta toda fiada que el cliente ya pagó en efectivo: al devolver, no hay deuda que bajar,
+     * así que el reembolso sale de la caja (antes la deuda quedaba negativa).
+     */
+    @Test
+    public void devolverItem_fiadoSaldado_reembolsaEnEfectivo() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_mixto4");
+        Producto producto = crearProducto("Aceite", new BigDecimal("800.00"), 10);
+        Cliente cliente = crearCliente("Sol");
+        CuentaCorriente cc = crearCuentaCorriente(cliente, admin, new BigDecimal("50000.00"), BigDecimal.ZERO);
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.setCliente(cliente);
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.CUENTA_CORRIENTE, venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, admin);
+        new CuentaCorrienteService().registrarPagoDeuda(cc.getId(), new BigDecimal("800.00"), FormaPago.EFECTIVO, admin);
+
+        ventaService.devolverItem(venta.getId(), venta.getDetalles().get(0).getId(), 1, admin);
+
+        assertEquals("La deuda sigue en cero", 0, BigDecimal.ZERO.compareTo(deudaDe(cliente)));
+        assertEquals("Los $800 que pagó se devuelven por caja", 0, BigDecimal.ZERO
+            .compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+    }
+
     /** La lectura de pagos por lote agrupa por venta y respeta el orden de carga (la usa el historial de ventas). */
     @Test
     public void pagosPorLote_agrupaPorVenta() throws Exception {

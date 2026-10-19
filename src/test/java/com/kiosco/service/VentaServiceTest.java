@@ -480,6 +480,37 @@ public class VentaServiceTest {
         }
     }
 
+    /**
+     * El cobro de deuda vieja hecho junto con una venta forma parte de ella (mismo pago en
+     * efectivo, mismo total): anular la venta devuelve todo el efectivo y la deuda vieja vuelve
+     * a quedar como estaba. Antes la caja devolvía los $1500 pero la deuda quedaba en $0.
+     */
+    @Test
+    public void anularVenta_conCobroDeDeudaPrevia_restauraLaDeuda() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_anul_dprev");
+        Producto producto = crearProducto("Yerba", new BigDecimal("1000.00"), 10);
+        Cliente cliente = crearCliente("Juan");
+        crearCuentaCorriente(cliente, admin, BigDecimal.ZERO, new BigDecimal("500.00"));
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.setCliente(cliente);
+        venta.agregarDetalle(producto, 1);
+        venta.setDeudaPreviaAgregada(new BigDecimal("500.00"));
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal())); // 1000 + 500
+        ventaService.procesarVentaCompleta(venta, admin);
+
+        com.kiosco.dao.CuentaCorrienteDAO ccDAO = new com.kiosco.dao.CuentaCorrienteDAO();
+        assertEquals(0, BigDecimal.ZERO.compareTo(ccDAO.findByClienteId(cliente.getId()).getSaldoDeuda()));
+
+        ventaService.anularVenta(venta.getId(), admin, "error de carga");
+
+        assertEquals("Se devuelven los $1500 cobrados", 0, BigDecimal.ZERO
+            .compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+        assertEquals("La deuda vieja vuelve a $500", 0, new BigDecimal("500.00")
+            .compareTo(ccDAO.findByClienteId(cliente.getId()).getSaldoDeuda()));
+    }
+
     // ── Validaciones del service ─────────────────────────────────────────────
     // El service rechaza cantidades negativas, pagos que no coinciden con el total y
     // ventas sin pagos. Todas son todo-o-nada: no tocan stock ni dejan filas.

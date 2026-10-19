@@ -685,6 +685,8 @@ public class VentaService {
      *       reembolsado y se pagaría de más.</li>
      *   <li>Cada pago se revierte según su forma: el efectivo sale de la caja y el fiado
      *       baja la deuda del cliente. Se admite pago mixto.</li>
+     *   <li>Si con la venta se cobró deuda vieja, esa deuda se restituye: el cobro viajó en el
+     *       mismo pago que se devuelve entero.</li>
      *   <li>Se devuelve al stock solo lo que no se había devuelto antes.</li>
      * </ul>
      *
@@ -745,6 +747,14 @@ public class VentaService {
                 } else if (FormaPago.CUENTA_CORRIENTE.equals(vp.getFormaPago())) {
                     reembolsarFiado(venta, vp.getMonto(), usuario, desc, em);
                 }
+            }
+
+            // El cobro de deuda vieja hecho con la venta viaja en el mismo pago: al devolver
+            // todo el efectivo, esa deuda tiene que volver a la cuenta del cliente.
+            BigDecimal deudaPrevia = ccMovimientoDAO.sumarPagosPorDescripcion(
+                venta.getId(), DESCRIPCION_COBRO_DEUDA_PREVIA, em);
+            if (deudaPrevia.signum() > 0) {
+                restaurarDeudaPrevia(venta, deudaPrevia, usuario, em);
             }
 
             venta.setEstadoVenta(EstadoVenta.ANULADA);
@@ -826,8 +836,35 @@ public class VentaService {
     }
 
     /**
+     * Restituye la deuda vieja que se había cobrado junto con una venta que ahora se anula:
+     * suma el monto al saldo del cliente y deja un movimiento DEUDA con el saldo antes y
+     * después. Es la reversa de {@code registrarCobroDeudaVieja}.
+     */
+    private void restaurarDeudaPrevia(Venta v, BigDecimal monto, Usuario u, EntityManager em) {
+        if (v.getCliente() == null) return;
+        CuentaCorriente cc = cuentaCorrienteDAO.findByClienteId(v.getCliente().getId(), em);
+        if (cc == null) return;
+        BigDecimal saldoAnt = cc.getSaldoDeuda();
+        cuentaCorrienteDAO.actualizarSaldo(cc.getId(), monto, diasPlazoFiado(), em);
+        em.refresh(cc);
+        CcMovimiento ccm = new CcMovimiento();
+        ccm.setCuentaCorriente(cc);
+        ccm.setTipoMovimiento(TipoMovimientoCC.DEUDA);
+        ccm.setMonto(monto);
+        ccm.setSaldoAnterior(saldoAnt);
+        ccm.setSaldoNuevo(saldoAnt.add(monto));
+        ccm.setDescripcion("Anulación - restituye deuda previa - Venta #" + v.getNumeroVenta());
+        ccm.setVenta(v);
+        ccm.setUsuario(em.getReference(Usuario.class, u.getId()));
+        ccMovimientoDAO.save(ccm, em);
+    }
+
+    /** Texto de los reembolsos por devolución (lo sigue el número de venta); sirve para sumar lo ya reembolsado. */
+    private static final String DESCRIPCION_DEVOLUCION_ITEM = "Devolución ítem - Venta #";
+
+    /**
      * Devolución parcial de un ítem: revierte stock, marca cantidad_devuelta,
-     * recalcula el total de la venta y reembolsa (CC si fue fiado, caja si fue efectivo).
+     * recalcula el total de la venta y reembolsa (primero a la CC lo fiado, el resto por caja).
      * Todo en una sola transacción JPA.
      *
      * <p>Reglas:</p>
@@ -835,9 +872,10 @@ public class VentaService {
      *   <li>La cantidad debe ser mayor a cero y no superar lo que queda por devolver del ítem.</li>
      *   <li>No se devuelven ítems de una venta anulada (el stock ya se revirtió).</li>
      *   <li>El reembolso es lo que realmente se pagó por las unidades devueltas (precio con
-     *       su descuento de línea y la parte proporcional del descuento general de la venta). Si la venta tuvo
-     *       fiado, baja la deuda; si no y hubo efectivo, sale de la caja y exige turno abierto
-     *       (si no, se cancela todo).</li>
+     *       su descuento de línea y la parte proporcional del descuento general de la venta).
+     *       Fiado primero: baja la deuda hasta lo fiado en esta venta que todavía no se
+     *       reembolsó, sin dejarla negativa; el resto sale de la caja (si la venta fue en
+     *       efectivo o fiado) y exige turno abierto (si no, se cancela todo).</li>
      *   <li>Sirve también para ventas de turnos ya cerrados.</li>
      * </ul>
      * Al terminar audita la acción {@code DEVOLUCION_ITEM}.
@@ -916,36 +954,56 @@ public class VentaService {
                 .multiply(new BigDecimal(cantidadADevolver)).multiply(factor)
                 .setScale(2, java.math.RoundingMode.HALF_UP);
 
-            boolean fueFiado = venta.getVentaPagos().stream()
-                .anyMatch(vp -> FormaPago.CUENTA_CORRIENTE.equals(vp.getFormaPago()));
-            boolean fueEfectivo = venta.getVentaPagos().stream()
-                .anyMatch(vp -> FormaPago.EFECTIVO.equals(vp.getFormaPago()));
+            // 5) Reembolso, fiado primero: baja la deuda hasta lo que se fió en esta venta y
+            //    todavía no se reembolsó, sin dejarla negativa (si el cliente ya pagó, no hay
+            //    deuda que bajar). Lo que sobra sale en efectivo de la caja.
+            BigDecimal fiadoVenta = BigDecimal.ZERO;
+            boolean fueEfectivo = false;
+            for (VentaPago vp : venta.getVentaPagos()) {
+                if (FormaPago.CUENTA_CORRIENTE.equals(vp.getFormaPago())) fiadoVenta = fiadoVenta.add(vp.getMonto());
+                else if (FormaPago.EFECTIVO.equals(vp.getFormaPago())) fueEfectivo = true;
+            }
+            BigDecimal aCuentaCorriente = BigDecimal.ZERO;
+            CuentaCorriente cc = venta.getCliente() != null
+                ? cuentaCorrienteDAO.findByClienteId(venta.getCliente().getId(), em) : null;
+            if (fiadoVenta.signum() > 0 && cc != null) {
+                BigDecimal yaReembolsado = ccMovimientoDAO.sumarPagosPorDescripcion(
+                    venta.getId(), DESCRIPCION_DEVOLUCION_ITEM, em);
+                BigDecimal saldo = cc.getSaldoDeuda() != null ? cc.getSaldoDeuda() : BigDecimal.ZERO;
+                aCuentaCorriente = montoDevuelto.min(fiadoVenta.subtract(yaReembolsado)).min(saldo)
+                    .max(BigDecimal.ZERO);
+            }
+            // Lo que no se pudo bajar de la deuda se devuelve en efectivo si la venta se cobró en
+            // efectivo o fiado (un fiado ya saldado es plata que el cliente puso). Una venta solo
+            // con tarjeta o transferencia no registra reembolso, igual que antes.
+            BigDecimal aEfectivo = (fueEfectivo || fiadoVenta.signum() > 0)
+                ? montoDevuelto.subtract(aCuentaCorriente) : BigDecimal.ZERO;
 
-            // 5) Reembolso: fiado -> baja deuda; efectivo -> egreso de caja (si hay turno).
             // Reutiliza las mismas primitivas que anularVenta (misma lógica de reversión).
-            String descDev = "Devolución ítem - Venta #" + venta.getNumeroVenta();
-            if (fueFiado && venta.getCliente() != null) {
-                // Fiado: baja la deuda del cliente. NO necesita turno abierto, así que
-                // funciona también para devoluciones de ventas de turnos ya cerrados.
-                reembolsarFiado(venta, montoDevuelto, usuario, descDev, em);
-            } else if (fueEfectivo) {
+            String descDev = DESCRIPCION_DEVOLUCION_ITEM + venta.getNumeroVenta();
+            if (aCuentaCorriente.signum() > 0) {
+                // No necesita turno abierto: funciona también para ventas de turnos ya cerrados.
+                reembolsarFiado(venta, aCuentaCorriente, usuario, descDev, em);
+            }
+            if (aEfectivo.signum() > 0) {
                 // Efectivo: hay que sacar plata del cajón, así que requiere una caja abierta.
                 // Sin turno se BLOQUEA con un mensaje claro. El throw va dentro de la
                 // transacción: el catch(RuntimeException) hace rollback y todo se deshace
-                // (ni stock revertido, ni cantidad_devuelta, ni total tocados).
+                // (ni stock revertido, ni cantidad_devuelta, ni total, ni deuda tocados).
                 if (cajaService.getTurnoActivo() == null) {
                     throw new IllegalStateException(
-                        "No se puede registrar la devolución en efectivo ($" + montoDevuelto +
+                        "No se puede registrar la devolución en efectivo ($" + aEfectivo +
                         ") sin una caja abierta. Abrí un turno de caja para poder reembolsar.");
                 }
-                reembolsarEfectivo(venta, montoDevuelto, usuario, descDev, ReferenciaTipo.DEVOLUCION, em);
+                reembolsarEfectivo(venta, aEfectivo, usuario, descDev, ReferenciaTipo.DEVOLUCION, em);
             }
 
             em.getTransaction().commit();
 
             auditoriaService.registrarAccion(usuario, "DEVOLUCION_ITEM", "venta_detalles",
                 "Venta #" + venta.getNumeroVenta() + " | detalle " + detalleId +
-                " | x" + cantidadADevolver + " | $" + montoDevuelto);
+                " | x" + cantidadADevolver + " | $" + montoDevuelto +
+                " (CC $" + aCuentaCorriente + " | Efectivo $" + aEfectivo + ")");
 
         } catch (RuntimeException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();

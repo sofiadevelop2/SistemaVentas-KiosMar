@@ -1,6 +1,8 @@
 # Progreso KiosMar
 
 ## Hecho
+- Corrección (tanda 35): `anularVenta` restituye la deuda previa cobrada con la venta (movimiento DEUDA "Anulación - restituye deuda previa"); `devolverItem` reembolsa fiado primero (hasta lo fiado en la venta no reembolsado y sin dejar la deuda negativa) y el resto por caja. AGENTS.md: reglas de no-merge y de reversas espejadas. 5 tests nuevos; suite 197 verde con `xvfb-run`.
+- Documentación (tanda 34): README (sección Pruebas: 192 tests en 25 clases, tests de ui/ con `xvfb-run`) y AGENTS.md (sacada la nota vieja de "solo ValidationUtilsTest") alineados con el código. Conteos de 18 entidades, 21 tablas, 25 permisos y 51 asignaciones verificados contra `schema.sql`. Suite 192 verde con `xvfb-run`.
 - Diseño (tandas 27–33): colores y fuentes con nombre en `Theme` (sin `Arial`/`SansSerif` ni `new Color` sueltos en las pantallas; textos de estado con contraste AA); nuevo `Avisos` (cartel de éxito que no frena el trabajo, diálogos uniformes de información, advertencia y error) usado por toda la UI; nuevo `Formularios` (Enter guarda, foco inicial, revisión al salir del campo) en Cliente, Proveedor, Categoría y Usuario; números alineados a la derecha en tablas; estado vacío en 5 tablas más; aviso en el menú para un rol sin módulos. No se tocaron los atajos de teclado del punto de venta (decisión de Sofía). Suite 192.
 - Corrección (tanda 26): el total de una venta recalculado tras una devolución conserva la deuda previa cobrada (se reconstruye desde la cuenta corriente); limpiezas: sin `EstadoCellRenderer`, TXT de stock en UTF-8, historial de ventas con una sola carga y pagos leídos por lote. Suite 184.
 - Corrección (tanda 25): email acepta "+" y dominios largos; teléfonos `+54 …` en CSV sin apóstrofe; límite de crédito: 0 = sin tope y uno menor a la deuda se guarda tras confirmar. Suite 183.
@@ -969,6 +971,14 @@
     importes en otros servicios.
 
 ## Pendiente
+- Revisión 2026-10-18 (verificado con tests temporales en H2, no incorporados):
+  1. ~~`anularVenta` con cobro de deuda previa~~ — corregido en tanda 35.
+  2. ~~`devolverItem` con pago mixto~~ — corregido en tanda 35. Queda de negocio: una venta solo
+     con tarjeta/transferencia sigue sin registrar reembolso al devolver.
+  3. `em.merge()` de entidades viejas (Producto, Usuario, Cliente) en VentaService/CompraService/etc.
+     pisa stock, precio, `activo` y contraseña cambiados mientras tanto. Usar `find`/`getReference`.
+  4. Sin validar en el service: `deudaPreviaAgregada` negativa o mayor a la deuda, `detalleId` de otra
+     venta en `devolverItem`, precio unitario en $0. `PermissionManager` no mira `activo`.
 - Siguientes tandas de `AUDITORIA_2026-10-07.md` (H1-H4 ya corregidos), en
   el orden que Sofia decida (sugerido: contraste y accesibilidad, después
   legales/decisiones de negocio). Antes de entregar: probar en una PC con
@@ -1078,7 +1088,7 @@
 ## Ojo
 - 2026-10-11: `ConfiguracionFrame` ahora muestra el formulario dentro de un `JScrollPane` vertical.
 - El borde del scroll queda eliminado y el desplazamiento de rueda avanza 16 píxeles por unidad.
-- Validación pendiente: `mvn` no está disponible en el `PATH` de este entorno.
+- Validado 2026-10-18: suite completa verde (192) con `xvfb-run`.
 - El entorno de este agente es efímero: si se reinicia, se pierde todo archivo
   no guardado por Sofia. Este PROGRESO.md es la memoria entre sesiones — si algo
   importante pasa, anotarlo acá antes de cerrar.
