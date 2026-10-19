@@ -6,61 +6,80 @@ import java.time.LocalDateTime;
 import org.hibernate.Hibernate;
 
 /**
- * Entidad JPA mapeada a la tabla 'caja_turnos'.
+ * Turno de caja: período en que un usuario opera la caja, desde que la abre con
+ * un monto inicial hasta que la cierra con el arqueo (conteo de lo que hay). Toda venta
+ * y todo movimiento de dinero quedan atados a un turno, de modo que al cerrar se puede
+ * comparar lo que debería haber con lo que se contó.
  *
- * caja_turnos (id, usuario_id, fecha_apertura, fecha_cierre, monto_apertura,
- *   monto_cierre, monto_ventas, monto_retiros, monto_transferencias,
- *   estado ENUM('ABIERTO','CERRADO'), observaciones)
- *
- * usuario es @ManyToOne EAGER; usuarioId se conserva @Transient por
- * compatibilidad con el DAO JDBC. estado ENUM → String. Se preserva toda la
- * lógica de negocio del POJO original.
+ * Entidad JPA (Java Persistence API, mapeo objeto-tabla) mapeada a 'caja_turnos'.
+ * <ul>
+ *   <li>El estado es 'ABIERTO' o 'CERRADO' (ver {@code EstadoCaja}). Hay como máximo un
+ *   turno abierto a la vez; lo abre y lo cierra {@code CajaService}.</li>
+ *   <li>El usuario se carga EAGER (junto con el turno) porque las pantallas muestran
+ *   quién tiene la caja. {@code usuarioId} es transitorio (no se persiste) y sirve a
+ *   quien sólo conoce el id.</li>
+ *   <li>Los montos son {@code BigDecimal} con 2 decimales: con dinero se evita
+ *   {@code double} porque acumula errores de redondeo.</li>
+ * </ul>
+ * Colabora con Usuario y CajaMovimiento (los movimientos del turno).
  */
 @Entity
 @Table(name = "caja_turnos")
 public class CajaTurno {
 
+    // Clave primaria; la genera la base con AUTO_INCREMENT (IDENTITY).
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Integer id;
 
+    // Usuario que abrió el turno y opera la caja.
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
     @Transient
-    private Integer usuarioId; // Compatibilidad con el DAO
+    private Integer usuarioId; // Sólo conveniencia: no se persiste
 
+    // Momento en que se abrió el turno.
     @Column(name = "fecha_apertura")
     private LocalDateTime fechaApertura;
 
+    // Momento del cierre; null mientras el turno sigue abierto.
     @Column(name = "fecha_cierre")
     private LocalDateTime fechaCierre;
 
+    // Efectivo con el que arranca la caja (el "cambio" inicial).
     @Column(name = "monto_apertura", precision = 12, scale = 2)
     private BigDecimal montoApertura;
 
+    // Efectivo contado físicamente al cerrar (lo que hay realmente en la caja).
     @Column(name = "monto_cierre", precision = 12, scale = 2)
     private BigDecimal montoCierre;
 
+    // Total de ventas del turno; se escribe recién al cerrar (abierto vale cero).
     @Column(name = "monto_ventas", precision = 12, scale = 2)
     private BigDecimal montoVentas;
 
+    // Total de egresos del turno; se escribe recién al cerrar (abierto vale cero).
     @Column(name = "monto_retiros", precision = 12, scale = 2)
     private BigDecimal montoRetiros;
 
+    // Columna mapeada para transferencias; el resto del código Java no la lee ni la escribe, queda en cero.
     @Column(name = "monto_transferencias", precision = 12, scale = 2)
     private BigDecimal montoTransferencias;
 
+    // 'ABIERTO' o 'CERRADO' (constantes en EstadoCaja).
     @Column(name = "estado", length = 10)
     private String estado;
 
+    // Nota del cajero al cierre, seguida de la diferencia de caja calculada.
     @Column(name = "observaciones", columnDefinition = "TEXT")
     private String observaciones;
 
+    /** Constructor vacío (también lo usa JPA): deja los montos en cero. */
     public CajaTurno() {
-        // Inicializar en cero para evitar NullPointer en cálculos
+        // Todo en cero para evitar NullPointerException en los cálculos.
         this.montoApertura = BigDecimal.ZERO;
         this.montoVentas = BigDecimal.ZERO;
         this.montoRetiros = BigDecimal.ZERO;
@@ -107,25 +126,13 @@ public class CajaTurno {
     public String getObservaciones() { return observaciones; }
     public void setObservaciones(String observaciones) { this.observaciones = observaciones; }
 
-    // ── Nada de aritmética de plata acá ─────────────────────────────────────
-    //
-    // Esta entidad tenía getMontoEsperado() y getDiferencia(), eliminados el
-    // 2026-08-26. NO volver a agregarlos. Hacían
-    // apertura + monto_ventas − monto_retiros, que deja afuera los INGRESO
-    // manuales (plata real en el cajón que no viene de una venta) y toma los
-    // egresos de una columna que no cuenta PAGO_PROVEEDOR. Además esas dos
-    // columnas se escriben recién al cerrar: con el turno abierto están en cero.
-    //
-    // Eran la CUARTA definición del mismo número, y para cuando se borraron ya no
-    // las llamaba nadie — dos pantallas habían migrado a CajaService dejando
-    // comentarios que advertían contra ellas, pero desde otros archivos. El
-    // problema de dejar un método así: se llama igual que lo que uno busca, es
-    // público, y está en la clase que uno tiene abierta.
-    //
-    // El esperado y la diferencia salen de CajaService.calcularEfectivoEsperado()
-    // y CajaService.calcularDiferencia(), que son la fuente única y la que usa el
-    // arqueo de cierre.
+    // Esta entidad no calcula el efectivo esperado ni la diferencia de caja a propósito:
+    // apertura + ventas - retiros no contempla los INGRESO manuales ni los pagos a
+    // proveedores, y monto_ventas/monto_retiros recién se escriben al cerrar (con el
+    // turno abierto valen cero). Ambos valores salen de CajaService.calcularEfectivoEsperado()
+    // y CajaService.calcularDiferencia(), fuente única que también usa el arqueo de cierre.
 
+    /** Texto corto para listas y combos: "Turno Caja {id} - {nombre del cajero}". */
     @Override
     public String toString() {
         String nombreUsuario = (usuario != null && usuario.getNombreCompleto() != null)
@@ -135,18 +142,9 @@ public class CajaTurno {
     }
 
     /**
-     * Igualdad por identidad de base: el id. Dos precauciones propias de JPA:
-     *
-     * 1. Hibernate.getClass() y no getClass() pelado. Una relacion LAZY entrega un
-     *    proxy, que es una subclase generada, y el getClass() del proxy NO es igual
-     *    al de la instancia real de la misma fila. Verificado contra esta base: el
-     *    cliente id 1 cargado como proxy y cargado directo da getClass() distintos,
-     *    asi que un equals() con getClass() los daria por distintos siendo la misma
-     *    fila. Hibernate.getClass() desenvuelve el proxy y devuelve la clase real.
-     *
-     * 2. id null = entidad transitoria: solo es igual a si misma. Dos objetos nuevos
-     *    con los mismos datos son cosas distintas mientras no se persistan, porque
-     *    todavia no hay identidad de base que comparar.
+     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
+     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
+     * null (entidad aún no persistida) sólo es igual a sí misma.
      */
     @Override
     public boolean equals(Object o) {
@@ -157,13 +155,9 @@ public class CajaTurno {
     }
 
     /**
-     * Constante por clase, a proposito, y no derivado del id: al persistir, el id
-     * pasa de null a un valor real, y un hashCode que dependiera de el cambiaria,
-     * dejando a la entidad perdida dentro de cualquier HashSet donde ya estuviera.
-     *
-     * Se usa la clase literal y no getClass(), por lo mismo del punto 1: getClass()
-     * sobre un proxy da otra clase, o sea otro hash, y el proxy y su instancia real
-     * caerian en buckets distintos del Set.
+     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
+     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
+     * literal porque getClass() de un proxy daría otro hash.
      */
     @Override
     public int hashCode() {

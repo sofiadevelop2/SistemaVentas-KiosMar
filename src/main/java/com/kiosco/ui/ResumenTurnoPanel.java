@@ -19,32 +19,29 @@ import com.kiosco.service.CajaService;
 import com.kiosco.util.Formato;
 
 /**
- * El arqueo de un turno, en columnas. Un solo componente para los dos lugares
- * donde se muestra.
+ * Panel con el arqueo (resumen de caja) de un turno, en dos columnas: concepto a
+ * la izquierda e importe a la derecha. Lo comparten {@link CierreCajaDialog}
+ * (al cerrar el turno) y el cuadro "Detalles del Turno" de
+ * {@link HistorialCajaFrame} (al consultar un turno anterior).
  *
- * POR QUÉ EXISTE. Estas mismas líneas se armaban en dos archivos distintos:
- * {@link CierreCajaDialog} (para cerrar el turno) y el cuadro "Detalles del
- * Turno" de {@link HistorialCajaFrame} (para mirar uno viejo). No se parecían:
- * eran las MISMAS cinco cifras, con las mismas llamadas al service, escritas dos
- * veces. La de Detalles además las escupía como un bloque de texto con {@code \n},
- * donde cada importe arrancaba donde terminaba su etiqueta y no había forma de
- * comparar las cifras de un vistazo.
+ * Se presenta en columna porque un arqueo se lee verticalmente: apertura, más lo
+ * que entró, menos lo que salió, igual al monto esperado; con los importes
+ * alineados a la derecha la cuenta se sigue de un vistazo.
  *
- * LA COLUMNA NO ES DECORACIÓN. Un arqueo se lee verticalmente: apertura, más lo
- * que entró, menos lo que salió, igual al esperado. Con los importes alineados a
- * la derecha esa cuenta se sigue con el ojo; en un párrafo, no.
- *
- * LOS DATOS NO SE CALCULAN ACÁ. Vienen de {@link CajaService#resumirTurno},
- * que es lo que hace que las dos pantallas no puedan mostrar números distintos
- * sobre el mismo turno.
+ * El panel no calcula nada: los datos vienen de {@link CajaService#resumirTurno},
+ * de modo que ambas pantallas muestran siempre las mismas cifras para un turno.
  */
 public class ResumenTurnoPanel extends JPanel {
 
+    /** Formato de fecha y hora que se muestra en las líneas de apertura y cierre. */
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    /** Próxima fila libre del {@code GridBagLayout}; cada renglón o separador la avanza en uno. */
     private int fila = 0;
 
     /**
+     * Arma el panel completo con las cifras recibidas.
+     *
      * @param turno    el turno a mostrar
      * @param resumen  sus cifras, ya calculadas por el service
      * @param titulo   título del borde, o null para que no lo tenga
@@ -59,12 +56,25 @@ public class ResumenTurnoPanel extends JPanel {
         construir(turno, resumen);
     }
 
+    /**
+     * Agrega los renglones del arqueo en orden de lectura:
+     * <ul>
+     *   <li>Operador y monto de apertura (el efectivo con el que arrancó el turno).</li>
+     *   <li>Lo que entró (ventas en efectivo e ingresos manuales) y lo que salió
+     *       (retiros y egresos).</li>
+     *   <li>El efectivo esperado: lo que debería haber en el cajón según los movimientos.</li>
+     *   <li>Solo si el turno ya se cerró: lo contado y la diferencia contra lo esperado.</li>
+     * </ul>
+     * Si falta el turno o el resumen (por ejemplo, no hay caja abierta o falló la carga),
+     * muestra un único renglón avisando que no se pudo cargar.
+     */
     private void construir(CajaTurno turno, CajaService.ResumenTurno r) {
         if (turno == null || r == null) {
             filaResumen("No se pudo cargar el resumen del turno", "", false, true);
             return;
         }
 
+        // 1) Encabezado: quién operó la caja y con cuánto efectivo abrió.
         filaResumen("Operador",
             turno.getUsuario() != null ? turno.getUsuario().getNombreCompleto() : "N/A",
             false, false);
@@ -73,21 +83,20 @@ public class ResumenTurnoPanel extends JPanel {
 
         separador();
 
-        // "Ingresos manuales" es una línea propia y no se suma a Ventas: es plata
-        // real en el cajón que no viene de una venta. Sin ella, la cuenta no cierra
-        // —el importe estaba dentro del esperado pero no figuraba en ningún renglón—
-        // y quien arqueaba no entendía de dónde salía la diferencia.
+        // 2) Movimientos de efectivo del turno. "Ingresos manuales" es una línea propia y no se suma a Ventas: es dinero
+        // real en el cajón que no proviene de una venta. Sin ese renglón, la cuenta
+        // del arqueo no cerraría, porque el importe forma parte del monto esperado.
         filaResumen("Ventas en efectivo",  Formato.moneda(r.ventasEfectivo), false, false);
         filaResumen("Ingresos manuales",   Formato.moneda(r.ingresosManuales), false, false);
         filaResumen("Retiros y egresos", "− " + Formato.moneda(r.egresos), false, true);
 
+        // 3) Resultado de la cuenta: apertura + ventas + ingresos - egresos.
         separador();
         filaResumen("Efectivo esperado", Formato.moneda(r.esperado), true, false);
 
-        // El bloque del cierre solo si el turno YA se cerró. Se decide por el
-        // resumen del service (que mira el estado), no por monto_cierre != null:
-        // esa columna arranca en cero y nunca es NULL, así que preguntarle nunca
-        // distinguió un turno abierto de uno cerrado.
+        // 4) El bloque del cierre se muestra sólo si el turno ya se cerró. Se decide con
+        // el resumen del service (que mira el estado) y no con monto_cierre != null,
+        // porque esa columna arranca en cero y nunca es NULL.
         if (r.tieneArqueo()) {
             separador();
             if (turno.getFechaCierre() != null) {
@@ -101,24 +110,32 @@ public class ResumenTurnoPanel extends JPanel {
         }
     }
 
-    /** La diferencia, con su nombre en criollo y el color del signo. */
+    /**
+     * La diferencia del arqueo, rotulada como faltante o sobrante y coloreada según el signo.
+     * La diferencia es lo contado al cerrar menos lo esperado: positiva es sobrante (verde),
+     * negativa es faltante (rojo) y cero se muestra como "Diferencia" sin color especial.
+     * Se usa {@code BigDecimal.signum()} para decidir porque compara con cero sin
+     * depender de la escala (0 y 0,00 son lo mismo).
+     *
+     * @param diferencia contado menos esperado, nunca null (el llamador ya verificó que hay arqueo)
+     */
     private void filaDiferencia(BigDecimal diferencia) {
         String etiqueta;
         Color color;
         int signo = diferencia.signum();
         if (signo > 0) {
             etiqueta = "Sobrante";
-            color = new Color(0, 128, 0);
+            color = com.kiosco.util.Theme.TEXT_OK;
         } else if (signo < 0) {
             etiqueta = "Faltante";
-            color = new Color(200, 0, 0);
+            color = com.kiosco.util.Theme.TEXT_DANGER;
         } else {
             etiqueta = "Diferencia";
             color = Color.BLACK;
         }
 
-        // El importe en valor absoluto: el signo ya lo dice la palabra, y
-        // "Faltante: $-500,00" se lee dos veces en negativo.
+        // Se muestra el valor absoluto: el signo ya lo expresa la palabra
+        // (evita rótulos como "Faltante: $-500,00", doblemente negativos).
         JLabel[] labels = filaResumen(etiqueta,
             signo == 0 ? Formato.moneda(diferencia) : Formato.moneda(diferencia.abs()),
             true, false);
@@ -128,8 +145,12 @@ public class ResumenTurnoPanel extends JPanel {
 
     /**
      * Una fila: concepto a la izquierda, importe a la derecha.
+     * El concepto se estira para ocupar el ancho disponible y el importe queda pegado
+     * al borde derecho, así los importes se alinean en una misma columna.
      *
-     * @return {etiqueta, importe}, para poder retocarles el color desde afuera.
+     * @param destacado el renglón va en negrita y más grande (totales y diferencia)
+     * @param atenuado  el renglón va en gris oscuro (lo que resta, como los egresos)
+     * @return {etiqueta, importe}, para poder cambiarles el color desde afuera.
      */
     private JLabel[] filaResumen(String concepto, String importe,
                                  boolean destacado, boolean atenuado) {
@@ -162,6 +183,7 @@ public class ResumenTurnoPanel extends JPanel {
         return new JLabel[]{lblConcepto, lblImporte};
     }
 
+    /** Agrega una línea horizontal que ocupa las dos columnas, para separar los bloques del arqueo. */
     private void separador() {
         GridBagConstraints g = new GridBagConstraints();
         g.gridy = fila; g.gridx = 0; g.gridwidth = 2;

@@ -30,34 +30,73 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.AuditoriaService;
 import com.kiosco.service.UsuarioService;
 
+/**
+ * Pantalla de logs de actividad (auditoría): la bitácora de quién hizo qué y cuándo en el
+ * sistema. Sirve para revisar altas, bajas, cambios de contraseña, aperturas de caja, ventas, etc.,
+ * y detectar acciones sospechosas o reconstruir qué pasó ante un faltante.
+ *
+ * <p>Qué ve el usuario: una tabla con Usuario, Acción, Tabla, Detalle (una frase en castellano,
+ * por ejemplo "Juan editó al cliente"), Datos (el texto crudo que dejó el service) y Fecha. Arriba
+ * hay un buscador de texto libre y filtros por acción, usuario y rango de fechas (por defecto, los
+ * últimos 6 meses). Las filas de baja se pintan en rojo y las de contraseña en amarillo.
+ *
+ * <p>Reglas:
+ * <ul>
+ *   <li>Permiso: {@code AUDITORIA_VER}. El menú de {@code MainWindow} solo muestra esta pantalla
+ *       a quien lo tiene, y además {@code AuditoriaService} lo vuelve a verificar en cada consulta.</li>
+ *   <li>El service devuelve como máximo {@code AuditoriaService.MAX_LOGS} registros (los más
+ *       recientes); si se llega a ese tope se muestra un aviso para que el usuario achique el rango.</li>
+ *   <li>La pantalla es de solo lectura: nunca modifica la auditoría.</li>
+ * </ul>
+ *
+ * <p>Colabora con {@code AuditoriaService} (consulta de logs) y {@code UsuarioService} (lista de
+ * usuarios para el filtro). Es un {@code JInternalFrame}: una ventana interna que vive dentro del
+ * escritorio de {@code MainWindow}.
+ */
 public class LogsActividadFrame extends JInternalFrame {
 
+    // Índices de columna del modelo de la tabla (se usan para ocultar, ordenar y dar formato).
     private static final int COL_ID       = 0;
     private static final int COL_ACCION   = 2;
     private static final int COL_DETALLE  = 4;   // la frase legible
     private static final int COL_DATOS    = 5;   // el texto crudo del service
     private static final int COL_IP       = 6;
     private static final int COL_FECHA    = 7;
+    /** Logger (registro de eventos) de la pantalla. */
     private static final org.slf4j.Logger log =
         org.slf4j.LoggerFactory.getLogger(LogsActividadFrame.class);
     
+    /** Service de auditoría: busca los registros de actividad y las acciones distintas. */
     private final AuditoriaService auditoriaService;
+    /** Service de usuarios, usado para poblar el filtro por usuario. */
     private final UsuarioService usuarioService;
+    /** Usuario logueado; el service valida que pueda ver la auditoría. */
     private final Usuario usuarioActual;
     
+    /** Tabla de registros y su modelo (no editable). */
     private JTable table;
     private DefaultTableModel tableModel;
+    /** Texto libre a buscar en detalle, tabla, acción, usuario e IP. */
     private JTextField txtBuscar;
     private JButton btnBuscar;
     private JButton btnLimpiar;
+    /** Filtro por código de acción; el elemento {@code null} significa "Todas". */
     private JComboBox<String> cmbAccionFiltro;
+    /** Filtro por usuario; el elemento {@code null} significa "Todos". */
     private JComboBox<Usuario> cmbUsuarioFiltro;
+    /** Selectores de fecha del rango consultado (ambos días inclusive). */
     private javax.swing.JSpinner spnDesde;
     private javax.swing.JSpinner spnHasta;
+    /** Cantidad de filas que quedaron en la tabla después de todos los filtros. */
     private JLabel lblTotalRegistros;
-    /** Aviso de resultado truncado; vacío cuando no se llegó al tope. */
+    /** Aviso de resultado truncado; queda vacío cuando no se llegó al tope de registros. */
     private JLabel lblTruncado;
     
+  /**
+   * Construye la pantalla y carga los registros del rango por defecto (últimos 6 meses).
+   *
+   * @param usuarioActual usuario logueado; se pasa a los services para que verifiquen su permiso
+   */
   public LogsActividadFrame(Usuario usuarioActual) {
         this.usuarioActual = usuarioActual;
         this.auditoriaService = new AuditoriaService();
@@ -68,6 +107,12 @@ public class LogsActividadFrame extends JInternalFrame {
         actualizarBotones();
     }
     
+    /**
+     * Arma toda la interfaz: búsqueda, filtros, tabla con orden y renderer, totales y eventos.
+     * Los filtros de acción y de usuario se llenan con datos reales de la base (acciones
+     * distintas ya registradas y usuarios existentes); si esa carga falla, la pantalla igual se
+     * abre con el combo en "Todas" / "Todos".
+     */
     private void initComponents() {
         setTitle("Logs de Actividad");
         setSize(1200, 700);
@@ -99,14 +144,20 @@ public class LogsActividadFrame extends JInternalFrame {
         // Filtro por acción
         cmbAccionFiltro = new JComboBox<>();
         cmbAccionFiltro.addItem(null); // Todas
-        // Poblar dinámicamente con los valores reales de la columna 'accion' (ya VARCHAR(50)).
+        // Se puebla dinámicamente con los valores reales de la columna 'accion' (VARCHAR(50)).
         try {
-            for (String accion : auditoriaService.getAccionesDistintas()) {
+            for (String accion : auditoriaService.getAccionesDistintas(usuarioActual)) {
                 cmbAccionFiltro.addItem(accion);
             }
         } catch (SQLException ex) {
             log.warn("No se pudo poblar el filtro de acciones: {}", ex.getMessage(), ex);
-            // Si falla la carga, el combo queda solo con "Todas" (null) — no rompe el arranque del frame.
+            // Si falla la carga, el combo queda solo con "Todas" (null) y la pantalla igual se abre.
+        } catch (com.kiosco.constants.SinPermisoException ex) {
+            // No debería ocurrir en uso normal: MainWindow ya oculta este ítem del menú
+            // lateral según el permiso AUDITORIA_VER. Si igual llega acá (defensa en
+            // profundidad, es decir, una segunda barrera de seguridad), se avisa como
+            // en el resto de la UI.
+            com.kiosco.util.UiErrores.sinPermiso(this, ex);
         }
         // Muestra etiquetas amigables (Alta/Modificación/Baja) sin cambiar el valor real que se filtra.
         cmbAccionFiltro.setRenderer(new javax.swing.DefaultListCellRenderer() {
@@ -129,18 +180,16 @@ public class LogsActividadFrame extends JInternalFrame {
             com.kiosco.util.UiErrores.carga(this, "los usuarios del filtro", ex);
         }
         
-        // Cada etiqueta pegada a SU combo: se agregaban los dos labels primero y
-        // los dos combos después, y el FlowLayout los dejaba como
-        // "Acción: Usuario: [combo] [combo]".
+        // Cada etiqueta se agrega junto a su combo, para que el FlowLayout las
+        // muestre como "Acción: [combo] Usuario: [combo]".
         panelFiltros.add(new JLabel("Acción:"));
         panelFiltros.add(cmbAccionFiltro);
         panelFiltros.add(new JLabel("Usuario:"));
         panelFiltros.add(cmbUsuarioFiltro);
 
-        // Rango de fechas — mismos helpers y mismo default de 6 meses que
-        // HistorialVentasFrame y MovimientosStockFrame, para no introducir un tercer
-        // criterio distinto. Antes esta pantalla no tenía filtro de fecha y traía la
-        // tabla de auditoría entera.
+        // Rango de fechas: mismos helpers y mismo valor por defecto (6 meses) que
+        // HistorialVentasFrame y MovimientosStockFrame, para mantener un criterio
+        // único y no traer toda la tabla de auditoría.
         spnDesde = com.kiosco.util.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(6));
         spnHasta = com.kiosco.util.Theme.dateSpinner(java.time.LocalDate.now());
         panelFiltros.add(new JLabel("Desde:"));
@@ -154,11 +203,11 @@ public class LogsActividadFrame extends JInternalFrame {
         // Panel inferior con totales
         JPanel panelInferior = new JPanel(new FlowLayout(FlowLayout.LEFT));
         lblTotalRegistros = new JLabel("Registros mostrados: 0");
-        lblTotalRegistros.setFont(new Font("Arial", Font.BOLD, 14));
+        lblTotalRegistros.setFont(com.kiosco.util.Theme.FONT_DESTACADO);
         panelInferior.add(lblTotalRegistros);
 
         lblTruncado = new JLabel("");
-        lblTruncado.setForeground(new Color(0xB8, 0x6A, 0x00));
+        lblTruncado.setForeground(com.kiosco.util.Theme.TEXT_WARNING);
         panelInferior.add(lblTruncado);
         
         // Tabla
@@ -169,12 +218,10 @@ public class LogsActividadFrame extends JInternalFrame {
             }
 
             /**
-             * La Fecha va como LocalDateTime, no como texto.
-             *
-             * Con "dd/MM/yyyy HH:mm:ss" en el modelo, ordenar por fecha ordenaba
-             * alfabéticamente: todos los días 01 juntos, de cualquier mes y año.
-             * En la tabla más larga del sistema, y la que se mira justamente para
-             * seguir una secuencia de acciones.
+             * La Fecha se guarda como LocalDateTime y no como texto, para que al
+             * ordenar por fecha el orden sea cronológico (como texto
+             * "dd/MM/yyyy HH:mm:ss" se ordenaría alfabéticamente, agrupando todos
+             * los días 01 de cualquier mes y año).
              */
             @Override
             public Class<?> getColumnClass(int c) {
@@ -197,34 +244,30 @@ public class LogsActividadFrame extends JInternalFrame {
         tableModel.addColumn("IP");
         tableModel.addColumn("Fecha");
 
-        // FIX 3: ocultar columna ID (sigue accesible en el modelo)
+        // Oculta la columna ID (sigue accesible en el modelo).
         javax.swing.table.TableColumn colIdLog = table.getColumnModel().getColumn(0);
         colIdLog.setMinWidth(0); colIdLog.setMaxWidth(0); colIdLog.setPreferredWidth(0); colIdLog.setWidth(0);
-        javax.swing.table.TableColumn colIpLog = table.getColumnModel().getColumn(COL_IP); // IP: no aporta al usuario
+        javax.swing.table.TableColumn colIpLog = table.getColumnModel().getColumn(COL_IP); // la IP también se oculta: no aporta al usuario
         colIpLog.setMinWidth(0); colIpLog.setMaxWidth(0); colIpLog.setPreferredWidth(0); colIpLog.setWidth(0);
 
-        // El Detalle es lo que se viene a leer acá: se lleva el ancho.
+        // Anchos de columna: el Detalle es lo que se lee en esta pantalla, por eso es la más ancha.
         int[] anchos = {0, 140, 130, 100, 380, 240, 0, 150};
         for (int i = 0; i < anchos.length; i++) {
             if (anchos[i] > 0) table.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
         }
 
         // Un mismo renderer en TODAS las columnas: el color de la fila (baja,
-        // cambio de contraseña) tiene que valer para la fila entera, y con el
-        // modelo tipado Swing elige renderer por getColumnClass — la Fecha se
-        // iría por otro lado y perdería el color.
+        // cambio de contraseña) debe valer para la fila entera. Como Swing elige
+        // el renderer según getColumnClass, sin esto la Fecha usaría otro renderer
+        // y perdería el color.
         FilaLogRenderer rLog = new FilaLogRenderer();
         for (int i = 0; i < tableModel.getColumnCount(); i++) {
             table.getColumnModel().getColumn(i).setCellRenderer(rLog);
         }
 
-        // Orden por columna. Es la tabla más larga del sistema (248 filas hoy) y
-        // era la única sin ninguna forma de ordenar: para encontrar la última
-        // acción de un usuario había que recorrerla a ojo.
-        //
-        // Con la Fecha como LocalDateTime en el modelo —no como texto— ordenar por
-        // fecha da orden cronológico. Como texto "dd/MM/yyyy HH:mm:ss" ordenaba
-        // alfabéticamente: todos los días 01 juntos, de cualquier mes y año.
+        // Orden por columna. Es una de las tablas más largas del sistema, y ordenar
+        // permite, por ejemplo, encontrar la última acción de un usuario. Con la
+        // Fecha como LocalDateTime en el modelo, el orden por fecha es cronológico.
         javax.swing.table.TableRowSorter<javax.swing.table.DefaultTableModel> sorter =
             new javax.swing.table.TableRowSorter<>(tableModel);
         sorter.setComparator(COL_FECHA, (java.util.Comparator<java.time.LocalDateTime>) (x, y) -> {
@@ -233,36 +276,54 @@ public class LogsActividadFrame extends JInternalFrame {
             if (y == null) return 1;
             return x.compareTo(y);
         });
-        // La más reciente arriba: es el orden con el que uno entra a un log.
+        // Por defecto, el registro más reciente arriba.
         sorter.setSortKeys(java.util.Collections.singletonList(
             new javax.swing.RowSorter.SortKey(COL_FECHA, javax.swing.SortOrder.DESCENDING)));
         table.setRowSorter(sorter);
         
-        // Scroll para la tabla
-        JScrollPane scrollPane = new JScrollPane(table);
+        // Barra de desplazamiento de la tabla.
+        javax.swing.JComponent scrollPane = com.kiosco.util.Theme.tablaConEstadoVacio(table,
+            "No hay registros de actividad",
+            "Probá ampliar el rango de fechas o limpiar los filtros");
         scrollPane.setPreferredSize(new Dimension(1150, 450));
         
-        // Agregar componentes al frame
+        // Se agregan los paneles al frame.
         panelPrincipal.add(panelSuperior, BorderLayout.NORTH);
         panelPrincipal.add(scrollPane, BorderLayout.CENTER);
         panelPrincipal.add(panelInferior, BorderLayout.SOUTH);
         
         add(panelPrincipal);
         
-        // Eventos
+        // Eventos: buscar, limpiar y cambio de filtros recargan los datos.
         btnBuscar.addActionListener(this::btnBuscarActionPerformed);
         btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
         cmbAccionFiltro.addActionListener(this::cmbAccionFiltroActionPerformed);
         cmbUsuarioFiltro.addActionListener(this::cmbUsuarioFiltroActionPerformed);
         
-        // Enter para buscar
+        // Enter en el campo de texto también busca.
         txtBuscar.addActionListener(this::btnBuscarActionPerformed);
     }
     
+    /** Recarga la tabla con el texto actual del campo de búsqueda y los filtros vigentes. */
     private void cargarDatos() {
         cargarDatos(txtBuscar.getText());
     }
     
+    /**
+     * Consulta los registros del rango de fechas (con los filtros de acción y
+     * usuario aplicados en la consulta) y luego filtra en memoria por el texto
+     * libre. Avisa cuando el resultado llegó al tope de registros.
+     *
+     * <p>Pasos: 1) leer filtros y fechas de la pantalla; 2) pedir los registros al service
+     * (que verifica el permiso {@code AUDITORIA_VER}); 3) descartar los que no contienen el texto
+     * buscado; 4) cargar cada fila con su frase legible; 5) actualizar el contador y el aviso de tope.
+     *
+     * <p>Errores: un rango inválido ({@code hasta} anterior a {@code desde}) se informa como
+     * advertencia de validación; un fallo de base de datos o la falta de permiso se informan con
+     * los mensajes estándar de {@code UiErrores}.
+     *
+     * @param filtro texto libre (puede ser {@code null} o vacío, y no distingue mayúsculas)
+     */
     private void cargarDatos(String filtro) {
         try {
             tableModel.setRowCount(0);
@@ -274,13 +335,14 @@ public class LogsActividadFrame extends JInternalFrame {
             java.time.LocalDate desde = com.kiosco.util.Theme.spinnerDate(spnDesde);
             java.time.LocalDate hasta = com.kiosco.util.Theme.spinnerDate(spnHasta);
 
-            // Acción y usuario van a la QUERY, no al bucle: si se filtraran acá, después
-            // del tope de filas, "buscar por acción" pasaría a significar en silencio
-            // "buscar entre los últimos MAX_LOGS" en vez de "en todo el rango". El texto
-            // libre sí se filtra en memoria: no es indexable de forma simple.
+            // Acción y usuario se filtran en la consulta (query), no en el bucle: si se
+            // filtraran después del tope de filas, "buscar por acción" significaría
+            // buscar solo entre los últimos MAX_LOGS registros y no en todo el rango.
+            // El texto libre sí se filtra en memoria, porque no se puede indexar de forma simple.
             List<Auditoria> auditorias = auditoriaService.buscar(
                 desde, hasta, accionFiltro,
-                usuarioFiltro != null ? usuarioFiltro.getId() : null);
+                usuarioFiltro != null ? usuarioFiltro.getId() : null,
+                usuarioActual);
 
             boolean truncado = auditorias.size() >= AuditoriaService.MAX_LOGS;
 
@@ -288,7 +350,10 @@ public class LogsActividadFrame extends JInternalFrame {
                 String nombreUsuario = (auditoria.getUsuario() != null)
                     ? auditoria.getUsuario().getNombreCompleto() : "(desconocido)";
 
-                // Búsqueda de texto libre en cualquier campo (detalle, tabla, acción, usuario, IP)
+                // Búsqueda de texto libre. Se mira el texto crudo del service (valores_nuevos, que es
+                // lo que se ve en la columna Datos), la tabla, el código de acción, el usuario y la IP.
+                // Ojo: la frase de la columna Detalle se arma a partir de la acción, por lo que se
+                // encuentra buscando por esos mismos datos y no por las palabras de la frase.
                 if (!texto.isEmpty()) {
                     boolean match =
                         contiene(auditoria.getValoresNuevos(), texto) ||
@@ -314,36 +379,42 @@ public class LogsActividadFrame extends JInternalFrame {
             }
 
             lblTotalRegistros.setText("Registros mostrados: " + tableModel.getRowCount());
-            // El tope no es paginación: si el rango tiene más, se avisa y el usuario lo achica.
+            // El tope no es una paginación: si el rango tiene más registros, se avisa y el usuario debe achicar el rango.
             lblTruncado.setText(truncado
                 ? "   " + com.kiosco.util.Theme.AVISO + " Mostrando los " + AuditoriaService.MAX_LOGS + " más recientes del rango; "
                   + "puede haber más. Achicá el rango de fechas para verlos."
                 : "");
 
         } catch (IllegalArgumentException ex) {
-            // Rango inválido ('hasta' anterior a 'desde'): es un error del usuario, no del sistema.
-            JOptionPane.showMessageDialog(this, ex.getMessage(),
-                "Validación", JOptionPane.WARNING_MESSAGE);
+            // Rango inválido ('hasta' anterior a 'desde'): es una corrección del usuario, no una falla del sistema.
+            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
             com.kiosco.util.UiErrores.carga(this, "los logs de actividad", ex);
+        } catch (com.kiosco.constants.SinPermisoException ex) {
+            com.kiosco.util.UiErrores.sinPermiso(this, ex);
         }
     }
 
-    /** Contención de texto null-safe e insensible a mayúsculas. */
+    /**
+     * Indica si {@code campo} contiene {@code textoLower}, sin distinguir mayúsculas.
+     * Tolera {@code null} (devuelve {@code false}). {@code textoLower} ya debe venir en minúsculas.
+     */
     private static boolean contiene(String campo, String textoLower) {
         return campo != null && campo.toLowerCase().contains(textoLower);
     }
     
+    /** Deja habilitados los botones Buscar y Limpiar (no dependen de ninguna selección). */
     private void actualizarBotones() {
-        // Los botones siempre están habilitados
         btnBuscar.setEnabled(true);
         btnLimpiar.setEnabled(true);
     }
     
+    /** Evento del botón Buscar (y de Enter en el campo de texto): recarga los datos. */
     private void btnBuscarActionPerformed(ActionEvent e) {
         cargarDatos();
     }
     
+    /** Evento del botón Limpiar: borra texto y filtros, vuelve al rango por defecto y recarga. */
     private void btnLimpiarActionPerformed(ActionEvent e) {
         txtBuscar.setText("");
         cmbAccionFiltro.setSelectedItem(null);
@@ -355,15 +426,21 @@ public class LogsActividadFrame extends JInternalFrame {
         cargarDatos();
     }
     
+    /** Evento del combo de acción: recarga con el nuevo filtro. */
     private void cmbAccionFiltroActionPerformed(ActionEvent e) {
         cargarDatos();
     }
     
+    /** Evento del combo de usuario: recarga con el nuevo filtro. */
     private void cmbUsuarioFiltroActionPerformed(ActionEvent e) {
         cargarDatos();
     }
     
-    /** INSERT/UPDATE/DELETE → Alta/Modificación/Baja; el resto queda igual. */
+    /**
+     * Traduce los códigos genéricos INSERT/UPDATE/DELETE a Alta/Modificación/Baja para mostrarlos en
+     * el combo y en la columna Acción; cualquier otra acción se muestra tal cual. Es solo
+     * presentación: el valor que se filtra y se guarda sigue siendo el código original.
+     */
     private static String accionAmigable(String raw) {
         if (raw == null) return "";
         switch (raw) {
@@ -375,13 +452,15 @@ public class LogsActividadFrame extends JInternalFrame {
     }
 
     /**
-     * Lo que pasó, en una frase. "EDITAR_CLIENTE" + "clientes" no se lee: se
-     * descifra. Esta pantalla es la que se abre cuando algo no cuadra y hay que
-     * reconstruir quién tocó qué, y el código de la acción obliga a traducir
-     * mentalmente fila por fila.
+     * Arma una frase legible de lo ocurrido (por ejemplo, "Juan editó al cliente"),
+     * a partir del usuario y del código de la acción. Sirve para reconstruir
+     * rápidamente quién hizo qué sin interpretar códigos como "EDITAR_CLIENTE".
      *
-     * El código crudo sigue en la columna "Acción" (y es por donde se filtra),
-     * así que esto agrega lectura sin sacar nada.
+     * El código original se conserva en la columna "Acción" (que es la que se
+     * usa para filtrar).
+     *
+     * @param a registro de auditoría; si es {@code null} devuelve texto vacío
+     * @return "quién" + "verbo de la acción", por ejemplo "Ana Pérez abrió la caja"
      */
     private static String descripcionLegible(Auditoria a) {
         if (a == null) return "";
@@ -391,7 +470,14 @@ public class LogsActividadFrame extends JInternalFrame {
         return quien + " " + fraseDeAccion(accion, a.getTablaAfectada());
     }
 
-    /** El verbo de cada acción. Sin mapear, cae en el código con espacios. */
+    /**
+     * Devuelve el verbo de cada acción conocida (los códigos son los que escriben los services al
+     * auditar). Si la acción no está mapeada, usa su código en minúsculas y con espacios en lugar
+     * de guiones bajos, de modo que una acción nueva igual se lee razonablemente.
+     *
+     * @param accion código de la acción, ya en mayúsculas y sin espacios sobrantes
+     * @param tabla  tabla afectada; se agrega al final solo en las acciones genéricas
+     */
     private static String fraseDeAccion(String accion, String tabla) {
         switch (accion) {
             case "ABRIR_CAJA":              return "abrió la caja";
@@ -429,7 +515,7 @@ public class LogsActividadFrame extends JInternalFrame {
             case "CANCELAR_COMPRA":         return "canceló una compra";
             case "ERROR_TICKET":            return "no pudo imprimir un ticket";
 
-            // Los genéricos del DAO no dicen sobre qué: ahí sí suma la tabla.
+            // Las acciones genéricas del DAO (acceso a datos) no indican sobre qué actuaron, por eso se agrega la tabla.
             case "INSERT":                  return "dio de alta un registro" + enTabla(tabla);
             case "UPDATE":                  return "modificó un registro" + enTabla(tabla);
             case "DELETE":                  return "dio de baja un registro" + enTabla(tabla);
@@ -440,17 +526,19 @@ public class LogsActividadFrame extends JInternalFrame {
         }
     }
 
+    /** Devuelve " en &lt;tabla&gt;" para agregar a la frase, o vacío si no hay tabla. */
     private static String enTabla(String tabla) {
         return (tabla == null || tabla.isBlank()) ? "" : " en " + tabla;
     }
 
     /**
-     * Formato por columna y color de fila por acción.
+     * Da formato por columna (fecha, acción amigable, tooltip) y color a la fila
+     * según la acción: rojo para las bajas y amarillo para los movimientos de
+     * contraseña, que son lo que más interesa revisar en un registro de auditoría.
      *
-     * Rojo para las bajas y amarillo para los movimientos de contraseña: son las
-     * dos cosas que se buscan cuando se abre un log, y estaban al mismo tono que
-     * el resto. El renderer anterior pintaba solo la celda de Acción, y con
-     * códigos ("LOGIN", "CAJA_OPEN", "VENTA") que este sistema nunca escribe.
+     * <p>Una fila seleccionada conserva los colores de selección de Swing, para que se vea cuál
+     * está elegida. Para decidir el color se lee la acción del modelo (no de la vista), porque el
+     * usuario puede haber reordenado la tabla.
      */
     private class FilaLogRenderer extends DefaultTableCellRenderer {
         private final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
@@ -470,8 +558,8 @@ public class LogsActividadFrame extends JInternalFrame {
                 setText(v == null ? "" : accionAmigable(v.toString()));
                 setHorizontalAlignment(SwingConstants.CENTER);
             } else if (modelo == COL_DETALLE || modelo == COL_DATOS) {
-                // El texto completo al pasar el mouse: son las dos columnas que
-                // se cortan. Mismo criterio que en Movimientos de Stock.
+                // Se muestra el texto completo al pasar el mouse, porque son las dos
+                // columnas que suelen quedar cortadas. Mismo criterio que en Movimientos de Stock.
                 String txt = v == null ? "" : v.toString();
                 setToolTipText(txt.isBlank() ? null : txt);
             }

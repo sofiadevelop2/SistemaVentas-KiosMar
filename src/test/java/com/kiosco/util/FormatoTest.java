@@ -1,0 +1,37 @@
+package com.kiosco.util;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
+
+import java.math.BigDecimal;
+
+import org.junit.Test;
+
+/**
+ * Pruebas de {@code Formato.parsearImporte}: lectura de importes escritos a mano, con coma o
+ * punto decimal y con punto de miles. No necesita base de datos.
+ */
+public class FormatoTest {
+
+    /** Coma y punto decimal dan el mismo valor; "1.500,50" es el formato argentino con miles. */
+    @Test
+    public void parsearImporte_aceptaComaPuntoYMiles() {
+        assertEquals(new BigDecimal("1500.50"), Formato.parsearImporte("1500,50"));
+        assertEquals(new BigDecimal("1500.50"), Formato.parsearImporte("1500.50"));
+        assertEquals(new BigDecimal("1500.50"), Formato.parsearImporte(" 1.500,50 "));
+        assertEquals(new BigDecimal("2000"), Formato.parsearImporte("2000"));
+    }
+
+    /** Texto vacío, nulo o no numérico se rechaza con NumberFormatException. */
+    @Test
+    public void parsearImporte_rechazaTextoInvalido() {
+        for (String malo : new String[] {null, "", "  ", "abc", "12,3,4x"}) {
+            try {
+                Formato.parsearImporte(malo);
+                fail("Debería rechazar: " + malo);
+            } catch (NumberFormatException esperado) {
+                // correcto
+            }
+        }
+    }
+}

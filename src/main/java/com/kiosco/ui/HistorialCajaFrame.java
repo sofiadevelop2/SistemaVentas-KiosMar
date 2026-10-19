@@ -3,6 +3,7 @@ package com.kiosco.ui;
 import com.kiosco.constants.EstadoCaja;
 
 import com.kiosco.model.CajaTurno;
+import com.kiosco.model.Usuario;
 import com.kiosco.service.CajaService;
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -32,13 +33,30 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
+/**
+ * Pantalla de historial de caja. Un "turno" es el período entre que se abre la caja y se
+ * cierra. Cada fila de la tabla es un turno, con: operador, fechas de apertura y cierre,
+ * monto de apertura, ventas en efectivo, retiros, monto esperado, monto contado al cierre
+ * y la diferencia de arqueo.
+ * <ul>
+ *   <li>Arqueo: control de que el efectivo contado en el cajón coincida con el esperado
+ *       (apertura + ventas en efectivo + ingresos - egresos). Diferencia = contado - esperado:
+ *       positiva es sobrante y negativa es faltante.</li>
+ *   <li>Se consulta por rango de fechas de apertura (por defecto, el último mes). "Limpiar"
+ *       amplía el rango hasta el primer turno registrado.</li>
+ *   <li>"Solo con diferencia" deja en la tabla solo los turnos cerrados con arqueo no exacto.</li>
+ *   <li>Se puede ordenar por cualquier columna; en los importes el primer clic ordena de mayor a menor.</li>
+ *   <li>"Ver Detalles" (o doble clic) muestra el resumen del turno en {@code ResumenTurnoPanel}.</li>
+ * </ul>
+ * Se abre desde el menú con el permiso {@code CAJA_REPORTES}, que también exige
+ * {@code CajaService} al consultar. Es de solo lectura: no abre ni cierra turnos.
+ */
 public class HistorialCajaFrame extends JInternalFrame {
 
-    // Índices de columna. Estaban escritos como números sueltos repartidos por
-    // setupTable(); con el modelo tipado y el orden por columna hacen falta en
-    // varios lugares a la vez y un número mal puesto tipa mal una columna entera.
+    // Índices de columna del modelo. Se usan en varios lugares a la vez (tipos,
+    // orden, renderers), por lo que se centralizan en constantes.
+    // La columna 1 es el Operador (texto) y no necesita constante propia.
     private static final int COL_ID          = 0;
-    private static final int COL_OPERADOR    = 1;
     private static final int COL_APERTURA    = 2;
     private static final int COL_CIERRE      = 3;
     private static final int COL_MONTO_AP    = 4;
@@ -49,40 +67,56 @@ public class HistorialCajaFrame extends JInternalFrame {
     private static final int COL_DIFERENCIA  = 9;
     private static final int COL_ESTADO      = 10;
 
+    /** Service de caja: turnos, resúmenes y diferencias de arqueo. */
     private final CajaService cajaService;
+    /** Usuario logueado; el service valida sus permisos al consultar el historial. */
+    private final Usuario usuarioActual;
 
+    /** Tabla visual de turnos; sus datos viven en {@code tableModel}. */
     private JTable tblHistorial;
+    /** Datos de la tabla: guarda valores (BigDecimal, LocalDateTime) y no texto ya formateado. */
     private DefaultTableModel tableModel;
+    /** Ordena filas y aplica el filtro "solo con diferencia" sin tocar el modelo. */
     private TableRowSorter<DefaultTableModel> sorter;
-    private JScrollPane scrollPane;
+    private javax.swing.JComponent scrollPane;
     private JButton btnVerDetalles;
     private JButton btnBuscar;
     private JButton btnLimpiar;
+    /** Selectores de fecha del rango de búsqueda. */
     private JSpinner spnDesde;
     private JSpinner spnHasta;
+    /** Filtro en memoria: deja solo los turnos cerrados con diferencia de arqueo distinta de cero. */
     private JCheckBox chkSoloConDiferencia;
-    /** Renglón de contexto: cuántos turnos y cuánto se vendió. */
+    /** Renglón de contexto: cantidad de turnos y total vendido. */
     private JLabel lblResumenGeneral;
-    /** Renglón de alerta: el arqueo. Es lo único que puede requerir una acción. */
+    /** Renglón de alerta sobre el arqueo (turnos con diferencia); se pinta en rojo solo si hay algo que revisar. */
     private JLabel lblTotalTurnos;
 
-    public HistorialCajaFrame() {
+    /**
+     * Construye la pantalla y carga el rango por defecto (último mes).
+     *
+     * @param usuarioActual usuario logueado; el service valida con él el permiso de caja
+     */
+    public HistorialCajaFrame(Usuario usuarioActual) {
         super("Historial de Caja", true, true, true, true);
         this.cajaService = new CajaService();
+        this.usuarioActual = usuarioActual;
 
+        // Se arma en pasos: componentes, distribución, eventos y ventana.
         initializeComponents();
         setupLayout();
         setupEvents();
         setupWindow();
 
-        // Con el rango que muestran los spinners, NO con cargarHistorial() a secas.
-        // Esa versión trae el historial entero, así que la pantalla abría diciendo
-        // "Desde 26/07 Hasta 26/08" arriba y listando turnos de junio abajo, con el
-        // total sin filtrar. Un filtro que se muestra pero no se aplica es peor que
-        // no tener filtro: hace desconfiar de lo que la tabla dice.
+        // La carga inicial usa el rango que muestran los spinners, para que el
+        // filtro visible siempre coincida con lo que lista la tabla.
         handleBuscar();
     }
 
+    /**
+     * Crea el modelo de la tabla (de solo lectura y con el tipo de dato de cada columna),
+     * la tabla con su ordenamiento, los selectores de fecha, el filtro y los botones.
+     */
     private void initializeComponents() {
         tableModel = new DefaultTableModel() {
             @Override
@@ -91,19 +125,13 @@ public class HistorialCajaFrame extends JInternalFrame {
             }
 
             /**
-             * El modelo guarda VALORES, no texto: BigDecimal para la plata y
-             * LocalDateTime para las fechas. Los renderers formatean al dibujar.
+             * El modelo guarda VALORES, no texto: BigDecimal para los importes y
+             * LocalDateTime para las fechas. Los renderers los formatean al dibujar.
              *
-             * No es cosmético, es lo que hace posible ordenar. Una columna de
-             * String se ordena alfabéticamente, y ahí "$9,00" va después de
-             * "$10,00" y "01/12/2025" antes que "05/03/2026". Con el tipo puesto,
-             * el sorter compara BigDecimal contra BigDecimal.
-             *
-             * Además elimina la vuelta de parsear texto propio: el renderer de
-             * Diferencia reconstruía el número con
-             * {@code replace("$","").replace(",","")}, que en formato argentino
-             * rompe de un millón para arriba y pintaba la celda de negro — las
-             * diferencias más grandes eran las únicas sin color.
+             * Es lo que permite ordenar correctamente: una columna de texto se ordena
+             * alfabéticamente ("$9,00" después de "$10,00"), mientras que con el tipo
+             * declarado el ordenador compara números con números y fechas con fechas.
+             * Además evita tener que volver a convertir texto formateado en número.
              */
             @Override
             public Class<?> getColumnClass(int columnIndex) {
@@ -134,14 +162,15 @@ public class HistorialCajaFrame extends JInternalFrame {
         }
 
         tblHistorial = new JTable(tableModel);
-        scrollPane = new JScrollPane(tblHistorial);
+        scrollPane = com.kiosco.util.Theme.tablaConEstadoVacio(tblHistorial,
+            "No hay turnos de caja para mostrar",
+            "Probá ampliar el rango de fechas");
         scrollPane.setPreferredSize(new Dimension(900, 400));
 
         setupTable();
         setupOrdenamiento();
 
-        // Por defecto, el último mes: es lo que uno viene a mirar. El historial
-        // completo sigue a un clic (Limpiar).
+        // Por defecto se muestra el último mes; el historial completo se obtiene con "Limpiar".
         spnDesde = com.kiosco.util.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(1));
         spnHasta = com.kiosco.util.Theme.dateSpinner(java.time.LocalDate.now());
 
@@ -153,32 +182,25 @@ public class HistorialCajaFrame extends JInternalFrame {
         btnLimpiar = new JButton("Limpiar");
         btnVerDetalles = new JButton("Ver Detalles");
 
-        // Dos renglónes en vez de uno: el conteo de turnos y las diferencias de
-        // arqueo iban en la misma línea, con el mismo peso y separados por barras.
-        // Lo único que se viene a mirar acá es si algo no cuadró, y quedaba al
-        // final, indistinguible del resto.
+        // Dos renglones: uno de contexto (turnos y ventas) y otro, en negrita, con
+        // las diferencias de arqueo, que es lo que puede requerir una acción.
         lblResumenGeneral = new JLabel("Total de turnos: 0");
-        lblResumenGeneral.setFont(new java.awt.Font("Arial", java.awt.Font.PLAIN, 12));
+        lblResumenGeneral.setFont(com.kiosco.util.Theme.FONT_BASE);
         lblResumenGeneral.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
 
         lblTotalTurnos = new JLabel("Sin diferencias de arqueo");
-        lblTotalTurnos.setFont(new java.awt.Font("Arial", java.awt.Font.BOLD, 13));
+        lblTotalTurnos.setFont(com.kiosco.util.Theme.FONT_HEADER);
         lblTotalTurnos.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
     }
 
     /**
-     * Ordenar por cualquier columna, con la Diferencia como caso principal.
-     *
-     * Hasta ahora el turno con la peor diferencia estaba enterrado en el medio
-     * entre turnos en cero; poder ordenar por esa columna es lo que convierte la
-     * pantalla de log en herramienta de control.
+     * Habilita ordenar por cualquier columna, con la Diferencia como caso principal:
+     * ordenar por ella permite encontrar enseguida el turno con el peor arqueo.
      */
     private void setupOrdenamiento() {
-        // Ordenar por una columna de plata es "mostrame primero lo más grande",
-        // así que el PRIMER clic en esas columnas ordena descendente. Con el
-        // comportamiento por defecto (ascendente) el primer clic en Diferencia
-        // muestra los turnos más exactos arriba, que es lo contrario de para qué
-        // uno hace clic ahí.
+        // En las columnas de importes el PRIMER clic ordena de mayor a menor, porque
+        // lo habitual es buscar primero los valores más grandes (por ejemplo, la
+        // mayor diferencia).
         sorter = new TableRowSorter<DefaultTableModel>(tableModel) {
             @Override
             public void toggleSortOrder(int column) {
@@ -195,11 +217,10 @@ public class HistorialCajaFrame extends JInternalFrame {
             }
         };
 
-        // Los nulos son "lo más chico": en descendente quedan al fondo, que es
-        // donde tiene que estar un turno abierto cuando uno busca la peor
-        // diferencia. Sin comparador propio, el orden natural de Swing llama a
-        // compareTo sobre el valor y revienta con NullPointerException apenas se
-        // hace clic en el encabezado de una columna con turnos abiertos.
+        // Los nulos se consideran "lo más chico": en orden descendente quedan al
+        // fondo, que es donde corresponde un turno abierto. Sin comparador propio,
+        // el orden natural de Swing fallaría con NullPointerException en columnas
+        // con turnos abiertos (cierre, monto de cierre, diferencia).
         Comparator<BigDecimal> plataConNulos = (a, b) -> {
             if (a == null && b == null) return 0;
             if (a == null) return -1;
@@ -223,11 +244,17 @@ public class HistorialCajaFrame extends JInternalFrame {
         tblHistorial.setRowSorter(sorter);
     }
 
+    /** Indica si la columna es un importe (monto) y no un dato de texto o fecha; define cuáles ordenan primero de mayor a menor. */
     private static boolean esColumnaDePlata(int col) {
         return col == COL_MONTO_AP || col == COL_VENTAS || col == COL_RETIROS
             || col == COL_ESPERADO || col == COL_MONTO_CIE || col == COL_DIFERENCIA;
     }
 
+    /**
+     * Define anchos de columna, asigna renderers por tipo de dato y oculta la columna ID.
+     * Un renderer es el objeto que dibuja cada celda: acá dan formato de moneda, de fecha,
+     * color a la diferencia y etiqueta de color al estado.
+     */
     private void setupTable() {
         tblHistorial.getColumnModel().getColumn(0).setPreferredWidth(50);
         tblHistorial.getColumnModel().getColumn(1).setPreferredWidth(150);
@@ -255,6 +282,7 @@ public class HistorialCajaFrame extends JInternalFrame {
         tblHistorial.getColumnModel().getColumn(0).setPreferredWidth(0);
     }
 
+    /** Ubica filtros y botones arriba, el resumen de turnos debajo y la tabla en el centro. */
     private void setupLayout() {
         setLayout(new BorderLayout());
 
@@ -277,6 +305,9 @@ public class HistorialCajaFrame extends JInternalFrame {
         lblResumenGeneral.setAlignmentX(Component.LEFT_ALIGNMENT);
         lblTotalTurnos.setAlignmentX(Component.LEFT_ALIGNMENT);
         panelResumen.add(lblResumenGeneral);
+        // Pequeña separación vertical (3 px) para que los dos renglones del resumen
+        // se lean como líneas relacionadas y no superpuestas.
+        panelResumen.add(javax.swing.Box.createVerticalStrut(3));
         panelResumen.add(lblTotalTurnos);
 
         JPanel panelSuperior = new JPanel(new BorderLayout());
@@ -287,13 +318,13 @@ public class HistorialCajaFrame extends JInternalFrame {
         panelCentral.setBorder(BorderFactory.createEmptyBorder(0, 10, 10, 10));
         panelCentral.add(scrollPane, BorderLayout.CENTER);
 
-        // Sin franja de botones abajo: "Cerrar" no tenía sentido en una pantalla
-        // que el menú reemplaza entera, y "Ver Detalles" se mudó arriba, al lado
-        // del filtro. El margen inferior ya lo pone panelCentral.
+        // No hay franja de botones abajo: "Ver Detalles" está junto a los filtros.
+        // El margen inferior lo aporta panelCentral.
         add(panelSuperior, BorderLayout.NORTH);
         add(panelCentral, BorderLayout.CENTER);
     }
 
+    /** Conecta botones, el filtro de diferencia y el doble clic en una fila (abre el detalle del turno). */
     private void setupEvents() {
         btnVerDetalles.addActionListener(this::handleVerDetalles);
         btnBuscar.addActionListener(e -> handleBuscar());
@@ -310,6 +341,7 @@ public class HistorialCajaFrame extends JInternalFrame {
         });
     }
 
+    /** Configura el tamaño y las opciones de la ventana interna. */
     private void setupWindow() {
         setSize(950, 650);
         setClosable(true);
@@ -321,16 +353,18 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /**
-     * Carga la tabla con un rango de fechas.
-     *
-     * Se sacó la variante sin argumentos que traía TODO el historial: era la que
-     * usaban la carga inicial y el botón Limpiar, y por eso la pantalla mostraba
-     * un rango en los spinners y otro en la tabla. Ahora todo pasa por acá con
-     * un rango explícito, así no queda ningún camino que ignore el filtro.
+     * Carga la tabla con los turnos del rango de fechas indicado y actualiza los
+     * renglones de resumen. Todas las cargas pasan por acá con un rango explícito,
+     * de modo que los spinners y la tabla nunca muestran rangos distintos.
+     * <p>Pasos: 1) pedir los turnos al service (valida permiso y que el rango no esté
+     * invertido), 2) por cada turno calcular ventas, retiros, esperado y diferencia,
+     * 3) agregar la fila, 4) armar los dos renglones de resumen (turnos y ventas /
+     * diferencias de arqueo). Un rango invertido se informa como advertencia.</p>
      */
     private void cargarHistorial(java.time.LocalDate desde, java.time.LocalDate hasta) {
         try {
-            List<CajaTurno> turnos = cajaService.getHistorialTurnos(desde, hasta);
+            // 1) Consulta (con validación de permiso y de fechas en el service).
+            List<CajaTurno> turnos = cajaService.getHistorialTurnos(desde, hasta, usuarioActual);
 
             tableModel.setRowCount(0);
 
@@ -338,33 +372,29 @@ public class HistorialCajaFrame extends JInternalFrame {
             int turnosCerrados = 0;
             BigDecimal totalVentas = BigDecimal.ZERO;
 
+            // 2) Una fila por turno.
             for (CajaTurno turno : turnos) {
-                // Un turno ABIERTO todavía no tiene escritas monto_ventas/monto_retiros:
-                // esas columnas se llenan recién al cerrar. Antes las mantenía un trigger
-                // (con otra definición: contaba los INGRESO como ventas y dejaba los
-                // PAGO_PROVEEDOR fuera de retiros), y ese trigger fue eliminado. Para el
-                // turno abierto se calcula en vivo, con la misma fuente que usa el cierre;
-                // para los cerrados se leen las columnas, que son el valor congelado y
-                // correcto. Como mucho hay UN turno abierto, así que son 3 queries extra
-                // en toda la tabla, no una por fila.
+                // Un turno ABIERTO todavía no tiene escritos monto_ventas ni
+                // monto_retiros: esas columnas se completan recién al cerrar. Para el
+                // turno abierto se calcula en vivo, con la misma fuente que usa el
+                // cierre; para los cerrados se leen las columnas, que son el valor
+                // congelado. Como mucho hay UN turno abierto, así que son pocas
+                // consultas extra en toda la tabla y no una por fila.
                 boolean abierto = !EstadoCaja.CERRADO.equals(turno.getEstado());
 
-                // Una sola pasada por turno. Antes esto llamaba a
-                // calcularVentasEfectivo, calcularEgresos, calcularEfectivoEsperado
-                // y calcularDiferencia por separado, y el esperado terminaba
-                // calculándose dos veces por fila.
+                // resumirTurno calcula ventas en efectivo, egresos, esperado y
+                // diferencia en una sola pasada por turno.
                 CajaService.ResumenTurno res = cajaService.resumirTurno(turno);
 
                 BigDecimal ventas   = abierto ? res.ventasEfectivo : turno.getMontoVentas();
                 BigDecimal retiros  = abierto ? res.egresos        : turno.getMontoRetiros();
 
                 // Esperado y Diferencia salen SIEMPRE del service, también con el turno
-                // cerrado. getMontoEsperado() de la entidad hace apertura + monto_ventas −
-                // monto_retiros, y monto_ventas solo cuenta VENTA_EFECTIVO: los INGRESO
-                // manuales quedan afuera del esperado aunque sí sean plata en el cajón.
-                // Eso hacía aparecer un sobrante inexistente en la columna Diferencia,
-                // que además contradecía la diferencia real que cerrarCaja deja escrita en
-                // observaciones. Medido: turno con caja exacta mostraba Diferencia $500.
+                // cerrado. getMontoEsperado() de la entidad calcula apertura + monto_ventas
+                // - monto_retiros, y monto_ventas solo cuenta VENTA_EFECTIVO: los INGRESO
+                // manuales quedan afuera aunque sí sean dinero en el cajón. Usar la
+                // entidad mostraría una diferencia inexistente y distinta de la que
+                // cerrarCaja deja escrita en observaciones.
                 Object[] row = {
                     turno.getId(),
                     turno.getUsuario() != null ? turno.getUsuario().getNombreCompleto() : "N/A",
@@ -386,8 +416,10 @@ public class HistorialCajaFrame extends JInternalFrame {
                 }
             }
 
-            // Cuántos turnos no cerraron exactos y cuál fue el peor, en vez de la
-            // suma de las diferencias: ver CajaService.ResumenDiferencias.
+            // 4) Resúmenes. "Ventas totales" suma solo turnos cerrados y solo ventas en efectivo.
+
+            // Se informa cuántos turnos no cerraron exactos y cuál fue el peor, en
+            // vez de la suma de las diferencias (ver CajaService.ResumenDiferencias).
             CajaService.ResumenDiferencias dif = cajaService.resumirDiferencias(turnos);
 
             String textoDif;
@@ -404,33 +436,34 @@ public class HistorialCajaFrame extends JInternalFrame {
                 "Total de turnos: " + totalTurnos + " (" + turnosCerrados + " cerrados)"
               + "   ·   Ventas totales: " + com.kiosco.util.Formato.moneda(totalVentas));
 
-            // El rojo aparece solo cuando hay algo que revisar; sin diferencias el
-            // renglón queda del mismo gris que el de arriba y no pide atención.
+            // El rojo (color de peligro del Theme) aparece solo cuando hay algo que
+            // revisar; sin diferencias el renglón queda en gris, como el de arriba.
             lblTotalTurnos.setText(textoDif);
             lblTotalTurnos.setForeground(dif.hayDiferencias()
-                ? new java.awt.Color(200, 0, 0)
+                ? com.kiosco.util.Theme.BADGE_DANGER_TEXT
                 : com.kiosco.util.Theme.TEXT_SECONDARY);
 
         } catch (IllegalArgumentException ex) {
             // Rango invertido: es una corrección del usuario, no una falla.
-            JOptionPane.showMessageDialog(this, ex.getMessage(),
-                "Fechas", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
             com.kiosco.util.UiErrores.carga(this, "el historial de caja", ex);
+        } catch (com.kiosco.constants.SinPermisoException ex) {
+            com.kiosco.util.UiErrores.sinPermiso(this, ex);
         }
     }
 
+    /** Busca los turnos con el rango de fechas que muestran los selectores de fecha. */
     private void handleBuscar() {
         cargarHistorial(com.kiosco.util.Theme.spinnerDate(spnDesde),
                         com.kiosco.util.Theme.spinnerDate(spnHasta));
     }
 
     /**
-     * "Limpiar" = ver todo el historial, y que los spinners lo digan.
+     * "Limpiar": muestra todo el historial y deja los spinners acordes al rango.
      *
-     * El "Desde" se pone en la fecha del turno más viejo en vez de dejarlo donde
-     * estaba: si mostrara un mes y la tabla trajera cinco años, sería el mismo
-     * desajuste que tenía la carga inicial, sólo que a un clic de distancia.
+     * El "Desde" se fija en la fecha del turno más viejo, para que el rango
+     * visible coincida siempre con lo que trae la tabla.
      */
     private void handleLimpiar() {
         try {
@@ -446,17 +479,16 @@ public class HistorialCajaFrame extends JInternalFrame {
         handleBuscar();                                  // el rango que quedó a la vista
     }
 
+    /** Asigna una fecha (LocalDate) a un selector de fecha (spinner), usando la zona horaria del sistema. */
     private void ponerFecha(JSpinner spinner, java.time.LocalDate fecha) {
         spinner.setValue(java.util.Date.from(
             fecha.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()));
     }
 
     /**
-     * "Solo con diferencia" filtra en memoria, no vuelve a consultar.
-     *
-     * Es un tilde que se prende y se apaga mientras se mira la misma tabla; ir a
-     * la base en cada clic haría que parpadee sin ganar nada. El rango de fechas
-     * sí consulta, porque ahí lo que cambia es qué filas existen.
+     * "Solo con diferencia" filtra en memoria, sin volver a consultar la base:
+     * es un tilde que se prende y apaga sobre la misma tabla. El rango de fechas
+     * sí consulta, porque cambia qué filas existen.
      */
     private void aplicarFiltroDiferencia() {
         if (!chkSoloConDiferencia.isSelected()) {
@@ -474,12 +506,16 @@ public class HistorialCajaFrame extends JInternalFrame {
         });
     }
 
+    /**
+     * Abre el detalle del turno seleccionado (también se invoca con doble clic en la fila,
+     * caso en que recibe {@code null}). Busca el turno completo por id en la base y, si no
+     * existe, avisa. El id se toma de la columna oculta convirtiendo la fila de la vista a la
+     * del modelo, porque el usuario puede haber reordenado la tabla.
+     */
     private void handleVerDetalles(ActionEvent e) {
         int selectedRow = tblHistorial.getSelectedRow();
         if (selectedRow < 0) {
-            JOptionPane.showMessageDialog(this,
-                "Seleccione un turno para ver detalles",
-                "Advertencia", JOptionPane.WARNING_MESSAGE);
+            com.kiosco.util.Avisos.advertencia(this, "Seleccione un turno para ver detalles");
             return;
         }
 
@@ -491,9 +527,7 @@ public class HistorialCajaFrame extends JInternalFrame {
             if (turno != null) {
                 mostrarDetallesTurno(turno);
             } else {
-                JOptionPane.showMessageDialog(this,
-                    "No se encontró el turno seleccionado",
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                com.kiosco.util.Avisos.error(this, "No se encontró el turno seleccionado");
             }
         } catch (SQLException ex) {
             com.kiosco.util.UiErrores.carga(this, "los detalles del turno", ex);
@@ -501,12 +535,10 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /**
-     * El detalle de un turno, con el MISMO componente que usa el cierre de caja.
-     *
-     * Antes esto armaba un StringBuilder con \n y lo mandaba a un
-     * showMessageDialog: las mismas cinco cifras que calcula el diálogo de
-     * cierre, escritas de nuevo acá, y encima en un bloque de texto donde cada
-     * importe arrancaba donde terminaba su etiqueta.
+     * Muestra el detalle de un turno con el mismo componente (ResumenTurnoPanel)
+     * que usa el cierre de caja, más las observaciones si las tiene.
+     * Reutilizar el panel evita que el detalle y el cierre muestren cifras distintas.
+     * Las observaciones suelen traer, p. ej., la diferencia que dejó escrita el cierre.
      */
     private void mostrarDetallesTurno(CajaTurno turno) throws SQLException {
         JPanel contenido = new JPanel(new BorderLayout(0, 8));
@@ -531,7 +563,10 @@ public class HistorialCajaFrame extends JInternalFrame {
             JOptionPane.PLAIN_MESSAGE);
     }
 
-    /** Formatea la plata del modelo. Un null es "En curso", no $0,00. */
+    /**
+     * Dibuja los importes del modelo con formato de moneda, alineados a la derecha.
+     * Un null (p. ej. monto de cierre de un turno abierto) se muestra como "En curso".
+     */
     private class MontoCellRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
@@ -544,8 +579,8 @@ public class HistorialCajaFrame extends JInternalFrame {
                 JLabel label = (JLabel) component;
                 label.setHorizontalAlignment(SwingConstants.RIGHT);
                 if (value == null) {
-                    // Monto Cierre de un turno abierto: la plata todavía no se contó.
-                    // Formato.moneda(null) daría "$0,00", que afirma algo falso.
+                    // Monto de cierre de un turno abierto: el dinero todavía no se contó.
+                    // Formato.moneda(null) daría "$0,00", que afirmaría algo falso.
                     label.setText("En curso");
                     if (!isSelected) label.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
                 } else if (value instanceof BigDecimal) {
@@ -557,7 +592,7 @@ public class HistorialCajaFrame extends JInternalFrame {
         }
     }
 
-    /** Fechas del modelo (LocalDateTime). Un null en Fecha Cierre es "Abierto". */
+    /** Dibuja las fechas del modelo (LocalDateTime) como dd/MM/yyyy HH:mm. Un null en Fecha Cierre se muestra como "Abierto". */
     private class FechaCellRenderer extends DefaultTableCellRenderer {
         private final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -583,15 +618,10 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /**
-     * Formatea y colorea la diferencia a partir del BigDecimal del modelo.
-     *
-     * No parsea texto. La versión anterior guardaba el importe ya formateado y lo
-     * volvía a convertir a número con {@code replace("$","").replace(",","")},
-     * que en formato argentino ($1.234,50) produce basura: con un separador de
-     * miles el número queda deformado pero el signo sobrevive y el color salía
-     * bien de casualidad; con dos o más —de un millón para arriba— el parseo
-     * lanza y la celda quedaba negra. Las dos peores diferencias del historial
-     * eran justo las dos que se mostraban sin color.
+     * Formatea y colorea la diferencia de arqueo a partir del BigDecimal del modelo
+     * (verde: sobrante, rojo: faltante, negro: exacto). Trabaja con el número
+     * directamente y no con texto formateado, porque el formato argentino
+     * ($1.234,50) no se puede volver a convertir a número de forma confiable.
      */
     private class DiferenciaCellRenderer extends DefaultTableCellRenderer {
         @Override
@@ -607,7 +637,7 @@ public class HistorialCajaFrame extends JInternalFrame {
 
                 if (value == null) {
                     // Turno abierto: el arqueo todavía no se hizo. No es un cero
-                    // ni un faltante — no hay número que mostrar.
+                    // ni un faltante, simplemente no hay número que mostrar.
                     label.setText("En curso");
                     if (!isSelected) label.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
                 } else {
@@ -626,6 +656,10 @@ public class HistorialCajaFrame extends JInternalFrame {
         }
     }
 
+    /**
+     * Pinta el estado del turno como etiqueta de color: ABIERTO en el color de activo,
+     * CERRADO en neutro, cualquier otro valor en blanco y negro.
+     */
     private class EstadoCellRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
@@ -641,12 +675,15 @@ public class HistorialCajaFrame extends JInternalFrame {
                 String estado = (String) value;
                 if (EstadoCaja.ABIERTO.equals(estado)) {
                     label.setText(EstadoCaja.ABIERTO);
-                    label.setBackground(new java.awt.Color(200, 255, 200));
-                    label.setForeground(java.awt.Color.BLACK);
+                    label.setBackground(com.kiosco.util.Theme.BADGE_ACTIVE_BG);
+                    label.setForeground(com.kiosco.util.Theme.BADGE_ACTIVE_TEXT);
                 } else if (EstadoCaja.CERRADO.equals(estado)) {
+                    // CERRADO es el estado normal de un turno terminado, no un problema:
+                    // por eso usa un color neutro. La diferencia de caja ya tiene su
+                    // propio color en la columna "Diferencia".
                     label.setText(EstadoCaja.CERRADO);
-                    label.setBackground(new java.awt.Color(255, 200, 200));
-                    label.setForeground(java.awt.Color.BLACK);
+                    label.setBackground(com.kiosco.util.Theme.BADGE_NEUTRAL_BG);
+                    label.setForeground(com.kiosco.util.Theme.BADGE_NEUTRAL_TEXT);
                 } else {
                     label.setBackground(java.awt.Color.WHITE);
                     label.setForeground(java.awt.Color.BLACK);

@@ -9,7 +9,13 @@ import java.awt.event.ActionEvent;
 
 /**
  * Cambio obligatorio de contraseña tras un reseteo administrativo.
- *
+ * <p>
+ * Cuando un administrador resetea la contraseña de un usuario, el sistema genera una temporal y
+ * marca la cuenta con {@code debe_cambiar_password}. Este diálogo es el paso que obliga a elegir una
+ * contraseña propia. Pide la actual (precargada con la temporal que se acaba de usar), la nueva y su
+ * repetición; la nueva se guarda con {@link UsuarioService#cambiarPasswordPropia}, que no exige
+ * permisos de administración porque la operación autoriza a quien conoce la contraseña vigente.
+ * <p>
  * Se abre desde LoginFrame cuando el usuario autentica con debe_cambiar_password
  * en true, ANTES de abrir MainWindow: la idea es que nadie entre al sistema con la
  * contraseña temporal todavía activa.
@@ -24,17 +30,27 @@ import java.awt.event.ActionEvent;
  */
 public class CambiarPasswordDialog extends JDialog {
 
+    /** Service que valida la política de contraseñas y guarda el hash nuevo. */
     private final UsuarioService usuarioService;
+    /** Usuario que acaba de autenticarse con la contraseña temporal. */
     private final Usuario usuario;
 
     private JPasswordField txtActual;
     private JPasswordField txtNueva;
     private JPasswordField txtRepetir;
+    /** Línea de error visible dentro del diálogo (en lugar de ventanas emergentes). */
     private JLabel lblError;
 
     /** Usuario ya actualizado si el cambio se completó; null si se canceló. */
     private Usuario usuarioActualizado = null;
 
+    /**
+     * @param parent               ventana de login sobre la que se centra
+     * @param usuario              quien debe cambiar su contraseña
+     * @param usuarioService       service que realiza el cambio
+     * @param passwordUsadaEnLogin la contraseña temporal que acaba de tipear; si no es null se
+     *                             precarga en "actual" para no pedirla dos veces
+     */
     public CambiarPasswordDialog(Window parent, Usuario usuario, UsuarioService usuarioService,
                                  String passwordUsadaEnLogin) {
         super(parent, "Cambio de contraseña obligatorio", ModalityType.APPLICATION_MODAL);
@@ -51,6 +67,7 @@ public class CambiarPasswordDialog extends JDialog {
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
     }
 
+    /** Arma el formulario: aviso, tres campos de contraseña, línea de error y botones. */
     private void initUI() {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
@@ -69,19 +86,19 @@ public class CambiarPasswordDialog extends JDialog {
         g.gridwidth = 1;
 
         txtActual = new JPasswordField(18);
-        g.gridx = 0; g.gridy = y; panel.add(new JLabel("Contraseña actual:"), g);
+        g.gridx = 0; g.gridy = y; panel.add(etiqueta("Contraseña actual:", txtActual, java.awt.event.KeyEvent.VK_A), g);
         g.gridx = 1; g.gridy = y++; panel.add(txtActual, g);
 
         txtNueva = new JPasswordField(18);
-        g.gridx = 0; g.gridy = y; panel.add(new JLabel("Contraseña nueva:"), g);
+        g.gridx = 0; g.gridy = y; panel.add(etiqueta("Contraseña nueva:", txtNueva, java.awt.event.KeyEvent.VK_N), g);
         g.gridx = 1; g.gridy = y++; panel.add(txtNueva, g);
 
         txtRepetir = new JPasswordField(18);
-        g.gridx = 0; g.gridy = y; panel.add(new JLabel("Repetir nueva:"), g);
+        g.gridx = 0; g.gridy = y; panel.add(etiqueta("Repetir nueva:", txtRepetir, java.awt.event.KeyEvent.VK_R), g);
         g.gridx = 1; g.gridy = y++; panel.add(txtRepetir, g);
 
         lblError = new JLabel(" ");
-        lblError.setForeground(new Color(0xC0, 0x39, 0x2B));
+        lblError.setForeground(com.kiosco.util.Theme.BADGE_DANGER_TEXT);
         g.gridx = 0; g.gridy = y++; g.gridwidth = 2;
         panel.add(lblError, g);
 
@@ -102,6 +119,24 @@ public class CambiarPasswordDialog extends JDialog {
         SwingUtilities.invokeLater(() -> txtNueva.requestFocusInWindow());
     }
 
+    /** Etiqueta asociada a su campo (lector de pantalla + Alt+tecla). */
+    private static JLabel etiqueta(String texto, JPasswordField campo, int mnemonico) {
+        JLabel l = new JLabel(texto);
+        l.setLabelFor(campo);
+        l.setDisplayedMnemonic(mnemonico);
+        campo.getAccessibleContext().setAccessibleName(texto.replace(":", ""));
+        return l;
+    }
+
+    /**
+     * Acción de "Cambiar y entrar".
+     * <p>
+     * Pasos: 1) comprobar en pantalla que la nueva y su repetición coincidan (evita guardar una
+     * contraseña mal tipeada, ya que los caracteres no se ven), 2) delegar en
+     * {@code cambiarPasswordPropia}, 3) si sale bien, guardar el usuario releído, avisar y cerrar.
+     * Los errores de validación (largo, igual a la actual, actual incorrecta) se muestran en la
+     * línea roja del propio diálogo y la ventana queda abierta para corregir.
+     */
     private void handleCambiar(ActionEvent e) {
         String actual  = new String(txtActual.getPassword());
         String nueva   = new String(txtNueva.getPassword());
@@ -116,8 +151,7 @@ public class CambiarPasswordDialog extends JDialog {
             // El Service valida largo, que sea distinta de la actual, y verifica la
             // vigente contra el hash. Acá solo se muestra lo que devuelva.
             usuarioActualizado = usuarioService.cambiarPasswordPropia(usuario, actual, nueva);
-            JOptionPane.showMessageDialog(this,
-                "Contraseña actualizada.", "Listo", JOptionPane.INFORMATION_MESSAGE);
+            com.kiosco.util.Avisos.exito(this, "Contraseña actualizada.");
             dispose();
         } catch (IllegalArgumentException ex) {
             lblError.setText(ex.getMessage());

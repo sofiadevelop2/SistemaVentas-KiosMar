@@ -17,16 +17,52 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.sql.SQLException;
 
+/**
+ * Ventana principal de KiosMar (JFrame, la ventana de nivel superior de Swing). Es el "marco" del
+ * sistema: una vez que el usuario ingresó por {@code LoginFrame}, todo el trabajo diario ocurre acá.
+ *
+ * <p>Qué ve el usuario: a la izquierda un menú lateral (sidebar) con su nombre y rol arriba, los
+ * grupos de pantallas en el medio y "Cerrar Sesión" abajo; a la derecha, el escritorio
+ * ({@code JDesktopPane}), donde se muestra una sola pantalla interna a la vez (al abrir otra se
+ * cierra la anterior y la nueva ocupa todo el espacio).
+ *
+ * <p>Reglas:
+ * <ul>
+ *   <li>Cada ítem del menú aparece solo si el usuario tiene el permiso de esa pantalla, y un grupo
+ *       sin ítems no se muestra. Los atajos de teclado (F1, F2, Ctrl+Shift+L) tienen la misma guarda.</li>
+ *   <li>Al abrirse arranca en el Punto de Venta; si la caja está cerrada ofrece abrirla.</li>
+ *   <li>Cerrar sesión exige tener la caja cerrada; cerrar la aplicación (la X) no.</li>
+ *   <li>Pasado el tiempo configurado sin actividad, se tapa la pantalla pidiendo la contraseña
+ *       ({@code BloqueoInactividad}).</li>
+ * </ul>
+ *
+ * <p>Colabora con {@code CajaService} (estado de la caja), {@code UsuarioService} (verificar la
+ * contraseña en el bloqueo y volver al login) y {@code SesionActual} (usuario logueado, que es
+ * la fuente de verdad de la sesión). Los permisos se consultan con {@code Usuario.hasPermission}.
+ */
 public class MainWindow extends JFrame {
 
+    /** Usuario con la sesión iniciada; de él salen el nombre, el rol y los permisos del menú. */
     private final Usuario usuarioActual;
+    /** Consulta el estado de la caja (abierta/cerrada) para el Punto de Venta y el cierre de sesión. */
     private final CajaService cajaService;
+    /** Se reutiliza para el bloqueo por inactividad y para reabrir el login. */
     private final UsuarioService usuarioService;
+    /** Bloqueo de pantalla por inactividad; queda en null si la configuración lo desactiva (0 minutos). */
+    private BloqueoInactividad bloqueoInactividad;
     
+    /** Escritorio donde se muestran las pantallas internas (una sola a la vez). */
     private JDesktopPane desktopPane;
 
+    /**
+     * Arma la ventana para el usuario que acaba de ingresar: interfaz, menú lateral, Punto de Venta
+     * como primera pantalla y bloqueo por inactividad.
+     *
+     * @param usuario usuario autenticado; si todavía no hay sesión global, se inicia con él
+     */
     public MainWindow(Usuario usuario) {
-        // Usar SesionActual como fuente de verdad
+        // Se toma el usuario de SesionActual (fuente de verdad de la sesión); si el login
+        // todavía no la había iniciado, se inicia acá con el usuario recibido.
         if (!SesionActual.haySesion()) {
             SesionActual.iniciar(usuario);
         }
@@ -35,16 +71,49 @@ public class MainWindow extends JFrame {
         this.usuarioService = new UsuarioService();
         
         initUI();
-        configurarMenuSegunRol();
+        construirSidebar();
 
         // Ventas es la primera pantalla: es donde se pasa el turno. Entrar a un
         // escritorio vacío obliga a ir a buscar al menú lo que se debería ver de
         // entrada. Si la caja está cerrada, abrirPuntoDeVenta() ofrece abrirla.
         abrirPuntoDeVenta();
+        iniciarBloqueoPorInactividad();
     }
 
+    /**
+     * Activa el bloqueo de pantalla tras N minutos sin usar (Configuración → SEGURIDAD; 0 = nunca).
+     * El valor se lee una sola vez al abrir la ventana: un cambio en Configuración rige desde el
+     * próximo ingreso. Si el valor es 0 o negativo no se crea ningún bloqueo.
+     */
+    private void iniciarBloqueoPorInactividad() {
+        int minutos = new com.kiosco.service.ConfiguracionService().getInt(
+            com.kiosco.service.ConfiguracionService.BLOQUEO_INACTIVIDAD_MINUTOS,
+            com.kiosco.service.ConfiguracionService.BLOQUEO_INACTIVIDAD_MINUTOS_DEFAULT);
+        if (minutos <= 0) return;
+        bloqueoInactividad = new BloqueoInactividad(this, usuarioActual, usuarioService, minutos, this::volverAlLogin);
+        bloqueoInactividad.iniciar();
+    }
+
+    /**
+     * Cambio de usuario desde la pantalla bloqueada. A diferencia de cerrarSesion() no exige cerrar la
+     * caja: la caja vive en la base y el siguiente usuario encuentra el mismo turno (ver cerrarAplicacion).
+     * Se pierde solo lo que no se guardó, como el carrito de una venta sin cobrar.
+     */
+    private void volverAlLogin() {
+        cerrarFramesHijos();
+        SesionActual.cerrar();
+        dispose();
+        SwingUtilities.invokeLater(() -> new LoginFrame(usuarioService).setVisible(true));
+    }
+
+    /**
+     * Configura la ventana: título con el nombre del usuario, tamaño inicial, cierre controlado y
+     * el escritorio. La X no cierra directamente ({@code DO_NOTHING_ON_CLOSE}): pasa por
+     * {@link #cerrarAplicacion()} para pedir confirmación. Al cerrarse la ventana se detiene el
+     * temporizador del bloqueo por inactividad.
+     */
     private void initUI() {
-        setTitle("Sistema de Gestión Kiosco - " + usuarioActual.getNombreCompleto());
+        setTitle("KiosMar - " + usuarioActual.getNombreCompleto());
         setSize(1200, 800);
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -52,7 +121,11 @@ public class MainWindow extends JFrame {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
-                cerrarSesion();
+                cerrarAplicacion();
+            }
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if (bloqueoInactividad != null) bloqueoInactividad.detener();
             }
         });
         
@@ -61,7 +134,7 @@ public class MainWindow extends JFrame {
         desktopPane.setBackground(Theme.PAGE_BACKGROUND);
         add(desktopPane, BorderLayout.CENTER);
 
-        // Mantener el form actual ocupando todo el contenedor cuando se redimensiona la ventana
+        // Si el usuario redimensiona la ventana, la pantalla abierta se reajusta para seguir ocupando todo el escritorio.
         desktopPane.addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
@@ -69,192 +142,361 @@ public class MainWindow extends JFrame {
             }
         });
 
-        // Sin barra de estado inferior: el usuario logueado se muestra en la esquina
-        // derecha de la barra de menú (ver configurarMenuSegunRol).
+        // Sin barra de estado inferior: el usuario logueado se muestra arriba
+        // del todo del sidebar (ver construirSidebar).
+    }
+
+    /** Ítem del sidebar que corresponde a la pantalla abierta (resaltado); null hasta que se abre una. */
+    private JButton botonSidebarActivo;
+
+    /**
+     * Construye el sidebar de navegación, filtrando cada ítem según los permisos del usuario:
+     * un ítem se agrega solo si el usuario tiene el permiso, y un grupo se agrega solo si quedó
+     * con al menos un ítem.
+     *
+     * Los grupos siguen el uso real: "Operación diaria" (Punto de Venta, caja) queda arriba de todo
+     * y "Sistema" (administración y auditoría, que un cajero no necesita ver) queda al final, en su
+     * propio grupo aparte.
+     *
+     * Los atajos F1 / F2 / Ctrl+Shift+L se registran sobre el root pane en construirAtajosTeclado(),
+     * con la misma guarda de permiso que su botón correspondiente.
+     *
+     * Los permisos provienen de roles_permisos vía Usuario.hasPermission()
+     * (PermissionManager, con caché).
+     *
+     * Ocultar un ítem es solo una comodidad de la interfaz: la seguridad real la aplican los
+     * services, que vuelven a verificar el permiso en cada operación.
+     */
+    private void construirSidebar() {
+        JPanel sidebar = new JPanel();
+        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
+        sidebar.setBackground(Theme.CARD_WHITE);
+        sidebar.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, Theme.BORDER_LIGHT));
+        sidebar.setPreferredSize(new Dimension(250, 0));
+
+        sidebar.add(crearTarjetaUsuario());
+        sidebar.add(new JSeparator());
+        sidebar.add(Box.createVerticalStrut(8));
+
+        JPanel scrollContent = new JPanel();
+        scrollContent.setLayout(new BoxLayout(scrollContent, BoxLayout.Y_AXIS));
+        scrollContent.setBackground(Theme.CARD_WHITE);
+        scrollContent.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // --- OPERACIÓN DIARIA --- (lo que se usa todos los días: caja + ventas)
+        JPanel grupoOperacion = crearGrupo("Operación diaria");
+        if (tienePermiso(Permisos.VENTAS_NUEVA)) {
+            grupoOperacion.add(crearItem("Punto de Venta", "F1", this::abrirPuntoDeVenta, true));
+        }
+        if (tienePermiso(Permisos.CAJA_APERTURA_CIERRE)) {
+            grupoOperacion.add(crearItem("Control de Caja", "F2", this::abrirControlCaja, false));
+        }
+        if (tienePermiso(Permisos.VENTAS_HISTORIAL)) {
+            grupoOperacion.add(crearItem("Historial de Ventas", null,
+                () -> abrirInternalFrame(new HistorialVentasFrame(usuarioActual)), false));
+        }
+        if (tienePermiso(Permisos.CAJA_REPORTES)) {
+            grupoOperacion.add(crearItem("Historial de Caja", null,
+                () -> abrirInternalFrame(new HistorialCajaFrame(usuarioActual)), false));
+        }
+        agregarSiTieneItems(scrollContent, grupoOperacion);
+
+        // --- CATÁLOGO --- (lo que se prepara, no lo que se vende hoy)
+        JPanel grupoCatalogo = crearGrupo("Catálogo");
+        if (tienePermiso(Permisos.PRODUCTOS_GESTION)) {
+            grupoCatalogo.add(crearItem("Productos", null,
+                () -> abrirInternalFrame(new ProductManagementFrame(usuarioActual)), false));
+        }
+        if (tienePermiso(Permisos.CATEGORIAS_GESTION)) {
+            grupoCatalogo.add(crearItem("Categorías", null,
+                () -> abrirInternalFrame(new CategoriasFrame(usuarioActual)), false));
+        }
+        if (tienePermiso(Permisos.PRODUCTOS_STOCK)) {
+            grupoCatalogo.add(crearItem("Movimientos de Stock", null,
+                () -> abrirInternalFrame(new MovimientosStockFrame(usuarioActual)), false));
+        }
+        if (tienePermiso(Permisos.PROVEEDORES_GESTION)) {
+            grupoCatalogo.add(crearItem("Proveedores", null,
+                () -> abrirInternalFrame(new ProveedoresFrame(usuarioActual)), false));
+        }
+        agregarSiTieneItems(scrollContent, grupoCatalogo);
+
+        // --- CLIENTES ---
+        JPanel grupoClientes = crearGrupo("Clientes");
+        if (tienePermiso(Permisos.CLIENTES_GESTION)) {
+            grupoClientes.add(crearItem("Clientes", null,
+                () -> abrirInternalFrame(new ClientesFrame(this.usuarioActual)), false));
+            grupoClientes.add(crearItem("Cuentas Corrientes (Fiado)", null,
+                () -> abrirInternalFrame(new CuentasCorrientesFrame(usuarioActual)), false));
+        }
+        agregarSiTieneItems(scrollContent, grupoClientes);
+
+        // --- COMPRAS ---
+        JPanel grupoCompras = crearGrupo("Compras");
+        if (tienePermiso(Permisos.COMPRAS_NUEVA)) {
+            grupoCompras.add(crearItem("Nueva Compra (Stock)", null,
+                () -> abrirInternalFrame(new NuevaCompraFrame(usuarioActual)), false));
+        }
+        if (tienePermiso(Permisos.COMPRAS_HISTORIAL)) {
+            grupoCompras.add(crearItem("Historial de Compras", null,
+                () -> abrirInternalFrame(new HistorialComprasFrame(usuarioActual)), false));
+        }
+        if (tienePermiso(Permisos.CUENTAS_PAGAR)) {
+            grupoCompras.add(crearItem("Cuentas a Pagar", null,
+                () -> abrirInternalFrame(new CuentasPagarFrame(usuarioActual)), false));
+        }
+        agregarSiTieneItems(scrollContent, grupoCompras);
+
+        // --- REPORTES ---
+        JPanel grupoReportes = crearGrupo("Reportes");
+        if (tienePermiso(Permisos.REPORTES_VER)) {
+            grupoReportes.add(crearItem("Reportes", null,
+                () -> abrirInternalFrame(new ReportesFrame(usuarioActual)), false));
+        }
+        agregarSiTieneItems(scrollContent, grupoReportes);
+
+        // --- SISTEMA --- (administración/auditoría: no es del día a día de un cajero)
+        JPanel grupoSistema = crearGrupo("Sistema");
+        if (tienePermiso(Permisos.USUARIOS_GESTION)) {
+            grupoSistema.add(crearItem("Usuarios", null,
+                () -> abrirInternalFrame(new UsuariosFrame(this.usuarioActual)), false));
+        }
+        if (tienePermiso(Permisos.AUDITORIA_VER)) {
+            grupoSistema.add(crearItem("Auditoría / Logs", null,
+                () -> abrirInternalFrame(new LogsActividadFrame(usuarioActual)), false));
+        }
+        if (tienePermiso(Permisos.CONFIGURACION_SISTEMA)) {
+            grupoSistema.add(crearItem("Configuración del Sistema", null,
+                () -> abrirInternalFrame(new ConfiguracionFrame(usuarioActual)), false));
+        }
+        agregarSiTieneItems(scrollContent, grupoSistema);
+
+        // Un rol sin ningún permiso de pantalla dejaría la barra vacía y parecería una falla:
+        // se explica qué pasa y a quién acudir.
+        if (scrollContent.getComponentCount() == 0) {
+            javax.swing.JLabel sinModulos = new javax.swing.JLabel(
+                "<html>Tu rol no tiene módulos habilitados.<br>Pedile a un administrador que revise tus permisos.</html>");
+            sinModulos.setForeground(Theme.TEXT_SECONDARY);
+            sinModulos.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+            sinModulos.setAlignmentX(Component.LEFT_ALIGNMENT);
+            scrollContent.add(sinModulos);
+        }
+
+        JScrollPane scroll = new JScrollPane(scrollContent);
+        scroll.setBorder(null);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getViewport().setBackground(Theme.CARD_WHITE);
+        sidebar.add(scroll);
+
+        sidebar.add(Box.createVerticalGlue());
+        sidebar.add(new JSeparator());
+        sidebar.add(crearItemCerrarSesion());
+
+        add(sidebar, BorderLayout.WEST);
+        construirAtajosTeclado();
+        revalidate();
+    }
+
+    /** Tarjeta con nombre y rol del usuario logueado, arriba del todo del sidebar. */
+    private JPanel crearTarjetaUsuario() {
+        JPanel tarjeta = new JPanel();
+        tarjeta.setLayout(new BoxLayout(tarjeta, BoxLayout.Y_AXIS));
+        tarjeta.setBackground(Theme.CARD_WHITE);
+        tarjeta.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        tarjeta.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblNombre = new JLabel("<html><div style='width:210px'>"
+            + com.kiosco.util.Formato.htmlSeguro(usuarioActual.getNombreCompleto()) + "</div></html>");
+        lblNombre.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblNombre.setForeground(Theme.TEXT_PRIMARY);
+        lblNombre.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblRol = new JLabel(usuarioActual.getRol() != null ? usuarioActual.getRol().getNombre() : "N/A");
+        lblRol.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblRol.setForeground(Theme.TEXT_SECONDARY);
+        lblRol.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        tarjeta.add(lblNombre);
+        tarjeta.add(Box.createVerticalStrut(2));
+        tarjeta.add(lblRol);
+        return tarjeta;
+    }
+
+    /** Encabezado de grupo (ej. "OPERACIÓN DIARIA") + panel donde le siguen sus ítems. */
+    private JPanel crearGrupo(String titulo) {
+        JPanel grupo = new JPanel();
+        grupo.setLayout(new BoxLayout(grupo, BoxLayout.Y_AXIS));
+        grupo.setBackground(Theme.CARD_WHITE);
+        grupo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        grupo.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
+
+        JLabel lblTitulo = new JLabel(titulo.toUpperCase());
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        lblTitulo.setForeground(Theme.TEXT_SECONDARY);
+        lblTitulo.setBorder(BorderFactory.createEmptyBorder(0, 16, 6, 16));
+        lblTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        grupo.add(lblTitulo);
+        return grupo;
     }
 
     /**
-     * Construye el JMenuBar filtrando cada ítem según los permisos del usuario.
-     *
-     * Regla: un JMenuItem se agrega solo si el usuario tiene el permiso; un JMenu
-     * se agrega a la barra solo si quedó con al menos un ítem. Se conservan los
-     * estilos (colores/borde) y los aceleradores (F1, F2, Ctrl+Shift+L) del menú
-     * original — solo se agrega el filtrado por permiso.
-     *
-     * Los permisos provienen de roles_permisos vía Usuario.hasPermission()
-     * (PermissionManager con caché).
+     * Un grupo entero se descarta si, después de filtrar por permiso, no le quedó ningún ítem
+     * (el JLabel de título no cuenta).
      */
-    private void configurarMenuSegunRol() {
-        JMenuBar menuBar = new JMenuBar();
-        menuBar.setBackground(Theme.CARD_WHITE);
-        menuBar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER_LIGHT));
+    private void agregarSiTieneItems(JPanel contenedor, JPanel grupo) {
+        if (grupo.getComponentCount() > 1) {
+            grupo.setAlignmentX(Component.LEFT_ALIGNMENT);
+            contenedor.add(grupo);
+        }
+    }
 
-        // --- MENÚ CAJA ---
-        JMenu menuCaja = new JMenu("Caja");
-        menuCaja.setForeground(Theme.TEXT_PRIMARY);
-        if (tienePermiso(Permisos.CAJA_APERTURA_CIERRE)) {
-            JMenuItem item = new JMenuItem("Control de Caja (F2)");
-            item.setAccelerator(KeyStroke.getKeyStroke("F2"));
-            item.addActionListener(e -> abrirControlCaja());
-            menuCaja.add(item);
-        }
-        if (tienePermiso(Permisos.CAJA_REPORTES)) {
-            JMenuItem item = new JMenuItem("Historial de Caja");
-            item.addActionListener(e -> abrirInternalFrame(new HistorialCajaFrame()));
-            menuCaja.add(item);
-        }
-        if (menuCaja.getMenuComponentCount() > 0) menuBar.add(menuCaja);
+    /**
+     * Un ítem de navegación del sidebar.
+     *
+     * @param atajo texto del atajo de teclado a mostrar a la derecha (ej. "F1"), o
+     *              null si no tiene. El registro real de la tecla lo hace
+     *              construirAtajosTeclado() aparte — esto es solo la etiqueta visual.
+     * @param marcarActivoAlInicio si hay que dejarlo resaltado
+     *              apenas se arma el sidebar (Punto de Venta: es la pantalla
+     *              con la que arranca la ventana).
+     */
+    private JButton crearItem(String texto, String atajo, Runnable accion, boolean marcarActivoAlInicio) {
+        // El atajo (F1/F2) va DENTRO del mismo HTML del texto del botón, como
+        // una celda de tabla a la derecha — nunca como un JLabel hijo agregado
+        // con boton.setLayout(new BorderLayout()). Eso último parece razonable
+        // pero rompe el cálculo de tamaño de BasicButtonUI/FlatLaf: un JButton
+        // espera dibujar su propio ícono+texto, no hacer de contenedor con
+        // layout manager propio. Se reproduce con un NullPointerException en
+        // BasicButtonUI.getMinimumSize apenas la ventana intenta hacer layout.
+        String html = atajo == null
+            ? "<html><div style='width:170px'>" + texto + "</div></html>"
+            : "<html><table width='190'><tr>"
+                + "<td>" + texto + "</td>"
+                + "<td align='right'><font size='2' color='#B8B9C2'>" + atajo + "</font></td>"
+                + "</tr></table></html>";
+        JButton boton = new JButton(html);
+        boton.setHorizontalAlignment(SwingConstants.LEFT);
+        boton.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        boton.setForeground(Theme.TEXT_PRIMARY);
+        boton.setBackground(Theme.CARD_WHITE);
+        boton.setOpaque(true);
+        boton.setBorderPainted(false);
+        boton.setFocusPainted(false);
+        boton.setContentAreaFilled(true);
+        boton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        boton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        boton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        boton.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.CARD_WHITE),
+            BorderFactory.createEmptyBorder(6, 13, 6, 8)));
 
-        // --- MENÚ VENTAS ---
-        JMenu menuVentas = new JMenu("Ventas");
-        menuVentas.setForeground(Theme.TEXT_PRIMARY);
-        if (tienePermiso(Permisos.VENTAS_NUEVA)) {
-            JMenuItem item = new JMenuItem("Punto de Venta (F1)");
-            item.setAccelerator(KeyStroke.getKeyStroke("F1"));
-            item.addActionListener(e -> abrirPuntoDeVenta());
-            menuVentas.add(item);
-        }
-        if (tienePermiso(Permisos.VENTAS_HISTORIAL)) {
-            JMenuItem item = new JMenuItem("Historial de Ventas");
-            item.addActionListener(e -> abrirInternalFrame(new HistorialVentasFrame(usuarioActual)));
-            menuVentas.add(item);
-        }
-        if (menuVentas.getMenuComponentCount() > 0) menuBar.add(menuVentas);
-
-        // --- MENÚ PRODUCTOS ---
-        JMenu menuProductos = new JMenu("Productos");
-        menuProductos.setForeground(Theme.TEXT_PRIMARY);
-        if (tienePermiso(Permisos.PRODUCTOS_GESTION)) {
-            JMenuItem item = new JMenuItem("Gestión de Productos");
-            item.addActionListener(e -> abrirInternalFrame(new ProductManagementFrame(usuarioActual)));
-            menuProductos.add(item);
-        }
-        if (tienePermiso(Permisos.CATEGORIAS_GESTION)) {
-            JMenuItem item = new JMenuItem("Gestión de Categorías");
-            item.addActionListener(e -> abrirInternalFrame(new CategoriasFrame(usuarioActual)));
-            menuProductos.add(item);
-        }
-        if (tienePermiso(Permisos.PRODUCTOS_STOCK)) {
-            JMenuItem item = new JMenuItem("Movimientos de Stock");
-            item.addActionListener(e -> abrirInternalFrame(new MovimientosStockFrame(usuarioActual)));
-            menuProductos.add(item);
-        }
-        if (menuProductos.getMenuComponentCount() > 0) menuBar.add(menuProductos);
-
-        // --- MENÚ CLIENTES ---
-        JMenu menuClientes = new JMenu("Clientes");
-        menuClientes.setForeground(Theme.TEXT_PRIMARY);
-        if (tienePermiso(Permisos.CLIENTES_GESTION)) {
-            JMenuItem itemClientes = new JMenuItem("Gestión de Clientes");
-            itemClientes.addActionListener(e -> abrirInternalFrame(new ClientesFrame(this.usuarioActual)));
-            menuClientes.add(itemClientes);
-
-            JMenuItem itemCC = new JMenuItem("Cuentas Corrientes (Fiado)");
-            itemCC.addActionListener(e -> abrirInternalFrame(new CuentasCorrientesFrame(usuarioActual)));
-            menuClientes.add(itemCC);
-        }
-        if (menuClientes.getMenuComponentCount() > 0) menuBar.add(menuClientes);
-
-        // --- MENÚ COMPRAS ---
-        JMenu menuCompras = new JMenu("Compras");
-        menuCompras.setForeground(Theme.TEXT_PRIMARY);
-        if (tienePermiso(Permisos.COMPRAS_NUEVA)) {
-            JMenuItem item = new JMenuItem("Nueva Compra (Stock)");
-            item.addActionListener(e -> abrirInternalFrame(new NuevaCompraFrame(usuarioActual)));
-            menuCompras.add(item);
-        }
-        if (tienePermiso(Permisos.COMPRAS_HISTORIAL)) {
-            JMenuItem item = new JMenuItem("Historial de Compras");
-            item.addActionListener(e -> abrirInternalFrame(new HistorialComprasFrame(usuarioActual)));
-            menuCompras.add(item);
-        }
-        if (menuCompras.getMenuComponentCount() > 0) menuBar.add(menuCompras);
-
-        // --- MENÚ PROVEEDORES ---
-        JMenu menuProveedores = new JMenu("Proveedores");
-        menuProveedores.setForeground(Theme.TEXT_PRIMARY);
-        if (tienePermiso(Permisos.PROVEEDORES_GESTION)) {
-            JMenuItem item = new JMenuItem("Gestión de Proveedores");
-            item.addActionListener(e -> abrirInternalFrame(new ProveedoresFrame(usuarioActual)));
-            menuProveedores.add(item);
-        }
-        if (tienePermiso(Permisos.CUENTAS_PAGAR)) {
-            JMenuItem item = new JMenuItem("Cuentas a Pagar");
-            item.addActionListener(e -> abrirInternalFrame(new CuentasPagarFrame(usuarioActual)));
-            menuProveedores.add(item);
-        }
-        if (menuProveedores.getMenuComponentCount() > 0) menuBar.add(menuProveedores);
-
-        // --- MENÚ REPORTES ---
-        JMenu menuReportes = new JMenu("Reportes");
-        menuReportes.setForeground(Theme.TEXT_PRIMARY);
-        if (tienePermiso(Permisos.REPORTES_VER)) {
-            // Unificado: una sola ventana con pestañas (Ventas · Caja · Fiado · Stock · Exportación).
-            JMenuItem item = new JMenuItem("Reportes");
-            item.addActionListener(e -> abrirInternalFrame(new ReportesFrame(usuarioActual)));
-            menuReportes.add(item);
-        }
-        if (menuReportes.getMenuComponentCount() > 0) menuBar.add(menuReportes);
-
-        // --- MENÚ ADMINISTRACIÓN ---
-        JMenu menuAdmin = new JMenu("Administración");
-        menuAdmin.setForeground(Theme.TEXT_PRIMARY);
-        if (tienePermiso(Permisos.USUARIOS_GESTION)) {
-            JMenuItem item = new JMenuItem("Usuarios");
-            item.addActionListener(e -> abrirInternalFrame(new UsuariosFrame(this.usuarioActual)));
-            menuAdmin.add(item);
-        }
-        if (tienePermiso(Permisos.AUDITORIA_VER)) {
-            JMenuItem item = new JMenuItem("Auditoría / Logs");
-            item.addActionListener(e -> abrirInternalFrame(new LogsActividadFrame(usuarioActual)));
-            menuAdmin.add(item);
-        }
-        if (tienePermiso(Permisos.CONFIGURACION_SISTEMA)) {
-            JMenuItem item = new JMenuItem("Configuración del Sistema");
-            item.addActionListener(e -> abrirInternalFrame(new ConfiguracionFrame(usuarioActual)));
-            menuAdmin.add(item);
-        }
-        if (menuAdmin.getMenuComponentCount() > 0) menuBar.add(menuAdmin);
-
-        // --- MENÚ SESIÓN (Logout) — siempre visible ---
-        JMenu menuSesion = new JMenu("Sesión");
-        menuSesion.setForeground(Theme.TEXT_PRIMARY);
-        JMenuItem itemCerrarSesion = new JMenuItem("Cerrar Sesión");
-        itemCerrarSesion.setAccelerator(KeyStroke.getKeyStroke("ctrl shift L"));
-        itemCerrarSesion.addActionListener(e -> cerrarSesion());
-        menuSesion.add(itemCerrarSesion);
-        menuBar.add(menuSesion);
-
-        // FIX 5: barra de menú más legible y con más espacio entre ítems
-        Font menuFont = new Font("Segoe UI", Font.PLAIN, 14);
-        for (int i = 0; i < menuBar.getMenuCount(); i++) {
-            JMenu mm = menuBar.getMenu(i);
-            if (mm != null) {
-                mm.setFont(menuFont);
-                mm.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 10, 4, 10));
+        boton.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseEntered(java.awt.event.MouseEvent e) {
+                if (boton != botonSidebarActivo) boton.setBackground(Theme.COOL_CREAM);
             }
+            @Override public void mouseExited(java.awt.event.MouseEvent e) {
+                if (boton != botonSidebarActivo) boton.setBackground(Theme.CARD_WHITE);
+            }
+        });
+
+        boton.addActionListener(e -> {
+            accion.run();
+            marcarActivo(boton);
+        });
+
+        if (marcarActivoAlInicio) {
+            SwingUtilities.invokeLater(() -> marcarActivo(boton));
         }
 
-        // Usuario logueado en la esquina derecha de la barra de menú
-        menuBar.add(javax.swing.Box.createHorizontalGlue());
-        JLabel lblUsuarioMenu = new JLabel(usuarioActual.getUsername() + "  -  " +
-            (usuarioActual.getRol() != null ? usuarioActual.getRol().getNombre() : "N/A") + "   ");
-        lblUsuarioMenu.setForeground(Theme.TEXT_PRIMARY);
-        lblUsuarioMenu.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        menuBar.add(lblUsuarioMenu);
+        return boton;
+    }
 
-        setJMenuBar(menuBar);
+    /** Resalta el ítem del sidebar correspondiente a la pantalla que se acaba de abrir. */
+    private void marcarActivo(JButton boton) {
+        if (botonSidebarActivo != null) {
+            botonSidebarActivo.setBackground(Theme.CARD_WHITE);
+            botonSidebarActivo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.CARD_WHITE),
+                BorderFactory.createEmptyBorder(6, 13, 6, 8)));
+            botonSidebarActivo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        }
+        boton.setBackground(Theme.SELECTION_BACK);
+        boton.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.BTN_PRIMARY_BG),
+            BorderFactory.createEmptyBorder(6, 13, 6, 8)));
+        boton.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        botonSidebarActivo = boton;
+    }
+
+    /** Botón "Cerrar Sesión", fijo abajo del todo: siempre visible, no se desplaza con el resto del menú. */
+    private JPanel crearItemCerrarSesion() {
+        JPanel cont = new JPanel(new BorderLayout());
+        cont.setBackground(Theme.CARD_WHITE);
+        cont.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
+
+        JButton boton = new JButton("Cerrar Sesión");
+        boton.setHorizontalAlignment(SwingConstants.LEFT);
+        boton.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        boton.setForeground(Theme.TEXT_SECONDARY);
+        boton.setBackground(Theme.CARD_WHITE);
+        boton.setOpaque(true);
+        boton.setBorderPainted(false);
+        boton.setFocusPainted(false);
+        boton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        boton.setBorder(BorderFactory.createEmptyBorder(6, 16, 6, 8));
+        boton.addActionListener(e -> cerrarSesion());
+        boton.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseEntered(java.awt.event.MouseEvent e) { boton.setBackground(Theme.COOL_CREAM); }
+            @Override public void mouseExited(java.awt.event.MouseEvent e) { boton.setBackground(Theme.CARD_WHITE); }
+        });
+        cont.add(boton, BorderLayout.CENTER);
+        return cont;
+    }
+
+    /**
+     * Registra F1 / F2 / Ctrl+Shift+L sobre el InputMap/ActionMap del root pane (el contenedor raíz
+     * de la ventana). Cada atajo aplica la misma guarda de permiso que su botón.
+     */
+    private void construirAtajosTeclado() {
+        JRootPane root = getRootPane();
+        InputMap im = root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap am = root.getActionMap();
+
+        if (tienePermiso(Permisos.VENTAS_NUEVA)) {
+            im.put(KeyStroke.getKeyStroke("F1"), "kiosco.puntoDeVenta");
+            am.put("kiosco.puntoDeVenta", new AbstractAction() {
+                public void actionPerformed(java.awt.event.ActionEvent e) { abrirPuntoDeVenta(); }
+            });
+        }
+        if (tienePermiso(Permisos.CAJA_APERTURA_CIERRE)) {
+            im.put(KeyStroke.getKeyStroke("F2"), "kiosco.controlCaja");
+            am.put("kiosco.controlCaja", new AbstractAction() {
+                public void actionPerformed(java.awt.event.ActionEvent e) { abrirControlCaja(); }
+            });
+        }
+        im.put(KeyStroke.getKeyStroke("ctrl shift L"), "kiosco.cerrarSesion");
+        am.put("kiosco.cerrarSesion", new AbstractAction() {
+            public void actionPerformed(java.awt.event.ActionEvent e) { cerrarSesion(); }
+        });
     }
 
     /**
      * Atajo interno para no repetir usuarioActual en cada llamada.
      * Delega a PermissionManager vía Usuario.hasPermission().
+     *
+     * @return true si hay usuario y su rol tiene el permiso indicado
      */
     private boolean tienePermiso(String permiso) {
         return usuarioActual != null && usuarioActual.hasPermission(permiso);
     }
 
-
+    /**
+     * Abre el Punto de Venta (F1). Una venta solo se puede registrar con la caja abierta, así que
+     * primero se consulta el estado: si está cerrada se ofrece abrirla (lleva a Control de Caja) y
+     * no se abre el POS. Si la consulta falla, se informa el error y se abre el POS de todos modos;
+     * la validación definitiva de la caja la hace el service al cobrar.
+     */
     private void abrirPuntoDeVenta() {
         try {
             if (!cajaService.isCajaAbierta()) {
@@ -270,6 +512,10 @@ public class MainWindow extends JFrame {
         abrirInternalFrame(new PointOfSaleFrame(usuarioActual));
     }
 
+    /**
+     * Abre Control de Caja (F2) en una ventana interna: apertura y cierre del turno, movimientos
+     * manuales y arqueo. También se invoca desde {@link #abrirPuntoDeVenta()} cuando la caja está cerrada y el usuario acepta abrirla.
+     */
     public void abrirControlCaja() {
         JInternalFrame frame = new JInternalFrame("Control de Caja", true, true, true, true);
         frame.putClientProperty("kiosco.modulo", "Caja");
@@ -281,38 +527,30 @@ public class MainWindow extends JFrame {
     /**
      * Lleva al usuario a Cuentas a Pagar desde otra pantalla.
      *
-     * Existe para que el diálogo de retiro de caja pueda ofrecer el camino
-     * correcto cuando alguien iba a sacar plata para pagarle a un proveedor:
-     * ese retiro movía el efectivo sin descontar el saldo de la factura.
+     * Lo usa el diálogo de retiro de caja para ofrecer el camino correcto cuando alguien va a sacar
+     * plata para pagarle a un proveedor: un retiro de caja mueve el efectivo pero no descuenta el
+     * saldo de la factura, mientras que Cuentas a Pagar registra ambas cosas.
      */
     public void abrirCuentasAPagar() {
+        if (!tienePermiso(Permisos.CUENTAS_PAGAR)) {
+            com.kiosco.util.Avisos.advertencia(this, "No tiene permiso para usar Cuentas a Pagar. Pida a un administrador que registre el pago.");
+            return;
+        }
         abrirInternalFrame(new CuentasPagarFrame(usuarioActual));
     }
 
     // ── Navegación entre pantallas ───────────────────────────
 
-    public void abrirProductos() {
-        abrirInternalFrame(new ProductManagementFrame(usuarioActual));
-    }
-
-    public void abrirMovimientosStock() {
-        abrirInternalFrame(new MovimientosStockFrame(usuarioActual));
-    }
-
-    public void abrirHistorialVentas() {
-        abrirInternalFrame(new HistorialVentasFrame(usuarioActual));
-    }
-
-    public void abrirCuentasCorrientes() {
-        abrirInternalFrame(new CuentasCorrientesFrame(usuarioActual));
-    }
-
-    public void abrirHistorialCompras() {
-        abrirInternalFrame(new HistorialComprasFrame(usuarioActual));
-    }
-
+    /**
+     * Muestra una pantalla en el escritorio, reemplazando a la que estaba abierta.
+     *
+     * <p>Pasos: 1) cerrar las pantallas abiertas (siempre hay una sola); 2) quitarle los botones y
+     * la barra de título y agregarle un encabezado con el nombre del módulo; 3) aplicar el tema
+     * visual, la tipografía y la accesibilidad (etiquetas asociadas a sus campos); 4) ajustarla al
+     * tamaño del escritorio, mostrarla y darle el foco.
+     */
     private void abrirInternalFrame(JInternalFrame frame) {
-        // Requisito: al abrir un form se cierra el anterior
+        // Una sola pantalla a la vez: al abrir una nueva se cierra la anterior.
         for (JInternalFrame f : desktopPane.getAllFrames()) {
             try {
                 f.dispose();
@@ -323,6 +561,7 @@ public class MainWindow extends JFrame {
         configurarComoVistaPrincipal(frame);
         com.kiosco.util.Theme.styleButtonsByText(frame); // tema AMELIA: estila los botones del frame
         com.kiosco.util.Theme.normalizeFonts(frame);     // tipografía uniforme (Segoe UI)
+        com.kiosco.util.Accesibilidad.asociarEtiquetas(frame); // etiquetas↔campos, Alt+letra y nombres de tablas
         desktopPane.add(frame);
         ajustarFrameAlContenedor(frame);
 
@@ -333,6 +572,13 @@ public class MainWindow extends JFrame {
         }
     }
 
+    /**
+     * Hace que una ventana interna se vea como una pantalla completa: le agrega un encabezado con
+     * el nombre del módulo y le quita botones de cerrar, minimizar y maximizar, borde y barra de
+     * título. El encabezado se agrega una sola vez (se marca con la propiedad
+     * {@code kiosco.headerWrapped}). El nombre sale de la propiedad {@code kiosco.modulo} de la
+     * ventana, o de {@link #inferirModulo(JInternalFrame)}, o por último de su título.
+     */
     private void configurarComoVistaPrincipal(JInternalFrame frame) {
         if (!Boolean.TRUE.equals(frame.getClientProperty("kiosco.headerWrapped"))) {
             Container originalContent = frame.getContentPane();
@@ -375,6 +621,11 @@ public class MainWindow extends JFrame {
         }
     }
 
+    /**
+     * Deduce el nombre del módulo que se muestra en el encabezado según la clase de la pantalla.
+     *
+     * @return el nombre, o {@code null} si la pantalla no está contemplada (entonces se usa su título)
+     */
     private String inferirModulo(JInternalFrame frame) {
         if (frame instanceof PointOfSaleFrame || frame instanceof HistorialVentasFrame) {
             return "Ventas";
@@ -431,48 +682,83 @@ public class MainWindow extends JFrame {
         return null;
     }
 
+    /** Ubica la pantalla en la esquina del escritorio y la estira al tamaño completo del escritorio. */
     private void ajustarFrameAlContenedor(JInternalFrame frame) {
         Dimension size = desktopPane.getSize();
         frame.setLocation(0, 0);
         frame.setSize(size);
     }
 
+    /** Reajusta la pantalla abierta al nuevo tamaño del escritorio (cuando se redimensiona la ventana). */
     private void ajustarFrameActivoAlContenedor() {
         JInternalFrame[] frames = desktopPane.getAllFrames();
         if (frames.length == 0) return;
 
-        // Como siempre dejamos uno solo abierto, tomamos el primero
+        // Siempre hay una sola pantalla abierta, por eso alcanza con ajustar la primera.
         ajustarFrameAlContenedor(frames[0]);
     }
 
+    /**
+     * Cerrar la VENTANA (la X, Alt+F4) no es lo mismo que cerrar sesión.
+     *
+     * Cerrar sesión exige tener la caja cerrada (cambio de turno deliberado, con arqueo). Cerrar la
+     * aplicación, en cambio, no: la caja vive en la base de datos, no en el proceso de Java, así que
+     * para el negocio sigue "abierta" aunque el programa esté cerrado. Al volver a entrar (el mismo
+     * usuario u otro) CajaService.getTurnoActivo() busca en toda la tabla, no por usuario, y
+     * encuentra el mismo turno; no hace falta reabrirla ni se puede abrir una segunda en paralelo
+     * (abrirCaja() falla si ya hay una activa).
+     */
+    private void cerrarAplicacion() {
+        int resp = JOptionPane.showConfirmDialog(this,
+            "¿Cerrar KiosMar?",
+            "Cerrar aplicación",
+            JOptionPane.YES_NO_OPTION);
+        if (resp != JOptionPane.YES_OPTION) return;
 
+        cerrarFramesHijos();
+        SesionActual.cerrar();
+        dispose();
+        System.exit(0);
+    }
+
+    /**
+     * Cierra la sesión del usuario (botón "Cerrar Sesión" o Ctrl+Shift+L) y vuelve al login.
+     *
+     * <p>Regla de negocio: no se permite si hay un turno de caja abierto, para que el cambio de
+     * turno siempre pase por el cierre con arqueo (contar el efectivo y compararlo con lo esperado).
+     * Si no se puede consultar el estado de la caja, tampoco se cierra la sesión.
+     */
     private void cerrarSesion() {
-        // Verificar caja abierta antes de permitir logout
+        // 1) Verificar que no haya caja abierta antes de permitir el logout.
         try {
             CajaTurno turnoAbierto = cajaService.getTurnoActivo();
             if (turnoAbierto != null) {
-                JOptionPane.showMessageDialog(this,
-                    "Debe cerrar la caja antes de cerrar sesión.",
-                    "Caja abierta",
-                    JOptionPane.WARNING_MESSAGE);
+                com.kiosco.util.Avisos.advertencia(this, "Debe cerrar la caja antes de cerrar sesión.");
                 return;
             }
         } catch (Exception e) {
+            // Si no se puede confirmar el estado de la caja (p. ej. corte de red en la consulta),
+            // NO se cierra sesión: de lo contrario podría salir alguien con la caja abierta sin arquear.
             com.kiosco.util.UiErrores.carga(this, "el estado de la caja", e);
+            return;
         }
 
-        // Cerrar todos los frames hijos primero (dispara windowClosed → desuscribe listeners)
+        // 2) Cerrar todas las ventanas hijas (su windowClosed da de baja los listeners que hayan registrado).
         cerrarFramesHijos();
 
-        // Cerrar sesión centralizada
+        // 3) Borrar la sesión global y volver al login.
         SesionActual.cerrar();
 
         dispose();
         SwingUtilities.invokeLater(() -> new LoginFrame(usuarioService).setVisible(true));
     }
 
+    /**
+     * Cierra todas las demás ventanas visibles de la aplicación (diálogos y ventanas sueltas) salvo
+     * esta; se usa antes de cerrar sesión, cambiar de usuario o salir.
+     */
     private void cerrarFramesHijos() {
-        // Obtener todos los frames abiertos
+        // Se recorren todas las ventanas abiertas de la aplicación.
         for (Window window : Window.getWindows()) {
             if (window != this && window.isVisible()) {
                 window.dispose(); // dispara windowClosed → desuscribe el listener

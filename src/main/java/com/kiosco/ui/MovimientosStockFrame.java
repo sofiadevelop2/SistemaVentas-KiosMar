@@ -18,7 +18,6 @@ import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
@@ -36,44 +35,78 @@ import com.kiosco.service.ProductoService;
 /**
  * Consulta del historial de movimientos de stock (entradas/salidas) por producto,
  * con filtros por texto de producto, tipo y rango de fechas.
+ *
+ * <p>Para qué sirve: cada vez que el stock de un producto cambia (compra recibida, compra
+ * cancelada, ajuste manual de stock) queda un registro con la cantidad, el stock anterior y el nuevo.
+ * Esta pantalla permite revisar ese rastro, por ejemplo para entender por qué un producto tiene
+ * menos unidades de las esperadas. Es solo de consulta: no modifica stock.
+ *
+ * <p>Qué ve el usuario: una tabla con Fecha, Producto, Tipo (ENTRADA en verde, SALIDA en rojo),
+ * Cantidad, Stock anterior y nuevo, Motivo, Usuario y Origen (por ejemplo "COMPRA #40"), más un
+ * resumen con la cantidad de movimientos, entradas y salidas. Si el movimiento nació de una
+ * compra, el botón "Ver Comprobante" (o doble clic en la fila) abre el detalle de esa compra.
+ *
+ * <p>Cómo filtra: el rango de fechas (por defecto, los últimos 6 meses) se aplica en la consulta a
+ * la base para no traer todo el historial a memoria; el texto de producto y el tipo se aplican
+ * después, sobre lo ya cargado. El menú de {@code MainWindow} muestra esta pantalla a quien tiene el
+ * permiso {@code PRODUCTOS_STOCK}.
+ *
+ * <p>Colabora con {@code ProductoService} (movimientos) y {@code CompraService} (compra de origen).
+ * Es un {@code JInternalFrame}: una ventana interna dentro del escritorio de {@code MainWindow}.
  */
 public class MovimientosStockFrame extends JInternalFrame {
 
+    // Índices de las columnas de texto que muestran el contenido completo como tooltip.
     private static final int COL_PRODUCTO = 1;
     private static final int COL_MOTIVO   = 6;
     private static final int COL_USUARIO  = 7;
     private static final int COL_ORIGEN   = 8;
 
+    /** Service del que se leen los movimientos de stock del rango de fechas. */
     private final ProductoService productoService;
+    /** Usuario logueado: el service lo usa para comprobar el permiso de ver movimientos. */
+    private final Usuario usuarioActual;
+    /** Service que busca la compra de origen cuando se abre un comprobante. */
     private final com.kiosco.service.CompraService compraService;
 
+    /** Texto a buscar dentro del nombre del producto (no distingue mayúsculas). */
     private JTextField txtProducto;
+    /** Filtro por tipo: Todos, ENTRADA o SALIDA. */
     private JComboBox<String> cmbTipo;
+    /** Rango de fechas de la consulta (ambos días inclusive). */
     private JSpinner spnDesde;
     private JSpinner spnHasta;
     private JButton btnBuscar;
     private JButton btnLimpiar;
+    /** Abre la compra que originó el movimiento; solo se habilita en filas con comprobante. */
     private JButton btnVerComprobante;
+    /** Línea inferior con el total de movimientos, entradas y salidas mostrados. */
     private JLabel lblResumen;
 
     private JTable tabla;
     private DefaultTableModel model;
+    /** Movimientos del rango consultado, antes de aplicar el filtro de producto y tipo. */
     private List<MovimientoStock> movimientos;
 
     /**
      * Los movimientos que se están mostrando, en el mismo orden que las filas.
      *
-     * La tabla guarda texto para leer; esta lista guarda el objeto, que es de
-     * donde sale la referencia al comprobante. Sin ella habría que volver a
-     * parsear "COMPRA #40" desde la celda para saber a qué compra ir — la misma
-     * clase de vuelta que ya causó el bug del color en Historial de Caja.
+     * La tabla guarda texto para leer; esta lista guarda el objeto, de donde sale la referencia al
+     * comprobante. Así no hace falta parsear "COMPRA #40" desde la celda para saber a qué compra ir.
      */
     private final List<MovimientoStock> filasVisibles = new java.util.ArrayList<>();
 
+    /** Formato de la columna Fecha. */
     private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    /**
+     * Construye la pantalla y carga los movimientos del rango por defecto (últimos 6 meses).
+     *
+     * @param usuarioActual usuario logueado; el service verifica que tenga permiso PRODUCTOS_STOCK
+     */
     public MovimientosStockFrame(Usuario usuarioActual) {
         super("Movimientos de Stock", true, true, true, true);
+        this.usuarioActual = usuarioActual;
         this.productoService = new ProductoService();
         this.compraService = new com.kiosco.service.CompraService();
         initComponents();
@@ -81,6 +114,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         cargarDatos();
     }
 
+    /** Arma los filtros, la tabla (con renderers de color y tooltip), el resumen inferior y los eventos. */
     private void initComponents() {
         setLayout(new BorderLayout());
 
@@ -121,17 +155,17 @@ public class MovimientosStockFrame extends JInternalFrame {
         tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabla.getColumnModel().getColumn(2).setCellRenderer(new TipoRenderer()); // Tipo (verde/rojo)
 
-        // Tooltip con el texto completo en TODAS las columnas de texto. Los motivos
-        // ("AJUSTE MANUAL / EDICIÓN DE PRODUCTO") no entran en el ancho de la
-        // columna y se cortaban con puntos suspensivos, justo en las filas raras,
-        // que son las que uno quiere leer enteras. Ensanchar la columna no
-        // alcanzaba: el largo depende de lo que se haya tipeado.
+        // Tooltip con el texto completo en todas las columnas de texto: los motivos
+        // ("AJUSTE MANUAL / EDICIÓN DE PRODUCTO") no entran en el ancho de la columna y se
+        // cortarían con puntos suspensivos; el largo depende de lo que se haya tipeado.
         javax.swing.table.DefaultTableCellRenderer conTooltip = new TextoConTooltipRenderer();
         for (int c : new int[]{COL_PRODUCTO, COL_MOTIVO, COL_USUARIO, COL_ORIGEN}) {
             tabla.getColumnModel().getColumn(c).setCellRenderer(conTooltip);
         }
 
-        add(new JScrollPane(tabla), BorderLayout.CENTER);
+        add(com.kiosco.util.Theme.tablaConEstadoVacio(tabla,
+            "No hay movimientos de stock en este período",
+            "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
 
         JPanel pSur = new JPanel(new BorderLayout());
         lblResumen = new JLabel(" ");
@@ -146,9 +180,8 @@ public class MovimientosStockFrame extends JInternalFrame {
         pSur.add(pBoton, BorderLayout.EAST);
         add(pSur, BorderLayout.SOUTH);
 
-        // El botón solo tiene sentido si la fila elegida vino de un comprobante:
-        // de 53 movimientos reales, 30 son de COMPRA y el resto (AJUSTE y los
-        // viejos sin referencia) no tienen a dónde llevar.
+        // El botón solo tiene sentido si la fila elegida vino de un comprobante (COMPRA);
+        // los AJUSTE y los movimientos sin referencia no tienen a dónde llevar.
         tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotonComprobante());
         btnVerComprobante.addActionListener(e -> abrirComprobante());
         tabla.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -167,12 +200,18 @@ public class MovimientosStockFrame extends JInternalFrame {
         });
     }
 
+    /**
+     * Consulta los movimientos del rango de fechas elegido y refresca la tabla.
+     *
+     * <p>El rango va de las 00:00 del día "desde" a las 23:59:59 del día "hasta", de modo que ambos
+     * días entran completos. Cualquier error de lectura se informa con el mensaje estándar de carga.
+     */
     private void cargarDatos() {
         try {
             // Acotar por rango de fechas en SQL (no traer todo a memoria); producto/tipo se filtran después.
             LocalDate desde = com.kiosco.util.Theme.spinnerDate(spnDesde);
             LocalDate hasta = com.kiosco.util.Theme.spinnerDate(spnHasta);
-            movimientos = productoService.getMovimientosStock(desde.atStartOfDay(), hasta.atTime(23, 59, 59));
+            movimientos = productoService.getMovimientosStock(usuarioActual, desde.atStartOfDay(), hasta.atTime(23, 59, 59));
             filtrar();
         } catch (Exception ex) {
             com.kiosco.util.UiErrores.carga(this, "los movimientos de stock", ex);
@@ -184,7 +223,10 @@ public class MovimientosStockFrame extends JInternalFrame {
         btnVerComprobante.setEnabled(movimientoSeleccionado() != null);
     }
 
-    /** El movimiento de la fila elegida, o null si no hay ninguna. */
+    /**
+     * El movimiento de la fila elegida, o null si no hay ninguna. Convierte el índice de la fila de
+     * la vista al del modelo, y de ahí busca en {@code filasVisibles}, que lleva el mismo orden que la tabla.
+     */
     private MovimientoStock movimientoConReferencia() {
         int row = tabla.getSelectedRow();
         if (row < 0) return null;
@@ -193,7 +235,11 @@ public class MovimientosStockFrame extends JInternalFrame {
         return filasVisibles.get(idx);
     }
 
-    /** El movimiento elegido SI se puede abrir su comprobante, o null. */
+    /**
+     * El movimiento elegido solo si tiene un comprobante que abrir, o null. Hoy el comprobante es
+     * una compra: movimientos de tipo COMPRA o COMPRA_CANCELADA con número de compra. Los ajustes
+     * manuales y otros movimientos no tienen documento detrás.
+     */
     private MovimientoStock movimientoSeleccionado() {
         MovimientoStock m = movimientoConReferencia();
         if (m == null) return null;
@@ -203,11 +249,11 @@ public class MovimientosStockFrame extends JInternalFrame {
     }
 
     /**
-     * Abre la compra que originó el movimiento.
+     * Abre la compra que originó el movimiento, con DetalleCompraDialog: el mismo cuadro que abre
+     * "Ver Detalle" en el Historial de Compras.
      *
-     * Reusa DetalleCompraDialog, el mismo cuadro que abre "Ver Detalle" en el
-     * Historial de Compras: el comprobante es el mismo, no hay razón para tener
-     * dos formas de mostrarlo.
+     * <p>Si la compra ya no existe en la base se avisa con un mensaje; si falla la lectura se
+     * informa el error. No hace nada si la fila elegida no tiene comprobante.
      */
     private void abrirComprobante() {
         MovimientoStock m = movimientoSeleccionado();
@@ -215,9 +261,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         try {
             com.kiosco.model.Compra compra = compraService.findById(m.getReferenciaId());
             if (compra == null) {
-                JOptionPane.showMessageDialog(this,
-                    "La compra #" + m.getReferenciaId() + " ya no existe.",
-                    "Comprobante", JOptionPane.WARNING_MESSAGE);
+                com.kiosco.util.Avisos.advertencia(this, "La compra #" + m.getReferenciaId() + " ya no existe.");
                 return;
             }
             new DetalleCompraDialog(SwingUtilities.getWindowAncestor(this), compra).setVisible(true);
@@ -226,6 +270,12 @@ public class MovimientosStockFrame extends JInternalFrame {
         }
     }
 
+    /**
+     * Vuelve a llenar la tabla con los movimientos ya cargados, aplicando el texto de producto y el
+     * tipo, y calcula el resumen de entradas y salidas. No consulta la base: trabaja sobre
+     * {@code movimientos}. Cada fila agregada a la tabla también se agrega a {@code filasVisibles}
+     * para poder recuperar el movimiento completo desde la fila elegida.
+     */
     private void filtrar() {
         model.setRowCount(0);
         filasVisibles.clear();
@@ -269,11 +319,9 @@ public class MovimientosStockFrame extends JInternalFrame {
     }
 
     /**
-     * "COMPRA #40" en vez de "COMPRA" a secas.
-     *
-     * El tipo solo dice de qué clase de operación vino; el número dice CUÁL, que
-     * es lo que uno necesita para ir a buscarla. Sin el id no había forma de
-     * llegar al comprobante más que rastreándolo a mano por fecha y producto.
+     * Texto de la columna Origen: "COMPRA #40" en vez de "COMPRA" a secas. El tipo de referencia
+     * dice de qué clase de operación vino el movimiento; el número dice cuál, que es lo que permite
+     * ubicar el comprobante. Devuelve "-" si el movimiento no tiene referencia (por ejemplo, algunos ajustes).
      */
     private String origen(MovimientoStock m) {
         String tipo = m.getReferenciaTipo();
@@ -282,12 +330,9 @@ public class MovimientosStockFrame extends JInternalFrame {
     }
 
     /**
-     * Muestra el texto completo al pasar el mouse.
-     *
-     * Una celda que se corta con puntos suspensivos no tiene ninguna otra forma
-     * de leerse entera: la tabla no es editable y no hay cuadro de detalle. El
-     * tooltip solo se pone cuando el texto EXISTE, para no dejar un tooltip vacío
-     * flotando sobre las celdas en blanco.
+     * Muestra el texto completo al pasar el mouse. La tabla no es editable y no tiene cuadro de
+     * detalle, así que el tooltip es la única forma de leer una celda cortada. Solo se pone cuando
+     * el texto existe, para no dejar un tooltip vacío sobre las celdas en blanco.
      */
     private class TextoConTooltipRenderer extends DefaultTableCellRenderer {
         @Override
@@ -309,8 +354,8 @@ public class MovimientosStockFrame extends JInternalFrame {
             setHorizontalAlignment(SwingConstants.CENTER);
             if (!sel) {
                 String tipo = String.valueOf(value);
-                if (TipoMovimientoStock.ENTRADA.equals(tipo)) c.setForeground(new Color(0, 128, 0));
-                else if (TipoMovimientoStock.SALIDA.equals(tipo)) c.setForeground(Color.RED);
+                if (TipoMovimientoStock.ENTRADA.equals(tipo)) c.setForeground(com.kiosco.util.Theme.TEXT_OK);
+                else if (TipoMovimientoStock.SALIDA.equals(tipo)) c.setForeground(com.kiosco.util.Theme.TEXT_DANGER);
                 else c.setForeground(Color.BLACK);
             }
             return c;

@@ -11,15 +11,20 @@ import com.kiosco.util.HibernateUtil;
 import javax.persistence.EntityManager;
 
 /**
- * CajaTurnoDAO — JPA puro.
+ * DAO de los turnos de caja (período entre apertura y cierre de la caja, a cargo de un usuario).
  *
- * Solo lecturas: el alta/cierre del turno lo maneja CajaService con su propio
- * EntityManager (transacción JPA). CajaTurno.usuario es EAGER; se trae con
- * JOIN FETCH para poder navegarlo tras cerrar el EM.
+ * Los turnos cerrados quedan como historial de cajas anteriores.
+ * Solo lecturas: el alta y cierre del turno los maneja CajaService con su propio
+ * EntityManager (la sesión JPA con la base, y su transacción). El usuario del turno se trae
+ * con JOIN FETCH para poder usarlo después de cerrar el EntityManager.
  */
 public class CajaTurnoDAO {
 
-    /** Turno abierto más reciente (o null si no hay caja abierta). */
+    /**
+     * Turno abierto más reciente (o null si no hay caja abierta). Se usa para saber si se puede
+     * vender: sin turno abierto no hay caja donde registrar el cobro. Se ordena por apertura
+     * descendente y se toma uno solo, así que ante datos inconsistentes devuelve el más nuevo.
+     */
     public CajaTurno findTurnoActivo() throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -54,6 +59,7 @@ public class CajaTurnoDAO {
         }
     }
 
+    /** Todos los turnos con su usuario, del más reciente al más antiguo. */
     public List<CajaTurno> findAll() throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {

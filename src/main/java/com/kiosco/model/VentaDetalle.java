@@ -5,12 +5,18 @@ import java.math.BigDecimal;
 import org.hibernate.Hibernate;
 
 /**
- * Entidad JPA mapeada a la tabla 'venta_detalles'.
+ * Línea de una venta: un producto, la cantidad, el precio unitario, un descuento
+ * porcentual opcional y el subtotal resultante. Lleva también cuántas unidades ya
+ * fueron devueltas.
  *
- * venta_detalles (id, venta_id, producto_id, cantidad,
- *                 precio_unitario, subtotal, descuento_porcentaje)
+ * <p>El precio unitario se guarda en la línea (no se lee del producto) para que la venta
+ * conserve el precio con el que se cobró aunque el producto cambie de precio después.
+ * El subtotal se recalcula solo cada vez que cambian cantidad, precio o descuento.
  *
- * La lógica de calcularSubtotal() se conserva intacta.
+ * <p>Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
+ * mapeada a 'venta_detalles'. Colabora con Venta (a quien pertenece) y Producto (lo
+ * vendido). {@code VentaService} usa {@code cantidadDevuelta} para controlar las
+ * devoluciones parciales y para saber qué stock reponer al anular.
  */
 @Entity
 @Table(name = "venta_detalles")
@@ -21,34 +27,44 @@ public class VentaDetalle {
     @Column(name = "id")
     private Integer id;
 
+    // Venta a la que pertenece la línea. LAZY = se carga sólo cuando se la pide.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "venta_id", nullable = false)
     private Venta venta;
 
+    // Producto vendido. EAGER = se carga junto con la línea, porque casi siempre se
+    // necesita su nombre (ticket, historial, devoluciones).
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "producto_id", nullable = false)
     private Producto producto;
 
+    // Unidades vendidas.
     @Column(name = "cantidad", nullable = false)
     private int cantidad;
 
+    // Precio de una unidad al momento de la venta. BigDecimal por ser dinero.
     @Column(name = "precio_unitario", nullable = false, precision = 10, scale = 2)
     private BigDecimal precioUnitario;
 
+    // Importe de la línea: precio x cantidad menos el descuento porcentual (ver calcularSubtotal).
     @Column(name = "subtotal", nullable = false, precision = 12, scale = 2)
     private BigDecimal subtotal;
 
+    // Descuento de la línea en porcentaje (por ejemplo 10 = 10 %); cero si no hay.
     @Column(name = "descuento_porcentaje", precision = 5, scale = 2)
     private BigDecimal descuentoPorcentaje;
 
+    // Unidades de esta línea que el cliente ya devolvió; nunca debería superar 'cantidad'.
     @Column(name = "cantidad_devuelta")
     private Integer cantidadDevuelta = 0;
 
+    /** Constructor vacío que JPA necesita; deja descuento y subtotal en cero. */
     public VentaDetalle() {
         this.descuentoPorcentaje = BigDecimal.ZERO;
         this.subtotal            = BigDecimal.ZERO;
     }
 
+    /** Crea la línea con el precio indicado, sin descuento, y calcula su subtotal. */
     public VentaDetalle(Producto producto, int cantidad, BigDecimal precioUnitario) {
         this.producto             = producto;
         this.cantidad             = cantidad;
@@ -57,8 +73,16 @@ public class VentaDetalle {
         calcularSubtotal();
     }
 
-    // ── Lógica de negocio (sin cambios) ─────────────────────────────────────
-
+    /**
+     * Recalcula el subtotal: precio x cantidad, menos el descuento porcentual si lo hay.
+     * Queda en cero si falta el precio o la cantidad no es positiva.
+     *
+     * <p>Se usa BigDecimal y no double para que el dinero no tenga errores de redondeo
+     * (con double, 0.1 + 0.2 no da exactamente 0.3). Dividir por 100 es exacto en
+     * BigDecimal, por eso no hace falta indicar modo de redondeo. Lo llaman los
+     * constructores y los setters de cantidad, precio y descuento, así el subtotal nunca
+     * queda desactualizado.
+     */
     public void calcularSubtotal() {
         if (precioUnitario != null && cantidad > 0) {
             BigDecimal totalBruto = precioUnitario.multiply(new BigDecimal(cantidad));
@@ -104,6 +128,7 @@ public class VentaDetalle {
     }
 
     public Integer getCantidadDevuelta() { return cantidadDevuelta; }
+    /** Guarda las unidades devueltas; quien devuelve (VentaService) valida antes que no exceda lo vendido. */
     public void setCantidadDevuelta(Integer cantidadDevuelta) { this.cantidadDevuelta = cantidadDevuelta; }
 
     /** Unidades de este ítem que todavía NO fueron devueltas. */
@@ -112,18 +137,9 @@ public class VentaDetalle {
     }
 
     /**
-     * Igualdad por identidad de base: el id. Dos precauciones propias de JPA:
-     *
-     * 1. Hibernate.getClass() y no getClass() pelado. Una relacion LAZY entrega un
-     *    proxy, que es una subclase generada, y el getClass() del proxy NO es igual
-     *    al de la instancia real de la misma fila. Verificado contra esta base: el
-     *    cliente id 1 cargado como proxy y cargado directo da getClass() distintos,
-     *    asi que un equals() con getClass() los daria por distintos siendo la misma
-     *    fila. Hibernate.getClass() desenvuelve el proxy y devuelve la clase real.
-     *
-     * 2. id null = entidad transitoria: solo es igual a si misma. Dos objetos nuevos
-     *    con los mismos datos son cosas distintas mientras no se persistan, porque
-     *    todavia no hay identidad de base que comparar.
+     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
+     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
+     * null (entidad aún no persistida) sólo es igual a sí misma.
      */
     @Override
     public boolean equals(Object o) {
@@ -134,13 +150,9 @@ public class VentaDetalle {
     }
 
     /**
-     * Constante por clase, a proposito, y no derivado del id: al persistir, el id
-     * pasa de null a un valor real, y un hashCode que dependiera de el cambiaria,
-     * dejando a la entidad perdida dentro de cualquier HashSet donde ya estuviera.
-     *
-     * Se usa la clase literal y no getClass(), por lo mismo del punto 1: getClass()
-     * sobre un proxy da otra clase, o sea otro hash, y el proxy y su instancia real
-     * caerian en buckets distintos del Set.
+     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
+     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
+     * literal porque getClass() de un proxy daría otro hash.
      */
     @Override
     public int hashCode() {

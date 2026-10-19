@@ -8,16 +8,16 @@ import java.sql.SQLException;
 import java.util.List;
 
 /**
- * ClienteDAO — JPA puro.
- * API pública idéntica al JDBC original para no romper callers.
+ * DAO de los clientes (los que compran, incluidos los que tienen cuenta corriente o "fiado").
+ * Usa JPA con un EntityManager (sesión con la base) por operación y declara {@code throws SQLException}.
  *
  * tieneDeudaActiva y tieneHistorial usan SQL nativo sobre cuentas_corrientes,
- * ventas y cc_movimientos (tablas aún no mapeadas como @Entity), preservando
- * el comportamiento de los bloqueos de baja/eliminación sin depender de que
- * Venta/CuentaCorriente estén migradas.
+ * ventas y cc_movimientos (no están mapeadas como @Entity). Sirven para bloquear
+ * la baja o eliminación de clientes con deuda o con historial.
  */
 public class ClienteDAO {
 
+    /** Todos los clientes (activos o no), ordenados por apellido y nombre. */
     public List<Cliente> findAll() throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -46,6 +46,7 @@ public class ClienteDAO {
         }
     }
 
+    /** Clientes cuyo nombre, apellido o documento contiene el texto (activos o no). */
     public List<Cliente> findByNombre(String texto) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -68,14 +69,12 @@ public class ClienteDAO {
      * nombre completo o documento, ordenados por apellido y acotados a {@code max}
      * filas por la base.
      *
-     * Es un método aparte y no una variante de findByNombre por dos diferencias reales:
-     * findByNombre no filtra por activo y NO matchea el nombre completo (buscar
-     * "juan perez" no encuentra a Juan Pérez, porque ni nombre ni apellido contienen
-     * esa cadena). Además lo usan otros callers que esperan esa semántica.
+     * Se diferencia de findByNombre en que filtra solo clientes activos y también
+     * compara contra el nombre completo (buscar "juan perez" encuentra a Juan Pérez,
+     * cosa que findByNombre no hace porque ni nombre ni apellido contienen esa cadena).
      *
-     * El CONCAT reproduce el {@code (nombre + " " + apellido)} que el Service armaba en
-     * memoria. Sin LOWER(): la collation utf8mb4_spanish_ci ya hace el LIKE
-     * case-insensitive.
+     * El CONCAT arma "nombre apellido" para comparar contra el nombre completo. No usa
+     * LOWER(): la collation utf8mb4_spanish_ci ya hace el LIKE sin distinguir mayúsculas.
      */
     public List<Cliente> buscarActivosParaPOS(String texto, int max) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -100,13 +99,18 @@ public class ClienteDAO {
         }
     }
 
+    /**
+     * Crea (si no tiene id) o actualiza el cliente. Corre en su propia transacción; si falla
+     * se deshace (rollback) y se lanza {@code SQLException}. Al crear, deja el id generado en
+     * el objeto recibido.
+     */
     public void save(Cliente cliente) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
             if (cliente.getId() == null) {
                 em.persist(cliente);
-                em.flush(); // fuerza INSERT para obtener id generado
+                em.flush(); // fuerza el INSERT para obtener el id generado
             } else {
                 em.merge(cliente);
             }
@@ -119,6 +123,12 @@ public class ClienteDAO {
         }
     }
 
+    /**
+     * Elimina físicamente al cliente. Devuelve false si no existía.
+     * {@code ClienteService.deleteFisico} lo llama solo si el cliente no tiene historial de
+     * ventas ni de cuenta corriente ({@link #tieneHistorial}); la baja habitual es desactivarlo,
+     * que se bloquea si tiene deuda ({@link #tieneDeudaActiva}).
+     */
     public boolean delete(Integer id) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -160,6 +170,11 @@ public class ClienteDAO {
         }
     }
 
+    /**
+     * Indica si ya hay otro cliente con el mismo nombre y apellido (sin distinguir mayúsculas).
+     *
+     * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
+     */
     public boolean existeNombreCompleto(String nombre, String apellido, Integer idExcluir) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -183,7 +198,7 @@ public class ClienteDAO {
 
     /**
      * Verifica si el cliente tiene deuda activa en cuenta corriente (saldo > 0).
-     * SQL nativo: cuentas_corrientes aún no es @Entity.
+     * SQL nativo, porque cuentas_corrientes no es @Entity.
      */
     public boolean tieneDeudaActiva(Integer clienteId) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -201,7 +216,7 @@ public class ClienteDAO {
 
     /**
      * Verifica si el cliente tiene historial de ventas o movimientos de CC.
-     * SQL nativo: ventas / cc_movimientos aún no son @Entity.
+     * SQL nativo, porque ventas / cc_movimientos no son @Entity.
      */
     public boolean tieneHistorial(Integer clienteId) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();

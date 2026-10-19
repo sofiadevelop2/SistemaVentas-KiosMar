@@ -7,76 +7,108 @@ import java.time.LocalDateTime;
 import org.hibernate.Hibernate;
 
 /**
- * Entidad JPA mapeada a la tabla 'productos'.
+ * Producto del catálogo: cada artículo que el kiosco vende. Guarda el código de barras,
+ * los precios de compra (costo) y de venta, el stock actual, el mínimo y el máximo, y la
+ * fecha de vencimiento. Cada producto decide si controla stock y/o vencimiento.
  *
- * categoria y proveedor son @ManyToOne EAGER: se cargan junto con el producto
- * para poder usarlos (getCategoria().getNombre(), etc.) después de cerrar el
- * EntityManager, igual que Usuario.rol. Se conserva toda la lógica de negocio
- * del POJO original (acceso por campos: las anotaciones van sobre los atributos).
+ * <ul>
+ *   <li>Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
+ *       mapeada a {@code productos}. Colabora con {@link Categoria} y {@link Proveedor}.</li>
+ *   <li>Categoría y proveedor se cargan EAGER (junto con el producto) para poder usarlos
+ *       después de cerrar el {@code EntityManager} (el objeto que representa la sesión de trabajo
+ *       con la base); con carga LAZY (diferida) fallarían al pedirlos con la sesión cerrada.</li>
+ *   <li>Se puede buscar por código de barras (único). {@code ProductoService} valida el alta
+ *       y la edición; {@code CompraService} suma stock y actualiza el costo al recibir mercadería;
+ *       {@code VentaService} controla el stock disponible al vender.</li>
+ *   <li>Los ajustes manuales y las compras dejan un {@link MovimientoStock} por cada cambio de stock.</li>
+ *   <li>Si el producto ya tiene ventas o compras, no se puede eliminar: se lo da de baja de
+ *       forma lógica con la marca {@code activo}, para conservar el historial.</li>
+ *   <li>Los precios son {@code BigDecimal} (decimales exactos) para no perder centavos.</li>
+ *   <li>Los indicadores de estado ({@link #isStockBajo()}, {@link #isVencido()},
+ *       {@link #isPorVencer()}) se calculan al consultarlos; no son columnas.</li>
+ * </ul>
  */
 @Entity
 @Table(name = "productos")
 public class Producto {
 
+    // Clave primaria; la genera la base (autoincremental, IDENTITY).
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Integer id;
 
+    // Código de barras del producto (el que lee el escáner). Es único: no puede haber dos productos con el mismo.
     @Column(name = "codigo_barras", unique = true, length = 50)
     private String codigoBarras;
 
+    // Nombre que ve el usuario en el POS, los listados y el ticket.
     @Column(name = "nombre", nullable = false, length = 150)
     private String nombre;
 
+    // Detalle libre del producto (opcional).
     @Column(name = "descripcion", columnDefinition = "TEXT")
     private String descripcion;
 
+    // Rubro del producto (bebidas, golosinas...). Opcional.
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "categoria_id")
     private Categoria categoria;
 
+    // Proveedor habitual del producto. Opcional.
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "proveedor_id")
     private Proveedor proveedor;
 
+    // Costo: lo que le cuesta al kiosco cada unidad. Se actualiza al recibir una compra con otro precio.
     @Column(name = "precio_compra", precision = 10, scale = 2)
     private BigDecimal precioCompra;
 
+    // Precio al público: el que se cobra en el POS. Obligatorio.
     @Column(name = "precio_venta", nullable = false, precision = 10, scale = 2)
     private BigDecimal precioVenta;
 
+    // Unidades disponibles hoy. Sube con las compras y baja con las ventas.
     @Column(name = "stock_actual")
     private Integer stockActual;
 
+    // Umbral de reposición: con este stock o menos el producto se considera con stock bajo.
     @Column(name = "stock_minimo")
     private Integer stockMinimo;
 
+    // Cantidad tope que conviene tener en el local.
     @Column(name = "stock_maximo")
     private Integer stockMaximo;
 
+    // Cómo se cuenta el producto (unidad, kg, etc.), texto libre.
     @Column(name = "unidad_medida", length = 20)
     private String unidadMedida;
 
+    // Fecha de vencimiento del producto; solo se tiene en cuenta si controla vencimiento.
     @Column(name = "fecha_vencimiento")
     private LocalDate fechaVencimiento;
 
+    // Si es false, el producto no lleva control de existencias y nunca figura con stock bajo.
     @Column(name = "controla_stock")
     private Boolean controlaStock;
 
+    // Si es true, se vigila la fecha de vencimiento (alertas de vencido / por vencer).
     @Column(name = "controla_vencimiento")
     private Boolean controlaVencimiento;
 
+    // Baja lógica: false significa dado de baja (sale de circulación, pero el historial se conserva).
     @Column(name = "activo")
     private Boolean activo;
 
+    // Momento en que la base insertó la fila; la completa la base y JPA nunca la escribe.
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    // La BD la actualiza sola (ON UPDATE CURRENT_TIMESTAMP); JPA no la escribe.
+    // La base de datos la actualiza sola (ON UPDATE CURRENT_TIMESTAMP); JPA no la escribe.
     @Column(name = "fecha_actualizacion", insertable = false, updatable = false)
     private LocalDateTime fechaActualizacion;
 
+    /** Constructor vacío que exige JPA para poder crear el objeto al leer de la base. */
     public Producto() {}
 
     // ── Getters y Setters ────────────────────────────────────────────────────
@@ -126,7 +158,7 @@ public class Producto {
     public Boolean getControlaVencimiento() { return controlaVencimiento; }
     public void setControlaVencimiento(Boolean controlaVencimiento) { this.controlaVencimiento = controlaVencimiento; }
 
-    /** Null-safe: la columna admite NULL, y un producto sin marca no esta activo. */
+    /** Null-safe: la columna admite NULL, y un producto sin marca no está activo. */
     public boolean isActivo() { return activo != null && activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
 
@@ -136,72 +168,52 @@ public class Producto {
     public LocalDateTime getFechaActualizacion() { return fechaActualizacion; }
     public void setFechaActualizacion(LocalDateTime fechaActualizacion) { this.fechaActualizacion = fechaActualizacion; }
 
-    // ── Lógica de negocio (sin cambios respecto al POJO original) ─────────────
-
+    /**
+     * Indica si el stock actual llegó al mínimo o por debajo; sólo aplica si el producto controla stock.
+     * Un stock o un mínimo sin cargar se toman como 0 para esta comparación. Es la regla simple
+     * (stock actual menor o igual al mínimo) y no usa el porcentaje configurable de aviso.
+     */
     public boolean isStockBajo() {
-        // Usar Boolean.TRUE.equals para manejar nulos de forma segura
+        // Boolean.TRUE.equals tolera valores nulos.
         if (Boolean.TRUE.equals(this.controlaStock)) {
             int actual = (this.stockActual != null) ? this.stockActual : 0;
             int minimo = (this.stockMinimo != null) ? this.stockMinimo : 0;
             return actual <= minimo;
         }
-        return false; // Si no controla stock o es null, no es bajo stock
+        return false; // Sin control de stock (o nulo) nunca se considera bajo
     }
 
+    /** Indica si el producto controla vencimiento y su fecha ya pasó (la fecha es anterior a hoy). */
     public boolean isVencido() {
         return controlaVencimiento && fechaVencimiento != null &&
                fechaVencimiento.isBefore(LocalDate.now());
     }
 
+    /**
+     * Indica si el producto controla vencimiento y su fecha es anterior a dentro de 7 días.
+     * La comparación es "anterior a hoy + 7", por lo que un producto ya vencido también da true.
+     */
     public boolean isPorVencer() {
         if (!controlaVencimiento || fechaVencimiento == null) return false;
         return fechaVencimiento.isBefore(LocalDate.now().plusDays(7));
     }
 
+    /** Días que faltan para el vencimiento (negativo si ya venció); -1 si no controla vencimiento o no tiene fecha. */
     public long getDiasParaVencer() {
         if (!controlaVencimiento || fechaVencimiento == null) return -1;
         return java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), fechaVencimiento);
     }
 
-    // Métodos para manejo de stock
-    public void descontarStock(Integer cantidad) {
-        if (!Boolean.TRUE.equals(controlaStock)) return;
-        if (cantidad <= 0) throw new IllegalArgumentException("Cantidad inválida");
-        if (stockActual < cantidad) throw new IllegalArgumentException("Stock insuficiente");
-        this.stockActual -= cantidad;
-    }
-
-    public void agregarStock(Integer cantidad) {
-        if (!Boolean.TRUE.equals(controlaStock)) return;
-        if (cantidad <= 0) throw new IllegalArgumentException("Cantidad inválida");
-        this.stockActual = (this.stockActual == null ? 0 : this.stockActual) + cantidad;
-    }
-
-    public boolean hayStockSuficiente(Integer cantidad) {
-        if (!controlaStock || cantidad == null || cantidad <= 0) {
-            return true; // No controla stock o cantidad inválida
-        }
-        return stockActual >= cantidad;
-    }
-
+    /** Nombre del producto seguido del código de barras entre paréntesis, si lo tiene. */
     @Override
     public String toString() {
         return nombre + (codigoBarras != null ? " (" + codigoBarras + ")" : "");
     }
 
     /**
-     * Igualdad por identidad de base: el id. Dos precauciones propias de JPA:
-     *
-     * 1. Hibernate.getClass() y no getClass() pelado. Una relacion LAZY entrega un
-     *    proxy, que es una subclase generada, y el getClass() del proxy NO es igual
-     *    al de la instancia real de la misma fila. Verificado contra esta base: el
-     *    cliente id 1 cargado como proxy y cargado directo da getClass() distintos,
-     *    asi que un equals() con getClass() los daria por distintos siendo la misma
-     *    fila. Hibernate.getClass() desenvuelve el proxy y devuelve la clase real.
-     *
-     * 2. id null = entidad transitoria: solo es igual a si misma. Dos objetos nuevos
-     *    con los mismos datos son cosas distintas mientras no se persistan, porque
-     *    todavia no hay identidad de base que comparar.
+     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
+     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
+     * null (entidad aún no persistida) sólo es igual a sí misma.
      */
     @Override
     public boolean equals(Object o) {
@@ -212,13 +224,9 @@ public class Producto {
     }
 
     /**
-     * Constante por clase, a proposito, y no derivado del id: al persistir, el id
-     * pasa de null a un valor real, y un hashCode que dependiera de el cambiaria,
-     * dejando a la entidad perdida dentro de cualquier HashSet donde ya estuviera.
-     *
-     * Se usa la clase literal y no getClass(), por lo mismo del punto 1: getClass()
-     * sobre un proxy da otra clase, o sea otro hash, y el proxy y su instancia real
-     * caerian en buckets distintos del Set.
+     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
+     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
+     * literal porque getClass() de un proxy daría otro hash.
      */
     @Override
     public int hashCode() {

@@ -2,11 +2,9 @@
 <!--
   Configuración de logging del sistema.
 
-  Hasta ahora este archivo NO EXISTÍA, y eso tenía dos consecuencias: logback tomaba
-  su default (raíz en DEBUG a consola), que llenaba la pantalla con el arranque de
-  Hibernate en cada corrida; y como además el código nunca usó un Logger, los fallos
-  se reportaban con printStackTrace y NO QUEDABA REGISTRO PERSISTENTE de nada. Si un
-  cobro fallaba en el mostrador, no había adónde ir a mirar.
+  Deja un registro persistente de errores y avisos (si un cobro falla en el mostrador,
+  hay un archivo donde mirar) y evita el nivel DEBUG por defecto de logback, que llenaría
+  la consola con el arranque de Hibernate.
 
   DÓNDE ESCRIBE: ${user.home}/.kiosco-sistema/logs/. Es la carpeta que la aplicación
   ya usa para sus archivos (ConfiguracionFrame guarda ahí el logo del negocio), así

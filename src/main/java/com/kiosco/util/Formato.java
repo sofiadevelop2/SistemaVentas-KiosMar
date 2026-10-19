@@ -6,22 +6,22 @@ import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 
 /**
- * Cómo se escribe un importe en todo el sistema.
+ * Formato único para escribir importes en todo el sistema, de modo que el mismo monto
+ * se vea igual en todas las pantallas (por ejemplo {@code $1.234,50}): punto para los miles,
+ * coma para los decimales y siempre dos decimales, como se escribe en Argentina.
  *
- * Antes había cinco formas conviviendo: {@code String.format("%.2f")} ×22,
- * {@code ("$%.2f")} ×9, {@code ("%,.2f")} ×3, {@code ("$%,.2f")} ×1 y
- * concatenación {@code "$ " +} ×4. El mismo importe se veía {@code $1234.50}
- * en caja y {@code $1.234,50} en compras: sólo una pantalla usaba separador de
- * miles.
+ * Es sólo presentación: convierte un importe en texto para mostrarlo. Los cálculos se hacen con
+ * {@code BigDecimal} (números decimales exactos, sin los errores de redondeo de {@code double}) y
+ * nunca sobre el texto formateado.
  *
- * La configuración regional se fija explícitamente en es-AR en vez de usar la
- * del sistema operativo. {@code String.format("%,.2f")} toma la del equipo, así
- * que el mismo build mostraba separadores distintos según dónde corriera —y la
- * máquina de este kiosco justamente tiene la zona horaria mal configurada, que
- * es el mismo tipo de dependencia del entorno.
+ * La configuración regional se fija explícitamente en es-AR en vez de usar la del
+ * sistema operativo, porque {@code String.format("%,.2f")} toma la del equipo y los
+ * separadores cambiarían según dónde corra el programa.
  */
 public final class Formato {
 
+    // Patrón "#,##0.00" con símbolos es-AR. DecimalFormat no es seguro para uso simultáneo desde varios
+    // hilos: esta instancia compartida conviene usarla sólo desde el hilo de la interfaz.
     private static final DecimalFormat MONEDA =
         new DecimalFormat("#,##0.00", new DecimalFormatSymbols(new Locale("es", "AR")));
 
@@ -30,21 +30,62 @@ public final class Formato {
     /**
      * Importe con símbolo y separador de miles: {@code $1.234,50}.
      *
-     * Un null se escribe como {@code $0,00}: en las pantallas de caja y cuenta
-     * corriente hay columnas que vienen vacías hasta que el turno se cierra, y
-     * mostrar "null" donde va plata es peor que mostrar cero.
+     * Un null se escribe como {@code $0,00}: en las pantallas de caja y cuenta corriente
+     * hay columnas que vienen vacías hasta que el turno se cierra, y mostrar "null"
+     * donde va plata es peor que mostrar cero.
      */
     public static String moneda(BigDecimal valor) {
         return "$" + MONEDA.format(valor == null ? BigDecimal.ZERO : valor);
     }
 
-    /** Igual que {@link #moneda(BigDecimal)} para los importes que llegan como double. */
+    /**
+     * Igual que {@link #moneda(BigDecimal)} para los importes que llegan como double (por ejemplo,
+     * valores que devuelve una consulta de suma). Prefiera {@code BigDecimal} para calcular.
+     */
     public static String moneda(double valor) {
         return "$" + MONEDA.format(valor);
+    }
+
+    /**
+     * Convierte un importe escrito por el usuario en un {@code BigDecimal}. Acepta coma o punto
+     * como separador decimal ("1500,50" y "1500.50"), y el formato argentino con punto de miles
+     * ("1.500,50"). Si hay un solo punto y ninguna coma se toma como decimal ("1.5" = 1,5).
+     *
+     * @throws NumberFormatException si el texto está vacío o no es un número
+     */
+    public static BigDecimal parsearImporte(String texto) {
+        if (texto == null) throw new NumberFormatException("importe vacío");
+        String t = texto.trim().replace(" ", "");
+        if (t.isEmpty()) throw new NumberFormatException("importe vacío");
+        if (t.contains(",")) {
+            t = t.replace(".", "").replace(",", ".");   // 1.500,50 -> 1500.50
+        }
+        return new BigDecimal(t);
     }
 
     /** Sólo el número, sin símbolo: para cuando el "$" ya está puesto aparte. */
     public static String numero(BigDecimal valor) {
         return MONEDA.format(valor == null ? BigDecimal.ZERO : valor);
+    }
+
+    /**
+     * Texto de usuario (nombre de cliente, producto, etc.) listo para meter dentro de un
+     * {@code <html>...</html>} de un JLabel, sin que rompa el markup. Un null se devuelve como texto vacío.
+     *
+     * Swing renderiza cualquier JLabel que empiece con {@code <html>} con su propio
+     * HTMLEditorKit (HTML 3.2, sin JavaScript), por lo que no se ejecuta script. Pero un
+     * nombre con {@code <img src=...>} sigue siendo HTML real para ese kit: dispara una
+     * petición de red a la URL indicada y cualquier otra etiqueta rompe el diseño. Por eso
+     * se escapan los 5 caracteres de las entidades HTML estándar, en el orden que evita
+     * escapar dos veces el {@code &} de las entidades que este método mismo genera.
+     */
+    public static String htmlSeguro(String texto) {
+        if (texto == null) return "";
+        return texto
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;");
     }
 }

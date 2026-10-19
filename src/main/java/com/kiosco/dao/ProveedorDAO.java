@@ -8,13 +8,25 @@ import java.sql.SQLException;
 import java.util.List;
 
 /**
- * ProveedorDAO — JPA puro.
+ * DAO (objeto de acceso a datos: la clase que habla con la base) de los proveedores, es
+ * decir, las empresas o personas a las que el kiosco le compra mercadería. Lo usan
+ * {@code ProveedorService} y {@code CompraService}.
  *
- * API pública idéntica a la versión JDBC original para no romper callers
- * (ProveedorService, CompraService.findById, etc.).
+ * <ul>
+ *   <li>Usa JPA (Java Persistence API) con un EntityManager, la sesión de trabajo con la
+ *       base. Cada método abre el suyo y lo cierra siempre en el {@code finally}.</li>
+ *   <li>Los errores de JPA se envuelven en {@code SQLException}, para que quien llama
+ *       maneje un solo tipo de error de base de datos.</li>
+ *   <li>Las escrituras van en su propia transacción (confirmar todo o nada): si falla se
+ *       hace rollback, es decir, se deshace lo hecho hasta ese punto.</li>
+ *   <li>Incluye consultas de verificación (nombre o CUIT repetido, historial, compras
+ *       pendientes) que el service usa para validar antes de guardar, dar de baja o
+ *       borrar. Los permisos y las reglas de negocio están en el service, no acá.</li>
+ * </ul>
  */
 public class ProveedorDAO {
 
+    /** Todos los proveedores (activos o no), ordenados por nombre. */
     public List<Proveedor> findAll() throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -28,7 +40,15 @@ public class ProveedorDAO {
         }
     }
 
-    /** Búsqueda por nombre, CUIT, teléfono, email o dirección (LIKE). */
+    /**
+     * Búsqueda por texto libre: devuelve los proveedores donde el filtro aparece en el
+     * nombre, el CUIT (Clave Única de Identificación Tributaria, el número fiscal en
+     * Argentina), el teléfono, el email o la dirección ({@code LIKE %filtro%}). Ordenados
+     * por nombre. El filtro viaja como parámetro de la consulta, no pegado al texto.
+     *
+     * @param filtro texto a buscar en cualquiera de esos campos
+     * @throws SQLException si falla la consulta
+     */
     public List<Proveedor> findByFiltro(String filtro) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -47,7 +67,10 @@ public class ProveedorDAO {
     }
 
     /**
+     * Busca un proveedor por id.
+     *
      * @return el proveedor, o null si no existe ese id.
+     * @throws SQLException si falla la consulta
      */
     public Proveedor findById(Integer id) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -60,13 +83,25 @@ public class ProveedorDAO {
         }
     }
 
+    /**
+     * Crea (si no tiene id) o actualiza el proveedor; deja el id generado en el objeto
+     * recibido. Todo en una transacción propia.
+     *
+     * <p>Si es nuevo se inserta con {@code persist}, que deja al mismo objeto recibido como
+     * entidad gestionada y por eso recibe el id. Si ya tiene id se usa {@code merge}, que
+     * copia sus datos sobre la fila existente. Este método no valida duplicados: eso lo
+     * hace el service con {@link #existeNombre} y {@link #existeCUIT}.</p>
+     *
+     * @param p proveedor a guardar
+     * @throws SQLException si falla el guardado; antes se hace rollback
+     */
     public void save(Proveedor p) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
             if (p.getId() == null) {
                 em.persist(p);
-                em.flush();          // asigna el id generado sobre el objeto recibido
+                em.flush();          // asigna el id generado al objeto recibido
             } else {
                 em.merge(p);
             }
@@ -79,6 +114,15 @@ public class ProveedorDAO {
         }
     }
 
+    /**
+     * Elimina físicamente al proveedor (borrado real de la fila). El service verifica antes
+     * que no tenga historial ({@link #tieneHistorial}); este método no lo controla, y si
+     * hubiera compras o productos que lo referencian la base rechazaría el borrado. Si no
+     * existe el id, no hace nada.
+     *
+     * @param id id del proveedor
+     * @throws SQLException si falla el borrado; antes se hace rollback
+     */
     public void delete(Integer id) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -94,19 +138,26 @@ public class ProveedorDAO {
         }
     }
 
-    /** Alias histórico usado por el buscador del service. */
+    /**
+     * Busca proveedores por texto; equivale a {@link #findByFiltro(String)}: delega en él y
+     * busca también en CUIT, teléfono, email y dirección.
+     */
     public List<Proveedor> findByName(String nombre) throws SQLException {
         return findByFiltro(nombre);
     }
 
     // -----------------------------------------------------------------
-    // MÉTODOS DE VALIDACIÓN Y VERIFICACIÓN
+    // VALIDACIÓN Y VERIFICACIÓN
     // -----------------------------------------------------------------
 
     /**
-     * Duplicado de nombre, sin distinguir mayusculas.
+     * Indica si ya existe un proveedor con ese nombre, sin distinguir mayúsculas y sin
+     * espacios en los extremos. Evita cargar dos veces al mismo proveedor.
      *
+     * @param nombre    nombre a verificar
      * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
+     * @return {@code true} si hay al menos otro proveedor con ese nombre
+     * @throws SQLException si falla la consulta
      */
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -124,11 +175,16 @@ public class ProveedorDAO {
         }
     }
 
-    /** Compara CUIT sin guiones. Query nativa para conservar el REPLACE del SQL original. */
     /**
-     * Duplicado de CUIT.
+     * Indica si ya existe un proveedor con ese CUIT. Compara sin guiones, con consulta
+     * nativa para poder usar REPLACE sobre la columna: así "20-12345678-9" y
+     * "20123456789" se consideran el mismo número, sin importar cómo se haya tipeado o
+     * guardado.
      *
+     * @param cuit      CUIT a verificar, con o sin guiones
      * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
+     * @return {@code true} si hay al menos otro proveedor con ese CUIT
+     * @throws SQLException si falla la consulta
      */
     public boolean existeCUIT(String cuit, Integer idExcluir) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -146,32 +202,34 @@ public class ProveedorDAO {
     }
 
     /**
-     * Si el proveedor tiene alguna compra registrada. Se consulta antes de borrar.
-     */
-    /**
      * Si el proveedor tiene algo que impida borrarlo: compras registradas o
      * productos asignados.
      *
      * Son exactamente las dos tablas con FK hacia proveedores, ambas con
-     * DELETE_RULE = NO ACTION. Antes solo miraba compras, así que un proveedor
-     * con productos cargados y ninguna compra todavía -- una secuencia normal:
-     * se da de alta el proveedor, se cargan sus productos, se le compra después --
-     * pasaba el chequeo y el borrado moría con un error de clave foránea en la
-     * cara del usuario.
+     * DELETE_RULE = NO ACTION. Hay que mirar ambas: un proveedor con productos cargados
+     * y ninguna compra todavía (secuencia normal: se da de alta el proveedor, se cargan
+     * sus productos y se le compra después) no se puede borrar, porque la base
+     * rechazaría el borrado por la clave foránea.
      *
      * A diferencia de {@link ProductoDAO#delete}, acá no hay nada que limpiar
      * antes de borrar: un producto asignado no es un registro derivado del
-     * proveedor, es otra entidad viva. Lo correcto es bloquear, no arrastrarla.
+     * proveedor, es otra entidad viva. Corresponde bloquear el borrado.
+     *
+     * @param proveedorId id del proveedor
+     * @return {@code true} si tiene al menos una compra o un producto asignado
+     * @throws SQLException si falla la consulta
      */
     public boolean tieneHistorial(Integer proveedorId) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
+            // 1) Compras registradas a este proveedor.
             long compras = em.createQuery(
                 "SELECT COUNT(c) FROM Compra c WHERE c.proveedor.id = :id", Long.class)
                 .setParameter("id", proveedorId)
                 .getSingleResult();
             if (compras > 0) return true;
 
+            // 2) Si no hay compras, productos que lo tienen asignado.
             return em.createQuery(
                 "SELECT COUNT(p) FROM Producto p WHERE p.proveedor.id = :id", Long.class)
                 .setParameter("id", proveedorId)
@@ -184,7 +242,12 @@ public class ProveedorDAO {
     }
 
     /**
-     * Si el proveedor tiene compras en estado PENDIENTE.
+     * Si el proveedor tiene compras en estado PENDIENTE (pedidas pero cuyo stock todavía
+     * no se recibió). El service lo consulta para decidir si se lo puede dar de baja.
+     *
+     * @param proveedorId id del proveedor
+     * @return {@code true} si hay al menos una compra pendiente
+     * @throws SQLException si falla la consulta
      */
     public boolean tieneComprasPendientes(Integer proveedorId) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -200,6 +263,15 @@ public class ProveedorDAO {
         }
     }
 
+    /**
+     * Activa o desactiva al proveedor (baja lógica: la fila se conserva y solo cambia el
+     * indicador {@code activo}, así se mantiene su historial de compras). Si no existe el
+     * id, no hace nada.
+     *
+     * @param proveedorId id del proveedor
+     * @param activar     {@code true} para activarlo, {@code false} para darlo de baja
+     * @throws SQLException si falla el guardado; antes se hace rollback
+     */
     public void cambiarEstado(Integer proveedorId, boolean activar) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {

@@ -9,12 +9,18 @@ import com.kiosco.util.HibernateUtil;
 
 import javax.persistence.EntityManager;
 
+/**
+ * DAO de las compras a proveedores, es decir, la mercadería que el kiosco le compra a sus
+ * proveedores (cabecera de la compra; sus detalles y pagos se guardan en cascada). Usa JPA con un EntityManager (sesión con la base) por operación
+ * y declara {@code throws SQLException}.
+ */
 public class CompraDAO {
 
     // -----------------------------------------------------------------
-    // LECTURAS (JPA) — traen proveedor y usuario con JOIN FETCH (ambos EAGER)
+    // LECTURAS — traen proveedor y usuario con JOIN FETCH (ambos EAGER)
     // -----------------------------------------------------------------
 
+    /** Todas las compras, con proveedor y usuario. */
     public List<Compra> findAll() throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -29,6 +35,11 @@ public class CompraDAO {
         }
     }
 
+    /**
+     * Compras realizadas dentro del rango de fechas indicado, ambos días incluidos.
+     * La compra guarda solo la fecha (sin hora), por eso se compara por día: se descarta la
+     * hora de {@code fechaInicio} y {@code fechaFin}.
+     */
     public List<Compra> findByFecha(LocalDateTime fechaInicio, LocalDateTime fechaFin) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -52,12 +63,12 @@ public class CompraDAO {
      * compra: primero las vencidas, después las que vencen dentro de 7 días, y
      * al final el resto; dentro de cada grupo, por vencimiento más cercano.
      *
-     * El orden viejo (fecha de compra descendente) enterraba una factura vencida
-     * de hace un mes debajo de las compras nuevas, que son justo las que todavía
-     * no urgen. Las compras sin vencimiento (al contado) van al fondo.
+     * Ordenar por urgencia (y no por fecha de compra) evita que una factura vencida
+     * quede tapada por compras nuevas que todavía no urgen. Las compras sin
+     * vencimiento (al contado) van al fondo.
      *
-     * El historial general (findAll / findByProveedor) conserva su orden por
-     * fecha de compra: ahí la pregunta es "qué compré", no "qué debo pagar".
+     * El historial general (findAll / findByProveedor) se ordena por fecha de compra:
+     * ahí la pregunta es "qué compré", no "qué debo pagar".
      */
     public List<Compra> findComprasCreditoPendientes() throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -102,10 +113,10 @@ public class CompraDAO {
     }
 
     // -----------------------------------------------------------------
-    // findById + delete — JPA. findById devuelve la entidad gestionada-luego-
-    // detached; recibir/cancelar la re-adjuntan con em.merge (las colecciones
-    // detalles/pagos quedan como proxy LAZY sin inicializar → el merge las
-    // saltea, no las toca — ver nota de orphanRemoval en el backlog).
+    // findById + delete. findById devuelve la entidad ya desvinculada (detached) del
+    // EntityManager; al recibir o cancelar la compra se la vuelve a vincular con em.merge.
+    // Las colecciones detalles/pagos quedan como proxy LAZY sin inicializar, y el merge
+    // no las toca.
     // -----------------------------------------------------------------
 
     /**
@@ -123,9 +134,11 @@ public class CompraDAO {
     }
 
     /**
-     * Elimina la compra (cascade ALL borra sus detalles/pagos). El caller
+     * Elimina la compra (cascade ALL borra sus detalles/pagos). Quien llama
      * (CompraService.delete) ya valida que solo se borren compras PENDIENTE o
-     * CANCELADA (nunca RECIBIDA/PAGADA).
+     * CANCELADA (nunca RECIBIDA/PAGADA), porque una compra recibida ya movió stock y deuda.
+     *
+     * @return true si existía y se borró; false si no existía ese id
      */
     public boolean delete(Integer id) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();

@@ -9,14 +9,12 @@ import java.awt.Frame;
 import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -29,17 +27,40 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.CajaService;
 import com.kiosco.constants.EstadoCaja;
 import com.kiosco.constants.FormaPago;
-import com.kiosco.constants.TipoMovimientoCaja;
 
+/**
+ * Panel de control de caja: es la pantalla desde donde se maneja el turno de caja, es decir, el
+ * período entre que se abre el cajón con un efectivo inicial y se cierra contando la plata.
+ * <ul>
+ *   <li>Qué ve el usuario: cuatro recuadros arriba (estado ABIERTO/CERRADO, efectivo de inicio,
+ *       cantidad de ventas del turno y efectivo esperado "En Caja") y, debajo, la tabla de
+ *       movimientos del turno con su saldo acumulado.</li>
+ *   <li>Qué puede hacer: abrir caja, cerrar caja (con arqueo, que es contar el efectivo real y
+ *       compararlo con el esperado), y registrar un ingreso o un retiro manual de efectivo.
+ *       Solo se habilitan los botones que tienen sentido: con caja cerrada, solo abrir; con caja
+ *       abierta, todos menos abrir.</li>
+ *   <li>Colaboración: los números salen de {@link CajaService}; abrir, cerrar y mover efectivo se
+ *       hacen en diálogos aparte ({@code AperturaCajaDialog}, {@code CierreCajaDialog},
+ *       {@code MovimientoManualDialog}) que llaman al service.</li>
+ *   <li>Permisos: este panel no los verifica. Los exige {@link CajaService} al ejecutar la acción:
+ *       {@code CAJA_APERTURA_CIERRE} para abrir y cerrar, {@code CAJA_MOVIMIENTOS} para ingresos y
+ *       retiros. Si faltan, el diálogo muestra el aviso de falta de permiso.</li>
+ *   <li>Todo importe se maneja como {@code BigDecimal} (decimal exacto, sin errores de redondeo
+ *       de {@code double}) y se muestra con {@code Formato.moneda}.</li>
+ * </ul>
+ */
 public class ControlCajaPanel extends JPanel {
 
+    /** Usuario con la sesión abierta; se pasa a los diálogos para que el service verifique sus permisos y registre quién operó. */
     private final Usuario usuarioActual;
+    /** Fuente única de datos y reglas de caja (turno activo, saldos, aperturas, cierres, movimientos). */
     private final CajaService cajaService;
 
     // UI
     private JLabel lblEstado;
     private JLabel lblMontoInicial;
     private JLabel lblTotalVentas;
+    /** Efectivo que debería haber en el cajón según el sistema ("teórico"), antes de contarlo físicamente. */
     private JLabel lblSaldoTeorico;
     private JButton btnAbrir;
     private JButton btnCerrar;
@@ -48,6 +69,11 @@ public class ControlCajaPanel extends JPanel {
     private JTable tablaMovimientos;
     private DefaultTableModel modeloTabla;
 
+    /**
+     * Arma el panel y lo llena con el estado actual de la caja.
+     *
+     * @param usuario usuario logueado, quien figura en las operaciones que se hagan desde el panel
+     */
     public ControlCajaPanel(Usuario usuario) {
         this.usuarioActual = usuario;
         this.cajaService = new CajaService();
@@ -59,16 +85,17 @@ public class ControlCajaPanel extends JPanel {
         refrescarDatos();
     }
 
+    /** Construye los cuatro recuadros de estado, la tabla de movimientos y los cuatro botones, y conecta cada botón con su acción. */
     private void initComponents() {
         // --- PANEL SUPERIOR: ESTADO Y TOTALES ---
         JPanel pTop = new JPanel(new GridLayout(1, 4, 10, 0));
         pTop.setBorder(BorderFactory.createTitledBorder("Estado de Caja"));
         pTop.setPreferredSize(new Dimension(0, 80));
 
-        lblEstado = crearLabelInfo("ESTADO", EstadoCaja.CERRADO, Color.GRAY);
+        lblEstado = crearLabelInfo("ESTADO", EstadoCaja.CERRADO, com.kiosco.util.Theme.TEXT_INACTIVE);
         lblMontoInicial = crearLabelInfo("Inicio", com.kiosco.util.Formato.moneda(java.math.BigDecimal.ZERO), Color.BLACK);
-        lblTotalVentas = crearLabelInfo("Ventas del turno", "0", new Color(0, 100, 0));
-        lblSaldoTeorico = crearLabelInfo("En Caja", com.kiosco.util.Formato.moneda(java.math.BigDecimal.ZERO), Color.BLUE);
+        lblTotalVentas = crearLabelInfo("Ventas del turno", "0", com.kiosco.util.Theme.TEXT_OK);
+        lblSaldoTeorico = crearLabelInfo("En Caja", com.kiosco.util.Formato.moneda(java.math.BigDecimal.ZERO), com.kiosco.util.Theme.TEXT_INFO);
 
         pTop.add(lblEstado);
         pTop.add(lblMontoInicial);
@@ -78,9 +105,8 @@ public class ControlCajaPanel extends JPanel {
         add(pTop, BorderLayout.NORTH);
 
         // --- PANEL CENTRAL: TABLA MOVIMIENTOS ---
-        // "Saldo" = cuánta plata queda en el cajón DESPUÉS de esa fila. Sin esa
-        // columna, cada movimiento es un dato suelto y el cajero suma de memoria
-        // para saber con cuánto quedó después de un retiro.
+        // "Saldo" = cuánta plata queda en el cajón DESPUÉS de esa fila; permite saber
+        // con cuánto se quedó tras un retiro sin sumar a mano.
         modeloTabla = new DefaultTableModel(
                 new String[]{"Hora", "Tipo", "Monto", "Saldo", "Descripción", "Usuario"}, 0) {
             @Override public boolean isCellEditable(int row, int col) { return false; }
@@ -90,18 +116,16 @@ public class ControlCajaPanel extends JPanel {
         tablaMovimientos.getColumnModel().getColumn(2).setCellRenderer(new DineroRenderer());
         tablaMovimientos.getColumnModel().getColumn(3).setCellRenderer(new SaldoRenderer());
         
-        add(new JScrollPane(tablaMovimientos), BorderLayout.CENTER);
+        add(com.kiosco.util.Theme.tablaConEstadoVacio(tablaMovimientos,
+            "Sin movimientos en este turno",
+            "Van a aparecer acá a medida que vendas, cobres o registres retiros"), BorderLayout.CENTER);
 
         // --- PANEL INFERIOR: BOTONES ---
         JPanel pBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
         
-        // Sin setBackground a mano: los cuatro botones los pinta el tema por su
-        // texto (Theme.variantForText), que corre después —MainWindow llama a
-        // styleButtonsByText al abrir el frame— y pisa cualquier color puesto acá.
-        // Los que había eran código muerto: prometían un verde y un rojo intensos
-        // que nunca llegaban a la pantalla, y hacían pensar que el problema de que
-        // "Cerrar Caja" y "Registrar Retiro" se vieran iguales estaba en este
-        // archivo. Estaba en el tema, que los tenía en la misma variante.
+        // Los colores no se asignan acá: el tema pinta los cuatro botones según su texto
+        // (Theme.variantForText), proceso que MainWindow ejecuta al abrir el frame
+        // (styleButtonsByText) y que pisaría cualquier color puesto en este panel.
         //
         //   ABRIR CAJA            → positive     (verde)
         //   Registrar Ingreso (+) → primary      (oscuro)
@@ -133,6 +157,7 @@ public class ControlCajaPanel extends JPanel {
         btnEgreso.addActionListener(e -> nuevoMovimientoUI(false));
     }
 
+    /** Crea un recuadro del panel superior ya centrado, con su título y su valor inicial. */
     private JLabel crearLabelInfo(String titulo, String valor, Color colorValor) {
         JLabel l = new JLabel(recuadro(titulo, valor, colorValor));
         l.setHorizontalAlignment(SwingConstants.CENTER);
@@ -140,14 +165,11 @@ public class ControlCajaPanel extends JPanel {
     }
 
     /**
-     * El HTML de un recuadro de arriba: título chico, valor grande debajo.
+     * Arma el HTML de un recuadro del panel superior: título chico y valor grande debajo.
      *
-     * Estaba escrito a mano en los seis lugares que actualizan estos labels, y en
-     * cuatro de ellos el importe se concatenaba crudo ({@code "$" + saldo}), que
-     * imprime el toString() del BigDecimal: "1000.00" en vez de "$1.000,00", sin
-     * separador de miles y con punto decimal. En la pantalla donde se cuenta la
-     * plata del cajón, un monto sin separador de miles es exactamente donde se
-     * lee mal un cero de más.
+     * Centraliza el formato de los cuatro recuadros. Los importes deben llegar ya formateados
+     * con Formato.moneda ("$1.000,00"): el toString() de un BigDecimal ("1000.00") no tiene
+     * separador de miles y en la pantalla donde se cuenta el efectivo facilita leer mal un cero.
      *
      * @param color null para el color de texto por defecto
      */
@@ -165,6 +187,18 @@ public class ControlCajaPanel extends JPanel {
              + "</center></html>";
     }
 
+    /**
+     * Vuelve a leer la caja y redibuja todo el panel; se llama al abrir la pantalla y después de
+     * cada acción que pudo cambiar el turno.
+     * <ul>
+     *   <li>1) Busca el turno activo. Si hay uno, la caja está abierta: se habilitan cerrar,
+     *       ingreso y retiro, y se deshabilita abrir. Si no hay, ocurre lo contrario.</li>
+     *   <li>2) Con caja abierta, carga la tabla de movimientos con su saldo acumulado y calcula
+     *       los recuadros: efectivo inicial, cantidad de ventas, ventas en efectivo y efectivo esperado.</li>
+     *   <li>3) Con caja cerrada, los recuadros muestran un guion.</li>
+     * </ul>
+     * Solo lee: no modifica la base. Si la lectura falla, muestra el aviso estándar de error de carga.
+     */
     public void refrescarDatos() {
         try {
             CajaTurno turno = cajaService.getTurnoActivo();
@@ -178,16 +212,14 @@ public class ControlCajaPanel extends JPanel {
             modeloTabla.setRowCount(0);
 
             if (abierta) {
-                lblEstado.setText(recuadro("ESTADO", "ABIERTO", new Color(0, 128, 0)));
+                lblEstado.setText(recuadro("ESTADO", "ABIERTO", com.kiosco.util.Theme.TEXT_OK));
                 lblMontoInicial.setText(recuadro("Inicio",
                     com.kiosco.util.Formato.moneda(turno.getMontoApertura()), null));
 
-                // Movimientos con el saldo acumulado, en ORDEN CRONOLÓGICO. La
-                // consulta suelta los devuelve del más nuevo al más viejo, y una
-                // columna que acumula leída de arriba para abajo tiene que ir en
-                // el sentido en que pasaron las cosas. El acumulado lo hace el
-                // service: es la fórmula del efectivo esperado paso a paso, y si
-                // se calculara acá serían dos maneras de contar la misma plata.
+                // Movimientos con el saldo acumulado, en ORDEN CRONOLÓGICO: una columna que
+                // acumula debe leerse de arriba hacia abajo en el orden en que ocurrieron
+                // los hechos. El acumulado lo calcula el service (es la fórmula del efectivo
+                // esperado paso a paso), para tener una sola manera de contar la plata.
                 DateTimeFormatter df = DateTimeFormatter.ofPattern("HH:mm:ss");
 
                 for (CajaService.MovimientoConSaldo ms : cajaService.movimientosConSaldo(turno)) {
@@ -203,35 +235,31 @@ public class ControlCajaPanel extends JPanel {
                     });
                 }
 
-                // Ventas en efectivo: MISMA fuente que el arqueo de cierre
-                // (calcularTotalesPorMetodo → sumarPorFormaPagoPorTurno, que EXCLUYE las
-                // ventas ANULADA). Antes se sumaban a mano los CajaMovimiento VENTA_EFECTIVO,
-                // que contaban las anuladas → doble fuente de verdad divergente.
+                // Ventas en efectivo: misma fuente que el arqueo de cierre
+                // (calcularTotalesPorMetodo → sumarPorFormaPagoPorTurno), que EXCLUYE las
+                // ventas ANULADA; así ambos importes coinciden.
                 BigDecimal ventas = cajaService.calcularTotalesPorMetodo(turno.getId())
                         .getOrDefault(FormaPago.EFECTIVO, BigDecimal.ZERO);
 
-                // Saldo: fuente única en el service (mismo número que el cierre)
+                // Saldo (efectivo esperado): se calcula en un único lugar del service, el mismo número que usa el cierre
                 BigDecimal saldo = cajaService.calcularEfectivoEsperado(turno);
 
-                // El número grande es la CANTIDAD, no el importe: "¿cuántas ventas
-                // llevo?" es lo primero que se mira para saber si el turno viene
-                // cargado, y el efectivo del cajón ya lo contesta el recuadro "En
-                // Caja". El importe queda abajo, y dice "en efectivo" con todas las
-                // letras — si no, un turno con 12 ventas y 3 pagadas con tarjeta
-                // deja el número arriba sin relación con el de abajo.
+                // El número grande es la CANTIDAD de ventas (indica qué tan cargado viene el
+                // turno); el efectivo del cajón ya lo muestra el recuadro "En Caja". El importe
+                // va abajo y aclara "en efectivo", porque la cantidad incluye también las
+                // ventas pagadas con otros medios (p. ej. tarjeta).
                 long cantidad = cajaService.contarVentasDelTurno(turno);
                 lblTotalVentas.setText(recuadro("Ventas del turno",
-                    String.valueOf(cantidad), new Color(0, 128, 0),
+                    String.valueOf(cantidad), com.kiosco.util.Theme.TEXT_OK,
                     com.kiosco.util.Formato.moneda(ventas) + " en efectivo"));
-                // Mismo criterio que SaldoRenderer en la tabla de abajo: un saldo
-                // negativo no deberia pasar nunca, y si pasa hay que verlo. El azul
-                // fijo lo dejaba con el mismo aspecto que un turno sano.
+                // Mismo criterio que SaldoRenderer en la tabla: un saldo negativo no debería
+                // ocurrir nunca y, si ocurre, se resalta en rojo para que se note.
                 lblSaldoTeorico.setText(recuadro("En Caja",
                     com.kiosco.util.Formato.moneda(saldo),
-                    saldo.signum() < 0 ? new Color(200, 0, 0) : Color.BLUE));
+                    saldo.signum() < 0 ? com.kiosco.util.Theme.TEXT_DANGER : com.kiosco.util.Theme.TEXT_INFO));
 
             } else {
-                lblEstado.setText(recuadro("ESTADO", "CERRADO", Color.RED));
+                lblEstado.setText(recuadro("ESTADO", "CERRADO", com.kiosco.util.Theme.TEXT_DANGER));
                 lblMontoInicial.setText(recuadro("Inicio", "-", null));
                 lblTotalVentas.setText(recuadro("Ventas del turno", "-", null));
                 lblSaldoTeorico.setText(recuadro("En Caja", "-", null));
@@ -241,37 +269,51 @@ public class ControlCajaPanel extends JPanel {
         }
     }
 
+    /**
+     * Abre el diálogo de apertura de caja y, al volver, refresca el panel.
+     * El turno lo crea el propio diálogo mediante {@code CajaService.abrirCaja} (que exige
+     * {@code CAJA_APERTURA_CIERRE}); se refresca siempre porque el panel no sabe si el usuario aceptó o canceló.
+     */
     private void abrirCajaUI() {
         AperturaCajaDialog d = new AperturaCajaDialog((Frame) SwingUtilities.getWindowAncestor(this), usuarioActual);
-        d.setVisible(true); // El diálogo ya llama al service internamente si usas el original
-        // Si el diálogo original llama a CajaTurnoService, debes actualizarlo para llamar a CajaService
-        // O mejor: haz que el diálogo solo retorne el valor y este panel llame al service.
+        d.setVisible(true); // modal: el diálogo abre el turno por sí mismo mediante CajaService
         refrescarDatos();
     }
 
+    /**
+     * Inicia el cierre de caja: comprueba que haya un turno abierto y abre el diálogo de cierre,
+     * donde se ingresa el efectivo contado (arqueo). Solo si el turno quedó cerrado se refresca el panel.
+     * Cualquier error inesperado se informa como error de operación, porque cerrar la caja involucra dinero.
+     */
     private void cerrarCajaUI() {
         try {
-            // Obtener saldo actual calculado
+            // Se verifica que haya un turno abierto antes de mostrar el cierre
             CajaTurno turno = cajaService.getTurnoActivo();
             if (turno == null) {
-                JOptionPane.showMessageDialog(this, "No hay caja abierta");
+                com.kiosco.util.Avisos.advertencia(this, "No hay caja abierta");
                 return;
             }
             
-            // El esperado lo calcula el propio diálogo, contra el turno activo en
-            // el momento de abrirlo: entre que se dibujó este panel y se apretó
-            // "Cerrar Caja" puede haber entrado una venta.
+            // El monto esperado lo calcula el propio diálogo contra el turno activo al
+            // abrirlo: entre que se dibujó este panel y se apretó "Cerrar Caja" puede
+            // haber entrado una venta.
             CierreCajaDialog d = new CierreCajaDialog((Frame)SwingUtilities.getWindowAncestor(this), usuarioActual);
             d.setVisible(true);
             if (d.isTurnoCerrado()) {
                 refrescarDatos();
             }
         } catch (Exception e) {
-             // ERROR (lo aplica UiErrores.operacion): el cierre de caja mueve dinero.
+             // Se informa como error de operación (UiErrores.operacion): el cierre de caja mueve dinero.
              com.kiosco.util.UiErrores.operacion(this, "cerrar la caja", e);
         }
     }
 
+    /**
+     * Abre el diálogo para registrar un movimiento manual de efectivo en el turno abierto
+     * (plata que entra o sale del cajón sin ser una venta, por ejemplo el dueño que deja cambio).
+     *
+     * @param esIngreso {@code true} para un ingreso (entra plata al cajón), {@code false} para un retiro (sale plata)
+     */
     private void nuevoMovimientoUI(boolean esIngreso) {
         MovimientoManualDialog d = new MovimientoManualDialog((Frame)SwingUtilities.getWindowAncestor(this), 
             esIngreso ? "Registrar Ingreso" : "Registrar Retiro", esIngreso, usuarioActual);
@@ -279,7 +321,7 @@ public class ControlCajaPanel extends JPanel {
         if(d.isAceptado()) refrescarDatos();
     }
     
-    // Renderer simple para dinero
+    /** Renderer de la columna Monto: importe formateado como moneda, alineado a la derecha y en verde. */
     class DineroRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -287,19 +329,18 @@ public class ControlCajaPanel extends JPanel {
             if(value instanceof BigDecimal) {
                 setText(com.kiosco.util.Formato.moneda((BigDecimal)value));
                 setHorizontalAlignment(RIGHT);
-                setForeground(isSelected ? Color.WHITE : new Color(0, 100, 0));
+                setForeground(isSelected ? Color.WHITE : com.kiosco.util.Theme.TEXT_OK);
             }
             return c;
         }
     }
 
     /**
-     * El saldo acumulado: en negrita y en negro, no en verde.
+     * Renderer de la columna Saldo (acumulado): en negrita y en negro, distinto del Monto.
      *
-     * La columna Monto va en verde porque es "lo que entró o salió en este
-     * movimiento"; el saldo es otra cosa —cuánto hay en el cajón— y si las dos
-     * columnas se pintan igual se leen como si fueran la misma clase de número.
-     * En rojo si quedó negativo: no debería pasar nunca, y si pasa hay que verlo.
+     * La columna Monto va en verde porque es "lo que entró o salió en este movimiento";
+     * el saldo es otra cosa (cuánto hay en el cajón) y se diferencia visualmente.
+     * Se pinta en rojo si quedó negativo, situación que no debería ocurrir.
      */
     class SaldoRenderer extends DefaultTableCellRenderer {
         @Override
@@ -311,7 +352,7 @@ public class ControlCajaPanel extends JPanel {
                 setHorizontalAlignment(RIGHT);
                 setFont(getFont().deriveFont(java.awt.Font.BOLD));
                 if (!isSelected) {
-                    setForeground(saldo.signum() < 0 ? new Color(200, 0, 0)
+                    setForeground(saldo.signum() < 0 ? com.kiosco.util.Theme.TEXT_DANGER
                                                      : com.kiosco.util.Theme.TEXT_PRIMARY);
                 }
             }

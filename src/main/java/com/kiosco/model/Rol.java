@@ -10,11 +10,15 @@ import java.time.LocalDateTime;
 import org.hibernate.Hibernate;
 
 /**
- * Entidad JPA mapeada a la tabla 'roles'.
+ * Rol de usuario (por ejemplo administrador o cajero): un nombre que agrupa los permisos
+ * que recibe quien lo tiene asignado. Así los permisos no se dan usuario por usuario,
+ * sino que se asigna un rol y el usuario hereda lo que ese rol permite.
  *
- * Sigue siendo un POJO usable por el codigo JDBC existente: las anotaciones
- * no cambian su comportamiento fuera de un EntityManager. Acceso por campos
- * (las anotaciones estan sobre los atributos).
+ * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
+ * mapeada a la tabla 'roles'. Cada {@code Usuario} tiene exactamente un rol. Esta clase
+ * sólo guarda nombre y descripción: la lista de permisos del rol la resuelve
+ * {@code PermissionManager} consultando la base, y la decisión de si un rol es el de
+ * administrador la toma {@code Roles.esAdministrador} comparando el nombre.
  */
 @Entity
 @Table(name = "roles")
@@ -25,16 +29,19 @@ public class Rol {
     @Column(name = "id")
     private Integer id;
 
+    // Nombre del rol; es único (no puede haber dos roles con el mismo nombre).
     @Column(name = "nombre", nullable = false, unique = true, length = 50)
     private String nombre;
 
+    // Texto libre que explica para qué sirve el rol; es opcional.
     @Column(name = "descripcion", length = 200)
     private String descripcion;
 
-    // La BD asigna el valor por defecto (CURRENT_TIMESTAMP); JPA no lo escribe.
+    // La base de datos asigna el valor por defecto (CURRENT_TIMESTAMP); JPA no lo escribe.
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
+    /** Constructor vacío que JPA necesita para crear instancias al leer filas de la base. */
     public Rol() {}
 
     public Rol(Integer id, String nombre, String descripcion) {
@@ -43,7 +50,7 @@ public class Rol {
         this.descripcion = descripcion;
     }
 
-    // Getters and Setters
+    // Getters y setters
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
 
@@ -56,24 +63,16 @@ public class Rol {
     public LocalDateTime getFechaCreacion() { return fechaCreacion; }
     public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
 
+    /** Devuelve el nombre del rol, para que se muestre tal cual en listas y combos de pantalla. */
     @Override
     public String toString() {
         return nombre;
     }
 
     /**
-     * Igualdad por identidad de base: el id. Dos precauciones propias de JPA:
-     *
-     * 1. Hibernate.getClass() y no getClass() pelado. Una relacion LAZY entrega un
-     *    proxy, que es una subclase generada, y el getClass() del proxy NO es igual
-     *    al de la instancia real de la misma fila. Verificado contra esta base: el
-     *    cliente id 1 cargado como proxy y cargado directo da getClass() distintos,
-     *    asi que un equals() con getClass() los daria por distintos siendo la misma
-     *    fila. Hibernate.getClass() desenvuelve el proxy y devuelve la clase real.
-     *
-     * 2. id null = entidad transitoria: solo es igual a si misma. Dos objetos nuevos
-     *    con los mismos datos son cosas distintas mientras no se persistan, porque
-     *    todavia no hay identidad de base que comparar.
+     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
+     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
+     * null (entidad aún no persistida) sólo es igual a sí misma.
      */
     @Override
     public boolean equals(Object o) {
@@ -84,13 +83,9 @@ public class Rol {
     }
 
     /**
-     * Constante por clase, a proposito, y no derivado del id: al persistir, el id
-     * pasa de null a un valor real, y un hashCode que dependiera de el cambiaria,
-     * dejando a la entidad perdida dentro de cualquier HashSet donde ya estuviera.
-     *
-     * Se usa la clase literal y no getClass(), por lo mismo del punto 1: getClass()
-     * sobre un proxy da otra clase, o sea otro hash, y el proxy y su instancia real
-     * caerian en buckets distintos del Set.
+     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
+     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
+     * literal porque getClass() de un proxy daría otro hash.
      */
     @Override
     public int hashCode() {

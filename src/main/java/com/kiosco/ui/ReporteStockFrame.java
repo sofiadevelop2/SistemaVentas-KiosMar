@@ -7,7 +7,6 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -39,19 +38,55 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.AuditoriaService;
 import com.kiosco.service.CategoriaService;
 import com.kiosco.service.ProductoService;
+import com.kiosco.util.CsvUtil;
 
+/**
+ * Reporte de stock: tabla filtrable por texto, categoría y estado de stock
+ * (agotado, bajo, normal, etc.), con estadísticas al pie y exportación a CSV y TXT.
+ *
+ * <ul>
+ *   <li>Qué muestra: una fila por producto con código, categoría, stock actual, mínimo y
+ *       máximo, precio de venta, valor total (precio de venta x stock actual), fecha de
+ *       vencimiento y un estado calculado.</li>
+ *   <li>Estado de cada producto, en este orden de prioridad: SIN STOCK (stock cero),
+ *       VENCIDO, POR VENCER (vence en menos de 7 días), STOCK BAJO (el producto controla
+ *       stock y su stock actual es menor o igual al mínimo) y NORMAL. Las reglas de vencido, por vencer y stock bajo
+ *       viven en {@code Producto}; esta pantalla solo las consulta.</li>
+ *   <li>Filtros: texto (nombre o código de barras), categoría y cuatro casillas de estado.
+ *       Todos se combinan con "y": un producto debe cumplir todos los filtros activos.
+ *       Se aplican en memoria sobre la lista completa que devuelve
+ *       {@code ProductoService.findAll()}, y se recalculan al tocar cualquier control.</li>
+ *   <li>Estadísticas al pie: cantidad de productos que se ven, valor total del stock
+ *       visible y cantidad de "alertas" (todo lo que no está en estado NORMAL).</li>
+ *   <li>Exportación: CSV (con {@code CsvUtil}, para abrir en planillas) y TXT (texto con
+ *       columnas alineadas). Ambas salen de lo que muestra la tabla en ese momento y dejan
+ *       un registro en la auditoría (quién exportó y qué).</li>
+ *   <li>No tiene su propio permiso: {@code ReportesFrame} la incluye como pestaña
+ *       "Stock", y a esa pantalla se entra con el permiso {@code REPORTES_VER}.</li>
+ * </ul>
+ *
+ * CSV (valores separados por comas o punto y coma) es el formato de texto que abren las
+ * planillas de cálculo. Esta pantalla solo habla con los services; no accede a la base
+ * directamente.
+ */
 public class ReporteStockFrame extends JInternalFrame {
     private static final org.slf4j.Logger log =
         org.slf4j.LoggerFactory.getLogger(ReporteStockFrame.class);
     
+    /** Acceso a los productos (lectura de todo el catálogo). */
     private final ProductoService productoService;
+    /** Origen de las categorías para el combo de filtro. */
     private final CategoriaService categoriaService;
+    /** Registra en la auditoría cada exportación. */
     private final AuditoriaService auditoriaService;
+    /** Usuario con la sesión iniciada; figura como autor en la auditoría. */
     private final Usuario usuarioActual;
 
     private JTable table;
+    /** Datos de la tabla. Es la única fuente de las estadísticas y de las exportaciones. */
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
+    /** Filtro de categoría; el primer ítem es "Todas" (id 0), que no filtra. */
     private JComboBox<Categoria> cmbCategoria;
     private JCheckBox chkStockBajo;
     private JCheckBox chkSinStock;
@@ -65,6 +100,11 @@ public class ReporteStockFrame extends JInternalFrame {
     private JLabel lblValorTotal;
     private JLabel lblAlertas;
     
+    /**
+     * Arma la pantalla, carga la tabla con todos los productos y calcula las estadísticas.
+     *
+     * @param usuarioActual quien usa la pantalla; se registra como autor de las exportaciones
+     */
     public ReporteStockFrame(Usuario usuarioActual) {
         this.usuarioActual = usuarioActual;
         this.productoService = new ProductoService();
@@ -76,6 +116,11 @@ public class ReporteStockFrame extends JInternalFrame {
         actualizarEstadisticas();
     }
     
+    /**
+     * Construye todos los componentes: filtros arriba, tabla en el centro y estadísticas
+     * abajo; después conecta los eventos. Cualquier cambio en un filtro vuelve a cargar la
+     * tabla, y Enter en el cuadro de búsqueda hace lo mismo.
+     */
     private void initComponents() {
         setTitle("Reporte de Stock");
         setSize(1200, 800);
@@ -100,7 +145,8 @@ public class ReporteStockFrame extends JInternalFrame {
         panelBusqueda.add(new JLabel("Categoría:"));
         cmbCategoria = new JComboBox<>();
         
-        // Agregar opción "Todas" para categorías
+        // Agregar opción "Todas" para categorías. Es una categoría ficticia (no está en la
+        // base) con id 0: cumpleFiltros() la reconoce por ese id y no filtra por categoría.
         Categoria todasCategorias = new Categoria();
         todasCategorias.setId(0);
         todasCategorias.setNombre("Todas");
@@ -151,7 +197,7 @@ public class ReporteStockFrame extends JInternalFrame {
         // Panel central con tabla
         JPanel panelTabla = new JPanel(new BorderLayout());
         
-        // Tabla
+        // Tabla: solo lectura (ninguna celda se edita).
         tableModel = new DefaultTableModel() {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -159,19 +205,15 @@ public class ReporteStockFrame extends JInternalFrame {
             }
             
             /**
-             * El tipo declarado tiene que ser el que REALMENTE se guarda.
+             * Declara el tipo real de cada columna del modelo.
              *
-             * Decía BigDecimal para las columnas 6..9, pero solo 7 y 8 lo son:
-             * la 6 (Stock Máximo) guarda Integer y la 9 (Vencimiento) un String.
-             * Y las 0, 4 y 5 decían String guardando Integer. Con
-             * setAutoCreateRowSorter(true) puesto, eso no es un orden raro:
-             * comprobado ejecutándolo, hacer clic en ID, Stock Actual o Stock
-             * Mínimo lanzaba ClassCastException (para String.class el sorter usa
-             * un Collator que castea el valor a String).
+             * El tipo declarado debe coincidir con el valor guardado: el ordenador de
+             * filas (RowSorter) lo usa para comparar, y con un tipo equivocado (por
+             * ejemplo String para un Integer) lanzaría ClassCastException al ordenar.
              *
-             * La 9 queda como String —que es lo que guarda— y por lo tanto ordena
-             * alfabéticamente. Tiparla como fecha exige tocar las dos
-             * exportaciones, que leen del modelo y castean; se deja anotado.
+             * La columna 9 (Vencimiento) guarda un String, por lo que ordena
+             * alfabéticamente; tiparla como fecha obligaría a adaptar las dos
+             * exportaciones, que leen del modelo y castean.
              */
             @Override
             public Class<?> getColumnClass(int columnIndex) {
@@ -191,7 +233,8 @@ public class ReporteStockFrame extends JInternalFrame {
         table.getTableHeader().setReorderingAllowed(false);
         table.setAutoCreateRowSorter(true);
         
-        // Columnas
+        // Columnas (los índices 0 a 10 se usan al leer el modelo en las estadísticas y en las
+        // exportaciones, y en getColumnClass: si se reordenan hay que ajustar todo junto).
         tableModel.addColumn("ID");
         tableModel.addColumn("Código");
         tableModel.addColumn("Nombre");
@@ -204,13 +247,12 @@ public class ReporteStockFrame extends JInternalFrame {
         tableModel.addColumn("Fecha Vencimiento");
         tableModel.addColumn("Estado");
         
-        // Render personalizado para estado
+        // Render personalizado para estado: etiqueta de color según el texto del estado
         table.getColumnModel().getColumn(10).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
 
-        // Las columnas de plata se veían con el toString del BigDecimal
-        // ("362300.00"): sin separador de miles y con punto decimal. Formato.moneda
-        // es el mismo que usa el resto del sistema. No afecta a las exportaciones:
-        // esas leen del modelo, que sigue guardando el BigDecimal.
+        // Las columnas de dinero se muestran con Formato.moneda, el mismo formato
+        // del resto del sistema. Es sólo presentación: las exportaciones leen del
+        // modelo, que guarda el BigDecimal sin formatear.
         javax.swing.table.DefaultTableCellRenderer moneda =
             new javax.swing.table.DefaultTableCellRenderer() {
                 @Override
@@ -224,7 +266,9 @@ public class ReporteStockFrame extends JInternalFrame {
         table.getColumnModel().getColumn(8).setCellRenderer(moneda);
         
         // Scroll para la tabla
-        JScrollPane scrollPane = new JScrollPane(table);
+        javax.swing.JComponent scrollPane = com.kiosco.util.Theme.tablaConEstadoVacio(table,
+            "No hay productos para mostrar",
+            "Probá cambiar o limpiar los filtros");
         scrollPane.setPreferredSize(new Dimension(1150, 500));
         
         panelTabla.add(scrollPane, BorderLayout.CENTER);
@@ -237,9 +281,9 @@ public class ReporteStockFrame extends JInternalFrame {
         lblValorTotal = new JLabel("Valor Total Stock: " + com.kiosco.util.Formato.moneda(BigDecimal.ZERO));
         lblAlertas = new JLabel("Alertas: 0");
         
-        lblTotalProductos.setFont(new Font("Arial", Font.BOLD, 14));
-        lblValorTotal.setFont(new Font("Arial", Font.BOLD, 14));
-        lblAlertas.setFont(new Font("Arial", Font.BOLD, 14));
+        lblTotalProductos.setFont(com.kiosco.util.Theme.FONT_DESTACADO);
+        lblValorTotal.setFont(com.kiosco.util.Theme.FONT_DESTACADO);
+        lblAlertas.setFont(com.kiosco.util.Theme.FONT_DESTACADO);
         
         panelEstadisticas.add(lblTotalProductos);
         panelEstadisticas.add(lblValorTotal);
@@ -269,6 +313,20 @@ public class ReporteStockFrame extends JInternalFrame {
         chkPorVencer.addActionListener(this::btnBuscarActionPerformed);
     }
     
+    /**
+     * Vuelve a llenar la tabla con los productos que cumplen los filtros actuales.
+     *
+     * <ol>
+     *   <li>Vacía la tabla.</li>
+     *   <li>Pide todos los productos al service y descarta los que no pasan
+     *       {@link #cumpleFiltros(Producto)}.</li>
+     *   <li>Por cada uno arma la fila: categoría y vencimiento como texto (vacío si no
+     *       tiene), estado calculado y valor total = precio de venta x stock actual.
+     *       Se usa {@code BigDecimal} para el dinero porque no pierde centavos por
+     *       redondeo, a diferencia de {@code double}.</li>
+     * </ol>
+     * Si falla la lectura de la base se informa al usuario con un mensaje de error.
+     */
     private void cargarDatos() {
         try {
             tableModel.setRowCount(0);
@@ -306,6 +364,17 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
+    /**
+     * Decide si un producto se muestra, según los filtros de la pantalla.
+     * Los filtros se combinan con "y": basta que uno falle para ocultarlo.
+     * <ul>
+     *   <li>Texto: coincide si está contenido en el nombre o en el código de barras, sin
+     *       distinguir mayúsculas.</li>
+     *   <li>Categoría: si no es "Todas", el producto debe tener esa categoría.</li>
+     *   <li>Stock bajo, vencidos y por vencer: usan las reglas de {@code Producto}.</li>
+     *   <li>Sin stock: stock actual igual a cero (o menor).</li>
+     * </ul>
+     */
     private boolean cumpleFiltros(Producto producto) {
         // Filtro de búsqueda
         String textoBusqueda = txtBuscar.getText().trim().toLowerCase();
@@ -344,6 +413,11 @@ public class ReporteStockFrame extends JInternalFrame {
         return true;
     }
     
+    /**
+     * Calcula el texto de estado que se ve en la última columna. Se evalúa en orden y
+     * gana el primero que se cumple, de modo que un producto agotado figura como SIN STOCK
+     * aunque además esté vencido. Las alertas del pie cuentan todo lo que no sea NORMAL.
+     */
     private String getEstadoProducto(Producto producto) {
         if (producto.getStockActual() == 0) {
             return "SIN STOCK";
@@ -358,6 +432,12 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
+    /**
+     * Recalcula las tres cifras del pie a partir de las filas que hoy muestra la tabla
+     * (no de toda la base): cantidad de productos, suma de la columna Valor Total y
+     * cantidad de filas cuyo estado no es NORMAL. Si algo falla solo se deja
+     * constancia en el log, para no molestar al usuario por un dato accesorio.
+     */
     private void actualizarEstadisticas() {
         try {
             int totalProductos = tableModel.getRowCount();
@@ -383,11 +463,13 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
+    /** Aplica los filtros: recarga la tabla y las estadísticas. */
     private void btnBuscarActionPerformed(ActionEvent e) {
         cargarDatos();
         actualizarEstadisticas();
     }
     
+    /** Deja todos los filtros en su valor inicial y recarga la tabla con todos los productos. */
     private void btnLimpiarActionPerformed(ActionEvent e) {
         txtBuscar.setText("");
         cmbCategoria.setSelectedIndex(0);
@@ -407,6 +489,17 @@ public class ReporteStockFrame extends JInternalFrame {
         exportarTXT();
     }
     
+    /**
+     * Exporta a CSV las filas que se ven en la tabla.
+     *
+     * <ol>
+     *   <li>Pide al usuario dónde guardar el archivo (nombre sugerido con fecha y hora).</li>
+     *   <li>Arma el texto con encabezado y una línea por fila del modelo.</li>
+     *   <li>Lo escribe y registra la acción {@code EXPORTAR_REPORTE_STOCK_CSV} en la auditoría.</li>
+     * </ol>
+     * Si se cancela el selector de archivos no se hace nada. Si falla la escritura se
+     * informa el error.
+     */
     private void exportarCSV() {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setDialogTitle("Exportar Reporte de Stock - CSV");
@@ -414,22 +507,22 @@ public class ReporteStockFrame extends JInternalFrame {
             LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".csv"));
         
         if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-            try (FileWriter writer = new FileWriter(fileChooser.getSelectedFile())) {
-                // Escribir encabezados
-                writer.write("ID,Código,Nombre,Categoría,Stock Actual,Stock Mínimo,Stock Máximo,Precio Venta,Valor Total,Fecha Vencimiento,Estado\n");
-                
-                // Escribir datos
+            try {
+                // Se arma y escribe con CsvUtil, igual que las demás exportaciones:
+                // evita fórmulas ejecutables en planillas, usa UTF-8 con BOM y escapa
+                // de forma consistente las comas y comillas de los datos.
+                StringBuilder csv = new StringBuilder();
+                csv.append(CsvUtil.fila("ID", "Código", "Nombre", "Categoría", "Stock Actual", "Stock Mínimo",
+                    "Stock Máximo", "Precio Venta", "Valor Total", "Fecha Vencimiento", "Estado"));
                 for (int i = 0; i < tableModel.getRowCount(); i++) {
-                    for (int j = 0; j < tableModel.getColumnCount(); j++) {
-                        Object value = tableModel.getValueAt(i, j);
-                        writer.write(value != null ? value.toString().replace(",", ";") : "");
-                        if (j < tableModel.getColumnCount() - 1) {
-                            writer.write(",");
-                        }
+                    Object[] fila = new Object[tableModel.getColumnCount()];
+                    for (int j = 0; j < fila.length; j++) {
+                        fila[j] = tableModel.getValueAt(i, j);
                     }
-                    writer.write("\n");
+                    csv.append(CsvUtil.fila(fila));
                 }
-                
+                CsvUtil.escribir(fileChooser.getSelectedFile().toPath(), csv.toString());
+
                 // Auditoría
                 auditoriaService.registrarAccion(
                     usuarioActual,
@@ -438,8 +531,7 @@ public class ReporteStockFrame extends JInternalFrame {
                     "Exportación de reporte de stock a CSV"
                 );
                 
-                JOptionPane.showMessageDialog(this, "Reporte exportado exitosamente", 
-                    "Éxito", JOptionPane.INFORMATION_MESSAGE);
+                com.kiosco.util.Avisos.exito(this, "Reporte exportado exitosamente");
                     
             } catch (IOException ex) {
                 com.kiosco.util.UiErrores.operacion(this, "exportar el reporte a CSV", ex);
@@ -447,6 +539,15 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
+    /**
+     * Exporta a un archivo de texto (TXT) legible: encabezado con la fecha, los filtros
+     * aplicados y las estadísticas, y luego una línea por fila con columnas alineadas
+     * por ancho fijo.
+     *
+     * Los importes salen del modelo como {@code BigDecimal} (sin formato) y se imprimen con
+     * dos decimales. Registra la acción {@code EXPORTAR_REPORTE_STOCK_TXT} en la
+     * auditoría, con el nombre del archivo. Si se cancela el selector no se hace nada.
+     */
     private void exportarTXT() {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setDialogTitle("Exportar Reporte de Stock - TXT");
@@ -454,7 +555,8 @@ public class ReporteStockFrame extends JInternalFrame {
             LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".txt"));
         
         if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-            try (FileWriter writer = new FileWriter(fileChooser.getSelectedFile())) {
+            try (java.io.Writer writer = new java.io.OutputStreamWriter(
+                    new java.io.FileOutputStream(fileChooser.getSelectedFile()), java.nio.charset.StandardCharsets.UTF_8)) {
                 // Escribir encabezado
                 writer.write("REPORTE DE STOCK\n");
                 writer.write("Fecha: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")) + "\n");
@@ -499,8 +601,7 @@ public class ReporteStockFrame extends JInternalFrame {
                     "Archivo: " + fileChooser.getSelectedFile().getName()
                 );
                 
-                JOptionPane.showMessageDialog(this, "Reporte exportado exitosamente", 
-                    "Éxito", JOptionPane.INFORMATION_MESSAGE);
+                com.kiosco.util.Avisos.exito(this, "Reporte exportado exitosamente");
                     
             } catch (IOException ex) {
                 com.kiosco.util.UiErrores.operacion(this, "exportar el reporte a TXT", ex);
@@ -508,6 +609,11 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
+    /**
+     * Resume en una línea los filtros activos, para el encabezado del TXT.
+     * Devuelve "Ninguno" si no hay ninguno. La categoría siempre aparece cuando hay un
+     * ítem seleccionado, incluso si es "Todas".
+     */
     private String getFiltrosAplicados() {
         StringBuilder filtros = new StringBuilder();
         
@@ -525,46 +631,5 @@ public class ReporteStockFrame extends JInternalFrame {
         if (chkPorVencer.isSelected()) filtros.append("Por Vencer; ");
         
         return filtros.length() > 0 ? filtros.toString() : "Ninguno";
-    }
-    
-    // Renderer personalizado para mostrar colores según estado
-    private class EstadoCellRenderer extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, 
-                boolean isSelected, boolean hasFocus, int row, int column) {
-            
-            Component component = super.getTableCellRendererComponent(
-                table, value, isSelected, hasFocus, row, column);
-            
-            if (!isSelected && value instanceof String) {
-                String estado = (String) value;
-                Color color;
-                
-                switch (estado) {
-                    case "SIN STOCK":
-                        color = new Color(255, 200, 200); // Rojo claro
-                        break;
-                    case "VENCIDO":
-                        color = new Color(255, 150, 150); // Rojo más fuerte
-                        break;
-                    case "POR VENCER":
-                        color = new Color(255, 255, 200); // Amarillo claro
-                        break;
-                    case "STOCK BAJO":
-                        color = new Color(255, 230, 150); // Naranja claro
-                        break;
-                    default:
-                        color = new Color(200, 255, 200); // Verde claro
-                }
-                
-                component.setBackground(color);
-                setHorizontalAlignment(SwingConstants.CENTER);
-            } else if (isSelected) {
-                component.setBackground(table.getSelectionBackground());
-                setForeground(table.getSelectionForeground());
-            }
-            
-            return component;
-        }
     }
 }

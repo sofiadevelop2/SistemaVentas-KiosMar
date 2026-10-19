@@ -21,15 +21,44 @@ import com.kiosco.constants.SinPermisoException;
 
 import javax.persistence.EntityManager;
 
+/**
+ * Reglas de negocio del catálogo de productos del kiosco. Es la capa intermedia entre las
+ * pantallas y la base: las pantallas piden acá y este service valida, aplica permisos y
+ * recién después le pasa el trabajo al {@code ProductoDAO} (DAO = clase de acceso a
+ * datos: la única que habla con la tabla {@code productos}).
+ *
+ * <p>Qué resuelve:</p>
+ * <ul>
+ *   <li>Alta y edición con validación (nombre, precios, stock mínimo, vencimiento, nombre
+ *       y código de barras sin duplicados).</li>
+ *   <li>Baja lógica (desactivar: el producto sale de circulación pero conserva su historial)
+ *       y borrado físico, solo si nunca se vendió ni se compró.</li>
+ *   <li>Búsquedas, incluida la del POS (punto de venta, la pantalla de cobro), y alertas
+ *       de stock bajo y de productos por vencer.</li>
+ *   <li>Ajuste masivo de precios por porcentaje, con vista previa.</li>
+ * </ul>
+ *
+ * <p>Reglas transversales: cada cambio de stock deja un {@code MovimientoStock}
+ * (historial de inventario) y las acciones de escritura quedan en la auditoría
+ * ({@code AuditoriaService}: quién hizo qué y cuándo). Los permisos exigidos son
+ * {@code PRODUCTOS_GESTION} (crear, editar, activar, eliminar) y {@code PRODUCTOS_PRECIOS}
+ * (ajuste masivo de precios); el control está acá y no en la pantalla para que valga
+ * sin importar quién llame. Las lecturas no piden permiso.</p>
+ */
 public class ProductoService {
 
     private static final org.slf4j.Logger log =
         org.slf4j.LoggerFactory.getLogger(ProductoService.class);
 
+    /** Acceso a la tabla de productos. */
     private final ProductoDAO productoDAO;
+    /** Acceso al historial de movimientos de stock. */
     private final MovimientoStockDAO movimientoStockDAO;
+    /** Registro de quién hizo cada acción de escritura. */
     private final AuditoriaService auditoriaService;
+    /** Verifica los permisos del usuario. */
     private final UsuarioService usuarioService;
+    /** Lee parámetros del sistema, como el porcentaje del aviso de stock bajo. */
     private final ConfiguracionService configuracionService;
 
     public ProductoService() {
@@ -37,17 +66,20 @@ public class ProductoService {
         this.movimientoStockDAO = new MovimientoStockDAO();
         this.auditoriaService = new AuditoriaService();
         this.usuarioService = new UsuarioService();
-        // Sin ciclo: ConfiguracionService solo construye UsuarioService.
+        // No hay ciclo de construcción: ConfiguracionService solo construye UsuarioService.
         this.configuracionService = new ConfiguracionService();
     }
 
     // --- Búsquedas ---
+    /** Todos los productos, activos e inactivos. */
     public List<Producto> findAll() throws SQLException { return productoDAO.findAll(); }
     /**
      * @return el producto, o null si no existe ese id.
      */
     public Producto findById(Integer id) throws SQLException { return productoDAO.findById(id); }
+    /** Busca por código de barras exacto (lo que lee el escáner). Devuelve null si no hay ninguno. */
     public Producto findByCodigoBarras(String codigo) throws SQLException { return productoDAO.findByCodigoBarras(codigo); }
+    /** Productos cuyo nombre o código de barras contiene el texto, activos e inactivos. */
     public List<Producto> findByNombre(String nombre) throws SQLException { return productoDAO.findByNombre(nombre); }
 
     /** Cuántas coincidencias muestra el autocompletado del POS. */
@@ -56,45 +88,50 @@ public class ProductoService {
     /**
      * Búsqueda para el POS: productos activos por nombre o código de barras.
      * Máximo {@value #MAX_SUGERENCIAS_POS}, ordenados por nombre.
+     * Con texto vacío o nulo devuelve una lista vacía sin consultar la base.
      *
-     * Antes hacía findAll() (tabla entera, con JOIN FETCH de categoría y proveedor) y
-     * filtraba, ordenaba y cortaba con streams en memoria. Como el POS llama a esto en
-     * CADA tecla tipeada y todo corre en el hilo de Swing, el costo crecía con el
-     * catálogo entero. Ahora el filtro, el orden y el límite los hace la base.
+     * Filtro, orden y límite los resuelve la base. Es importante porque el POS llama a
+     * esto en CADA tecla tipeada y todo corre en el hilo de Swing (el EDT, el hilo que
+     * dibuja la pantalla; si se lo ocupa, la ventana se "congela"): traer y filtrar el
+     * catálogo entero en memoria haría que el costo creciera con el tamaño del catálogo.
      */
     public List<Producto> buscarPorNombreOCodigo(String texto) throws SQLException {
         if (texto == null || texto.trim().isEmpty()) return List.of();
         return productoDAO.buscarActivosParaPOS(texto, MAX_SUGERENCIAS_POS);
     }
 
+    /** Productos de una categoría, activos e inactivos. */
     public List<Producto> findByCategoria(Integer categoriaId) throws SQLException { return productoDAO.findByCategoria(categoriaId); }
+    /**
+     * Indica si ya hay otro producto con ese nombre. {@code idExcluir} es el id del producto
+     * que se está editando (para que no choque consigo mismo); null al crear.
+     */
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException { return productoDAO.existeNombre(nombre, idExcluir); }
+    /** Productos activos con control de vencimiento que vencen dentro de los próximos 30 días. */
     public List<Producto> findPorVencer() throws SQLException { return productoDAO.findPorVencer(); }
 
     /**
      * Productos activos en o por debajo del mínimo, del más escaso al menos.
      *
-     * {@code findStockBajo()} era un alias de esto con otro ORDER BY; se unificaron
-     * en el DAO. Para CONTAR usá {@link #resumenStock()}, que separa los NULL en
-     * vez de perderlos (ver el aviso en el DAO).
+     * Para CONTAR usar {@link #resumenStock()}, que separa los NULL en vez de
+     * perderlos (ver el aviso en el DAO).
      */
     public List<Producto> obtenerBajoStockMinimo() throws SQLException { return productoDAO.findBajoStockMinimo(); }
-    
+
     /**
      * Cuántos productos tienen algún problema de stock, desglosado.
      *
      * {@code sinStock} y {@code bajoMinimo} son EXCLUYENTES: un producto cae en uno
-     * o en el otro, nunca en los dos. Es lo que hace que {@code sinStock +
-     * bajoMinimo} signifique "productos que hay que reponer" — si "bajo mínimo"
-     * incluyera a los de cero, esa suma contaría dos veces al mismo producto y no
-     * significaría nada.
+     * o en el otro, nunca en los dos. Por eso {@code sinStock + bajoMinimo} significa
+     * "productos que hay que reponer": si "bajo mínimo" incluyera a los de cero, la suma
+     * contaría dos veces al mismo producto.
      *
-     * {@code sinDatos} es un TERCER estado, no un cajón de sastre: son los
-     * productos cuyo stock no se puede clasificar porque falta el dato. Quedan
-     * fuera de las otras dos cuentas —igual que las cuentas corrientes sin fecha
-     * de origen— para que la diferencia sea visible en vez de silenciosa.
+     * {@code sinDatos} es un TERCER estado: productos cuyo stock no se puede clasificar
+     * porque falta el dato. Quedan fuera de las otras dos cuentas, igual que las cuentas
+     * corrientes sin fecha de origen, para que la diferencia sea visible y no silenciosa.
      */
     public static class ResumenStock {
+        // Los campos son de solo lectura (final): el resumen es una foto del momento del cálculo.
         /** Agotados (stock ≤ 0). Incluye el stock negativo, que existe: el
          *  administrador puede vender por debajo de cero. */
         public final int sinStock;
@@ -118,6 +155,7 @@ public class ProductoService {
 
     /**
      * Resume TODOS los productos activos: para el panel de inicio.
+     * Carga el catálogo completo y delega la cuenta en {@link #resumirStock(List)}.
      */
     public ResumenStock resumenStock() throws SQLException {
         return resumirStock(productoDAO.findAll());
@@ -127,26 +165,23 @@ public class ProductoService {
      * Resume una lista ya cargada: la usa el contador de la pantalla de Productos,
      * que tiene que reflejar los filtros que el usuario aplicó.
      *
-     * Dos entradas y UNA sola cuenta, igual que en
-     * {@code CompraService.resumirSaldos}: si el panel de inicio hiciera su propia
-     * suma, "productos con problema de stock" pasaría a tener dos definiciones.
+     * Hay dos formas de obtenerlo pero una sola definición de la cuenta (igual que en
+     * {@code CompraService.resumirSaldos}): así "productos con problema de stock" no
+     * tiene dos significados según la pantalla.
      *
-     * EL UMBRAL sale de {@code stock_bajo_porcentaje} (default 100). Con 100 avisa
-     * al llegar al mínimo, que es el comportamiento histórico; con 150 avisa a la
-     * mitad de camino ("avisame antes de llegar al mínimo"). La clave existía en la
-     * tabla desde el principio y NADIE la leía: la fórmula tenía el 100 cableado.
+     * EL UMBRAL sale de {@code stock_bajo_porcentaje} (por defecto 100). Con 100 avisa
+     * al llegar al mínimo; con 150 avisa a la mitad de camino, antes de llegar al mínimo.
      *
-     * LOS NULL no se coercen a cero. La pantalla de Productos venía haciendo
-     * {@code stock != null ? stock : 0}, con lo cual un producto sin dato de stock
-     * se contaba como agotado —una afirmación que nadie verificó— y uno sin mínimo
-     * se comparaba contra 0, o sea que nunca podía estar bajo mínimo. Acá van a
-     * {@code sinDatos}, aparte.
+     * LOS NULL no se convierten a cero. Un producto sin dato de stock no puede darse por
+     * agotado, y uno sin mínimo no puede compararse contra 0 (nunca estaría bajo mínimo).
+     * Ambos van a {@code sinDatos}, aparte.
      */
     public ResumenStock resumirStock(List<Producto> productos) {
         int porcentaje = configuracionService.getInt(
             ConfiguracionService.STOCK_BAJO_PORCENTAJE,
             ConfiguracionService.STOCK_BAJO_PORCENTAJE_DEFAULT);
 
+        // Contadores del resultado; idsSinDatos sirve solo para dejar constancia en el log.
         int sinStock = 0, bajoMinimo = 0, sinDatos = 0;
         List<Integer> idsSinDatos = new java.util.ArrayList<>();
 
@@ -174,6 +209,7 @@ public class ProductoService {
                 idsSinDatos.add(p.getId());
                 continue;
             }
+            // Con stock y con mínimo: está "bajo" si llegó al umbral de aviso.
             if (stock <= umbralAviso(minimo, porcentaje)) bajoMinimo++;
         }
 
@@ -195,13 +231,31 @@ public class ProductoService {
         return (int) Math.floor(minimo * (porcentaje / 100.0));
     }
 
-    // === VALIDACIONES ===
+    // --- Validaciones ---
+    /**
+     * Reglas de formato de un producto, sin consultar la base. Lanza
+     * {@code IllegalArgumentException} con un mensaje para el usuario si:
+     * <ul>
+     *   <li>falta el nombre;</li>
+     *   <li>el precio de venta es nulo o no es mayor a cero (un producto no se regala);</li>
+     *   <li>un precio tiene más de 2 decimales o supera el máximo de su columna
+     *       (ver {@code Montos}); el precio de costo es opcional pero no puede ser negativo;</li>
+     *   <li>el stock mínimo es negativo;</li>
+     *   <li>controla vencimiento y no tiene fecha, o la fecha es anterior a hoy.</li>
+     * </ul>
+     */
     private void validarFormato(Producto producto) {
         if (producto.getNombre() == null || producto.getNombre().trim().isEmpty())
             throw new IllegalArgumentException("El nombre del producto es obligatorio.");
         
         if (producto.getPrecioVenta() == null || producto.getPrecioVenta().compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El precio de venta debe ser mayor a cero.");
+        com.kiosco.util.Montos.validarEscalaYMaximo(producto.getPrecioVenta(), "El precio de venta", com.kiosco.util.Montos.MAXIMO_PRECIO);
+        if (producto.getPrecioCompra() != null) {
+            if (producto.getPrecioCompra().signum() < 0)
+                throw new IllegalArgumentException("El precio de costo no puede ser negativo.");
+            com.kiosco.util.Montos.validarEscalaYMaximo(producto.getPrecioCompra(), "El precio de costo", com.kiosco.util.Montos.MAXIMO_PRECIO);
+        }
         
         if (producto.getStockMinimo() != null && producto.getStockMinimo() < 0)
             throw new IllegalArgumentException("El stock mínimo no puede ser negativo.");
@@ -217,6 +271,12 @@ public class ProductoService {
             throw new IllegalArgumentException("La fecha de vencimiento no puede ser anterior a hoy.");
     }
     
+    /**
+     * Impide dos productos con el mismo nombre o el mismo código de barras (el lector del
+     * POS busca por código, así que debe identificar a un solo producto). Se excluye el
+     * propio producto por su id, para poder editarlo sin que choque consigo mismo.
+     * El código de barras es opcional: si está vacío no se controla.
+     */
     private void validarDuplicados(Producto producto) throws SQLException {
         if (productoDAO.existeNombre(producto.getNombre().trim(), producto.getId())) {
             throw new IllegalArgumentException("Ya existe un producto con ese nombre.");
@@ -230,16 +290,33 @@ public class ProductoService {
         }
     }
     
-    // === SAVE CON VALIDACIONES ===
+    // --- Guardado con validaciones ---
     /**
-     * @throws SinPermisoException si el usuario no tiene el permiso PRODUCTOS_GESTION
+     * Crea o edita un producto (es nuevo si no tiene id). Valida, guarda y deja el
+     * historial de stock en una sola transacción.
+     *
+     * <p>Movimientos de stock que genera:</p>
+     * <ul>
+     *   <li>Producto nuevo con stock mayor a cero: una ENTRADA con motivo "STOCK INICIAL".</li>
+     *   <li>Edición que cambia el stock: una ENTRADA (si sube) o SALIDA (si baja) por la
+     *       diferencia, con motivo "AJUSTE MANUAL / EDICIÓN".</li>
+     * </ul>
+     * Así el stock nunca cambia sin dejar rastro de quién y cuánto. Al terminar registra la
+     * acción en la auditoría.
+     *
+     * @param producto producto a guardar; se le recortan los espacios del nombre y del código
+     * @param usuario  quien guarda; queda en el movimiento de stock y en la auditoría
+     * @return el producto guardado (con id si era nuevo)
+     * @throws SinPermisoException      si el usuario no tiene el permiso PRODUCTOS_GESTION
+     * @throws IllegalArgumentException si falla alguna validación de formato o hay duplicados
+     * @throws SQLException             si falla el guardado (se hace rollback de todo)
      */
     public Producto save(Producto producto, Usuario usuario) throws Exception {
         if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION)) {
             throw new SinPermisoException(Permisos.PRODUCTOS_GESTION,
                 "No tiene permiso para crear o editar productos.");
         }
-        // 1. Normalización
+        // 1. Normalización: se quitan espacios sobrantes para que "Coca " y "Coca" no sean distintos.
         producto.setNombre(producto.getNombre().trim());
         if (producto.getCodigoBarras() != null)
             producto.setCodigoBarras(producto.getCodigoBarras().trim());
@@ -252,11 +329,9 @@ public class ProductoService {
         
         boolean esNuevo = producto.getId() == null;
 
-        // 4. Stock anterior — SE LEE ANTES DE PERSISTIR.
-        //    El código anterior lo leía DESPUÉS de productoDAO.save(), o sea releía el
-        //    stock que se acababa de escribir: stockAnterior salía siempre igual a
-        //    stockNuevo, la comparación nunca daba true y editar el stock de un producto
-        //    NO generaba MovimientoStock. El inventario y su historial divergían sin aviso.
+        // 4. Stock anterior: se lee ANTES de persistir. Si se leyera después de
+        //    productoDAO.save() se releería el stock recién escrito, la comparación con
+        //    el nuevo nunca detectaría el cambio y no se generaría el MovimientoStock.
         int stockAnterior = 0;
         if (!esNuevo) {
             Producto anterior = productoDAO.findById(producto.getId());
@@ -265,10 +340,11 @@ public class ProductoService {
         }
         int stockNuevo = producto.getStockActual() != null ? producto.getStockActual() : 0;
 
-        // 5. Producto + MovimientoStock en UNA SOLA transacción.
-        //    Antes eran dos (cada DAO abría la suya): si fallaba el insert del movimiento,
-        //    el stock ya había quedado cambiado y sin rastro. Mismo patrón que
-        //    CajaService.abrirCaja y VentaService.procesarVentaCompleta.
+        // 5. Producto + MovimientoStock en UNA SOLA transacción (todo o nada): si fallara el
+        //    insert del movimiento, el stock no puede quedar cambiado sin rastro. Mismo
+        //    patrón que CajaService.abrirCaja y VentaService.procesarVentaCompleta.
+        //    EntityManager: objeto de JPA (API estándar de acceso a base de datos) que
+        //    representa la conversación con la base; se cierra siempre en el finally.
         Producto resultado;
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -295,74 +371,36 @@ public class ProductoService {
             em.close();
         }
 
-        // 6. Auditoría
+        // 6. Auditoría: se registra después del commit, para no dejar constancia de algo que no se guardó.
         auditoriaService.registrarAccion(usuario, 
             esNuevo ? "CREAR_PRODUCTO" : "EDITAR_PRODUCTO",
             "productos", "Producto: " + producto.getNombre());
-        
-        // 7. Notificar
-        
+
         return resultado;
     }
     
+    
     /**
-     * Ajuste manual de stock. Deja el movimiento registrado con la diferencia.
+     * Movimientos de stock (entradas y salidas) acotados por rango de fecha. La consulta se
+     * hace en SQL, sin traer todo el historial a memoria.
      *
      * @throws SinPermisoException si el usuario no tiene el permiso PRODUCTOS_STOCK
      */
-    public void updateStock(Integer productoId, Integer nuevoStock, Usuario usuario) throws SQLException {
+    public List<MovimientoStock> getMovimientosStock(Usuario usuario, LocalDateTime desde, LocalDateTime hasta)
+            throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_STOCK)) {
             throw new SinPermisoException(Permisos.PRODUCTOS_STOCK,
-                "No tiene permiso para ajustar stock.");
+                "No tiene permiso para ver los movimientos de stock.");
         }
-        Producto p = productoDAO.findById(productoId);
-        if (p == null) return;
-
-        // Acá el orden ya era correcto (se lee el stock antes de sobreescribirlo), a
-        // diferencia de save(). Lo que faltaba era la atomicidad.
-        int stockAnterior = p.getStockActual() != null ? p.getStockActual() : 0;
-        int diferencia = nuevoStock - stockAnterior;
-        if (diferencia == 0) return;
-
-        p.setStockActual(nuevoStock);
-
-        // Producto + MovimientoStock en UNA SOLA transacción: antes eran dos, y si
-        // fallaba el insert del movimiento el stock quedaba ajustado sin historial.
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
-
-            Producto gestionado = productoDAO.save(p, em);
-            registrarMovimiento(gestionado, (diferencia > 0 ? TipoMovimientoStock.ENTRADA : TipoMovimientoStock.SALIDA),
-                Math.abs(diferencia), stockAnterior, nuevoStock,
-                "AJUSTE MANUAL / INVENTARIO", usuario, em);
-
-            em.getTransaction().commit();
-        } catch (RuntimeException e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al ajustar el stock: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-
-        auditoriaService.registrarAccion(usuario, "AJUSTE_STOCK", "productos",
-            p.getNombre() + ": " + stockAnterior + " -> " + nuevoStock);
-
-    }
-    
-    /** Historial completo de movimientos de stock (para la pantalla de consulta). */
-    public List<MovimientoStock> getMovimientosStock() throws SQLException {
-        return movimientoStockDAO.findAll();
-    }
-
-    /** Movimientos acotados por rango de fecha (consulta en SQL, no findAll a memoria). */
-    public List<MovimientoStock> getMovimientosStock(LocalDateTime desde, LocalDateTime hasta) throws SQLException {
         return movimientoStockDAO.findByFecha(desde, hasta);
     }
 
     /**
-     * Registra el movimiento dentro de la transacción del caller (el em que ya tiene
-     * abierta la escritura del producto), para que stock e historial sean atómicos.
+     * Arma y guarda un movimiento de stock de tipo AJUSTE (no viene de una venta ni de una
+     * compra, por eso no lleva id de referencia). Guarda la cantidad movida y el stock
+     * antes y después, para poder auditar el cambio.
+     * Registra el movimiento dentro de la transacción del llamador (el EntityManager que
+     * ya tiene abierta la escritura del producto), para que stock e historial sean atómicos.
      */
     private void registrarMovimiento(Producto p, String tipo, int cantidad, int anterior,
                                      int nuevo, String motivo, Usuario u, EntityManager em) {
@@ -371,9 +409,19 @@ public class ProductoService {
         movimientoStockDAO.save(mov, em);
     }
     
-    // === SOFT DELETE CON VALIDACIÓN ===
+    // --- Baja lógica con validación ---
     /**
-     * @throws SinPermisoException si el usuario no tiene el permiso PRODUCTOS_GESTION
+     * Activa o desactiva un producto (baja lógica: la fila se conserva, así no se pierde el
+     * historial de ventas y compras). Un producto inactivo deja de aparecer en el POS.
+     *
+     * <p>Regla: no se puede desactivar un producto que todavía tiene stock, para que no
+     * queden unidades "invisibles" en el inventario. Hay que dejar el stock en cero antes.
+     * Activar no tiene esa restricción. Se audita la acción.</p>
+     *
+     * @param activar {@code true} para activar, {@code false} para desactivar
+     * @throws SinPermisoException      si el usuario no tiene el permiso PRODUCTOS_GESTION
+     * @throws IllegalArgumentException si al desactivar el producto no existe
+     * @throws IllegalStateException    si al desactivar el stock actual es mayor a cero
      */
     public void cambiarEstado(Integer productoId, boolean activar, Usuario usuario) throws Exception {
         if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION)) {
@@ -385,7 +433,7 @@ public class ProductoService {
             if (producto == null)
                 throw new IllegalArgumentException("Producto no encontrado.");
             
-            // Bloquear si tiene stock actual > 0 al desactivar
+            // Un producto con stock en existencia no se puede dar de baja.
             if (producto.getStockActual() != null && producto.getStockActual() > 0) {
                 throw new IllegalStateException(
                     "No se puede desactivar: el producto tiene stock en existencia. " +
@@ -397,12 +445,17 @@ public class ProductoService {
         auditoriaService.registrarAccion(usuario,
             activar ? "ACTIVAR_PRODUCTO" : "DESACTIVAR_PRODUCTO",
             "productos", "ProductoId: " + productoId);
-        
     }
     
-    // === HARD DELETE CON VALIDACIÓN ===
+    // --- Borrado físico con validación ---
     /**
-     * @throws SinPermisoException si el usuario no tiene el permiso PRODUCTOS_GESTION
+     * Elimina definitivamente un producto (borra la fila y su historial de stock). Solo se
+     * permite si nunca apareció en una venta ni en una compra: borrar uno vendido dejaría
+     * tickets y compras sin su producto. Para sacar de circulación un producto con
+     * historial se usa {@link #cambiarEstado}. Se audita la acción.
+     *
+     * @throws SinPermisoException   si el usuario no tiene el permiso PRODUCTOS_GESTION
+     * @throws IllegalStateException si el producto tiene ventas o compras registradas
      */
     public void delete(Integer productoId, Usuario usuario) throws Exception {
         if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION)) {
@@ -419,13 +472,15 @@ public class ProductoService {
         productoDAO.delete(productoId);
         auditoriaService.registrarAccion(usuario, "ELIMINAR_PRODUCTO",
             "productos", "ProductoId: " + productoId);
-        
     }
-    
+
+    /** Todas las categorías, para los filtros y combos de las pantallas de productos. */
     public List<Categoria> findAllCategorias() throws SQLException { return new CategoriaService().findAll(); }
-    public List<Proveedor> findAllProveedores() throws SQLException { return new ProveedorService().findAll(); }
     
-    /** Un producto con lo que vale hoy y lo que valdría después del ajuste. */
+    /**
+     * Un renglón de la vista previa del ajuste de precios: un producto con lo que vale hoy
+     * y lo que valdría después del ajuste. Es de solo lectura; no modifica nada por sí sola.
+     */
     public static class AjustePrecio {
         public final Producto producto;
         public final BigDecimal precioViejo;
@@ -437,20 +492,19 @@ public class ProductoService {
             this.precioNuevo = precioNuevo;
         }
 
+        /** Cuánto sube (positivo) o baja (negativo) el precio. */
         public BigDecimal getDiferencia() { return precioNuevo.subtract(precioViejo); }
     }
 
-    /** El ajuste porcentual mínimo admitido. Ver {@link #validarPorcentaje}. */
+    /** El ajuste porcentual mínimo admitido (-99%). Ver {@link #validarPorcentaje}. */
     public static final double PORCENTAJE_MINIMO = -99d;
 
     /**
      * Qué pasaría si se aplicara el ajuste, SIN aplicarlo.
      *
-     * Es la vista previa, y usa exactamente el mismo conjunto de productos y la
-     * misma cuenta que {@link #updatePrecioMasivoPorcentaje}. Si cada una hiciera
-     * lo suyo, la pantalla mostraría una cosa y la base guardaría otra — que en
-     * una escritura sobre decenas de productos a la vez es el peor lugar posible
-     * para tener dos definiciones.
+     * Es la vista previa: usa exactamente el mismo conjunto de productos y la misma
+     * cuenta que {@link #updatePrecioMasivoPorcentaje}. Si cada una hiciera lo suyo, la
+     * pantalla mostraría una cosa y la base guardaría otra.
      *
      * No valida permisos: es una lectura, como el resto de las consultas del
      * sistema. Lo que se valida es escribir.
@@ -459,7 +513,9 @@ public class ProductoService {
             throws SQLException {
         validarPorcentaje(pct);
         List<AjustePrecio> out = new java.util.ArrayList<>();
+        // Solo productos activos; catId/provId en null significan "sin filtrar por eso".
         for (Producto p : productoDAO.findActivosPorCategoriaYProveedor(catId, provId)) {
+            // Un producto sin precio se toma como 0, así la cuenta no falla.
             BigDecimal viejo = p.getPrecioVenta() != null ? p.getPrecioVenta() : BigDecimal.ZERO;
             out.add(new AjustePrecio(p, viejo, aplicarPorcentaje(viejo, pct)));
         }
@@ -469,8 +525,10 @@ public class ProductoService {
     /**
      * El precio resultante, redondeado a los dos decimales con los que se guarda.
      *
-     * El redondeo va acá y no en la base a propósito: es lo que hace que la vista
-     * previa muestre el importe exacto que va a quedar, hasta el centavo.
+     * El redondeo va acá y no en la base para que la vista previa muestre el importe
+     * exacto que va a quedar, hasta el centavo. Se usa {@code BigDecimal} (decimal exacto)
+     * y no {@code double} para no arrastrar errores de redondeo con el dinero; HALF_UP es
+     * el redondeo "de escuela" (0,5 sube). Ejemplo: +10% sobre $100,50 da $110,55.
      */
     private BigDecimal aplicarPorcentaje(BigDecimal precio, Double pct) {
         BigDecimal factor = BigDecimal.ONE.add(
@@ -481,11 +539,10 @@ public class ProductoService {
     /**
      * Un ajuste porcentual no puede dejar los precios en cero ni negativos.
      *
-     * −100% pone TODO en $0 y −200% en negativo, y hasta ahora nada lo impedía: la
-     * pantalla solo verificaba que el texto se pudiera parsear como número. Un
-     * precio en cero no es un descuento, es un producto regalado; uno negativo no
-     * es nada. Si de verdad hay que liquidar algo a $0, se hace producto por
-     * producto y a conciencia, no con un ajuste masivo.
+     * −100% pondría TODO en $0 y −200% en negativo. Un precio en cero no es un
+     * descuento sino un producto regalado, y uno negativo no tiene sentido. Si hay que
+     * liquidar algo a $0, se hace producto por producto y a conciencia, no con un ajuste
+     * masivo. El tope es -99% ({@link #PORCENTAJE_MINIMO}); los aumentos no tienen tope.
      */
     private void validarPorcentaje(Double pct) {
         if (pct == null) {
@@ -502,15 +559,18 @@ public class ProductoService {
     }
 
     /**
-     * Aplica un porcentaje sobre el precio de los productos que pasen el filtro.
+     * Aplica un porcentaje sobre el precio de venta de los productos activos que pasen el
+     * filtro de categoría y proveedor (un filtro en null no restringe).
      *
      * Deja en la auditoría los precios ANTERIORES de cada producto afectado
      * (columna {@code valores_anteriores}), que es lo único que permite deshacer
-     * un ajuste mal tipeado sin recalcular a mano. Antes solo quedaba
-     * "Ajuste 5.0%": ni qué productos, ni cuántos, ni desde qué valores.
+     * un ajuste mal tipeado sin recalcular a mano.
      *
-     * @return cuántos productos se modificaron
-     * @throws SinPermisoException si el usuario no tiene el permiso PRODUCTOS_PRECIOS
+     * @param pct porcentaje a aplicar: 10 sube un 10%, -5 baja un 5%
+     * @return cuántos productos se modificaron (0 si ninguno cumple el filtro)
+     * @throws SinPermisoException      si el usuario no tiene el permiso PRODUCTOS_PRECIOS
+     * @throws IllegalArgumentException si el porcentaje es nulo, no es un número o es menor a -99
+     * @throws SQLException             si falla la escritura (todo o nada: no queda un ajuste a medias)
      */
     public int updatePrecioMasivoPorcentaje(Integer catId, Integer provId, Double pct, Usuario usr)
             throws SQLException {
@@ -520,9 +580,12 @@ public class ProductoService {
         }
         validarPorcentaje(pct);
 
+        // 1) Calcular con la misma cuenta que la vista previa.
         List<AjustePrecio> ajustes = previsualizarAjustePrecios(catId, provId, pct);
         if (ajustes.isEmpty()) return 0;
 
+        // 2) Armar los precios nuevos y, aparte, el texto "id:precio;id:precio" con los
+        //    precios viejos, que se guarda en la auditoría para poder deshacer el ajuste.
         java.util.Map<Integer, BigDecimal> nuevos = new java.util.LinkedHashMap<>();
         StringBuilder previos = new StringBuilder();
         for (AjustePrecio a : ajustes) {
@@ -531,8 +594,10 @@ public class ProductoService {
             previos.append(a.producto.getId()).append(':').append(a.precioViejo.toPlainString());
         }
 
+        // 3) Guardar todos los precios juntos.
         productoDAO.aplicarPrecios(nuevos);
 
+        // 4) Auditar con filtros usados y precios anteriores.
         if (usr != null) {
             auditoriaService.registrarAccion(usr, "UPDATE_MASIVO", "productos",
                 "Ajuste " + pct + "% sobre " + ajustes.size() + " producto(s)"

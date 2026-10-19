@@ -11,15 +11,32 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * MovimientoStockDAO — JPA puro.
+ * DAO (objeto de acceso a datos: la clase que habla con la base) del historial de
+ * movimientos de stock. Cada movimiento deja asentado qué producto cambió de existencia,
+ * cuánto, el stock antes y después, quién lo hizo y cuándo. Es la bitácora que permite
+ * explicar por qué un producto tiene el stock que tiene.
  *
- * producto y usuario son EAGER; se traen con JOIN FETCH para que la pantalla de
- * movimientos pueda navegarlos tras cerrar el EntityManager. El alta de stock por
- * compra la hace CompraService con su propio em (persist directo); acá solo queda
- * el ajuste manual de stock y las consultas.
+ * <ul>
+ *   <li>Usa JPA (Java Persistence API) con un EntityManager, la sesión de trabajo con
+ *       la base.</li>
+ *   <li>{@code producto} y {@code usuario} son EAGER (se cargan junto con el movimiento).
+ *       Las consultas los traen con JOIN FETCH en la misma sentencia, para que la pantalla
+ *       de movimientos pueda mostrarlos aunque el EntityManager ya esté cerrado.</li>
+ *   <li>Las consultas las usa {@code ProductoService} para la pantalla de movimientos.</li>
+ *   <li>El ingreso de stock por compra lo registra {@code CompraService} con su propio
+ *       EntityManager; este DAO guarda el movimiento de los ajustes manuales de stock y
+ *       resuelve las consultas.</li>
+ * </ul>
  */
 public class MovimientoStockDAO {
 
+    /**
+     * Todos los movimientos de stock, del más reciente al más antiguo.
+     * Usa LEFT JOIN FETCH para traer producto y usuario en la misma consulta sin descartar
+     * movimientos cuyo dato relacionado falte.
+     *
+     * @throws SQLException si falla la consulta (se envuelve cualquier error de JPA)
+     */
     public List<MovimientoStock> findAll() throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -34,6 +51,15 @@ public class MovimientoStockDAO {
         }
     }
 
+    /**
+     * Movimientos de stock dentro del rango de fechas indicado, del más reciente al más
+     * antiguo. Filtra en SQL (con {@code BETWEEN}, que incluye ambos extremos) para no
+     * cargar todo el historial en memoria.
+     *
+     * @param desde fecha y hora inicial, inclusive
+     * @param hasta fecha y hora final, inclusive
+     * @throws SQLException si falla la consulta (se envuelve cualquier error de JPA)
+     */
     public List<MovimientoStock> findByFecha(LocalDateTime desde, LocalDateTime hasta) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -53,10 +79,20 @@ public class MovimientoStockDAO {
     }
 
     /**
-     * Variante que usa el EntityManager (y la transacción ya abierta) del caller, para
-     * que el movimiento y el cambio de stock del producto sean atómicos. Mismo mapeo
-     * que la versión de abajo: producto y usuario se re-vinculan por id (solo se
-     * necesita el FK). No abre ni cierra transacción.
+     * Guarda el movimiento con el EntityManager (y la transacción ya abierta) de quien
+     * llama, para que el movimiento y el cambio de stock del producto sean atómicos:
+     * se confirman juntos o no se confirma ninguno. Lo usa {@code ProductoService} al
+     * ajustar el stock.
+     *
+     * <p>Producto y usuario llegan como objetos sueltos; se reemplazan con
+     * {@code getReference}, que arma una referencia gestionada solo con el id (sin
+     * consultar la base) porque para insertar la fila alcanza con la clave foránea.
+     * Este método no abre, confirma ni cierra la transacción: eso es responsabilidad de
+     * quien llama.</p>
+     *
+     * @param mov movimiento a guardar, con producto y usuario con id informado
+     * @param em  EntityManager de quien llama, con la transacción abierta
+     * @return el mismo movimiento, ya persistido
      */
     public MovimientoStock save(MovimientoStock mov, EntityManager em) {
         mov.setProducto(em.getReference(Producto.class, mov.getProducto().getId()));
@@ -66,10 +102,19 @@ public class MovimientoStockDAO {
     }
 
     /**
-     * Persiste un movimiento de stock (ajuste manual) en su propia transacción JPA.
-     * producto/usuario llegan como POJOs del caller: se re-vinculan a referencias
-     * gestionadas por id (solo se necesita el FK). fecha_movimiento la pone la BD
-     * (columna insertable=false).
+     * Persiste un movimiento de stock (ajuste manual) en su propia transacción: abre,
+     * guarda y confirma. Sirve cuando el movimiento se guarda solo, sin otros cambios
+     * que deban ir en la misma transacción.
+     *
+     * <p>Producto y usuario llegan como objetos simples: se re-vinculan a referencias
+     * gestionadas por id (solo se necesita la clave foránea). La fecha del movimiento
+     * la pone la base: la columna {@code fecha_movimiento} está mapeada como no
+     * insertable, así que lo que traiga el objeto en ese campo se ignora.</p>
+     *
+     * @param mov movimiento a guardar, con producto y usuario con id informado
+     * @return el mismo movimiento, ya persistido
+     * @throws SQLException si falla el guardado; antes se hace rollback (se deshace la
+     *                      transacción)
      */
     public MovimientoStock save(MovimientoStock mov) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
