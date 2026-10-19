@@ -17,29 +17,46 @@
 -- schema.sql y seed.sql).
 -- =====================================================================
 
--- TRUNCATE vacía y además reinicia los ids. Se desactivan las claves
--- foráneas solo mientras dura el vaciado, porque las tablas se referencian
--- entre sí y el orden daría igual error.
-SET FOREIGN_KEY_CHECKS = 0;
+-- DELETE y no TRUNCATE: MySQL 8/9 no deja hacer TRUNCATE de una tabla a la que
+-- apunta una clave foránea (error #1701), aunque se desactiven las claves.
+-- El orden importa: primero las tablas "hijas" (las que apuntan a otras) y
+-- después las "padres", así ninguna clave foránea queda apuntando a una fila
+-- borrada y no hace falta desactivar los controles.
+DELETE FROM venta_pagos;
+DELETE FROM venta_detalles;
+DELETE FROM cc_movimientos;
+DELETE FROM ventas;
+DELETE FROM compra_pagos;
+DELETE FROM compra_detalles;
+DELETE FROM compras;
+DELETE FROM caja_movimientos;
+DELETE FROM caja_turnos;
+DELETE FROM movimientos_stock;
+DELETE FROM cuentas_corrientes;
+DELETE FROM clientes;
+DELETE FROM productos;
+DELETE FROM categorias;
+DELETE FROM proveedores;
+DELETE FROM auditoria;
 
-TRUNCATE TABLE venta_pagos;
-TRUNCATE TABLE venta_detalles;
-TRUNCATE TABLE cc_movimientos;
-TRUNCATE TABLE ventas;
-TRUNCATE TABLE compra_pagos;
-TRUNCATE TABLE compra_detalles;
-TRUNCATE TABLE compras;
-TRUNCATE TABLE caja_movimientos;
-TRUNCATE TABLE caja_turnos;
-TRUNCATE TABLE movimientos_stock;
-TRUNCATE TABLE cuentas_corrientes;
-TRUNCATE TABLE clientes;
-TRUNCATE TABLE productos;
-TRUNCATE TABLE categorias;
-TRUNCATE TABLE proveedores;
-TRUNCATE TABLE auditoria;
-
-SET FOREIGN_KEY_CHECKS = 1;
+-- Los ids vuelven a empezar en 1 (en una tabla vacía, AUTO_INCREMENT = 1
+-- reinicia el contador).
+ALTER TABLE venta_pagos AUTO_INCREMENT = 1;
+ALTER TABLE venta_detalles AUTO_INCREMENT = 1;
+ALTER TABLE cc_movimientos AUTO_INCREMENT = 1;
+ALTER TABLE ventas AUTO_INCREMENT = 1;
+ALTER TABLE compra_pagos AUTO_INCREMENT = 1;
+ALTER TABLE compra_detalles AUTO_INCREMENT = 1;
+ALTER TABLE compras AUTO_INCREMENT = 1;
+ALTER TABLE caja_movimientos AUTO_INCREMENT = 1;
+ALTER TABLE caja_turnos AUTO_INCREMENT = 1;
+ALTER TABLE movimientos_stock AUTO_INCREMENT = 1;
+ALTER TABLE cuentas_corrientes AUTO_INCREMENT = 1;
+ALTER TABLE clientes AUTO_INCREMENT = 1;
+ALTER TABLE productos AUTO_INCREMENT = 1;
+ALTER TABLE categorias AUTO_INCREMENT = 1;
+ALTER TABLE proveedores AUTO_INCREMENT = 1;
+ALTER TABLE auditoria AUTO_INCREMENT = 1;
 
 -- Los números de venta vuelven a empezar en V-00000001.
 UPDATE venta_secuencia SET valor = 0 WHERE id = 1;
