@@ -373,7 +373,14 @@ public class CompraService {
             if (producto == null) continue;
 
             int stockAnterior = producto.getStockActual();
-            int stockNuevo    = Math.max(0, stockAnterior - d.getCantidad());
+            // Si ya se vendió parte de lo que entró, no se puede sacar todo: antes el stock se
+            // dejaba en 0 y el movimiento registraba otra cantidad (los números no cerraban).
+            if (stockAnterior < d.getCantidad())
+                throw new IllegalStateException("No se puede cancelar la compra: de '" + producto.getNombre()
+                    + "' entraron " + d.getCantidad() + " y quedan " + stockAnterior
+                    + " (ya se vendieron " + (d.getCantidad() - stockAnterior) + "). "
+                    + "Si hace falta, corregí el stock con un ajuste.");
+            int stockNuevo    = stockAnterior - d.getCantidad();
             producto.setStockActual(stockNuevo);
 
             MovimientoStock mov = new MovimientoStock(
@@ -401,6 +408,8 @@ public class CompraService {
         if (turno == null)
             throw new IllegalStateException("Caja cerrada. Abra caja para registrar el pago.");
 
+        if (TipoMovimientoCaja.EGRESO.equals(tipo))
+            cajaService.exigirEfectivoDisponible(turno, monto, "pagar");
         CajaTurno turnoGestionado = em.find(CajaTurno.class, turno.getId());
 
         CajaMovimiento mov = new CajaMovimiento();

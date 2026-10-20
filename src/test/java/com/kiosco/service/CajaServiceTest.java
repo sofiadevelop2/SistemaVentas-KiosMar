@@ -170,6 +170,22 @@ public class CajaServiceTest {
         return venta.getId();
     }
 
+    /** No se puede retirar más efectivo del que hay en la caja: la caja quedaría en negativo. */
+    @Test
+    public void registrarEgreso_mayorAlEfectivoDisponible_rechaza() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_egreso_max");
+        cajaService.abrirCaja(admin, new BigDecimal("1000.00"));
+        try {
+            cajaService.registrarEgreso(new BigDecimal("1500.00"), "retiro", admin);
+            fail("En la caja hay $1000");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("disponible"));
+        }
+        assertEquals(0, new BigDecimal("1000.00").compareTo(
+            cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+        cajaService.registrarEgreso(new BigDecimal("1000.00"), "retiro de todo", admin); // justo lo que hay: vale
+    }
+
     // ── abrirCaja / cerrarCaja ───────────────────────────────────────────────
 
     /** Abrir caja crea el turno activo y su monto inicial cuenta como efectivo esperado. */
