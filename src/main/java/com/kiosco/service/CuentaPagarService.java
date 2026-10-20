@@ -127,8 +127,8 @@ public class CuentaPagarService {
             if (monto.compareTo(saldo) > 0)
                 throw new IllegalArgumentException("El pago excede la deuda pendiente ($" + saldo + ")");
 
-            // merge: adjunta el usuario (que viene de otra sesión) a esta transacción.
-            Usuario u = em.merge(usuario);
+            // Se lee el usuario por id (no merge: pisaría datos que cambiaron desde el login).
+            Usuario u = em.find(Usuario.class, usuario.getId());
 
             // 3) EGRESO de caja solo si sale dinero real (efectivo).
             // Si no hay caja abierta se lanza excepción y se deshace todo el pago.
@@ -194,7 +194,7 @@ public class CuentaPagarService {
             Compra compra = pago.getCompra();
             if (compra == null) throw new IllegalStateException("Inconsistencia: La compra asociada al pago no existe.");
 
-            Usuario u = em.merge(usuario);
+            Usuario u = em.find(Usuario.class, usuario.getId());
 
             // 1) Contra-asiento INGRESO si el pago original fue efectivo: la plata vuelve a la caja.
             if (FormaPago.EFECTIVO.equalsIgnoreCase(pago.getFormaPago())) {
@@ -235,7 +235,7 @@ public class CuentaPagarService {
         CajaTurno turno = cajaService.getTurnoActivo();
         if (turno == null)
             throw new IllegalStateException("Caja cerrada. Abra caja para registrar el movimiento.");
-        CajaTurno turnoGest = em.merge(turno);
+        CajaTurno turnoGest = em.find(CajaTurno.class, turno.getId());
 
         CajaMovimiento mov = new CajaMovimiento();
         mov.setCajaTurno(turnoGest);

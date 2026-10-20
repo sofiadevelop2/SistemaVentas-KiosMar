@@ -12,6 +12,7 @@ import java.sql.SQLException;
 import java.util.List;
 
 import javax.persistence.EntityManager;
+import javax.persistence.LockModeType;
 
 import com.kiosco.dao.CajaMovimientoDAO;
 import com.kiosco.dao.CcMovimientoDAO;
@@ -265,8 +266,10 @@ public class CuentaCorrienteService {
             em.getTransaction().begin();
 
             // Se vuelve a leer la cuenta dentro de la transacción: el valor de arriba solo servía para validar.
-            CuentaCorriente cc = em.find(CuentaCorriente.class, ccId);
-            Usuario u = em.merge(usuario);
+            // Bloqueada hasta el commit: el saldo se lee, se calcula y se reescribe, y otro cobro
+            // o fiado simultáneo sobre la misma cuenta no puede perderse en el medio.
+            CuentaCorriente cc = em.find(CuentaCorriente.class, ccId, LockModeType.PESSIMISTIC_WRITE);
+            Usuario u = em.find(Usuario.class, usuario.getId());
 
             // Saldo nuevo: la deuda suma, el pago resta, y nunca baja de cero.
             BigDecimal saldoAnterior = cc.getSaldoDeuda();
@@ -333,14 +336,16 @@ public class CuentaCorrienteService {
         try {
             em.getTransaction().begin();
 
-            CuentaCorriente cc = em.find(CuentaCorriente.class, ccId);
+            // Bloqueada hasta el commit: el saldo se lee, se calcula y se reescribe, y otro cobro
+            // o fiado simultáneo sobre la misma cuenta no puede perderse en el medio.
+            CuentaCorriente cc = em.find(CuentaCorriente.class, ccId, LockModeType.PESSIMISTIC_WRITE);
             if (cc == null) throw new IllegalArgumentException("Cuenta Corriente no encontrada ID: " + ccId);
 
             if (monto.compareTo(cc.getSaldoDeuda()) > 0)
                 throw new IllegalArgumentException(
                     "El monto ($" + monto + ") supera la deuda actual ($" + cc.getSaldoDeuda() + ").");
 
-            Usuario u = em.merge(usuario);
+            Usuario u = em.find(Usuario.class, usuario.getId());
 
             // Se baja la deuda, se deja el movimiento PAGO y se actualiza también el espejo del cliente.
             BigDecimal saldoAnterior = cc.getSaldoDeuda();
@@ -366,7 +371,7 @@ public class CuentaCorrienteService {
             if (FormaPago.EFECTIVO.equals(formaPago)) {
                 CajaTurno turno = cajaService.getTurnoActivo();
                 if (turno == null) throw new IllegalStateException("Caja cerrada. No se puede recibir efectivo.");
-                CajaTurno turnoGest = em.merge(turno);
+                CajaTurno turnoGest = em.find(CajaTurno.class, turno.getId());
 
                 CajaMovimiento cm = new CajaMovimiento();
                 cm.setCajaTurno(turnoGest);
