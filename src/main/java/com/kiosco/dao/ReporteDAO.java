@@ -91,9 +91,13 @@ public class ReporteDAO {
         if (desde == null || hasta == null) {
             throw new IllegalArgumentException("desde y hasta son requeridas");
         }
+        // Rango de fechas como ">= desde AND < hasta+1" y no "DATE(fecha) BETWEEN": envolver la
+        // columna en DATE() impide usar el índice por fecha y obliga a recorrer todas las
+        // ventas de la historia (con 3 años de datos, un reporte de un año tardaba 2 s).
+        // Las otras consultas por rango de este DAO usan la misma forma.
         String sql = "SELECT DATE(v.fecha_venta) as dia, COALESCE(SUM(v.total_venta),0) as total, COUNT(*) as cantidad "
                 + "FROM ventas v "
-                + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND DATE(v.fecha_venta) BETWEEN ? AND ? "
+                + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND v.fecha_venta >= ? AND v.fecha_venta < ? "
                 + "GROUP BY DATE(v.fecha_venta) "
                 + "ORDER BY dia";
 
@@ -101,7 +105,7 @@ public class ReporteDAO {
             List<ReporteVentaItem> items = new ArrayList<>();
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setDate(1, Date.valueOf(desde));
-                pstmt.setDate(2, Date.valueOf(hasta));
+                pstmt.setDate(2, Date.valueOf(hasta.plusDays(1))); // hasta inclusive: "< día siguiente"
                 try (ResultSet rs = pstmt.executeQuery()) {
                     while (rs.next()) {
                         String label = rs.getDate("dia").toString();
@@ -133,7 +137,7 @@ public class ReporteDAO {
         String sql = "SELECT CONCAT(u.nombre, ' ', COALESCE(u.apellido,'')) as vendedor, "
                 + "COALESCE(SUM(v.total_venta),0) as total, COUNT(*) as cantidad "
                 + "FROM ventas v INNER JOIN usuarios u ON u.id = v.usuario_id "
-                + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND DATE(v.fecha_venta) BETWEEN ? AND ? "
+                + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND v.fecha_venta >= ? AND v.fecha_venta < ? "
                 + "GROUP BY vendedor "
                 + "ORDER BY total DESC";
 
@@ -141,7 +145,7 @@ public class ReporteDAO {
             List<ReporteVentaItem> items = new ArrayList<>();
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setDate(1, Date.valueOf(desde));
-                pstmt.setDate(2, Date.valueOf(hasta));
+                pstmt.setDate(2, Date.valueOf(hasta.plusDays(1))); // hasta inclusive: "< día siguiente"
                 try (ResultSet rs = pstmt.executeQuery()) {
                     while (rs.next()) {
                         items.add(new ReporteVentaItem(
@@ -178,7 +182,7 @@ public class ReporteDAO {
                 + "INNER JOIN ventas v ON v.id = d.venta_id "
                 + "INNER JOIN productos p ON p.id = d.producto_id "
                 + "LEFT JOIN categorias c ON c.id = p.categoria_id "
-                + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND DATE(v.fecha_venta) BETWEEN ? AND ? "
+                + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND v.fecha_venta >= ? AND v.fecha_venta < ? "
                 + "GROUP BY categoria "
                 + "ORDER BY total DESC";
 
@@ -186,7 +190,7 @@ public class ReporteDAO {
             List<ReporteVentaItem> items = new ArrayList<>();
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setDate(1, Date.valueOf(desde));
-                pstmt.setDate(2, Date.valueOf(hasta));
+                pstmt.setDate(2, Date.valueOf(hasta.plusDays(1))); // hasta inclusive: "< día siguiente"
                 try (ResultSet rs = pstmt.executeQuery()) {
                     while (rs.next()) {
                         String categoria = rs.getString("categoria");
@@ -225,7 +229,7 @@ public class ReporteDAO {
                 + "FROM venta_detalles d "
                 + "INNER JOIN ventas v ON v.id = d.venta_id "
                 + "INNER JOIN productos p ON p.id = d.producto_id "
-                + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND DATE(v.fecha_venta) BETWEEN ? AND ? "
+                + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND v.fecha_venta >= ? AND v.fecha_venta < ? "
                 + "GROUP BY p.id, p.nombre "
                 + "ORDER BY total DESC "
                 + "LIMIT ?";
@@ -234,7 +238,7 @@ public class ReporteDAO {
             List<ReporteVentaItem> items = new ArrayList<>();
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setDate(1, Date.valueOf(desde));
-                pstmt.setDate(2, Date.valueOf(hasta));
+                pstmt.setDate(2, Date.valueOf(hasta.plusDays(1))); // hasta inclusive: "< día siguiente"
                 pstmt.setInt(3, limit);
                 try (ResultSet rs = pstmt.executeQuery()) {
                     while (rs.next()) {
@@ -270,7 +274,7 @@ public class ReporteDAO {
         String sql = "SELECT vp.forma_pago as forma, COALESCE(SUM(vp.monto),0) as total, COUNT(*) as cantidad "
                 + "FROM venta_pagos vp "
                 + "INNER JOIN ventas v ON v.id = vp.venta_id "
-                + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND DATE(v.fecha_venta) BETWEEN ? AND ? "
+                + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND v.fecha_venta >= ? AND v.fecha_venta < ? "
                 + "GROUP BY vp.forma_pago "
                 + "ORDER BY total DESC";
 
@@ -278,7 +282,7 @@ public class ReporteDAO {
             List<ReporteVentaItem> items = new ArrayList<>();
             try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setDate(1, Date.valueOf(desde));
-                pstmt.setDate(2, Date.valueOf(hasta));
+                pstmt.setDate(2, Date.valueOf(hasta.plusDays(1))); // hasta inclusive: "< día siguiente"
                 try (ResultSet rs = pstmt.executeQuery()) {
                     while (rs.next()) {
                         String forma = rs.getString("forma");
