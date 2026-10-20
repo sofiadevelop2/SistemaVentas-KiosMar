@@ -211,23 +211,31 @@ public class CajaService {
             throw new IllegalStateException("No hay caja abierta para cerrar.");
         }
 
-        // 1. Efectivo esperado: fuente única (calcularEfectivoEsperado), para no contar dos veces.
-        BigDecimal saldoEsperado = calcularEfectivoEsperado(turno);
-        BigDecimal diferencia = montoFisico.subtract(saldoEsperado);
+        BigDecimal saldoEsperado;
+        BigDecimal diferencia;
 
-        // 2. Contadores para guardar en el turno (display / auditoría)
-        BigDecimal ventas  = cajaMovimientoDAO.sumarVentasEfectivoPorTurno(turno.getId());
-        BigDecimal egresos = cajaMovimientoDAO.sumarEgresosPorTurno(turno.getId());
-
-        // 3. UPDATE del turno + movimiento de cierre en UNA sola transacción JPA.
+        // UPDATE del turno + movimiento de cierre en UNA sola transacción JPA.
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
             Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
 
-            CajaTurno managed = em.find(CajaTurno.class, turno.getId());
-            // El turno se vuelve a leer dentro de esta sesión ("gestionado") para que JPA
-            // detecte los cambios y los guarde al confirmar.
+            // El turno se relee BLOQUEADO hasta el commit y tiene que seguir abierto: si dos
+            // ventanas cierran el mismo turno, la segunda se rechaza en vez de pisar el primer
+            // cierre; y una venta que llega en el medio espera (también bloquea el turno).
+            CajaTurno managed = em.find(CajaTurno.class, turno.getId(), javax.persistence.LockModeType.PESSIMISTIC_WRITE);
+            if (!EstadoCaja.ABIERTO.equals(managed.getEstado()))
+                throw new IllegalStateException("La caja ya fue cerrada (quizás desde otra ventana).");
+
+            // 1. Efectivo esperado: fuente única (calcularEfectivoEsperado), para no contar dos
+            //    veces. Se calcula con el turno ya bloqueado, así no queda afuera nada.
+            saldoEsperado = calcularEfectivoEsperado(managed);
+            diferencia = montoFisico.subtract(saldoEsperado);
+
+            // 2. Contadores para guardar en el turno (display / auditoría)
+            BigDecimal ventas  = cajaMovimientoDAO.sumarVentasEfectivoPorTurno(managed.getId());
+            BigDecimal egresos = cajaMovimientoDAO.sumarEgresosPorTurno(managed.getId());
+
             managed.setFechaCierre(LocalDateTime.now());
             managed.setMontoCierre(montoFisico); // lo que hay físicamente
             managed.setEstado(EstadoCaja.CERRADO);
@@ -251,10 +259,15 @@ public class CajaService {
             em.persist(mov);
 
             em.getTransaction().commit();
+        } catch (IllegalStateException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
         } catch (RuntimeException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw new SQLException("Error al cerrar caja: " + e.getMessage(), e);
         } finally {
+            // Cubre también una SQLException del cálculo del esperado: no deja el bloqueo tomado.
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
             em.close();
         }
 

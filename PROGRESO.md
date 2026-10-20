@@ -1,6 +1,7 @@
 # Progreso KiosMar
 
 ## Hecho
+- Corrección (tanda 37): el service ya no depende de la pantalla para estas reglas. Deuda previa: no negativa, solo con cliente con cuenta corriente, y no mayor a la deuda real (cuenta bloqueada al cobrar). Precio del carrito: si cambió desde que se escaneó, la venta se rechaza con aviso. Descuento de línea entre 0 y 100 %. `devolverItem` rechaza un renglón de otra venta. Cierre de caja: turno bloqueado y revalidado (sigue abierto) y esperado calculado con el bloqueo; una venta no puede quedar en un turno que se cerró mientras se cobraba. 5 tests nuevos (suite 209); verificado en MariaDB. Sin test automático: la carrera cierre/venta simultánea (necesita dos hilos; queda cubierta por el bloqueo y la revalidación).
 - Corrección (tanda 36b): sin `em.merge` en CompraService, CuentaCorrienteService y CuentaPagarService. Una compra registrada mientras se vendía perdía las ventas del medio (stock 7 + 5 quedaba en 15); ahora suma sobre el stock actual, con la fila del producto bloqueada (`PESSIMISTIC_WRITE`) mientras se reescribe. Cancelar compra relee la compra y revalida su estado dentro de la transacción. Saldos de cuenta corriente bloqueados mientras se calculan (dos cobros simultáneos ya no se pisan). La guía de `CargarEscenariosPrueba` usa el efectivo real del turno. Suite 204; verificado en MariaDB.
 - Corrección (tanda 36a): datos viejos de la pantalla ya no pisan la base. VentaService y CajaService leen usuario/turno/cliente/producto por id (`em.find`) en vez de `em.merge` (una venta podía volver a poner stock y precio viejos, reactivar a un usuario dado de baja o devolverle la contraseña vieja). `PermissionManager`: un usuario inactivo no tiene permisos. Edición de producto: si se vendió mientras el formulario estaba abierto, guardar ya no pisa el stock ni inventa un "AJUSTE MANUAL"; si además se tocó el stock, avisa y no guarda. 6 tests nuevos (suite 203); verificado en MariaDB.
 - Limpieza (tanda 35c): nuevo `database/limpiar_datos.sql` vacía ventas, compras, caja, CC, clientes, productos, categorías, proveedores y auditoría sin borrar la base (deja usuarios, roles, permisos y configuración; reinicia la numeración de ventas). `CargarEscenariosPrueba` crea los clientes y productos de prueba si faltan. Probado 2 veces seguidas en MariaDB (limpiar → cargar → 3 pruebas).
@@ -982,8 +983,7 @@
      con tarjeta/transferencia sigue sin registrar reembolso al devolver.
   3. `em.merge()` de entidades viejas (Producto, Usuario, Cliente) en VentaService/CompraService/etc.
      pisa stock, precio, `activo` y contraseña cambiados mientras tanto. Usar `find`/`getReference`.
-  4. Sin validar en el service: `deudaPreviaAgregada` negativa o mayor a la deuda, `detalleId` de otra
-     venta en `devolverItem`, precio unitario en $0. `PermissionManager` no mira `activo`.
+  4. ~~Validaciones del service y `PermissionManager` con usuarios inactivos~~ — corregido en tandas 36 y 37.
 - Siguientes tandas de `AUDITORIA_2026-10-07.md` (H1-H4 ya corregidos), en
   el orden que Sofia decida (sugerido: contraste y accesibilidad, después
   legales/decisiones de negocio). Antes de entregar: probar en una PC con

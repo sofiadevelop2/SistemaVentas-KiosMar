@@ -164,6 +164,24 @@ public class VentaService {
             if (d.getPrecioUnitario() == null || d.getPrecioUnitario().signum() < 0)
                 throw new IllegalArgumentException(
                     "El precio de '" + d.getProducto().getNombre() + "' no puede ser negativo.");
+            BigDecimal pctLinea = d.getDescuentoPorcentaje();
+            if (pctLinea != null && (pctLinea.signum() < 0 || pctLinea.compareTo(new BigDecimal("100")) > 0))
+                throw new IllegalArgumentException(
+                    "El descuento de '" + d.getProducto().getNombre() + "' debe estar entre 0 % y 100 %.");
+        }
+
+        // Deuda previa (deuda vieja del cliente que se cobra junto con esta venta): nunca
+        // negativa (sería un descuento escondido que esquiva el tope) y solo con un cliente
+        // que tenga cuenta corriente. Que no supere la deuda real se controla dentro de la
+        // transacción, con la cuenta bloqueada.
+        BigDecimal deudaPrevia = venta.getDeudaPreviaAgregada() != null ? venta.getDeudaPreviaAgregada() : BigDecimal.ZERO;
+        if (deudaPrevia.signum() < 0)
+            throw new IllegalArgumentException("La deuda anterior a cobrar no puede ser negativa.");
+        if (deudaPrevia.signum() > 0) {
+            if (venta.getCliente() == null || venta.getCliente().getId() == null)
+                throw new IllegalArgumentException("Para cobrar deuda anterior hay que elegir el cliente.");
+            if (cuentaCorrienteDAO.findByClienteId(venta.getCliente().getId()) == null)
+                throw new IllegalArgumentException("El cliente no tiene cuenta corriente: no hay deuda anterior que cobrar.");
         }
 
         // Descuento: no negativo (sería un recargo escondido), no mayor al subtotal, y
@@ -352,7 +370,13 @@ public class VentaService {
             // pantalla o la sesión, con datos viejos (por ejemplo, reactivaría a un usuario
             // dado de baja o le devolvería una contraseña ya cambiada).
             Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
-            CajaTurno turnoGestionado  = em.find(CajaTurno.class, turnoActual.getId());
+            // El turno se bloquea hasta el commit (cerrarCaja también lo bloquea) y tiene que
+            // seguir abierto: una venta no puede quedar cargada en un turno que se cerró
+            // mientras se cobraba.
+            CajaTurno turnoGestionado  = em.find(CajaTurno.class, turnoActual.getId(),
+                javax.persistence.LockModeType.PESSIMISTIC_WRITE);
+            if (!EstadoCaja.ABIERTO.equals(turnoGestionado.getEstado()))
+                throw new IllegalStateException("La caja se cerró mientras se cobraba. Abrí la caja y volvé a cobrar.");
 
             // 2. Cabecera de venta (fecha del servidor; se guarda el nombre del cliente tal
             //    como está hoy, para que el ticket no cambie si luego se edita el cliente)
@@ -378,6 +402,16 @@ public class VentaService {
                 // Se lee por id (no merge): el producto del carrito es como estaba al escanearlo,
                 // y copiarlo pisaría el stock y el precio que cambiaron mientras tanto.
                 d.setProducto(em.find(Producto.class, d.getProducto().getId()));
+                // El precio del renglón es el que vio el cliente al escanear. Si en el medio
+                // cambió en la base, cobrarlo así no coincide con el precio vigente: se rechaza
+                // y se pide volver a agregarlo (el POS no tiene edición manual de precio).
+                BigDecimal precioVigente = d.getProducto().getPrecioVenta();
+                if (precioVigente != null && d.getPrecioUnitario().compareTo(precioVigente) != 0)
+                    throw new IllegalStateException(
+                        "El precio de '" + d.getProducto().getNombre() + "' cambió de $"
+                        + com.kiosco.util.Formato.numero(d.getPrecioUnitario()) + " a $"
+                        + com.kiosco.util.Formato.numero(precioVigente)
+                        + ". Quitalo de la venta y volvé a agregarlo.");
                 ventaDetalleDAO.insert(d, em);
 
                 if (esAdmin) {
@@ -412,7 +446,16 @@ public class VentaService {
             CuentaCorriente cc = null;
             if (venta.getCliente() != null) {
                 cc = cuentaCorrienteDAO.findByClienteId(venta.getCliente().getId(), em);
+                // Bloqueada hasta el commit: su saldo se usa para el fiado y el cobro de deuda,
+                // y un cobro hecho en otra ventana no puede colarse en el medio.
+                if (cc != null) em.refresh(cc, javax.persistence.LockModeType.PESSIMISTIC_WRITE);
             }
+            BigDecimal deudaPrevia = venta.getDeudaPreviaAgregada() != null ? venta.getDeudaPreviaAgregada() : BigDecimal.ZERO;
+            if (deudaPrevia.signum() > 0 && cc != null && deudaPrevia.compareTo(cc.getSaldoDeuda()) > 0)
+                throw new IllegalStateException(
+                    "La deuda de " + venta.getClienteNombre() + " cambió: ahora es $"
+                    + com.kiosco.util.Formato.numero(cc.getSaldoDeuda())
+                    + ". Volvé a elegir el cliente para cobrar la deuda actual.");
 
             // 5. Pagos y movimientos: cada pago se guarda; el efectivo entra a la caja y el
             //    fiado suma deuda. Otras formas (tarjeta, transferencia, etc.) solo quedan registradas.
@@ -914,6 +957,8 @@ public class VentaService {
             // el stock de todos sus ítems, así que devolver además sumaría el stock dos veces
             // y recalcularía un total sobre una venta que ya vale $0.
             Venta ventaDelDetalle = detalle.getVenta();
+            if (ventaDelDetalle == null || !ventaDelDetalle.getId().equals(ventaId))
+                throw new IllegalArgumentException("El renglón " + detalleId + " no pertenece a la venta " + ventaId + ".");
             if (ventaDelDetalle != null && EstadoVenta.ANULADA.equals(ventaDelDetalle.getEstadoVenta())) {
                 throw new IllegalStateException(
                     "Esta venta ya está anulada — no se pueden devolver ítems de una venta anulada.");

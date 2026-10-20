@@ -689,6 +689,33 @@ public class VentaServiceDevolucionTest {
             .compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
     }
 
+    /** Un renglón solo se puede devolver desde su propia venta (si no, se reembolsaría la plata de otra). */
+    @Test
+    public void devolverItem_renglonDeOtraVenta_rechazaSinTocarNada() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_otra");
+        Producto caro = crearProducto("Caro", new BigDecimal("5000.00"), 10);
+        Producto barato = crearProducto("Barato", new BigDecimal("10.00"), 10);
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+        Venta v1 = new Venta();
+        v1.agregarDetalle(caro, 1);
+        v1.agregarPago(new Pago(FormaPago.EFECTIVO, v1.getTotalFinal()));
+        ventaService.procesarVentaCompleta(v1, admin);
+        Venta v2 = new Venta();
+        v2.agregarDetalle(barato, 1);
+        v2.agregarPago(new Pago(FormaPago.EFECTIVO, v2.getTotalFinal()));
+        ventaService.procesarVentaCompleta(v2, admin);
+
+        try {
+            ventaService.devolverItem(v2.getId(), v1.getDetalles().get(0).getId(), 1, admin);
+            fail("El renglón es de otra venta");
+        } catch (IllegalArgumentException e) {
+            // esperado
+        }
+        assertEquals("No salió plata de la caja", 0, new BigDecimal("5010.00")
+            .compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+        assertEquals(Integer.valueOf(9), stockActualDe(caro.getId()));
+    }
+
     /** La lectura de pagos por lote agrupa por venta y respeta el orden de carga (la usa el historial de ventas). */
     @Test
     public void pagosPorLote_agrupaPorVenta() throws Exception {
