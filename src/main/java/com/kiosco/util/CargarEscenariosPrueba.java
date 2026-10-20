@@ -107,19 +107,25 @@ public final class CargarEscenariosPrueba {
         ventas.procesarVentaCompleta(v3, admin);
         cuentas.registrarPagoDeuda(ccAna.getId(), new BigDecimal("950.00"), FormaPago.EFECTIVO, admin);
 
-        BigDecimal efectivo = caja.calcularEfectivoEsperado(caja.getTurnoActivo());
+        com.kiosco.model.CajaTurno turno = caja.getTurnoActivo();
+        BigDecimal efectivo = caja.calcularEfectivoEsperado(turno);
+        // Las cifras de la guía parten del efectivo real del turno: si la caja ya estaba
+        // abierta (con otra apertura u otros movimientos), los números cambian.
+        BigDecimal tras1 = efectivo.subtract(new BigDecimal("950"));
+        BigDecimal tras2 = tras1.subtract(new BigDecimal("1000"));
+        BigDecimal tras3 = tras2.subtract(new BigDecimal("1700"));
         System.out.println();
         System.out.println("==================================================================");
         System.out.println(" Escenarios cargados. Caja abierta, efectivo esperado: $" + efectivo);
-        System.out.println(" (10000 apertura + 1700 venta 1 + 1000 venta 2 + 950 cobro de Ana)");
+        System.out.println(" (incluye 1700 de la venta 1 + 1000 de la venta 2 + 950 del cobro a Ana)");
         System.out.println();
         System.out.println(" Hacelas EN ESTE ORDEN (cada resultado parte del anterior):");
         System.out.println(" 1) DEVOLVER la leche de la venta " + v3.getNumeroVenta() + " (Ana, fiada y ya pagada)");
-        System.out.println("    Esperado: la deuda de Ana sigue en $0 y salen $950 de la caja ($12700).");
+        System.out.println("    Esperado: la deuda de Ana sigue en $0 y salen $950 de la caja ($" + tras1 + ").");
         System.out.println(" 2) DEVOLVER la gaseosa de la venta " + v2.getNumeroVenta() + " (Carlos, $1000 efectivo + $200 fiado)");
-        System.out.println("    Esperado: la deuda de Carlos pasa de $200 a $0 y salen $1000 de la caja ($11700).");
+        System.out.println("    Esperado: la deuda de Carlos pasa de $200 a $0 y salen $1000 de la caja ($" + tras2 + ").");
         System.out.println(" 3) ANULAR la venta " + v1.getNumeroVenta() + " (Ana, gaseosa + deuda vieja, $1700 efectivo)");
-        System.out.println("    Esperado: salen $1700 de la caja ($10000) y la deuda de Ana vuelve a $500.");
+        System.out.println("    Esperado: salen $1700 de la caja ($" + tras3 + ") y la deuda de Ana vuelve a $500.");
         System.out.println("==================================================================");
     }
 

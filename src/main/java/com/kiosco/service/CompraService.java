@@ -23,6 +23,7 @@ import com.kiosco.constants.TipoMovimientoStock;
 import com.kiosco.constants.SinPermisoException;
 
 import javax.persistence.EntityManager;
+import javax.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -187,9 +188,15 @@ public class CompraService {
         try {
             em.getTransaction().begin();
 
-            // merge: vincula los objetos (leídos en otra sesión) a esta transacción para poder modificarlos.
-            Compra compraGestionada   = em.merge(compra);
-            Usuario usuarioGestionado = em.merge(usuario);
+            // Se releen por id dentro de la transacción (no merge: copiaría sobre la base la
+            // compra y el usuario tal como se leyeron antes, pisando un pago registrado en el
+            // medio o un cambio del usuario). Las reglas de estado se vuelven a mirar acá.
+            Compra compraGestionada   = em.find(Compra.class, compraId, LockModeType.PESSIMISTIC_WRITE);
+            Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
+            if (EstadoCompra.CANCELADA.equals(compraGestionada.getEstadoCompra()))
+                throw new IllegalStateException("La compra ya está cancelada.");
+            if (EstadoCompra.PAGADA.equals(compraGestionada.getEstadoCompra()))
+                throw new IllegalStateException("No se puede cancelar una compra ya pagada.");
 
             compraGestionada.setEstadoCompra(EstadoCompra.CANCELADA);
             // Pagado = total - saldo pendiente; el saldo pasa a cero porque ya no se debe nada.
@@ -319,8 +326,11 @@ public class CompraService {
     private void ingresarStockPorCompra(Compra compra, List<CompraDetalle> detalles,
                                         Usuario usuario, EntityManager em) {
         for (CompraDetalle d : detalles) {
+            // Se bloquea la fila hasta el commit: el stock se lee y se reescribe, y una venta
+            // simultánea del mismo producto no puede colarse en el medio.
             Producto producto = em.find(Producto.class,
-                d.getProducto() != null ? d.getProducto().getId() : d.getProductoId());
+                d.getProducto() != null ? d.getProducto().getId() : d.getProductoId(),
+                LockModeType.PESSIMISTIC_WRITE);
             if (producto == null) continue;
 
             int stockAnterior = producto.getStockActual();
@@ -355,8 +365,11 @@ public class CompraService {
     private void revertirStockPorCompra(Compra compra, List<CompraDetalle> detalles,
                                         Usuario usuario, EntityManager em) {
         for (CompraDetalle d : detalles) {
+            // Se bloquea la fila hasta el commit: el stock se lee y se reescribe, y una venta
+            // simultánea del mismo producto no puede colarse en el medio.
             Producto producto = em.find(Producto.class,
-                d.getProducto() != null ? d.getProducto().getId() : d.getProductoId());
+                d.getProducto() != null ? d.getProducto().getId() : d.getProductoId(),
+                LockModeType.PESSIMISTIC_WRITE);
             if (producto == null) continue;
 
             int stockAnterior = producto.getStockActual();
@@ -388,7 +401,7 @@ public class CompraService {
         if (turno == null)
             throw new IllegalStateException("Caja cerrada. Abra caja para registrar el pago.");
 
-        CajaTurno turnoGestionado = em.merge(turno);
+        CajaTurno turnoGestionado = em.find(CajaTurno.class, turno.getId());
 
         CajaMovimiento mov = new CajaMovimiento();
         mov.setCajaTurno(turnoGestionado);
@@ -489,15 +502,18 @@ public class CompraService {
         try {
             em.getTransaction().begin();
 
-            compra.setUsuario(em.merge(usuario));
-            compra.setProveedor(em.merge(compra.getProveedor()));
+            // Usuario, proveedor y productos se leen por id (no merge): los objetos de la
+            // pantalla pueden estar viejos y copiarlos pisaría, por ejemplo, el stock vendido
+            // mientras se armaba la compra.
+            compra.setUsuario(em.find(Usuario.class, usuario.getId()));
+            compra.setProveedor(em.find(Proveedor.class, compra.getProveedor().getId()));
             Usuario usuarioGestionado = compra.getUsuario();
 
             // Cada detalle se vincula a la compra y a su producto gestionado.
             for (CompraDetalle d : compra.getDetalles()) {
                 d.setCompra(compra);
                 Producto prod = (d.getProducto() != null && d.getProducto().getId() != null)
-                    ? em.merge(d.getProducto())
+                    ? em.find(Producto.class, d.getProducto().getId())
                     : em.find(Producto.class, d.getProductoId());
                 d.setProducto(prod);
             }
