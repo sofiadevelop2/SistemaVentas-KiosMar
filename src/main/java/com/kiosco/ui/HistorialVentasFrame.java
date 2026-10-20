@@ -34,7 +34,7 @@ import com.kiosco.service.VentaService;
  * Pantalla de historial de ventas. Es una ventana interna del escritorio de la aplicación
  * que se abre desde el menú con el permiso {@code VENTAS_HISTORIAL}.
  * <ul>
- *   <li>Lista las ventas de un rango de fechas (por defecto, los últimos 6 meses) y
+ *   <li>Lista las ventas de un rango de fechas (por defecto, el último mes) y
  *       permite buscar por texto en varias columnas.</li>
  *   <li>Al pie muestra cuántas ventas hay, cuánto se facturó y cuántas fueron anuladas.
  *       Las anuladas no suman al facturado.</li>
@@ -84,7 +84,7 @@ public class HistorialVentasFrame extends JInternalFrame {
     private List<Venta> ventas;
 
     /**
-     * Construye la pantalla y carga las ventas del período por defecto (últimos 6 meses).
+     * Construye la pantalla y carga las ventas del período por defecto (último mes).
      *
      * @param usuarioActual usuario logueado; define qué acciones puede hacer y se pasa a los services
      */
@@ -110,7 +110,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         txtBusquedaGeneral = new JTextField(30);
         txtBusquedaGeneral.setToolTipText("Buscar en todas las columnas (ID, Número Venta, Cliente, Total, Estado, etc.)");
 
-        spnDesde = com.kiosco.util.Theme.dateSpinner(LocalDate.now().minusMonths(6));
+        spnDesde = com.kiosco.util.Theme.dateSpinner(LocalDate.now().minusMonths(1));
         spnHasta = com.kiosco.util.Theme.dateSpinner(LocalDate.now());
 
         btnBuscar = new JButton("Buscar");
@@ -465,10 +465,10 @@ public class HistorialVentasFrame extends JInternalFrame {
         }
     }
     
-    /** Borra el texto de búsqueda, restablece el rango (últimos 6 meses) y recarga. */
+    /** Borra el texto de búsqueda, restablece el rango (último mes) y recarga. */
     private void handleLimpiar() {
         txtBusquedaGeneral.setText("");
-        spnDesde.setValue(java.util.Date.from(LocalDate.now().minusMonths(6).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()));
+        spnDesde.setValue(java.util.Date.from(LocalDate.now().minusMonths(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()));
         spnHasta.setValue(new java.util.Date());
 
         cargarDatos();
