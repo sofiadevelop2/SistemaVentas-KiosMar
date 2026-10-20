@@ -549,13 +549,107 @@ public class VentaServiceTest {
         Venta venta = new Venta();
         venta.agregarDetalle(producto, 1);
         venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
-        ejecutarEnOtraVentana("UPDATE productos SET stock_actual = 50, precio_venta = 1500 WHERE id = " + producto.getId());
+        ejecutarEnOtraVentana("UPDATE productos SET stock_actual = 50, stock_minimo = 7 WHERE id = " + producto.getId());
 
         ventaService.procesarVentaCompleta(venta, vendedor);
 
         assertEquals("50 que hay ahora - 1 vendido", Integer.valueOf(49), stockActualDe(producto.getId()));
-        assertEquals("El precio nuevo no se pisa con el del carrito", 0, new BigDecimal("1500.00")
-            .compareTo((BigDecimal) leer("SELECT precio_venta FROM productos WHERE id = " + producto.getId())));
+        assertEquals("El dato nuevo no se pisa con el del carrito", 7,
+            ((Number) leer("SELECT stock_minimo FROM productos WHERE id = " + producto.getId())).intValue());
+    }
+
+    /**
+     * Si el precio cambió entre que se escaneó el producto y se cobra, la venta se rechaza:
+     * el cliente vio un total y se le cobraría otro. Hay que quitarlo y volver a agregarlo.
+     */
+    @Test
+    public void procesarVenta_precioCambiadoDesdeQueSeEscaneo_rechazaSinTocarNada() throws Exception {
+        Usuario vendedor = crearUsuario(ROL_VENDEDOR, "vend_precio");
+        Producto producto = crearProducto("Galletitas", new BigDecimal("1000.00"), 10);
+        cajaService.abrirCaja(vendedor, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        ejecutarEnOtraVentana("UPDATE productos SET precio_venta = 1500 WHERE id = " + producto.getId());
+
+        try {
+            ventaService.procesarVentaCompleta(venta, vendedor);
+            fail("Debe avisar que el precio cambió");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("cambió"));
+        }
+        assertEquals(Integer.valueOf(10), stockActualDe(producto.getId()));
+        assertEquals(0, contarVentas());
+    }
+
+    /** La deuda previa no puede ser negativa: funcionaría como un descuento que esquiva el tope. */
+    @Test
+    public void procesarVenta_deudaPreviaNegativa_rechaza() throws Exception {
+        Usuario vendedor = crearUsuario(ROL_VENDEDOR, "vend_dneg");
+        Producto producto = crearProducto("Vino", new BigDecimal("1000.00"), 10);
+        cajaService.abrirCaja(vendedor, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.setDeudaPreviaAgregada(new BigDecimal("-990.00"));
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal())); // cobraría $10
+        try {
+            ventaService.procesarVentaCompleta(venta, vendedor);
+            fail("Una deuda previa negativa tiene que rechazarse");
+        } catch (IllegalArgumentException e) {
+            // esperado
+        }
+        assertEquals(0, contarVentas());
+    }
+
+    /** Cobrar deuda previa exige un cliente con cuenta corriente. */
+    @Test
+    public void procesarVenta_deudaPreviaSinCliente_rechaza() throws Exception {
+        Usuario vendedor = crearUsuario(ROL_VENDEDOR, "vend_dsin");
+        Producto producto = crearProducto("Té", new BigDecimal("100.00"), 10);
+        cajaService.abrirCaja(vendedor, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.setDeudaPreviaAgregada(new BigDecimal("50.00"));
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        try {
+            ventaService.procesarVentaCompleta(venta, vendedor);
+            fail("Sin cliente no hay deuda que cobrar");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("cliente"));
+        }
+        assertEquals(0, contarVentas());
+    }
+
+    /**
+     * Si el cliente pagó parte de su deuda en otra ventana después de elegirlo en el punto de
+     * venta, no se le puede cobrar la deuda vieja completa: quedaría con deuda negativa.
+     */
+    @Test
+    public void procesarVenta_deudaPreviaMayorALaDeudaReal_rechazaSinTocarNada() throws Exception {
+        Usuario vendedor = crearUsuario(ROL_VENDEDOR, "vend_dmay");
+        Producto producto = crearProducto("Arroz", new BigDecimal("100.00"), 10);
+        Cliente cliente = crearCliente("Ana");
+        crearCuentaCorriente(cliente, vendedor, BigDecimal.ZERO, new BigDecimal("50.00"));
+        cajaService.abrirCaja(vendedor, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.setCliente(cliente);
+        venta.agregarDetalle(producto, 1);
+        venta.setDeudaPreviaAgregada(new BigDecimal("500.00"));
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        try {
+            ventaService.procesarVentaCompleta(venta, vendedor);
+            fail("No se puede cobrar más deuda de la que hay");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("deuda"));
+        }
+        assertEquals(0, contarVentas());
+        assertEquals(0, new BigDecimal("50.00").compareTo(
+            new com.kiosco.dao.CuentaCorrienteDAO().findByClienteId(cliente.getId()).getSaldoDeuda()));
+        assertEquals(Integer.valueOf(10), stockActualDe(producto.getId()));
     }
 
     /**
