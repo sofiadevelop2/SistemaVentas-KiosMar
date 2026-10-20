@@ -196,19 +196,27 @@ fuera del arbol del proyecto, Maven no tiene nada que empaquetar.
 
 ## Pruebas
 
-`mvn test` corre 69 tests contra una base H2 en memoria (activada con
-`-Dkiosco.env=test`, ver `src/test/resources/db-test.properties`), sin tocar
-MySQL:
+`mvn test` corre 192 tests en 25 clases contra una base H2 en memoria
+(activada con `-Dkiosco.env=test`, ver `src/test/resources/db-test.properties`),
+sin tocar MySQL:
 
 - Validaciones de dominio (obligatoriedad, formatos, telefono, email, y
   digito verificador de CUIT segun el algoritmo de modulo 11 de AFIP).
-- `VentaServiceTest` / `CajaServiceTest`: casos de negocio de punta a punta
-  (venta con stock insuficiente, venta fiada, anulacion y su reversa en caja,
-  cierre de turno y diferencia de arqueo, entre otros), no solo unidades
-  aisladas.
+- Services de punta a punta, no solo unidades aisladas: `VentaServiceTest`,
+  `VentaServiceDevolucionTest`, `CajaServiceTest`, `CompraServiceTest`,
+  `UsuarioServiceLoginTest`, `ProveedorServiceEstadoTest` e
+  `ImportesServiciosTest` (venta con stock insuficiente, venta fiada,
+  anulacion y devolucion con su reversa en caja, cierre de turno y diferencia
+  de arqueo, bloqueo de login, entre otros).
 - `PermissionMatrixTest`: la matriz de permisos por rol contra los datos
   reales de `schema.sql` (no una lista inventada), mas la mecanica de cache
   de `PermissionManager` (invalidacion al cambiar de rol).
+- Utilidades (`util/`): montos, CSV, formato, politica de contrasenas,
+  contraste del tema, accesibilidad y permisos de archivos privados.
+- Pantallas (`ui/`): login, POS, cierre de caja, bloqueo por inactividad y
+  reportes, manejadas de punta a punta. Necesitan un entorno grafico: en un
+  servidor sin pantalla fallan con `HeadlessException`, y ahi se corren con
+  `xvfb-run -a mvn test -Dkiosco.env=test`.
 
 Tres DAOs con SQL nativo especifico de MySQL (`ReporteDAO`, `ConfiguracionDAO`,
 y la consulta de racha de `CuentaCorrienteDAO`) quedan fuera de esta suite:
