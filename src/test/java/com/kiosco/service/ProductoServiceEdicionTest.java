@@ -1,0 +1,170 @@
+package com.kiosco.service;
+
+import com.kiosco.constants.FormaPago;
+import com.kiosco.model.Pago;
+import com.kiosco.model.Producto;
+import com.kiosco.model.Rol;
+import com.kiosco.model.Usuario;
+import com.kiosco.model.Venta;
+import com.kiosco.util.HibernateUtil;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+import javax.persistence.EntityManager;
+import java.math.BigDecimal;
+
+import static org.junit.Assert.*;
+
+/**
+ * Pruebas de la edición de productos con la pantalla abierta mientras se sigue vendiendo.
+ *
+ * <p>La pantalla de edición carga el producto al abrirse. Si mientras está abierta se vende
+ * (o entra una compra), el stock de la base ya no es el que muestra la pantalla. Reglas:</p>
+ * <ul>
+ *   <li>Si no se tocó el stock en la pantalla (por ejemplo, solo se cambió el precio), guardar
+ *       no puede devolver el stock al valor viejo ni inventar un "ajuste manual".</li>
+ *   <li>Si se tocó el stock y además cambió en la base mientras tanto, se rechaza con un aviso:
+ *       no se sabe cuál de los dos números es el bueno.</li>
+ *   <li>Si se tocó el stock y en la base no cambió, es un ajuste normal.</li>
+ * </ul>
+ */
+public class ProductoServiceEdicionTest {
+
+    private static final int ROL_ADMIN = 1;
+
+    private final ProductoService productoService = new ProductoService();
+    private final VentaService ventaService = new VentaService();
+    private final CajaService cajaService = new CajaService();
+
+    @BeforeClass
+    public static void activarH2() {
+        System.setProperty("kiosco.env", "test");
+    }
+
+    @Before
+    @After
+    public void limpiarBD() {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            // movimientos_stock se borra también al terminar: el resto de las clases de test no
+            // lo limpia y sus filas impedirían borrar los productos.
+            for (String tabla : new String[] {"auditoria", "movimientos_stock", "venta_pagos",
+                    "cc_movimientos", "venta_detalles", "ventas", "caja_movimientos", "caja_turnos",
+                    "productos", "usuarios"}) {
+                em.createNativeQuery("DELETE FROM " + tabla).executeUpdate();
+            }
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
+    }
+
+    private Usuario crearAdmin() {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Usuario u = new Usuario();
+            u.setUsername("admin_edicion");
+            u.setPasswordHash("$2a$10$abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ");
+            u.setNombre("Test");
+            u.setApellido("Edicion");
+            u.setRol(em.find(Rol.class, ROL_ADMIN));
+            u.setActivo(true);
+            em.persist(u);
+            em.getTransaction().commit();
+            return u;
+        } finally {
+            em.close();
+        }
+    }
+
+    /** Crea el producto y lo devuelve "como lo cargó la pantalla" (una lectura aparte). */
+    private Producto crearProducto(Usuario admin, int stock) throws Exception {
+        Producto p = new Producto();
+        p.setCodigoBarras("7790000099999");
+        p.setNombre("Yerba Edicion");
+        p.setPrecioVenta(new BigDecimal("1000.00"));
+        p.setPrecioCompra(new BigDecimal("600.00"));
+        p.setStockActual(stock);
+        p.setStockMinimo(1);
+        p.setControlaStock(true);
+        p.setControlaVencimiento(false);
+        p.setActivo(true);
+        Producto guardado = productoService.save(p, admin);
+        return productoService.findById(guardado.getId());
+    }
+
+    private void venderUno(Producto producto, Usuario admin) throws Exception {
+        Venta venta = new Venta();
+        venta.agregarDetalle(productoService.findById(producto.getId()), 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, admin);
+    }
+
+    private long ajustesManuales(Integer productoId) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return ((Number) em.createNativeQuery(
+                    "SELECT COUNT(*) FROM movimientos_stock WHERE producto_id = " + productoId
+                    + " AND motivo = 'AJUSTE MANUAL / EDICIÓN'").getSingleResult()).longValue();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Test
+    public void editarSoloElPrecio_conVentasEnElMedio_noPisaElStock() throws Exception {
+        Usuario admin = crearAdmin();
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+        Producto enPantalla = crearProducto(admin, 10);
+        int stockAlAbrir = enPantalla.getStockActual();
+
+        venderUno(enPantalla, admin); // mientras la pantalla está abierta: stock 10 -> 9
+        venderUno(enPantalla, admin); // 9 -> 8
+
+        enPantalla.setPrecioVenta(new BigDecimal("1500.00")); // el stock en pantalla sigue en 10
+        productoService.save(enPantalla, stockAlAbrir, admin);
+
+        Producto enBase = productoService.findById(enPantalla.getId());
+        assertEquals("Las 2 ventas siguen descontadas", Integer.valueOf(8), enBase.getStockActual());
+        assertEquals(0, new BigDecimal("1500.00").compareTo(enBase.getPrecioVenta()));
+        assertEquals("No se inventa un ajuste manual", 0, ajustesManuales(enPantalla.getId()));
+    }
+
+    @Test
+    public void editarElStock_siCambioEnLaBaseMientrasTanto_rechaza() throws Exception {
+        Usuario admin = crearAdmin();
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+        Producto enPantalla = crearProducto(admin, 10);
+        int stockAlAbrir = enPantalla.getStockActual();
+
+        venderUno(enPantalla, admin); // 10 -> 9
+
+        enPantalla.setStockActual(20);
+        try {
+            productoService.save(enPantalla, stockAlAbrir, admin);
+            fail("Debe avisar que el stock cambió mientras se editaba");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("cambió"));
+        }
+        assertEquals("No se tocó nada", Integer.valueOf(9),
+            productoService.findById(enPantalla.getId()).getStockActual());
+    }
+
+    @Test
+    public void editarElStock_sinCambiosEnLaBase_ajustaNormalmente() throws Exception {
+        Usuario admin = crearAdmin();
+        Producto enPantalla = crearProducto(admin, 10);
+        int stockAlAbrir = enPantalla.getStockActual();
+
+        enPantalla.setStockActual(15);
+        productoService.save(enPantalla, stockAlAbrir, admin);
+
+        assertEquals(Integer.valueOf(15), productoService.findById(enPantalla.getId()).getStockActual());
+        assertEquals("Queda el ajuste registrado", 1, ajustesManuales(enPantalla.getId()));
+    }
+}

@@ -125,6 +125,7 @@ public class PermissionManager {
      * Obtiene todos los permisos de un usuario, usando la caché si sigue vigente.
      * <p>
      * Recorrido en la base: {@code usuarios.rol_id → roles_permisos.rol_id → permisos.nombre}.
+     * Un usuario dado de baja ({@code activo = false}) no tiene ningún permiso.
      * El {@code DISTINCT} evita repetidos. Un usuario tiene exactamente un rol, así que sus
      * permisos son los de ese rol. El resultado se guarda en la caché junto con la hora de
      * carga.
@@ -142,7 +143,8 @@ public class PermissionManager {
             "FROM usuarios u " +
             "JOIN roles_permisos rp ON u.rol_id = rp.rol_id " +
             "JOIN permisos p ON rp.permiso_id = p.id " +
-            "WHERE u.id = ?";
+            // Un usuario dado de baja no tiene ningún permiso, aunque siga con la sesión abierta.
+            "WHERE u.id = ? AND u.activo = TRUE";
 
         Set<String> permissions = queryNombresUpper(query, userId);
 
