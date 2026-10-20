@@ -102,6 +102,15 @@ public class HibernateUtil {
     }
 
     /** Elige de dónde salen los datos de conexión: del classpath en modo test, del archivo .env del usuario en uso real. */
+    /**
+     * Datos de conexión que usa la aplicación (los mismos de {@link #getEntityManager()}):
+     * {@code ~/.kiosco-sistema/.env} en uso real, {@code db-test.properties} en los tests.
+     * Los usa también {@code BackupService} para conectar mysqldump a la misma base.
+     */
+    public static Properties propiedadesConexion() {
+        return loadDbProperties();
+    }
+
     private static Properties loadDbProperties() {
         // Con -Dkiosco.env=test (lo fija el propio test) se lee db-test.properties del
         // CLASSPATH: es configuración de test contra H2, nunca credenciales reales, así

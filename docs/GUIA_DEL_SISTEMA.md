@@ -266,3 +266,19 @@ Las pruebas de pantalla manejan ventanas reales, por eso necesitan un entorno gr
 | "Hay que cambiar un parámetro del negocio" | *Configuración del Sistema* (tabla `configuracion`) |
 | "Un error en el mostrador" | Logs en `~/.kiosco-sistema/logs/` |
 | "¿Qué se hizo y qué falta?" | `PROGRESO.md` y `AUDITORIA_2026-10-07.md` |
+
+## Restaurar un respaldo
+
+Los respaldos (Configuración → Respaldo, o el `backup_diario.bat` programado) son archivos
+`kiosco_ventas_AAAA-MM-DD_HHMMSS.sql` en la carpeta de respaldos. No traen `USE` ni
+`CREATE DATABASE`, así que se restauran en la base que uno elija:
+
+1. **Probar primero en una base aparte** (no pisa nada): en phpMyAdmin, *Bases de datos* →
+   crear `kiosco_restaurada` con cotejamiento `utf8mb4_spanish_ci` → seleccionarla →
+   *Importar* → el archivo `.sql` → *Importar*. Revisar que estén las ventas y la caja.
+2. **Restaurar sobre la base real** (solo si se perdió o se dañó): exportar antes lo que haya,
+   vaciar `kiosco_ventas` (*Operaciones* → *Vaciar la base de datos*, o borrarla y crearla de
+   nuevo con el mismo cotejamiento) e importar el `.sql` en ella.
+
+Si el archivo pesa más de lo que phpMyAdmin acepta, se puede importar desde la consola:
+`mysql -u root -p kiosco_ventas < kiosco_ventas_AAAA-MM-DD_HHMMSS.sql`.

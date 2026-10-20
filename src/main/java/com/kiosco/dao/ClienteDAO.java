@@ -112,7 +112,18 @@ public class ClienteDAO {
                 em.persist(cliente);
                 em.flush(); // fuerza el INSERT para obtener el id generado
             } else {
-                em.merge(cliente);
+                // Solo los datos de la ficha. No se usa em.merge(): copiaría también la deuda y
+                // la fecha de última compra tal como estaban al abrir la pantalla, y pisaría un
+                // fiado o un cobro registrado mientras tanto.
+                Cliente enBase = em.find(Cliente.class, cliente.getId());
+                if (enBase == null) throw new IllegalArgumentException("El cliente ya no existe.");
+                enBase.setNombre(cliente.getNombre());
+                enBase.setApellido(cliente.getApellido());
+                enBase.setDocumento(cliente.getDocumento());
+                enBase.setTelefono(cliente.getTelefono());
+                enBase.setEmail(cliente.getEmail());
+                enBase.setDireccion(cliente.getDireccion());
+                enBase.setActivo(cliente.isActivo());
             }
             em.getTransaction().commit();
         } catch (Exception e) {
