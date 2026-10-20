@@ -511,6 +511,106 @@ public class VentaServiceTest {
             .compareTo(ccDAO.findByClienteId(cliente.getId()).getSaldoDeuda()));
     }
 
+    // ── Datos viejos de la pantalla (tanda 36) ───────────────────────────────
+
+    /** Ejecuta un UPDATE directo, como si el cambio lo hubiera hecho otra ventana de la app. */
+    private void ejecutarEnOtraVentana(String sql) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.createNativeQuery(sql).executeUpdate();
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
+    }
+
+    /** Lee un valor suelto de la base. */
+    private Object leer(String sql) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return em.createNativeQuery(sql).getSingleResult();
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * El carrito tiene el producto como estaba al escanearlo. Si mientras tanto, en otra
+     * ventana, entra mercadería y se le cambia el precio, cobrar no puede volver a poner el
+     * stock y el precio viejos: la venta descuenta 1 del stock NUEVO y el precio queda el nuevo.
+     */
+    @Test
+    public void procesarVenta_productoCambiadoEnOtraVentana_noPisaStockNiPrecio() throws Exception {
+        Usuario vendedor = crearUsuario(ROL_VENDEDOR, "vend_viejo1");
+        Producto producto = crearProducto("Coca", new BigDecimal("1000.00"), 10);
+        cajaService.abrirCaja(vendedor, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        ejecutarEnOtraVentana("UPDATE productos SET stock_actual = 50, precio_venta = 1500 WHERE id = " + producto.getId());
+
+        ventaService.procesarVentaCompleta(venta, vendedor);
+
+        assertEquals("50 que hay ahora - 1 vendido", Integer.valueOf(49), stockActualDe(producto.getId()));
+        assertEquals("El precio nuevo no se pisa con el del carrito", 0, new BigDecimal("1500.00")
+            .compareTo((BigDecimal) leer("SELECT precio_venta FROM productos WHERE id = " + producto.getId())));
+    }
+
+    /**
+     * Un usuario dado de baja mientras tenía la sesión abierta ya no puede vender, y su
+     * sesión vieja no puede reactivarlo (antes la venta copiaba el usuario de la sesión sobre
+     * la base y lo volvía a dejar activo).
+     */
+    @Test
+    public void procesarVenta_usuarioDesactivadoConSesionAbierta_rechazaYNoLoReactiva() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_baja");
+        Usuario vendedor = crearUsuario(ROL_VENDEDOR, "vend_baja");
+        Producto producto = crearProducto("Agua", new BigDecimal("500.00"), 10);
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+
+        new UsuarioService().toggleActivo(vendedor.getId(), false, admin);
+
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        try {
+            ventaService.procesarVentaCompleta(venta, vendedor); // "vendedor" es la sesión vieja
+            fail("Un usuario dado de baja no puede vender");
+        } catch (SinPermisoException e) {
+            // esperado
+        }
+        assertEquals("Sigue dado de baja", Boolean.FALSE, toBoolean(leer(
+            "SELECT activo FROM usuarios WHERE id = " + vendedor.getId())));
+        assertEquals("No se vendió nada", Integer.valueOf(10), stockActualDe(producto.getId()));
+    }
+
+    /**
+     * Si el administrador le cambia la contraseña a alguien que tiene la sesión abierta, la
+     * próxima venta de esa sesión no puede devolverle la contraseña vieja.
+     */
+    @Test
+    public void procesarVenta_contrasenaCambiadaConSesionAbierta_noVuelveALaVieja() throws Exception {
+        Usuario vendedor = crearUsuario(ROL_VENDEDOR, "vend_clave");
+        Producto producto = crearProducto("Pan", new BigDecimal("300.00"), 10);
+        cajaService.abrirCaja(vendedor, BigDecimal.ZERO);
+        ejecutarEnOtraVentana("UPDATE usuarios SET password = 'HASH_NUEVO', debe_cambiar_password = TRUE WHERE id = " + vendedor.getId());
+
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, vendedor);
+
+        assertEquals("HASH_NUEVO", leer("SELECT password FROM usuarios WHERE id = " + vendedor.getId()));
+    }
+
+    /** H2 y MySQL devuelven los booleanos con tipos distintos; se normaliza para comparar. */
+    private static Boolean toBoolean(Object valor) {
+        if (valor instanceof Boolean) return (Boolean) valor;
+        return ((Number) valor).intValue() != 0;
+    }
+
     // ── Validaciones del service ─────────────────────────────────────────────
     // El service rechaza cantidades negativas, pagos que no coinciden con el total y
     // ventas sin pagos. Todas son todo-o-nada: no tocan stock ni dejan filas.

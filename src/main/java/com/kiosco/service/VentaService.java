@@ -347,10 +347,12 @@ public class VentaService {
         try {
             em.getTransaction().begin();
 
-            // Usuario y CajaTurno ya existen en la base: se re-adjuntan al EntityManager
-            // para que JPA no intente insertarlos de nuevo.
-            Usuario usuarioGestionado = em.merge(usuario);
-            CajaTurno turnoGestionado  = em.merge(turnoActual);
+            // Usuario y CajaTurno ya existen en la base: se leen por id dentro de esta
+            // transacción. NO se usa em.merge(): copiaría sobre la base el objeto que trae la
+            // pantalla o la sesión, con datos viejos (por ejemplo, reactivaría a un usuario
+            // dado de baja o le devolvería una contraseña ya cambiada).
+            Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
+            CajaTurno turnoGestionado  = em.find(CajaTurno.class, turnoActual.getId());
 
             // 2. Cabecera de venta (fecha del servidor; se guarda el nombre del cliente tal
             //    como está hoy, para que el ticket no cambie si luego se edita el cliente)
@@ -361,8 +363,8 @@ public class VentaService {
                 venta.setClienteNombre(
                     venta.getCliente().getNombre() + " " +
                     venta.getCliente().getApellido());
-                // Re-adjuntar el cliente al EntityManager
-                venta.setCliente(em.merge(venta.getCliente()));
+                // Se lee por id (no merge): la ficha del cliente en pantalla puede estar vieja.
+                venta.setCliente(em.find(Cliente.class, venta.getCliente().getId()));
             } else {
                 venta.setClienteNombre(null);
             }
@@ -373,7 +375,9 @@ public class VentaService {
             StringBuilder advertencias = new StringBuilder();
             for (VentaDetalle d : venta.getDetalles()) {
                 d.setVenta(venta);
-                d.setProducto(em.merge(d.getProducto()));
+                // Se lee por id (no merge): el producto del carrito es como estaba al escanearlo,
+                // y copiarlo pisaría el stock y el precio que cambiaron mientras tanto.
+                d.setProducto(em.find(Producto.class, d.getProducto().getId()));
                 ventaDetalleDAO.insert(d, em);
 
                 if (esAdmin) {
@@ -796,7 +800,7 @@ public class VentaService {
             // del llamador (anularVenta/devolverItem) la envuelva como SQLException con mensaje legible.
             throw new RuntimeException("Error al obtener el turno activo: " + e.getMessage(), e);
         }
-        CajaTurno turnoGest = em.merge(turnoActivo);
+        CajaTurno turnoGest = em.find(CajaTurno.class, turnoActivo.getId());
         CajaMovimiento mov = new CajaMovimiento();
         mov.setCajaTurno(turnoGest);
         mov.setCajaTurnoId(turnoGest.getId());

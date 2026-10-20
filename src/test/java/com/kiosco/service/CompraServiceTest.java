@@ -255,6 +255,38 @@ public class CompraServiceTest {
      * Pago total en efectivo: la deuda queda en cero y el efectivo esperado de la caja baja
      * en lo pagado (5000 - 1000), porque el dinero salió del cajón.
      */
+    /** Ejecuta un UPDATE directo, como si el cambio lo hubiera hecho otra ventana de la app. */
+    private void ejecutarEnOtraVentana(String sql) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.createNativeQuery(sql).executeUpdate();
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * La pantalla de compra tiene el producto como estaba al agregarlo. Si mientras se arma la
+     * compra se vende desde el punto de venta (el stock baja de 10 a 7), registrar la compra
+     * de 5 tiene que dejar 7 + 5 = 12, no 10 + 5 = 15 (antes se perdían las ventas del medio).
+     */
+    @Test
+    public void registrarCompra_conVentasMientrasSeArmaba_sumaSobreElStockActual() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_c_viejo");
+        Proveedor prov = crearProveedor("Distribuidora Oeste");
+        Producto prod = crearProducto("Fideos", 10);
+
+        Compra compra = nuevaCompra(prov, prod, 5, "300.00");
+        compra.setFechaVencimiento(LocalDate.now().plusDays(30));
+        ejecutarEnOtraVentana("UPDATE productos SET stock_actual = 7 WHERE id = " + prod.getId());
+
+        compraService.registrarCompra(compra, new ArrayList<CompraPago>(), admin);
+
+        assertEquals("7 que había + 5 comprados", Integer.valueOf(12), stockDe(prod.getId()));
+    }
+
     @Test
     public void registrarCompra_pagoEfectivoTotal_descuentaDeLaCajaYSaldoCero() throws Exception {
         Usuario admin = crearUsuario(ROL_ADMIN, "admin_c2");
