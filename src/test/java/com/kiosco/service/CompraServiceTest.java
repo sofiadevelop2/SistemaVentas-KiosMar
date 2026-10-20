@@ -399,6 +399,51 @@ public class CompraServiceTest {
     }
 
     /**
+     * Si ya se vendió parte de lo que entró con la compra (entraron 5, el stock bajó de 15 a 12
+     * y quedan solo 2 de esas 5 encima de las 10 de antes... en total hay menos de 5 libres),
+     * cancelar no puede dejar el stock inventado: se rechaza con aviso y no se toca nada.
+     */
+    @Test
+    public void cancelarCompra_conUnidadesYaVendidas_rechazaSinTocarNada() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_c_vend");
+        Proveedor prov = crearProveedor("Proveedor V");
+        Producto prod = crearProducto("Arroz", 0);
+        Compra compra = nuevaCompra(prov, prod, 10, "100.00");
+        compra.setFechaVencimiento(LocalDate.now().plusDays(15));
+        compraService.registrarCompra(compra, new ArrayList<CompraPago>(), admin);
+        ejecutarEnOtraVentana("UPDATE productos SET stock_actual = 3 WHERE id = " + prod.getId()); // se vendieron 7
+
+        try {
+            compraService.cancelarCompra(compra.getId(), admin);
+            fail("No se puede cancelar: ya se vendieron 7 de las 10");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("quedan 3"));
+        }
+        assertEquals(Integer.valueOf(3), stockDe(prod.getId()));
+        assertEquals(EstadoCompra.RECIBIDA, compraPorId(compra.getId()).getEstadoCompra());
+    }
+
+    /** Pagar una compra en efectivo con más plata de la que hay en la caja se rechaza. */
+    @Test
+    public void registrarCompra_pagoEfectivoMayorALaCaja_rechaza() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_c_caja");
+        Proveedor prov = crearProveedor("Proveedor Caja");
+        Producto prod = crearProducto("Harina", 0);
+        cajaService.abrirCaja(admin, new BigDecimal("500.00"));
+        Compra compra = nuevaCompra(prov, prod, 10, "100.00"); // 1000
+        List<CompraPago> pagos = new ArrayList<>();
+        pagos.add(pago(FormaPago.EFECTIVO, "1000.00"));
+        try {
+            compraService.registrarCompra(compra, pagos, admin);
+            fail("En la caja hay $500");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("disponible"));
+        }
+        assertEquals(Integer.valueOf(0), stockDe(prod.getId()));
+        assertEquals(0, contarCompras());
+    }
+
+    /**
      * Cancelar una compra parcialmente pagada: el saldo con el proveedor queda en cero (ya no se
      * le debe nada) y el método informa cuánto se había pagado, que el proveedor debe reintegrar.
      * No se mueve la caja automáticamente.
