@@ -838,6 +838,7 @@ public class VentaService {
         CajaTurno turnoActivo;
         try {
             turnoActivo = cajaService.getTurnoActivo();
+            cajaService.exigirEfectivoDisponible(turnoActivo, monto, "devolver");
         } catch (SQLException e) {
             // Se convierte la excepción checked en unchecked para que el catch(RuntimeException)
             // del llamador (anularVenta/devolverItem) la envuelva como SQLException con mensaje legible.
