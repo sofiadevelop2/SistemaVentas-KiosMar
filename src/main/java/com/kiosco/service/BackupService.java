@@ -2,7 +2,6 @@ package com.kiosco.service;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
@@ -112,8 +111,29 @@ public class BackupService {
         // 3) Armado del comando. Cada argumento va separado (sin pasar por un shell), por eso
         //    una ruta rara no puede inyectar comandos. --routines y --triggers incluyen en el
         //    volcado los procedimientos y disparadores de la base, además de tablas y datos.
+        // La contraseña va en un archivo de opciones temporal, legible solo por este usuario,
+        // que se borra al terminar. No va como argumento (quedaría visible al listar los
+        // procesos) ni por la variable MYSQL_PWD, que MySQL declaró obsoleta y puede sacar.
+        File opciones;
+        try {
+            opciones = File.createTempFile("kiosco_backup_", ".cnf");
+            com.kiosco.util.ArchivosPrivados.escribir(opciones.toPath(), opcionesCliente(conexion.password));
+        } catch (IOException e) {
+            throw new BackupException("No se pudo preparar el respaldo: " + e.getMessage(), e);
+        }
+        try {
+            return correrMysqldump(rutaMysqldump, opciones, conexion, destino, carpetaDestino);
+        } finally {
+            opciones.delete();
+        }
+    }
+
+    /** Lanza mysqldump con el archivo de opciones ya escrito y valida el resultado. */
+    private File correrMysqldump(String rutaMysqldump, File opciones, ConexionInfo conexion,
+                                 File destino, File carpetaDestino) throws BackupException {
         ProcessBuilder pb = new ProcessBuilder(
             rutaMysqldump,
+            "--defaults-extra-file=" + opciones.getAbsolutePath(), // tiene que ir primero
             "--host=" + conexion.host,
             "--port=" + conexion.puerto,
             "--user=" + conexion.usuario,
@@ -124,20 +144,15 @@ public class BackupService {
         );
         pb.redirectOutput(destino);      // el volcado SQL va directo al archivo
         pb.redirectErrorStream(false);   // los errores se leen aparte para poder mostrarlos
-        // La contraseña va por variable de entorno (MYSQL_PWD), no como argumento:
-        // un argumento de línea de comandos queda visible para cualquier otro
-        // usuario del sistema que liste los procesos en ese momento (`ps aux` en
-        // Linux, el Administrador de Tareas con la columna de línea de comandos
-        // en Windows); una variable de entorno del proceso hijo no se expone así.
-        if (conexion.password != null && !conexion.password.isEmpty()) {
-            pb.environment().put("MYSQL_PWD", conexion.password);
-        }
 
         // 4) Ejecución. Si el ejecutable no existe, start() falla y se explica cómo configurarlo.
         Process proceso;
         try {
             proceso = pb.start();
         } catch (IOException e) {
+            // Java crea el archivo de salida antes de lanzar el programa: si no arrancó, queda
+            // un .sql vacío que parecería un respaldo. Se borra.
+            destino.delete();
             throw new BackupException(
                 "No se encontró mysqldump en \"" + rutaMysqldump + "\". " +
                 "Verificá que MySQL esté instalado y, si hace falta, configurá la ruta completa " +
@@ -154,6 +169,7 @@ public class BackupService {
             codigoSalida = proceso.waitFor();
         } catch (IOException | InterruptedException e) {
             Thread.currentThread().interrupt();
+            destino.delete(); // tampoco se deja un respaldo a medias
             throw new BackupException("El backup se interrumpió antes de terminar.", e);
         }
 
@@ -223,9 +239,7 @@ public class BackupService {
 
         // 1) Archivo de credenciales en formato "options file" de MySQL (sección [client]).
         File credenciales = new File(carpetaDestino, "backup_credenciales.cnf");
-        String contenidoCredenciales =
-            "[client]\r\n" +
-            "password=" + (conexion.password == null ? "" : conexion.password) + "\r\n";
+        String contenidoCredenciales = opcionesCliente(conexion.password);
         try {
             // Se crea ya restringido (600 / ACL solo dueño), en vez de escribirlo y
             // restringirlo después: así no hay un lapso en que otros usuarios puedan leerlo.
@@ -332,13 +346,14 @@ public class BackupService {
      * @throws BackupException si falta el archivo o la URL no tiene el formato esperado
      */
     private ConexionInfo leerConexion() throws BackupException {
-        Properties props = new Properties();
-        try (InputStream in = BackupService.class.getClassLoader()
-                .getResourceAsStream("db.properties")) {
-            if (in == null) throw new BackupException("No se encontró db.properties.");
-            props.load(in);
-        } catch (IOException e) {
-            throw new BackupException("No se pudo leer db.properties.", e);
+        // Las mismas credenciales con las que se conecta la aplicación (~/.kiosco-sistema/.env).
+        // Antes se buscaba un db.properties dentro del programa que ya no existe (las
+        // credenciales se mudaron al .env), y el respaldo fallaba siempre.
+        Properties props;
+        try {
+            props = com.kiosco.util.HibernateUtil.propiedadesConexion();
+        } catch (RuntimeException e) {
+            throw new BackupException("No se pudieron leer los datos de conexión: " + e.getMessage(), e);
         }
 
         String url = props.getProperty("db.url", "");
@@ -355,6 +370,16 @@ public class BackupService {
         c.usuario = props.getProperty("db.username", "root");
         c.password = props.getProperty("db.password", "");
         return c;
+    }
+
+    /**
+     * Contenido de un archivo de opciones de MySQL con la contraseña. Va entre comillas y con
+     * {@code \} y {@code "} escapados: sin comillas, una contraseña con {@code #} o espacios
+     * se cortaría (en estos archivos {@code #} empieza un comentario).
+     */
+    static String opcionesCliente(String password) {
+        String p = password == null ? "" : password.replace("\\", "\\\\").replace("\"", "\\\"");
+        return "[client]\r\npassword=\"" + p + "\"\r\n";
     }
 
     /** Datos de conexión a la base, tal como los necesita mysqldump. */
