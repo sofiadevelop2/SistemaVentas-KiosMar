@@ -311,6 +311,39 @@ public class ProductoService {
      * @throws IllegalArgumentException si falla alguna validación de formato o hay duplicados
      * @throws SQLException             si falla el guardado (se hace rollback de todo)
      */
+    /**
+     * Guarda un producto editado en una pantalla que lo cargó antes, cuando entre la carga y
+     * el guardado se pudo haber vendido o comprado (el stock de la base ya no es el que
+     * muestra la pantalla).
+     * <ul>
+     *   <li>Si el stock en pantalla sigue igual a {@code stockAlAbrir} (no se tocó), se
+     *       guarda el resto de los datos y el stock queda el de la base: no se pisan las
+     *       ventas ni compras hechas mientras tanto, ni se registra un ajuste que nadie hizo.</li>
+     *   <li>Si se tocó el stock pero en la base también cambió, se rechaza: no se sabe cuál
+     *       de los dos números es el correcto.</li>
+     *   <li>Si se tocó el stock y en la base no cambió, es un ajuste normal (ver
+     *       {@link #save(Producto, Usuario)}).</li>
+     * </ul>
+     *
+     * @param stockAlAbrir stock que mostraba la pantalla al abrirse; {@code null} para un alta
+     * @throws IllegalArgumentException si el stock cambió en la base y también en la pantalla
+     */
+    public Producto save(Producto producto, Integer stockAlAbrir, Usuario usuario) throws Exception {
+        if (producto.getId() != null && stockAlAbrir != null) {
+            Producto enBase = productoDAO.findById(producto.getId());
+            int stockBase = (enBase != null && enBase.getStockActual() != null) ? enBase.getStockActual() : 0;
+            int stockPantalla = producto.getStockActual() != null ? producto.getStockActual() : 0;
+            if (stockPantalla == stockAlAbrir) {
+                producto.setStockActual(stockBase);
+            } else if (stockBase != stockAlAbrir) {
+                throw new IllegalArgumentException("El stock de '" + producto.getNombre()
+                    + "' cambió mientras lo editabas (se vendió o se compró): ahora hay " + stockBase
+                    + ". Cerrá y volvé a abrir el producto para ajustarlo sobre el número actual.");
+            }
+        }
+        return save(producto, usuario);
+    }
+
     public Producto save(Producto producto, Usuario usuario) throws Exception {
         if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION)) {
             throw new SinPermisoException(Permisos.PRODUCTOS_GESTION,

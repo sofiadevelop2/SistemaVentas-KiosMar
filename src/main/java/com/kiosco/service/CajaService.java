@@ -149,8 +149,9 @@ public class CajaService {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
-            // merge: asocia el usuario (que viene de otra sesión) a esta, para poder referenciarlo.
-            Usuario usuarioGestionado = em.merge(usuario);
+            // Se lee el usuario por id (no merge): copiar el objeto de la sesión pisaría datos
+            // que cambiaron después del login (activo, contraseña, rol).
+            Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
 
             CajaTurno turno = new CajaTurno();
             turno.setUsuario(usuarioGestionado);
@@ -222,7 +223,7 @@ public class CajaService {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
-            Usuario usuarioGestionado = em.merge(usuario);
+            Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
 
             CajaTurno managed = em.find(CajaTurno.class, turno.getId());
             // El turno se vuelve a leer dentro de esta sesión ("gestionado") para que JPA
