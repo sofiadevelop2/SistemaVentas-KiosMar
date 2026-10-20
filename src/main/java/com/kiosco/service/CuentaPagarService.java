@@ -120,7 +120,8 @@ public class CuentaPagarService {
             em.getTransaction().begin();
 
             // 2) Buscar la compra y comprobar que el pago no supere lo que se debe.
-            Compra compra = em.find(Compra.class, compraId);
+            // Bloqueada hasta el commit: dos pagos simultáneos no pueden superar entre los dos el saldo.
+            Compra compra = em.find(Compra.class, compraId, javax.persistence.LockModeType.PESSIMISTIC_WRITE);
             if (compra == null) throw new IllegalArgumentException("La compra no existe");
 
             BigDecimal saldo = compra.getSaldoPendiente();
@@ -193,6 +194,11 @@ public class CuentaPagarService {
             // Un pago siempre debería tener compra; si no la tiene, los datos están inconsistentes.
             Compra compra = pago.getCompra();
             if (compra == null) throw new IllegalStateException("Inconsistencia: La compra asociada al pago no existe.");
+            em.refresh(compra, javax.persistence.LockModeType.PESSIMISTIC_WRITE);
+            // Una compra cancelada ya no se le debe al proveedor: anular uno de sus pagos le
+            // volvería a poner deuda. Lo pagado lo reintegra el proveedor (ver cancelarCompra).
+            if (com.kiosco.constants.EstadoCompra.CANCELADA.equals(compra.getEstadoCompra()))
+                throw new IllegalStateException("La compra está cancelada: sus pagos ya no se pueden anular.");
 
             Usuario u = em.find(Usuario.class, usuario.getId());
 
@@ -235,6 +241,8 @@ public class CuentaPagarService {
         CajaTurno turno = cajaService.getTurnoActivo();
         if (turno == null)
             throw new IllegalStateException("Caja cerrada. Abra caja para registrar el movimiento.");
+        if (TipoMovimientoCaja.EGRESO.equals(tipo))
+            cajaService.exigirEfectivoDisponible(turno, monto, "pagar");
         CajaTurno turnoGest = em.find(CajaTurno.class, turno.getId());
 
         CajaMovimiento mov = new CajaMovimiento();
