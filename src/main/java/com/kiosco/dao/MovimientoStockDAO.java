@@ -42,7 +42,11 @@ public class MovimientoStockDAO {
         try {
             return em.createQuery(
                 "SELECT ms FROM MovimientoStock ms " +
-                "LEFT JOIN FETCH ms.producto LEFT JOIN FETCH ms.usuario " +
+                // También la categoría, el proveedor y el rol: son EAGER y, si no vienen en
+                // esta misma consulta, Hibernate hace una consulta extra por cada producto y
+                // usuario distinto (con 242 movimientos eran 32 consultas en vez de 1).
+                "LEFT JOIN FETCH ms.producto p LEFT JOIN FETCH p.categoria LEFT JOIN FETCH p.proveedor " +
+                "LEFT JOIN FETCH ms.usuario u LEFT JOIN FETCH u.rol " +
                 "ORDER BY ms.fechaMovimiento DESC", MovimientoStock.class).getResultList();
         } catch (Exception e) {
             throw new SQLException("Error en findAll movimientos: " + e.getMessage(), e);
@@ -65,7 +69,11 @@ public class MovimientoStockDAO {
         try {
             return em.createQuery(
                 "SELECT ms FROM MovimientoStock ms " +
-                "LEFT JOIN FETCH ms.producto LEFT JOIN FETCH ms.usuario " +
+                // También la categoría, el proveedor y el rol: son EAGER y, si no vienen en
+                // esta misma consulta, Hibernate hace una consulta extra por cada producto y
+                // usuario distinto (con 242 movimientos eran 32 consultas en vez de 1).
+                "LEFT JOIN FETCH ms.producto p LEFT JOIN FETCH p.categoria LEFT JOIN FETCH p.proveedor " +
+                "LEFT JOIN FETCH ms.usuario u LEFT JOIN FETCH u.rol " +
                 "WHERE ms.fechaMovimiento BETWEEN :desde AND :hasta " +
                 "ORDER BY ms.fechaMovimiento DESC", MovimientoStock.class)
                 .setParameter("desde", desde)
