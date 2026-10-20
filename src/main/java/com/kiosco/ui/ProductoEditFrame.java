@@ -69,6 +69,9 @@ public class ProductoEditFrame extends JDialog {
     
     // Producto que se edita; null cuando el formulario se abrió para un alta.
     private final Producto producto;
+    // Stock que mostraba el producto al abrir el formulario. Al guardar, el service lo compara
+    // con la base para no pisar ventas o compras hechas mientras el formulario estaba abierto.
+    private final Integer stockAlAbrir;
     // Usuario logueado: el service lo usa para verificar permisos y registrar la auditoría.
     private final Usuario usuarioActual;
     // Queda en true cuando el guardado terminó bien.
@@ -105,6 +108,7 @@ public class ProductoEditFrame extends JDialog {
     public ProductoEditFrame(Window parent, Producto producto, Usuario usuario) {
         super(parent, producto == null ? "Nuevo Producto" : "Editar Producto", ModalityType.APPLICATION_MODAL);
         this.producto = producto;
+        this.stockAlAbrir = (producto != null) ? producto.getStockActual() : null;
         this.usuarioActual = usuario;
         
         this.productoService = new ProductoService();
@@ -346,7 +350,7 @@ public class ProductoEditFrame extends JDialog {
             }
             
             Producto prodToSave = createProductoFromForm();
-            productoService.save(prodToSave, usuarioActual);
+            productoService.save(prodToSave, stockAlAbrir, usuarioActual);
             
             saved = true;
             if (callback != null) callback.onProductoGuardado(prodToSave);
