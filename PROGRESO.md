@@ -1,6 +1,7 @@
 # Progreso KiosMar
 
 ## Hecho
+- UI (tanda 40a): el Historial de ventas abre con el último mes (antes 6 meses: ~18.000 filas y 375-580 ms con 100 ventas por día; ahora ~3.000 filas y ~60 ms). El rango se sigue pudiendo ampliar con los filtros.
 - Rendimiento (tanda 39): medido con una base de 2 años (73.100 ventas, 182.618 renglones) y otra de 6 años (219.100 ventas) en MariaDB. Casi todo responde en menos de 100 ms. Arreglado lo que se midió lento: (1) `ReporteDAO` filtraba con `DATE(fecha_venta) BETWEEN`, que impide usar el índice por fecha y recorre toda la historia; ahora `>= desde AND < hasta+1` (mismos resultados, verificado): los reportes de un mes bajan de 57-176 ms a 6-27 ms con 6 años de datos y ya no crecen con la historia. (2) `MovimientoStockDAO` hacía una consulta extra por cada producto y usuario (32 consultas para 242 movimientos); ahora 1 consulta, de 20-34 ms a 5 ms. Suite 209 verde.
 - Corrección (tanda 37): el service ya no depende de la pantalla para estas reglas. Deuda previa: no negativa, solo con cliente con cuenta corriente, y no mayor a la deuda real (cuenta bloqueada al cobrar). Precio del carrito: si cambió desde que se escaneó, la venta se rechaza con aviso. Descuento de línea entre 0 y 100 %. `devolverItem` rechaza un renglón de otra venta. Cierre de caja: turno bloqueado y revalidado (sigue abierto) y esperado calculado con el bloqueo; una venta no puede quedar en un turno que se cerró mientras se cobraba. 5 tests nuevos (suite 209); verificado en MariaDB. Sin test automático: la carrera cierre/venta simultánea (necesita dos hilos; queda cubierta por el bloqueo y la revalidación).
 - Corrección (tanda 36b): sin `em.merge` en CompraService, CuentaCorrienteService y CuentaPagarService. Una compra registrada mientras se vendía perdía las ventas del medio (stock 7 + 5 quedaba en 15); ahora suma sobre el stock actual, con la fila del producto bloqueada (`PESSIMISTIC_WRITE`) mientras se reescribe. Cancelar compra relee la compra y revalida su estado dentro de la transacción. Saldos de cuenta corriente bloqueados mientras se calculan (dos cobros simultáneos ya no se pisan). La guía de `CargarEscenariosPrueba` usa el efectivo real del turno. Suite 204; verificado en MariaDB.
@@ -977,7 +978,6 @@
     importes en otros servicios.
 
 ## Pendiente
-- Historial de ventas abre con 6 meses por defecto: con ~100 ventas por día son ~18.000 filas y 375-580 ms (más el dibujado de la tabla). Decidir con Sofia si el rango por defecto pasa a 1 mes (~60 ms).
 - `database/schema.sql` NO tiene la tabla `venta_secuencia` (migración 2026-09-21): en una instalación nueva hecha solo con schema.sql la primera venta falla ("Table venta_secuencia doesn't exist"). Verificado 2026-10-19. Decidir con Sofia si se agrega a schema.sql (AGENTS.md hoy prohíbe tocarlo); mientras tanto, correr esa migración después de schema.sql.
 - Revisión 2026-10-18 (verificado con tests temporales en H2, no incorporados):
   1. ~~`anularVenta` con cobro de deuda previa~~ — corregido en tanda 35.
