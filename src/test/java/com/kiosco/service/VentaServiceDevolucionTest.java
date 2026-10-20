@@ -716,6 +716,30 @@ public class VentaServiceDevolucionTest {
         assertEquals(Integer.valueOf(9), stockActualDe(caro.getId()));
     }
 
+    /**
+     * Si se retiró el efectivo de la caja, una devolución en efectivo no puede dejarla en
+     * negativo: se rechaza todo (ni stock ni total cambian).
+     */
+    @Test
+    public void devolverItem_efectivoMayorALaCaja_rechazaSinTocarNada() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_dev_caja");
+        Producto producto = crearProducto("Whisky", new BigDecimal("5000.00"), 10);
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, admin);
+        cajaService.registrarEgreso(new BigDecimal("4500.00"), "retiro a banco", admin); // quedan 500
+
+        try {
+            ventaService.devolverItem(venta.getId(), venta.getDetalles().get(0).getId(), 1, admin);
+            fail("En la caja hay $500 y hay que devolver $5000");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("disponible"));
+        }
+        assertEquals(Integer.valueOf(9), stockActualDe(producto.getId()));
+    }
+
     /** La lectura de pagos por lote agrupa por venta y respeta el orden de carga (la usa el historial de ventas). */
     @Test
     public void pagosPorLote_agrupaPorVenta() throws Exception {

@@ -19,6 +19,7 @@ import org.hibernate.JDBCException;
 import org.hibernate.Session;
 
 import com.kiosco.constants.EstadoVenta;
+import com.kiosco.constants.TipoMovimientoCC;
 import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.model.ReporteCajaTurnoItem;
 import com.kiosco.model.ReporteMorosoItem;
@@ -48,6 +49,32 @@ import com.kiosco.util.HibernateUtil;
  * </ul>
  */
 public class ReporteDAO {
+
+    // ── Venta neta: una sola definición para todos los reportes de ventas ───────────────
+    // "Lo vendido" es la mercadería: con su descuento y sin lo devuelto, y SIN el cobro de
+    // deuda vieja que a veces viaja en la misma venta (eso es plata de una venta anterior, ya
+    // contada cuando se fió). Es la misma cuenta que hace VentaService.devolverItem.
+
+    /** Deuda vieja cobrada junto con cada venta (movimiento PAGO "Cobro deuda previa en Venta #…"). */
+    private static final String JOIN_DEUDA_PREVIA =
+        "LEFT JOIN (SELECT venta_id, SUM(monto) AS monto FROM cc_movimientos "
+        + "WHERE tipo_movimiento = '" + TipoMovimientoCC.PAGO + "' AND venta_id IS NOT NULL "
+        + "AND descripcion LIKE 'Cobro deuda previa en Venta #%' GROUP BY venta_id) dp ON dp.venta_id = v.id ";
+
+    /** Importe neto de la venta: total guardado (ya descuenta devoluciones) menos la deuda vieja cobrada. */
+    private static final String NETO_VENTA = "(v.total_venta - COALESCE(dp.monto, 0))";
+
+    /**
+     * Importe neto de un renglón: lo que se cobró por las unidades que no se devolvieron, con
+     * la parte proporcional del descuento general de la venta.
+     */
+    private static final String NETO_RENGLON =
+        "(d.subtotal * (d.cantidad - d.cantidad_devuelta) / d.cantidad "
+        + "* CASE WHEN v.descuento > 0 THEN 1 - v.descuento / NULLIF((SELECT SUM(x.subtotal) "
+        + "FROM venta_detalles x WHERE x.venta_id = v.id), 0) ELSE 1 END)";
+
+    /** Unidades vendidas netas de devoluciones. */
+    private static final String UNIDADES_RENGLON = "(d.cantidad - d.cantidad_devuelta)";
 
     /**
      * Bloque de trabajo JDBC que recibe la conexión y devuelve un resultado. Permite
@@ -95,8 +122,8 @@ public class ReporteDAO {
         // columna en DATE() impide usar el índice por fecha y obliga a recorrer todas las
         // ventas de la historia (con 3 años de datos, un reporte de un año tardaba 2 s).
         // Las otras consultas por rango de este DAO usan la misma forma.
-        String sql = "SELECT DATE(v.fecha_venta) as dia, COALESCE(SUM(v.total_venta),0) as total, COUNT(*) as cantidad "
-                + "FROM ventas v "
+        String sql = "SELECT DATE(v.fecha_venta) as dia, ROUND(COALESCE(SUM(" + NETO_VENTA + "),0), 2) as total, COUNT(*) as cantidad "
+                + "FROM ventas v " + JOIN_DEUDA_PREVIA
                 + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND v.fecha_venta >= ? AND v.fecha_venta < ? "
                 + "GROUP BY DATE(v.fecha_venta) "
                 + "ORDER BY dia";
@@ -135,8 +162,8 @@ public class ReporteDAO {
             throw new IllegalArgumentException("desde y hasta son requeridas");
         }
         String sql = "SELECT CONCAT(u.nombre, ' ', COALESCE(u.apellido,'')) as vendedor, "
-                + "COALESCE(SUM(v.total_venta),0) as total, COUNT(*) as cantidad "
-                + "FROM ventas v INNER JOIN usuarios u ON u.id = v.usuario_id "
+                + "ROUND(COALESCE(SUM(" + NETO_VENTA + "),0), 2) as total, COUNT(*) as cantidad "
+                + "FROM ventas v INNER JOIN usuarios u ON u.id = v.usuario_id " + JOIN_DEUDA_PREVIA
                 + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND v.fecha_venta >= ? AND v.fecha_venta < ? "
                 + "GROUP BY vendedor "
                 + "ORDER BY total DESC";
@@ -177,7 +204,8 @@ public class ReporteDAO {
         if (desde == null || hasta == null) {
             throw new IllegalArgumentException("desde y hasta son requeridas");
         }
-        String sql = "SELECT c.nombre as categoria, COALESCE(SUM(d.subtotal),0) as total, COALESCE(SUM(d.cantidad),0) as cantidad "
+        String sql = "SELECT c.nombre as categoria, ROUND(COALESCE(SUM(" + NETO_RENGLON + "),0), 2) as total, "
+                + "COALESCE(SUM(" + UNIDADES_RENGLON + "),0) as cantidad "
                 + "FROM venta_detalles d "
                 + "INNER JOIN ventas v ON v.id = d.venta_id "
                 + "INNER JOIN productos p ON p.id = d.producto_id "
@@ -225,7 +253,8 @@ public class ReporteDAO {
         if (desde == null || hasta == null) {
             throw new IllegalArgumentException("desde y hasta son requeridas");
         }
-        String sql = "SELECT p.nombre as producto, COALESCE(SUM(d.subtotal),0) as total, COALESCE(SUM(d.cantidad),0) as cantidad "
+        String sql = "SELECT p.nombre as producto, ROUND(COALESCE(SUM(" + NETO_RENGLON + "),0), 2) as total, "
+                + "COALESCE(SUM(" + UNIDADES_RENGLON + "),0) as cantidad "
                 + "FROM venta_detalles d "
                 + "INNER JOIN ventas v ON v.id = d.venta_id "
                 + "INNER JOIN productos p ON p.id = d.producto_id "
@@ -271,9 +300,13 @@ public class ReporteDAO {
         if (desde == null || hasta == null) {
             throw new IllegalArgumentException("desde y hasta son requeridas");
         }
-        String sql = "SELECT vp.forma_pago as forma, COALESCE(SUM(vp.monto),0) as total, COUNT(*) as cantidad "
+        // Cada pago se lleva la parte de la venta NETA que le corresponde por su monto (un pago
+        // de $900 en efectivo y $100 fiado reparte 90 % y 10 %): así este reporte suma lo mismo
+        // que los otros, aunque haya habido devoluciones o se haya cobrado deuda vieja.
+        String sql = "SELECT vp.forma_pago as forma, ROUND(COALESCE(SUM(" + NETO_VENTA + " * vp.monto / "
+                + "NULLIF((SELECT SUM(y.monto) FROM venta_pagos y WHERE y.venta_id = v.id), 0)),0), 2) as total, COUNT(*) as cantidad "
                 + "FROM venta_pagos vp "
-                + "INNER JOIN ventas v ON v.id = vp.venta_id "
+                + "INNER JOIN ventas v ON v.id = vp.venta_id " + JOIN_DEUDA_PREVIA
                 + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND v.fecha_venta >= ? AND v.fecha_venta < ? "
                 + "GROUP BY vp.forma_pago "
                 + "ORDER BY total DESC";

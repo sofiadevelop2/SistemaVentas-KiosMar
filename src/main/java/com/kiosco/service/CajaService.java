@@ -633,7 +633,24 @@ public class CajaService {
         validarMonto(monto, "El monto del egreso", false);
         CajaTurno turno = getTurnoActivo();
         if (turno == null) throw new IllegalStateException("Caja cerrada. No se pueden registrar egresos.");
+        exigirEfectivoDisponible(turno, monto, "retirar");
         registrarMovimientoInterno(turno.getId(), TipoMovimientoCaja.EGRESO, monto, descripcion, usuario);
+    }
+
+    /**
+     * Rechaza sacar de la caja más efectivo del que hay: el cajón no puede quedar en negativo.
+     * La usan todos los egresos de efectivo (retiros, devoluciones, anulaciones y pagos a
+     * proveedores), con la misma cuenta del arqueo ({@link #calcularEfectivoEsperado}).
+     *
+     * @param accion qué se intenta hacer, para el mensaje (por ejemplo "devolver")
+     * @throws IllegalStateException si el monto supera el efectivo disponible
+     */
+    public void exigirEfectivoDisponible(CajaTurno turno, BigDecimal monto, String accion) throws SQLException {
+        BigDecimal disponible = calcularEfectivoEsperado(turno);
+        if (monto.compareTo(disponible) > 0)
+            throw new IllegalStateException("No alcanza el efectivo de la caja para " + accion + " $"
+                + com.kiosco.util.Formato.numero(monto) + ": hay disponible $"
+                + com.kiosco.util.Formato.numero(disponible) + ".");
     }
 
     /**
