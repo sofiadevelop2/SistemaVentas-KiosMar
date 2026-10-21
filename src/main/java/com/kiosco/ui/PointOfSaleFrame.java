@@ -1,6 +1,7 @@
 package com.kiosco.ui;
 
 import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.MedioPago;
 
 import com.kiosco.controller.VentaPresenter;
 import com.kiosco.model.*;
@@ -283,14 +284,11 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         // Formas de pago
         JPanel pPago = new JPanel(new BorderLayout(5, 5));
         pPago.setBorder(new TitledBorder("Forma de Pago"));
-        JPanel pToggles = new JPanel(new GridLayout(1, 5, 3, 0));
-        addToggle(pToggles, FormaPago.EFECTIVO);
-        addToggle(pToggles, FormaPago.DEBITO);
-        // "Transf." abreviado a propósito: son 5 botones en una grilla de una
-        // fila y la etiqueta completa no entra (es una cuestión de ancho).
-        addToggle(pToggles, FormaPago.TRANSFERENCIA, "Transf.");
-        addToggle(pToggles, FormaPago.CREDITO);
-        addToggle(pToggles, FormaPago.CUENTA_CORRIENTE);
+        // Un botón por cada medio que se ofrece al vender (ver MedioPago): un medio nuevo
+        // aparece acá solo, sin tocar esta pantalla.
+        List<MedioPago> medios = MedioPago.paraVentas();
+        JPanel pToggles = new JPanel(new GridLayout(1, medios.size(), 3, 0));
+        for (MedioPago medio : medios) addToggle(pToggles, medio);
         sincronizarBotonFiado(); // arranca sin cliente, o sea apagado
         pMetodosContainer = new JPanel();
         pMetodosContainer.setLayout(new BoxLayout(pMetodosContainer, BoxLayout.Y_AXIS));
@@ -300,10 +298,10 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         JPanel pPagoCenter = new JPanel(new BorderLayout());
         pPagoCenter.add(pMetodosContainer, BorderLayout.NORTH);
         pPagoCenter.add(lblEstadoPago, BorderLayout.SOUTH);
-        // Los toggles son 5 botones que se pueden activar a la vez (pago mixto), pero eso no se
+        // Los toggles son botones que se pueden activar a la vez (pago mixto), pero eso no se
         // ve en pantalla y parecen opciones excluyentes: por eso se agrega un aviso. Va en un
         // contenedor propio porque pToggles es un GridLayout de una fila; dentro de él el aviso
-        // quedaría como sexto botón al lado, no debajo.
+        // quedaría como un botón más al lado, no debajo.
         JLabel lblAvisoCombinar = new JLabel("Podés combinar varios medios de pago");
         lblAvisoCombinar.setFont(com.kiosco.util.Theme.FONT_AYUDA);
         lblAvisoCombinar.setForeground(Color.GRAY);
@@ -334,9 +332,13 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     /** Rótulo alineado a la derecha, para los importes del resumen. */
     private JLabel der(String t) { JLabel l = new JLabel(t, SwingConstants.RIGHT); return l; }
 
-    /** Botón con la etiqueta canónica de la forma de pago. */
-    private void addToggle(JPanel cont, String forma) {
-        addToggle(cont, forma, FormaPago.etiqueta(forma));
+    /** Botón de un medio de pago, con su etiqueta. */
+    private void addToggle(JPanel cont, MedioPago medio) {
+        String forma = medio.getCodigo();
+        JToggleButton b = new JToggleButton(medio.getEtiqueta());
+        b.addActionListener(e -> toggleMetodo(forma, b.isSelected()));
+        botonesMetodo.put(forma, b);
+        cont.add(b);
     }
 
     /**
@@ -349,21 +351,13 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      * no dejar un pago a cuenta corriente sin cliente a quien cobrarle.
      */
     private void sincronizarBotonFiado() {
-        JToggleButton btnFiado = botonesMetodo.get(FormaPago.CUENTA_CORRIENTE);
+        JToggleButton btnFiado = botonesMetodo.get(MedioPago.FIADO.getCodigo());
         if (btnFiado == null) return;
         btnFiado.setEnabled(clienteSeleccionado);
         if (!clienteSeleccionado && btnFiado.isSelected()) {
             btnFiado.setSelected(false);
-            toggleMetodo(FormaPago.CUENTA_CORRIENTE, false);
+            toggleMetodo(MedioPago.FIADO.getCodigo(), false);
         }
-    }
-
-    /** Variante con texto propio, solo para cuando no entra el canónico. */
-    private void addToggle(JPanel cont, String forma, String texto) {
-        JToggleButton b = new JToggleButton(texto);
-        b.addActionListener(e -> toggleMetodo(forma, b.isSelected()));
-        botonesMetodo.put(forma, b);
-        cont.add(b);
     }
 
     // ════════════════════════════ CLIENTE ════════════════════════════
@@ -512,12 +506,12 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      * fila con el monto sugerido (lo que todavía falta cobrar) y se deja seleccionado el campo.
      * Al desactivarla: se quita su fila. En ambos casos se recalcula el estado del pago.
      *
-     * @param forma código de la forma de pago (ver {@code FormaPago})
+     * @param forma código del medio de pago (ver {@code MedioPago})
      * @param on    {@code true} si el botón quedó activado
      */
     private void toggleMetodo(String forma, boolean on) {
         if (on) {
-            if (FormaPago.CUENTA_CORRIENTE.equals(forma) && !clienteSeleccionado) {
+            if (MedioPago.requiereCliente(forma) && !clienteSeleccionado) {
                 com.kiosco.util.Avisos.advertencia(this, "Seleccioná un cliente para usar Fiado.");
                 botonesMetodo.get(forma).setSelected(false);
                 return;
@@ -589,14 +583,14 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      * Arma la fila de una forma de pago con su monto, el botón X para quitarla y los datos propios de cada una:
      * <ul>
      *   <li>Efectivo: muestra el vuelto en vivo.</li>
-     *   <li>Débito: pide los últimos 4 dígitos de la tarjeta (nunca el número completo).</li>
-     *   <li>Crédito: además, cantidad de cuotas (1 a 18) y el valor de cada cuota.</li>
-     *   <li>Transferencia: muestra CBU/alias y banco de la configuración (o un aviso si faltan) y un campo de referencia.</li>
+     *   <li>Transferencia / QR: muestra CBU/alias y banco de la configuración, si están, y un campo
+     *       de referencia opcional.</li>
      * </ul>
      */
     private MetodoPago construirMetodo(String forma) {
         MetodoPago m = new MetodoPago();
         m.forma = forma;
+        MedioPago medio = MedioPago.desdeCodigo(forma);
         m.txtMonto = new JTextField(8);
         m.txtMonto.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             public void insertUpdate(javax.swing.event.DocumentEvent e) { onCambioMonto(m); }
@@ -618,44 +612,30 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         fila.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.add(fila);
 
-        if (FormaPago.EFECTIVO.equals(forma)) {
+        // Lo que pide cada medio sale de lo que declara en MedioPago, no de su nombre.
+        if (medio.afectaCaja()) {
+            // El que paga con billetes puede entregar de más: se muestra el vuelto.
             m.lblVuelto = new JLabel("Vuelto: $0.00");
             m.lblVuelto.setForeground(com.kiosco.util.Theme.TEXT_OK);
             m.lblVuelto.setAlignmentX(Component.LEFT_ALIGNMENT);
             panel.add(m.lblVuelto);
-        } else if (FormaPago.DEBITO.equals(forma) || FormaPago.CREDITO.equals(forma)) {
-            m.txtDigitos = new JTextField(6);
-            panel.add(filaExtra("Últimos 4 díg.:", m.txtDigitos));
-            if (FormaPago.CREDITO.equals(forma)) {
-                String[] cuotas = new String[18];
-                for (int i = 0; i < 18; i++) cuotas[i] = String.valueOf(i + 1);
-                m.cmbCuotas = new JComboBox<>(cuotas);
-                panel.add(filaExtra("Cuotas:", m.cmbCuotas));
-                m.lblCuota = new JLabel(" ");
-                m.lblCuota.setForeground(com.kiosco.util.Theme.TEXT_INFO);
-                m.lblCuota.setAlignmentX(Component.LEFT_ALIGNMENT);
-                panel.add(m.lblCuota);
-                m.cmbCuotas.addActionListener(e -> actualizarCuota(m));
-            }
-        } else if (FormaPago.TRANSFERENCIA.equals(forma)) {
+        }
+        if (medio.pideReferencia()) {
+            // CBU/alias y banco de la configuración, para dictárselos al cliente. Son opcionales:
+            // un cobro con QR o Mercado Pago no los necesita.
             String cbuMostrar = !cbuConfig.isEmpty() ? cbuConfig : aliasConfig;
-            if (cbuMostrar.isEmpty()) {
-                JLabel aviso = new JLabel(com.kiosco.util.Theme.AVISO + " Configurar CBU en Configuración del sistema");
-                aviso.setForeground(Color.RED);
-                aviso.setAlignmentX(Component.LEFT_ALIGNMENT);
-                panel.add(aviso);
-            } else {
+            if (!cbuMostrar.isEmpty()) {
                 JLabel lblCbu = new JLabel("CBU/Alias: " + cbuMostrar);
                 lblCbu.setAlignmentX(Component.LEFT_ALIGNMENT);
                 panel.add(lblCbu);
-                if (!bancoConfig.isEmpty()) {
-                    JLabel lblBanco = new JLabel("Banco: " + bancoConfig);
-                    lblBanco.setAlignmentX(Component.LEFT_ALIGNMENT);
-                    panel.add(lblBanco);
-                }
+            }
+            if (!bancoConfig.isEmpty()) {
+                JLabel lblBanco = new JLabel("Banco: " + bancoConfig);
+                lblBanco.setAlignmentX(Component.LEFT_ALIGNMENT);
+                panel.add(lblBanco);
             }
             m.txtReferencia = new JTextField(10);
-            panel.add(filaExtra("Referencia:", m.txtReferencia));
+            panel.add(filaExtra("Referencia (opcional):", m.txtReferencia));
         }
         m.panel = panel;
         return m;
@@ -687,7 +667,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     private void recomputarEstado() {
         BigDecimal total = totalActual;
         boolean carritoVacio = carritoActual.isEmpty();
-        boolean fiado = metodosActivos.containsKey(FormaPago.CUENTA_CORRIENTE);
+        boolean fiado = hayMedioQueGeneraDeuda();
 
         if (metodosActivos.isEmpty()) {
             lblEstadoPago.setText("Se cobrará " + com.kiosco.util.Formato.moneda(total) + " en Efectivo");
@@ -703,17 +683,10 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
                 lblEstadoPago.setText("Vuelto " + com.kiosco.util.Formato.moneda(suma.subtract(total))); lblEstadoPago.setForeground(com.kiosco.util.Theme.TEXT_OK);
             }
             // Vuelto en vivo del efectivo
-            MetodoPago ef = metodosActivos.get(FormaPago.EFECTIVO);
-            if (ef != null && ef.lblVuelto != null) {
-                BigDecimal vuelto = suma.subtract(total);
-                if (vuelto.compareTo(BigDecimal.ZERO) < 0) vuelto = BigDecimal.ZERO;
-                ef.lblVuelto.setText("Vuelto: " + com.kiosco.util.Formato.moneda(vuelto));
+            BigDecimal vuelto = suma.subtract(total).max(BigDecimal.ZERO);
+            for (MetodoPago m : metodosActivos.values()) {
+                if (m.lblVuelto != null) m.lblVuelto.setText("Vuelto: " + com.kiosco.util.Formato.moneda(vuelto));
             }
-        }
-
-        // Refrescar el desglose de cuotas de los métodos a crédito
-        for (MetodoPago m : metodosActivos.values()) {
-            if (FormaPago.CREDITO.equals(m.forma)) actualizarCuota(m);
         }
 
         boolean cubierto = metodosActivos.isEmpty() || fiado || sumaMetodos().compareTo(total) >= 0;
@@ -721,19 +694,9 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         btnCobrar.setEnabled(!carritoVacio && cubierto);
     }
 
-    /** Muestra cuánto queda cada cuota para un pago a crédito. */
-    private void actualizarCuota(MetodoPago m) {
-        if (m.lblCuota == null || m.cmbCuotas == null) return;
-        BigDecimal monto = parse(m.txtMonto.getText());
-        int n;
-        try { n = Integer.parseInt((String) m.cmbCuotas.getSelectedItem()); }
-        catch (Exception e) { n = 1; }
-        if (monto.compareTo(BigDecimal.ZERO) > 0 && n > 0) {
-            BigDecimal cuota = monto.divide(new BigDecimal(n), 2, RoundingMode.HALF_UP);
-            m.lblCuota.setText(n + (n > 1 ? " cuotas de $" : " cuota de $") + com.kiosco.util.Formato.numero(cuota));
-        } else {
-            m.lblCuota.setText(" ");
-        }
+    /** Si entre los medios activos hay uno que deja el faltante como deuda (el fiado). */
+    private boolean hayMedioQueGeneraDeuda() {
+        return metodosActivos.keySet().stream().anyMatch(MedioPago::generaDeuda);
     }
 
     // ════════════════════════════ COBRAR ════════════════════════════
@@ -758,27 +721,26 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         List<Pago> aRegistrar = new ArrayList<>();
 
         if (metodosActivos.isEmpty()) {
-            aRegistrar.add(new Pago(FormaPago.EFECTIVO, total)); // sin método → efectivo por el total
+            aRegistrar.add(new Pago(MedioPago.EFECTIVO.getCodigo(), total)); // sin método → efectivo por el total
         } else {
             BigDecimal sumaNoEfectivo = BigDecimal.ZERO;
             boolean efectivoActivo = false;
             for (MetodoPago m : metodosActivos.values()) {
-                if (FormaPago.EFECTIVO.equals(m.forma)) { efectivoActivo = true; continue; }
+                // El efectivo se registra al final por lo que falta (el vuelto no entra a la caja).
+                if (MedioPago.afectaCaja(m.forma)) { efectivoActivo = true; continue; }
                 BigDecimal monto = parse(m.txtMonto.getText());
                 if (monto.compareTo(BigDecimal.ZERO) <= 0) { mostrarError("Ingresá el monto de " + etiqueta(m.forma) + "."); return; }
-                Pago p = construirPago(m, monto);
-                if (p == null) return; // validación de extras falló
-                aRegistrar.add(p);
+                aRegistrar.add(construirPago(m, monto));
                 sumaNoEfectivo = sumaNoEfectivo.add(monto);
             }
             if (efectivoActivo) {
                 BigDecimal efe = total.subtract(sumaNoEfectivo);
                 if (efe.compareTo(BigDecimal.ZERO) < 0) efe = BigDecimal.ZERO;
-                if (efe.compareTo(BigDecimal.ZERO) > 0) aRegistrar.add(new Pago(FormaPago.EFECTIVO, efe));
+                if (efe.compareTo(BigDecimal.ZERO) > 0) aRegistrar.add(new Pago(MedioPago.EFECTIVO.getCodigo(), efe));
             }
             BigDecimal cubierto = BigDecimal.ZERO;
             for (Pago p : aRegistrar) cubierto = cubierto.add(p.getMonto());
-            boolean fiado = metodosActivos.containsKey(FormaPago.CUENTA_CORRIENTE);
+            boolean fiado = hayMedioQueGeneraDeuda();
             if (!fiado && cubierto.compareTo(total) < 0) {
                 mostrarError("Faltan " + com.kiosco.util.Formato.moneda(total.subtract(cubierto)) + " para cubrir el total.");
                 return;
@@ -792,42 +754,19 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     /**
-     * Construye el {@code Pago} de una forma no efectiva con sus datos validados.
-     * Tarjetas: exigen exactamente 4 dígitos y se guardan como "****1234" (solo se conservan los últimos
-     * 4 por seguridad); crédito suma las cuotas. Transferencia: exige CBU o alias configurado y guarda
-     * CBU, banco y referencia opcional.
+     * Construye el {@code Pago} de una forma no efectiva. Si el medio pide referencia, guarda la
+     * que se haya escrito (opcional) y el CBU/alias y banco configurados, si los hay.
      *
-     * @return el pago listo, o {@code null} si falta algún dato (ya se avisó al usuario)
+     * @return el pago listo
      */
     private Pago construirPago(MetodoPago m, BigDecimal monto) {
         Pago p = new Pago(m.forma, monto);
-        switch (m.forma) {
-            case FormaPago.DEBITO:
-            case FormaPago.CREDITO: {
-                String dig = m.txtDigitos != null ? m.txtDigitos.getText().trim() : "";
-                if (!dig.matches("\\d{4}")) {
-                    mostrarError("Ingresá los últimos 4 dígitos de la tarjeta (" + etiqueta(m.forma) + ").");
-                    return null;
-                }
-                p.setTipoTarjeta(m.forma);
-                p.setReferencia("****" + dig);
-                if (FormaPago.CREDITO.equals(m.forma) && m.cmbCuotas != null) {
-                    p.setCuotas(Integer.valueOf((String) m.cmbCuotas.getSelectedItem()));
-                }
-                break;
-            }
-            case FormaPago.TRANSFERENCIA: {
-                String cbu = !cbuConfig.isEmpty() ? cbuConfig : aliasConfig;
-                if (cbu.isEmpty()) {
-                    mostrarError("Configurá el CBU/alias en Configuración del sistema antes de cobrar por transferencia.");
-                    return null;
-                }
-                p.setCbu(cbu);
-                if (!bancoConfig.isEmpty()) p.setBanco(bancoConfig);
-                if (m.txtReferencia != null && !m.txtReferencia.getText().trim().isEmpty()) p.setReferencia(m.txtReferencia.getText().trim());
-                break;
-            }
-            default: break;
+        if (m.txtReferencia != null) {
+            String ref = m.txtReferencia.getText().trim();
+            if (!ref.isEmpty()) p.setReferencia(ref);
+            String cbu = !cbuConfig.isEmpty() ? cbuConfig : aliasConfig;
+            if (!cbu.isEmpty()) p.setCbu(cbu);
+            if (!bancoConfig.isEmpty()) p.setBanco(bancoConfig);
         }
         return p;
     }
@@ -1034,16 +973,13 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     // Forma de pago activa en pantalla: su código, el panel visual y sus campos. Los campos opcionales
-    // (dígitos, cuotas, referencia, vuelto, valor de cuota) son null si esa forma no los usa.
+    // (referencia, vuelto) son null si esa forma no los usa.
     private static class MetodoPago {
         String forma;
         JPanel panel;
         JTextField txtMonto;
-        JTextField txtDigitos;
-        JComboBox<String> cmbCuotas;
         JTextField txtReferencia;
         JLabel lblVuelto;
-        JLabel lblCuota;
         /** false mientras el monto sea el sugerido automáticamente (recién tocado el botón, o el
          *  carrito cambió y se re-sugirió); true en cuanto el usuario escribe algo distinto a mano.
          *  Solo se re-sugiere un monto mientras siga en false: una vez que el usuario lo tocó,

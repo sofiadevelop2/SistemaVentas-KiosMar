@@ -24,26 +24,28 @@ import java.util.stream.Collectors;
  */
 public enum MedioPago {
 
-    //            código BD                    etiqueta              caja   deuda  cliente ventas compras
-    EFECTIVO     (FormaPago.EFECTIVO,         "Efectivo",           true,  false, false,  true,  true),
-    TRANSFERENCIA(FormaPago.TRANSFERENCIA,    "Transferencia / QR", false, false, false,  true,  true),
-    FIADO        (FormaPago.CUENTA_CORRIENTE, "Fiado",              false, true,  true,   true,  false);
+    //            código BD                    etiqueta              caja   deuda  cliente refer. ventas compras
+    EFECTIVO     (FormaPago.EFECTIVO,         "Efectivo",           true,  false, false,  false, true,  true),
+    TRANSFERENCIA(FormaPago.TRANSFERENCIA,    "Transferencia / QR", false, false, false,  true,  true,  true),
+    FIADO        (FormaPago.CUENTA_CORRIENTE, "Fiado",              false, true,  true,   false, true,  false);
 
     private final String codigo;
     private final String etiqueta;
     private final boolean afectaCaja;
     private final boolean generaDeuda;
     private final boolean requiereCliente;
+    private final boolean pideReferencia;
     private final boolean enVentas;
     private final boolean enCompras;
 
     MedioPago(String codigo, String etiqueta, boolean afectaCaja, boolean generaDeuda,
-              boolean requiereCliente, boolean enVentas, boolean enCompras) {
+              boolean requiereCliente, boolean pideReferencia, boolean enVentas, boolean enCompras) {
         this.codigo = codigo;
         this.etiqueta = etiqueta;
         this.afectaCaja = afectaCaja;
         this.generaDeuda = generaDeuda;
         this.requiereCliente = requiereCliente;
+        this.pideReferencia = pideReferencia;
         this.enVentas = enVentas;
         this.enCompras = enCompras;
     }
@@ -62,6 +64,9 @@ public enum MedioPago {
 
     /** Solo se puede usar con un cliente elegido. */
     public boolean requiereCliente() { return requiereCliente; }
+
+    /** Al cobrar se ofrece un campo opcional de referencia (n.º de operación, alias, etc.). */
+    public boolean pideReferencia() { return pideReferencia; }
 
     /** Devuelve el medio con ese código, o {@code null} si el código es viejo o desconocido. */
     public static MedioPago desdeCodigo(String codigo) {
