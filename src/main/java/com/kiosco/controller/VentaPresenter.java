@@ -3,7 +3,7 @@ package com.kiosco.controller;
 import com.kiosco.model.*;
 import com.kiosco.service.*;
 import com.kiosco.ui.VentaView;
-import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.MedioPago;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 
@@ -273,7 +273,7 @@ public class VentaPresenter {
     /**
      * Atajo para agregar un pago indicando solo medio y monto.
      *
-     * @param medioPago forma de pago (ver {@code FormaPago}: efectivo, cuenta corriente, etc.)
+     * @param medioPago forma de pago (ver {@code MedioPago}: efectivo, transferencia, fiado)
      * @param monto     importe pagado con ese medio
      */
     public void agregarPago(String medioPago, BigDecimal monto) {
@@ -296,7 +296,7 @@ public class VentaPresenter {
             return;
         }
 
-        if (FormaPago.CUENTA_CORRIENTE.equals(pago.getFormaPago())) {
+        if (MedioPago.requiereCliente(pago.getFormaPago())) {
             if (ventaActual.getCliente() == null) {
                 view.mostrarError("Debe seleccionar un cliente para fiar.");
                 return;

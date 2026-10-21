@@ -5,6 +5,7 @@ import com.kiosco.model.*;
 import com.kiosco.util.HibernateUtil;
 import com.kiosco.util.Roles;
 import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.EstadoVenta;
 import com.kiosco.constants.EstadoCaja;
 import com.kiosco.constants.TipoMovimientoCaja;
@@ -227,9 +228,18 @@ public class VentaService {
             validarStockSuficiente(d, usuario);
         }
         
-        // 3. Cuenta corriente (CC) válida si algún pago es a fiado
+        // 3. Solo medios que se ofrecen al vender (los códigos viejos, como DEBITO, quedan
+        //    para el historial pero no se aceptan en una venta nueva).
+        for (Pago p : venta.getPagos()) {
+            MedioPago medio = MedioPago.desdeCodigo(p.getFormaPago());
+            if (medio == null || !MedioPago.paraVentas().contains(medio))
+                throw new IllegalArgumentException(
+                    "Forma de pago no disponible para vender: " + FormaPago.etiqueta(p.getFormaPago()));
+        }
+
+        // 4. Cuenta corriente (CC) válida si algún pago es a fiado
         boolean tienePagoCC = venta.getPagos().stream()
-            .anyMatch(p -> FormaPago.CUENTA_CORRIENTE.equals(p.getFormaPago()));
+            .anyMatch(p -> MedioPago.generaDeuda(p.getFormaPago()));
         
         if (tienePagoCC) {
             validarCuentaCorriente(venta);
@@ -296,7 +306,7 @@ public class VentaService {
 
         // Verificar límite de crédito si está definido: se suman todos los pagos a fiado de la venta.
         BigDecimal pagoCC = venta.getPagos().stream()
-            .filter(p -> FormaPago.CUENTA_CORRIENTE.equals(p.getFormaPago()))
+            .filter(p -> MedioPago.generaDeuda(p.getFormaPago()))
             .map(Pago::getMonto)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -457,16 +467,16 @@ public class VentaService {
                     + com.kiosco.util.Formato.numero(cc.getSaldoDeuda())
                     + ". Volvé a elegir el cliente para cobrar la deuda actual.");
 
-            // 5. Pagos y movimientos: cada pago se guarda; el efectivo entra a la caja y el
-            //    fiado suma deuda. Otras formas (tarjeta, transferencia, etc.) solo quedan registradas.
+            // 5. Pagos y movimientos: cada pago se guarda y su medio decide el efecto (ver
+            //    MedioPago): el efectivo entra a la caja, el fiado suma deuda y la
+            //    transferencia solo queda registrada.
             for (Pago p : venta.getPagos()) {
                 ventaPagoDAO.insert(p, venta, usuarioGestionado, em);
 
-                if (FormaPago.EFECTIVO.equals(p.getFormaPago())) {
+                if (MedioPago.afectaCaja(p.getFormaPago()))
                     registrarMovimientoCaja(venta, p.getMonto(), turnoGestionado, usuarioGestionado, em);
-                } else if (FormaPago.CUENTA_CORRIENTE.equals(p.getFormaPago())) {
+                if (MedioPago.generaDeuda(p.getFormaPago()))
                     registrarMovimientoFiado(venta, p.getMonto(), cc, usuarioGestionado, em);
-                }
             }
 
             // 6. Cobro de deuda anterior: si el cliente aprovechó la venta para pagar deuda
@@ -785,15 +795,15 @@ public class VentaService {
                     "Completá la devolución de los ítems restantes con 'Devolver'.");
             }
 
-            // Revertir el DINERO de cada pago (contempla pago mixto: efectivo + fiado).
+            // Revertir el DINERO de cada pago (contempla pago mixto: efectivo + fiado), con el
+            // mismo criterio que al cobrar: el medio de cada pago decide si toca caja o deuda.
             // Reutiliza las mismas primitivas que devolverItem.
             String desc = "Anulación - Venta #" + venta.getNumeroVenta();
             for (VentaPago vp : venta.getVentaPagos()) {
-                if (FormaPago.EFECTIVO.equals(vp.getFormaPago())) {
+                if (MedioPago.afectaCaja(vp.getFormaPago()))
                     reembolsarEfectivo(venta, vp.getMonto(), usuario, desc, ReferenciaTipo.ANULACION, em);
-                } else if (FormaPago.CUENTA_CORRIENTE.equals(vp.getFormaPago())) {
+                if (MedioPago.generaDeuda(vp.getFormaPago()))
                     reembolsarFiado(venta, vp.getMonto(), usuario, desc, em);
-                }
             }
 
             // El cobro de deuda vieja hecho con la venta viaja en el mismo pago: al devolver
@@ -1010,8 +1020,8 @@ public class VentaService {
             BigDecimal fiadoVenta = BigDecimal.ZERO;
             boolean fueEfectivo = false;
             for (VentaPago vp : venta.getVentaPagos()) {
-                if (FormaPago.CUENTA_CORRIENTE.equals(vp.getFormaPago())) fiadoVenta = fiadoVenta.add(vp.getMonto());
-                else if (FormaPago.EFECTIVO.equals(vp.getFormaPago())) fueEfectivo = true;
+                if (MedioPago.generaDeuda(vp.getFormaPago())) fiadoVenta = fiadoVenta.add(vp.getMonto());
+                if (MedioPago.afectaCaja(vp.getFormaPago())) fueEfectivo = true;
             }
             BigDecimal aCuentaCorriente = BigDecimal.ZERO;
             CuentaCorriente cc = venta.getCliente() != null
@@ -1025,7 +1035,7 @@ public class VentaService {
             }
             // Lo que no se pudo bajar de la deuda se devuelve en efectivo si la venta se cobró en
             // efectivo o fiado (un fiado ya saldado es plata que el cliente puso). Una venta solo
-            // con tarjeta o transferencia no registra reembolso, igual que antes.
+            // con transferencia (o tarjeta, en ventas viejas) no registra reembolso, igual que antes.
             BigDecimal aEfectivo = (fueEfectivo || fiadoVenta.signum() > 0)
                 ? montoDevuelto.subtract(aCuentaCorriente) : BigDecimal.ZERO;
 

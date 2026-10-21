@@ -429,6 +429,46 @@ public class VentaServiceTest {
         assertEquals(new BigDecimal("1000.00"), cajaService.calcularEfectivoEsperado(turno));
     }
 
+    /**
+     * Venta por transferencia / QR: el dinero no pasa por el cajón, así que ni cobrarla ni
+     * anularla cambia el efectivo esperado (y anularla no exige efectivo disponible).
+     */
+    @Test
+    public void transferencia_ventaYAnulacion_noTocanLaCaja() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_transf");
+        Producto producto = crearProducto("Alfajor", new BigDecimal("800.00"), 10);
+        cajaService.abrirCaja(admin, new BigDecimal("100.00"));
+
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 2);
+        venta.agregarPago(new Pago(FormaPago.TRANSFERENCIA, venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, admin);
+        assertEquals(new BigDecimal("100.00"), cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo()));
+
+        ventaService.anularVenta(venta.getId(), admin, "Prueba");
+        assertEquals(Integer.valueOf(10), stockActualDe(producto.getId()));
+        assertEquals(new BigDecimal("100.00"), cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo()));
+    }
+
+    /** Débito ya no se ofrece: queda en el historial, pero una venta nueva con ese código se rechaza. */
+    @Test
+    public void procesarVenta_formaDePagoVieja_rechaza() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_debito");
+        Producto producto = crearProducto("Galletitas", new BigDecimal("500.00"), 10);
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.DEBITO, venta.getTotalFinal()));
+        try {
+            ventaService.procesarVentaCompleta(venta, admin);
+            fail("Débito ya no se acepta en ventas nuevas");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("Débito"));
+        }
+        assertEquals(0L, contarVentas());
+    }
+
     /** Un VENDEDOR no tiene {@code VENTAS_ANULAR}: anular es una decisión de encargado o administrador. */
     @Test(expected = SinPermisoException.class)
     public void anularVenta_vendedorSinPermiso_rechaza() throws Exception {
