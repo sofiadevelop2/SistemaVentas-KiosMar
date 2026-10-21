@@ -1,6 +1,6 @@
 package com.kiosco.service;
 
-import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.TipoMovimientoCC;
 import com.kiosco.constants.Permisos;
@@ -368,7 +368,7 @@ public class CuentaCorrienteService {
 
             // Si es efectivo, impacta en caja (ingreso). El movimiento queda referido a la cuenta
             // corriente para poder rastrear de dónde vino esa plata.
-            if (FormaPago.EFECTIVO.equals(formaPago)) {
+            if (MedioPago.afectaCaja(formaPago)) {
                 CajaTurno turno = cajaService.getTurnoActivo();
                 if (turno == null) throw new IllegalStateException("Caja cerrada. No se puede recibir efectivo.");
                 CajaTurno turnoGest = em.find(CajaTurno.class, turno.getId());

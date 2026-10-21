@@ -1,6 +1,7 @@
 package com.kiosco.ui;
 
 import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.MedioPago;
 
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraDetalle;
@@ -323,20 +324,18 @@ public class NuevaCompraFrame extends JInternalFrame {
     }
 
     /**
-     * Cuatro botones de selección múltiple (efectivo, débito, transferencia, crédito) en grilla de 2x2.
-     * Al marcar uno aparece su fila de monto; al desmarcarlo, desaparece.
+     * Un botón de selección múltiple por cada medio con el que se le paga a un proveedor
+     * ({@link MedioPago#paraCompras()}). Al marcar uno aparece su fila de monto; al desmarcarlo,
+     * desaparece. Lo que no se cubre con pagos queda "a crédito" con el proveedor.
      */
     private JComponent buildTogglesPago() {
-        JPanel grid = new JPanel(new GridLayout(2, 2, 8, 8));
+        List<MedioPago> medios = MedioPago.paraCompras();
+        JPanel grid = new JPanel(new GridLayout(1, medios.size(), 8, 8));
         grid.setOpaque(false);
         grid.setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
-        // Las etiquetas salen de FormaPago.etiqueta(), que es la fuente única de esos textos.
-        String[] formas = {
-            FormaPago.EFECTIVO, FormaPago.DEBITO,
-            FormaPago.TRANSFERENCIA, FormaPago.CREDITO
-        };
-        for (String forma : formas) {
-            JToggleButton b = new JToggleButton(FormaPago.etiqueta(forma));
+        for (MedioPago medio : medios) {
+            String forma = medio.getCodigo();
+            JToggleButton b = new JToggleButton(medio.getEtiqueta());
             b.setFocusPainted(false);
             b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             estiloToggle(b, false);

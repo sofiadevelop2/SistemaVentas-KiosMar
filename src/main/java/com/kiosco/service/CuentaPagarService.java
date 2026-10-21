@@ -1,6 +1,6 @@
 package com.kiosco.service;
 
-import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
@@ -95,8 +95,8 @@ public class CuentaPagarService {
      *
      * @param compraId   compra que se paga
      * @param monto      importe del pago, en {@code BigDecimal} para no perder centavos
-     * @param formaPago  si es efectivo (sin importar mayúsculas) se descuenta de la caja;
-     *                   otras formas (transferencia, etc.) solo quedan en el historial
+     * @param formaPago  uno de {@link MedioPago#paraCompras()}: el efectivo se descuenta de la
+     *                   caja; la transferencia / QR solo queda en el historial
      * @param referencia dato libre para identificar el pago (por ejemplo, nro. de transferencia)
      * @param usuario    quien registra el pago; queda guardado en el pago y en el movimiento de caja
      * @throws SinPermisoException      si el usuario no tiene el permiso CUENTAS_PAGAR
@@ -112,6 +112,7 @@ public class CuentaPagarService {
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto del pago debe ser mayor a cero.");
         com.kiosco.util.Montos.validarEscalaYMaximo(monto, "El monto del pago", com.kiosco.util.Montos.MAXIMO);
+        CompraService.exigirMedioDeCompras(formaPago);
 
         // EntityManager: objeto de JPA que representa una "conversación" con la base;
         // se abre uno por operación y se cierra siempre en el finally.
@@ -133,7 +134,7 @@ public class CuentaPagarService {
 
             // 3) EGRESO de caja solo si sale dinero real (efectivo).
             // Si no hay caja abierta se lanza excepción y se deshace todo el pago.
-            if (formaPago != null && FormaPago.EFECTIVO.equalsIgnoreCase(formaPago)) {
+            if (MedioPago.afectaCaja(formaPago)) {
                 registrarMovimientoCaja(em, u, TipoMovimientoCaja.EGRESO, monto,
                     "Pago Prov. Fac: " + compra.getNumeroFactura(), compraId);
             }
@@ -203,7 +204,7 @@ public class CuentaPagarService {
             Usuario u = em.find(Usuario.class, usuario.getId());
 
             // 1) Contra-asiento INGRESO si el pago original fue efectivo: la plata vuelve a la caja.
-            if (FormaPago.EFECTIVO.equalsIgnoreCase(pago.getFormaPago())) {
+            if (MedioPago.afectaCaja(pago.getFormaPago())) {
                 registrarMovimientoCaja(em, u, TipoMovimientoCaja.INGRESO, pago.getMonto(),
                     "ANULACIÓN Pago Fac: " + compra.getNumeroFactura(), compra.getId());
             }

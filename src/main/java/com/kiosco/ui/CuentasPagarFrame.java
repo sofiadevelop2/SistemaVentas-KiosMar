@@ -1,6 +1,6 @@
 package com.kiosco.ui;
 
-import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.MedioPago;
 
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraPago;
@@ -476,8 +476,15 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         // Un único diálogo pide monto, medio de pago y referencia.
         JTextField txtMonto = new JTextField(saldo.toPlainString(), 12);
-        JComboBox<String> cmbForma = new JComboBox<>(new String[]{
-            FormaPago.EFECTIVO, FormaPago.TRANSFERENCIA, FormaPago.TARJETA, FormaPago.OTRO});
+        JComboBox<MedioPago> cmbForma = new JComboBox<>(MedioPago.paraCompras().toArray(new MedioPago[0]));
+        cmbForma.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override
+            public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value,
+                    int index, boolean isSelected, boolean cellHasFocus) {
+                String texto = value instanceof MedioPago ? ((MedioPago) value).getEtiqueta() : "";
+                return super.getListCellRendererComponent(list, texto, index, isSelected, cellHasFocus);
+            }
+        });
         JTextField txtRef = new JTextField(12);
 
         JPanel form = new JPanel(new java.awt.GridBagLayout());
@@ -516,7 +523,7 @@ public class CuentasPagarFrame extends JInternalFrame {
             if (monto.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("El monto debe ser mayor a 0");
             if (monto.compareTo(saldo) > 0) throw new IllegalArgumentException("El pago excede la deuda pendiente.");
 
-            String forma = (String) cmbForma.getSelectedItem();
+            String forma = ((MedioPago) cmbForma.getSelectedItem()).getCodigo();
             String ref = txtRef.getText().trim();
 
             // Llamada al servicio

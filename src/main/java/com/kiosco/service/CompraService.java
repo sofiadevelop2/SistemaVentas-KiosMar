@@ -15,6 +15,7 @@ import com.kiosco.model.Proveedor;
 import com.kiosco.model.Usuario;
 import com.kiosco.util.HibernateUtil;
 import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.EstadoCompra;
 import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.Permisos;
@@ -134,6 +135,17 @@ public class CompraService {
                 compra.getFechaVencimiento() == null)
             throw new IllegalArgumentException(
                 "Las compras a crédito requieren fecha de vencimiento.");
+    }
+
+    /**
+     * Rechaza un medio que no se ofrece para pagar a proveedores (ver {@link MedioPago#paraCompras()}).
+     * Lo que no se paga queda "a crédito": no es un pago, es el saldo de la compra.
+     */
+    static void exigirMedioDeCompras(String formaPago) {
+        MedioPago medio = MedioPago.desdeCodigo(formaPago);
+        if (medio == null || !MedioPago.paraCompras().contains(medio))
+            throw new IllegalArgumentException(
+                "Forma de pago no disponible para pagar a un proveedor: " + FormaPago.etiqueta(formaPago));
     }
 
     // El pago de compras se hace en CuentaPagarService.registrarPago. El estado de pago
@@ -477,6 +489,7 @@ public class CompraService {
         // 4) Suma de los abonos (cada pago debe ser mayor a cero y la suma no puede pasar el total).
         BigDecimal abono = BigDecimal.ZERO;
         for (CompraPago p : pagos) {
+            exigirMedioDeCompras(p.getFormaPago());
             if (p.getMonto() == null || p.getMonto().compareTo(BigDecimal.ZERO) <= 0)
                 throw new IllegalArgumentException("Cada pago debe tener un monto mayor a cero.");
             com.kiosco.util.Montos.validarEscalaYMaximo(p.getMonto(), "El monto del pago", com.kiosco.util.Montos.MAXIMO);
@@ -542,8 +555,8 @@ public class CompraService {
                     : (saldo.compareTo(BigDecimal.ZERO) > 0 ? "Abono inicial" : "Pago total"));
                 em.persist(p);
 
-                // Movimiento de caja solo para los pagos en efectivo.
-                if (FormaPago.EFECTIVO.equals(p.getFormaPago())) {
+                // Movimiento de caja solo si el medio pasa por el cajón (efectivo).
+                if (MedioPago.afectaCaja(p.getFormaPago())) {
                     registrarMovimientoCajaCompra(
                         compra, p.getMonto(), TipoMovimientoCaja.EGRESO,
                         "Compra #" + compra.getId() + " - Prov: " +

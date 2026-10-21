@@ -443,6 +443,47 @@ public class CompraServiceTest {
         assertEquals(0, new BigDecimal("1000.00").compareTo(compraPorId(compra.getId()).getSaldoPendiente()));
     }
 
+    /** Débito ya no se ofrece para pagar a proveedores: una compra nueva con ese pago se rechaza entera. */
+    @Test
+    public void registrarCompra_formaDePagoVieja_rechazaSinTocarNada() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_c_vieja");
+        Proveedor prov = crearProveedor("Proveedor V");
+        Producto prod = crearProducto("Fideos", 3);
+        cajaService.abrirCaja(admin, new BigDecimal("5000.00"));
+
+        Compra compra = nuevaCompra(prov, prod, 10, "100.00");
+        List<CompraPago> pagos = new ArrayList<>();
+        pagos.add(pago(FormaPago.DEBITO, "1000.00"));
+        try {
+            compraService.registrarCompra(compra, pagos, admin);
+            fail("Débito ya no se acepta");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("Débito"));
+        }
+        assertEquals(0L, contarCompras());
+        assertEquals(Integer.valueOf(3), stockDe(prod.getId()));
+    }
+
+    /** Al proveedor no se le paga "fiado": Cuentas a Pagar solo acepta los medios de compras. */
+    @Test
+    public void cuentaPagar_pagoConFiado_rechaza() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_cp_fiado");
+        Proveedor prov = crearProveedor("Proveedor F");
+        Producto prod = crearProducto("Arroz", 0);
+        Compra compra = nuevaCompra(prov, prod, 10, "100.00");
+        compra.setFechaVencimiento(LocalDate.now().plusDays(30));
+        compraService.registrarCompra(compra, new ArrayList<CompraPago>(), admin);
+
+        try {
+            new CuentaPagarService().registrarPago(compra.getId(), new BigDecimal("100.00"),
+                FormaPago.CUENTA_CORRIENTE, null, admin);
+            fail("Fiado no es un medio para pagar a proveedores");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("Fiado"));
+        }
+        assertEquals(0, new BigDecimal("1000.00").compareTo(compraPorId(compra.getId()).getSaldoPendiente()));
+    }
+
     /** Anular un pago de una compra cancelada le volvería a poner deuda a algo que ya no se debe. */
     @Test
     public void cuentaPagar_anularPagoDeCompraCancelada_rechaza() throws Exception {
