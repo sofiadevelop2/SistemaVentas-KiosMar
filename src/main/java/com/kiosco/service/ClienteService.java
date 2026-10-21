@@ -237,7 +237,8 @@ public class ClienteService {
                         "No se puede desactivar: el cliente tiene deuda pendiente en cuenta corriente.");
             }
         }
-        clienteDAO.save(cliente);
+        // Al dar de alta, el DAO le crea también su cuenta para fiar (misma transacción).
+        clienteDAO.save(cliente, usuario != null ? usuario.getId() : null);
         
         // 5. Auditoría
         if (usuario != null) {

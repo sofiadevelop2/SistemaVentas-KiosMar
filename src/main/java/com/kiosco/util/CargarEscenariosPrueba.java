@@ -11,6 +11,7 @@ import com.kiosco.model.Producto;
 import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
 import com.kiosco.service.CajaService;
+import com.kiosco.service.ClienteService;
 import com.kiosco.service.CuentaCorrienteService;
 import com.kiosco.service.VentaService;
 
@@ -138,32 +139,25 @@ public final class CargarEscenariosPrueba {
         }
     }
 
-    /** Devuelve el cliente con ese documento; si no existe, lo crea con su cuenta corriente activa. */
+    /**
+     * Devuelve el cliente con ese documento; si no existe, lo da de alta como en la pantalla
+     * de clientes (nace con su cuenta para fiar). En los dos casos le fija el límite de crédito.
+     */
     private static Cliente asegurarCliente(String documento, String nombre, String apellido,
                                            BigDecimal limite, Usuario admin) throws Exception {
         Cliente c = cliente(documento);
-        if (c != null && new CuentaCorrienteDAO().findByClienteId(c.getId()) != null) return c;
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
-            if (c == null) {
-                c = new Cliente(nombre, apellido);
-                c.setDocumento(documento);
-                em.persist(c);
-            }
-            CuentaCorriente cc = new CuentaCorriente();
-            cc.setCliente(em.getReference(Cliente.class, c.getId()));
-            cc.setUsuario(em.getReference(Usuario.class, admin.getId()));
-            cc.setLimiteCredito(limite);
-            cc.setSaldoDeuda(BigDecimal.ZERO);
-            cc.setActiva(true);
-            em.persist(cc);
-            em.getTransaction().commit();
-            return c;
-        } finally {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            em.close();
+        if (c == null) {
+            c = new Cliente(nombre, apellido);
+            c.setDocumento(documento);
+            c.setTelefono("11 5555-" + documento.substring(documento.length() - 4));
+            c = new ClienteService().save(c, admin);
         }
+        CuentaCorriente cc = new CuentaCorrienteDAO().findByClienteId(c.getId());
+        if (cc == null)
+            throw new IllegalStateException(nombre + " " + apellido + " no tiene cuenta corriente: "
+                + "corré antes database/migrations/2026-10-21_cuenta_corriente_para_todo_cliente.sql.");
+        new CuentaCorrienteService().actualizarConfiguracion(cc.getId(), limite, admin);
+        return c;
     }
 
     /** Devuelve el producto con ese código de barras; si no existe, lo crea con stock 50. */

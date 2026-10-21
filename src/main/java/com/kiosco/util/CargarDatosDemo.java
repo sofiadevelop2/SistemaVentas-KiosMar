@@ -519,28 +519,11 @@ public final class CargarDatosDemo {
             clientes.add(c);
             int limite = (Integer) d[4];
             if (limite > 0) {
-                habilitarFiado(c, new BigDecimal(limite).setScale(2));
+                // La cuenta para fiar nace con el cliente; acá solo se le pone un tope.
+                CuentaCorriente cc = new CuentaCorrienteDAO().findByClienteId(c.getId());
+                cuentas.actualizarConfiguracion(cc.getId(), new BigDecimal(limite).setScale(2), admin);
                 clientesConFiado.add(c);
             }
-        }
-    }
-
-    /** Ninguna pantalla crea hoy la cuenta corriente de un cliente: se crea como en seed.sql. */
-    private void habilitarFiado(Cliente c, BigDecimal limite) {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
-            CuentaCorriente cc = new CuentaCorriente();
-            cc.setCliente(em.getReference(Cliente.class, c.getId()));
-            cc.setUsuario(em.getReference(Usuario.class, admin.getId()));
-            cc.setLimiteCredito(limite);
-            cc.setSaldoDeuda(BigDecimal.ZERO);
-            cc.setActiva(true);
-            em.persist(cc);
-            em.getTransaction().commit();
-        } finally {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            em.close();
         }
     }
 

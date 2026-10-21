@@ -46,7 +46,7 @@ public class ClienteServiceEdicionTest {
             // test dejan ventas, turnos y compras al terminar).
             for (String t : new String[] {"venta_pagos", "venta_detalles", "cc_movimientos", "ventas",
                     "compra_pagos", "compra_detalles", "compras", "caja_movimientos", "caja_turnos",
-                    "movimientos_stock", "auditoria", "cuentas_corrientes", "clientes", "usuarios"})
+                    "movimientos_stock", "auditoria", "cuentas_corrientes", "clientes", "productos", "usuarios"})
                 em.createNativeQuery("DELETE FROM " + t).executeUpdate();
             em.getTransaction().commit();
         } finally {
@@ -79,25 +79,90 @@ public class ClienteServiceEdicionTest {
         c.setDocumento("20000001");
         c.setTelefono("3764111111");
         c.setActivo(true);
-        clienteService.save(c, admin);
-        EntityManager em = HibernateUtil.getEntityManager();
-        CuentaCorriente cc;
-        try {
-            em.getTransaction().begin();
-            cc = new CuentaCorriente();
-            cc.setCliente(em.find(Cliente.class, c.getId()));
-            cc.setUsuario(em.find(Usuario.class, admin.getId()));
-            cc.setLimiteCredito(new BigDecimal("50000.00"));
-            cc.setSaldoDeuda(BigDecimal.ZERO);
-            cc.setActiva(true);
-            em.persist(cc);
-            em.getTransaction().commit();
-        } finally {
-            em.close();
-        }
+        clienteService.save(c, admin); // nace con su cuenta para fiar
+        CuentaCorriente cc = ccService.findByClienteId(c.getId());
         if (new BigDecimal(deuda).signum() > 0)
             ccService.registrarMovimiento(cc.getId(), new BigDecimal(deuda), TipoMovimientoCC.DEUDA, null, "fiado", admin);
         return clienteService.findById(c.getId());
+    }
+
+    /**
+     * Todo cliente registrado nace con su cuenta para fiar: activa, sin deuda y sin tope. Así se
+     * le puede fiar en el punto de venta sin ningún paso extra, y editarlo no crea otra cuenta.
+     */
+    @Test
+    public void alta_creaLaCuentaParaFiar_yEditarNoLaDuplica() throws Exception {
+        Usuario admin = crearAdmin();
+        Cliente c = new Cliente("Pedro", "Gimenez");
+        c.setDocumento("20000009");
+        c.setTelefono("3764222222");
+        clienteService.save(c, admin);
+
+        CuentaCorriente cc = ccService.findByClienteId(c.getId());
+        assertNotNull("El alta deja la cuenta creada", cc);
+        assertTrue(cc.isActiva());
+        assertEquals(0, BigDecimal.ZERO.compareTo(cc.getSaldoDeuda()));
+        assertEquals("Sin tope hasta que se fije uno", 0, BigDecimal.ZERO.compareTo(cc.getLimiteCredito()));
+
+        Cliente enPantalla = clienteService.findById(c.getId());
+        enPantalla.setTelefono("3764333333");
+        clienteService.save(enPantalla, admin);
+        assertEquals(1L, cuentasDe(c.getId()));
+    }
+
+    /** Se le puede fiar apenas se lo registra: la venta fiada suma la deuda en su cuenta. */
+    @Test
+    public void clienteRecienRegistrado_puedeComprarFiado() throws Exception {
+        Usuario admin = crearAdmin();
+        Cliente c = new Cliente("Marta", "Ruiz");
+        c.setDocumento("20000010");
+        c.setTelefono("3764444444");
+        clienteService.save(c, admin);
+
+        com.kiosco.model.Producto p = new com.kiosco.model.Producto();
+        p.setCodigoBarras("7790000088888");
+        p.setNombre("Galletitas Fiado");
+        p.setPrecioVenta(new BigDecimal("1500.00"));
+        p.setStockActual(5);
+        p.setStockMinimo(1);
+        p.setControlaStock(true);
+        p.setControlaVencimiento(false);
+        p.setActivo(true);
+        p = new ProductoService().save(p, admin);
+        new CajaService().abrirCaja(admin, BigDecimal.ZERO);
+
+        com.kiosco.model.Venta venta = new com.kiosco.model.Venta();
+        venta.setCliente(clienteService.findById(c.getId()));
+        venta.agregarDetalle(p, 1);
+        venta.agregarPago(new com.kiosco.model.Pago(com.kiosco.constants.FormaPago.CUENTA_CORRIENTE, venta.getTotalFinal()));
+        new VentaService().procesarVentaCompleta(venta, admin);
+
+        assertEquals(0, new BigDecimal("1500.00").compareTo(ccService.findByClienteId(c.getId()).getSaldoDeuda()));
+    }
+
+    /** Un cliente sin historial se puede borrar: su cuenta vacía se borra con él. */
+    @Test
+    public void borrarClienteSinHistorial_borraTambienSuCuentaVacia() throws Exception {
+        Usuario admin = crearAdmin();
+        Cliente c = new Cliente("Luis", "Diaz");
+        c.setDocumento("20000011");
+        c.setTelefono("3764555555");
+        clienteService.save(c, admin);
+
+        clienteService.deleteFisico(c.getId(), admin);
+
+        assertNull(clienteService.findById(c.getId()));
+        assertEquals(0L, cuentasDe(c.getId()));
+    }
+
+    private long cuentasDe(Integer clienteId) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return ((Number) em.createNativeQuery(
+                "SELECT COUNT(*) FROM cuentas_corrientes WHERE cliente_id = " + clienteId).getSingleResult()).longValue();
+        } finally {
+            em.close();
+        }
     }
 
     @Test

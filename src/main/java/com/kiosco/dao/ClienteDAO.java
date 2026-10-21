@@ -1,9 +1,12 @@
 package com.kiosco.dao;
 
 import com.kiosco.model.Cliente;
+import com.kiosco.model.CuentaCorriente;
+import com.kiosco.model.Usuario;
 import com.kiosco.util.HibernateUtil;
 
 import javax.persistence.EntityManager;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -99,18 +102,39 @@ public class ClienteDAO {
         }
     }
 
+    /** Actualiza un cliente existente (ver {@link #save(Cliente, Integer)}). */
+    public void save(Cliente cliente) throws SQLException {
+        save(cliente, null);
+    }
+
     /**
      * Crea (si no tiene id) o actualiza el cliente. Corre en su propia transacción; si falla
      * se deshace (rollback) y se lanza {@code SQLException}. Al crear, deja el id generado en
      * el objeto recibido.
+     *
+     * <p>Todo cliente nace con su cuenta corriente para fiar (activa, sin deuda y sin tope de
+     * crédito; el límite se ajusta después en Cuentas Corrientes). Se crea en la misma
+     * transacción: no puede quedar un cliente sin cuenta ni una cuenta sin cliente.</p>
+     *
+     * @param usuarioId quien registra el cliente (queda en la cuenta); obligatorio al crear
      */
-    public void save(Cliente cliente) throws SQLException {
+    public void save(Cliente cliente, Integer usuarioId) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
             if (cliente.getId() == null) {
+                if (usuarioId == null)
+                    throw new IllegalArgumentException("Falta el usuario que registra el cliente.");
                 em.persist(cliente);
                 em.flush(); // fuerza el INSERT para obtener el id generado
+
+                CuentaCorriente cc = new CuentaCorriente();
+                cc.setCliente(cliente);
+                cc.setUsuario(em.getReference(Usuario.class, usuarioId));
+                cc.setLimiteCredito(BigDecimal.ZERO); // cero = sin tope
+                cc.setSaldoDeuda(BigDecimal.ZERO);
+                cc.setActiva(true);
+                em.persist(cc);
             } else {
                 // Solo los datos de la ficha. No se usa em.merge(): copiaría también la deuda y
                 // la fecha de última compra tal como estaban al abrir la pantalla, y pisaría un
@@ -146,6 +170,10 @@ public class ClienteDAO {
             em.getTransaction().begin();
             Cliente c = em.find(Cliente.class, id);
             if (c != null) {
+                // Su cuenta para fiar se va con él: no tiene movimientos (lo garantiza
+                // tieneHistorial) y si quedara impediría borrar al cliente.
+                em.createQuery("DELETE FROM CuentaCorriente cc WHERE cc.cliente.id = :id")
+                    .setParameter("id", id).executeUpdate();
                 em.remove(c);
                 em.getTransaction().commit();
                 return true;
