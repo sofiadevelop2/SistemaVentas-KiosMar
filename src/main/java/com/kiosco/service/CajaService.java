@@ -161,13 +161,8 @@ public class CajaService {
             em.persist(turno);
             em.flush(); // popula turno.id para el movimiento
 
-            CajaMovimiento mov = new CajaMovimiento();
-            mov.setCajaTurno(turno);          // relación gestionada → caja_turno_id
-            mov.setTipoMovimiento(TipoMovimientoCaja.APERTURA);
-            mov.setMonto(montoInicial);
-            mov.setDescripcion("Apertura de Caja");
-            mov.setUsuario(usuarioGestionado);
-            em.persist(mov);
+            cajaMovimientoDAO.save(nuevoMovimiento(turno, TipoMovimientoCaja.APERTURA, montoInicial,
+                "Apertura de Caja", usuarioGestionado, null, null), em);
 
             em.getTransaction().commit();
         } catch (RuntimeException e) {
@@ -250,13 +245,8 @@ public class CajaService {
             managed.setMontoRetiros(egresos);
             // dirty-checking: JPA detecta los cambios y hace el UPDATE al flush
 
-            CajaMovimiento mov = new CajaMovimiento();
-            mov.setCajaTurno(managed);
-            mov.setTipoMovimiento(TipoMovimientoCaja.CIERRE);
-            mov.setMonto(montoFisico);
-            mov.setDescripcion("Cierre de Caja. Dif: " + diferencia);
-            mov.setUsuario(usuarioGestionado);
-            em.persist(mov);
+            cajaMovimientoDAO.save(nuevoMovimiento(managed, TipoMovimientoCaja.CIERRE, montoFisico,
+                "Cierre de Caja. Dif: " + diferencia, usuarioGestionado, null, null), em);
 
             em.getTransaction().commit();
         } catch (IllegalStateException e) {
@@ -609,9 +599,7 @@ public class CajaService {
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto del ingreso debe ser mayor a $0.");
         validarMonto(monto, "El monto del ingreso", false);
-        CajaTurno turno = getTurnoActivo();
-        if (turno == null) throw new IllegalStateException("Caja cerrada. No se pueden registrar ingresos.");
-        registrarMovimientoInterno(turno.getId(), TipoMovimientoCaja.INGRESO, monto, descripcion, usuario);
+        registrarMovimientoInterno(TipoMovimientoCaja.INGRESO, monto, descripcion, usuario, "registrar ingresos");
     }
 
     /**
@@ -631,10 +619,7 @@ public class CajaService {
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto del egreso debe ser mayor a $0.");
         validarMonto(monto, "El monto del egreso", false);
-        CajaTurno turno = getTurnoActivo();
-        if (turno == null) throw new IllegalStateException("Caja cerrada. No se pueden registrar egresos.");
-        exigirEfectivoDisponible(turno, monto, "retirar");
-        registrarMovimientoInterno(turno.getId(), TipoMovimientoCaja.EGRESO, monto, descripcion, usuario);
+        registrarMovimientoInterno(TipoMovimientoCaja.EGRESO, monto, descripcion, usuario, "retirar");
     }
 
     /**
@@ -676,29 +661,70 @@ public class CajaService {
     }
     
     /**
-     * Guarda un movimiento de caja (ingreso o egreso) en su propia transacción. Los permisos y
-     * validaciones ya los hizo quien lo llama. Si algo falla se hace rollback y se informa
-     * como {@code SQLException}. La fecha del movimiento la completa la base de datos.
+     * Ingreso o egreso manual (botones de Control de Caja), en su propia transacción. Los
+     * permisos y el monto ya los validó quien lo llama; el resto lo hace {@link #asentar}.
      */
-    private void registrarMovimientoInterno(Integer turnoId, String tipo, BigDecimal monto, String desc, Usuario usr) throws SQLException {
+    private void registrarMovimientoInterno(String tipo, BigDecimal monto, String desc, Usuario usr,
+                                            String accion) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
-            CajaMovimiento mov = new CajaMovimiento();
-            mov.setCajaTurno(em.getReference(CajaTurno.class, turnoId)); // relación gestionada (FK)
-            mov.setCajaTurnoId(turnoId);                                 // @Transient: campo no persistido, por compatibilidad
-            mov.setTipoMovimiento(tipo);
-            mov.setMonto(monto);
-            mov.setDescripcion(desc);
-            if (usr != null) mov.setUsuario(em.getReference(Usuario.class, usr.getId()));
-            cajaMovimientoDAO.save(mov, em); // em.persist; fecha_movimiento la pone la BD (insertable=false)
+            asentar(tipo, monto, desc, null, null, accion, usr, em);
             em.getTransaction().commit();
+        } catch (IllegalStateException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e; // caja cerrada o sin efectivo: es un aviso para el usuario, no una falla
         } catch (Exception e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw new SQLException("Error al registrar movimiento de caja: " + e.getMessage(), e);
         } finally {
             em.close();
         }
+    }
+
+    /**
+     * Único lugar que mueve dinero de la caja desde una operación: venta, cobro de fiado,
+     * compra, pago a proveedor, anulación, devolución, o un ingreso o retiro manual. Corre
+     * dentro de la transacción de quien llama: si esa operación falla, el movimiento se deshace
+     * con ella.
+     * <ul>
+     *   <li>Exige una caja abierta.</li>
+     *   <li>Un EGRESO exige además que alcance el efectivo (el cajón no queda en negativo).</li>
+     *   <li>El turno queda bloqueado hasta el commit: dos salidas simultáneas no pueden pasar
+     *       las dos el control de efectivo disponible.</li>
+     * </ul>
+     *
+     * @param referenciaId   id de lo que originó el movimiento (venta, compra, cuenta), o null
+     * @param referenciaTipo de qué tipo es esa referencia ({@code ReferenciaTipo}), o null
+     * @param accion         qué se está haciendo, para los avisos: "devolver", "pagar"...
+     * @throws IllegalStateException si la caja está cerrada o no alcanza el efectivo
+     */
+    public void asentar(String tipo, BigDecimal monto, String descripcion, Integer referenciaId,
+                        String referenciaTipo, String accion, Usuario usuario,
+                        EntityManager em) throws SQLException {
+        CajaTurno activo = getTurnoActivo();
+        if (activo == null)
+            throw new IllegalStateException("Caja cerrada: abrí la caja para " + accion + ".");
+        CajaTurno turno = em.find(CajaTurno.class, activo.getId(), javax.persistence.LockModeType.PESSIMISTIC_WRITE);
+        if (TipoMovimientoCaja.EGRESO.equals(tipo)) exigirEfectivoDisponible(turno, monto, accion);
+        Usuario u = usuario != null ? em.getReference(Usuario.class, usuario.getId()) : null;
+        cajaMovimientoDAO.save(nuevoMovimiento(turno, tipo, monto, descripcion, u, referenciaId, referenciaTipo), em);
+    }
+
+    /** Arma un movimiento de caja (sin guardarlo). La fecha la pone la base al insertarlo. */
+    private static CajaMovimiento nuevoMovimiento(CajaTurno turno, String tipo, BigDecimal monto,
+                                                  String descripcion, Usuario usuario,
+                                                  Integer referenciaId, String referenciaTipo) {
+        CajaMovimiento mov = new CajaMovimiento();
+        mov.setCajaTurno(turno);
+        mov.setCajaTurnoId(turno.getId()); // @Transient: campo no persistido, por compatibilidad
+        mov.setTipoMovimiento(tipo);
+        mov.setMonto(monto);
+        mov.setDescripcion(descripcion);
+        mov.setUsuario(usuario);
+        mov.setReferenciaId(referenciaId);
+        mov.setReferenciaTipo(referenciaTipo);
+        return mov;
     }
 
     /**

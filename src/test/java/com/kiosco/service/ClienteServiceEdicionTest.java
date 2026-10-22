@@ -155,6 +155,31 @@ public class ClienteServiceEdicionTest {
         assertEquals(0L, cuentasDe(c.getId()));
     }
 
+    /**
+     * Cobrar fiado en efectivo con la caja cerrada se rechaza entero: el movimiento de caja y el
+     * de la cuenta van en la misma transacción, así que la deuda no baja sin su ingreso de caja.
+     * Con la caja abierta, el ingreso queda en la caja.
+     */
+    @Test
+    public void cobroDeFiadoEnEfectivo_conCajaCerrada_noTocaNada_yAbiertaEntraALaCaja() throws Exception {
+        Usuario admin = crearAdmin();
+        Cliente c = crearClienteConDeuda(admin, "800.00");
+        CuentaCorriente cc = ccService.findByClienteId(c.getId());
+        try {
+            ccService.registrarPagoDeuda(cc.getId(), new BigDecimal("300.00"), com.kiosco.constants.FormaPago.EFECTIVO, admin);
+            fail("Sin caja abierta no se puede recibir efectivo");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("Caja cerrada"));
+        }
+        assertEquals(0, new BigDecimal("800.00").compareTo(ccService.findByClienteId(c.getId()).getSaldoDeuda()));
+
+        CajaService caja = new CajaService();
+        caja.abrirCaja(admin, new BigDecimal("1000.00"));
+        ccService.registrarPagoDeuda(cc.getId(), new BigDecimal("300.00"), com.kiosco.constants.FormaPago.EFECTIVO, admin);
+        assertEquals(0, new BigDecimal("500.00").compareTo(ccService.findByClienteId(c.getId()).getSaldoDeuda()));
+        assertEquals(0, new BigDecimal("1300.00").compareTo(caja.calcularEfectivoEsperado(caja.getTurnoActivo())));
+    }
+
     private long cuentasDe(Integer clienteId) {
         EntityManager em = HibernateUtil.getEntityManager();
         try {

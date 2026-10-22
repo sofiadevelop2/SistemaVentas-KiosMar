@@ -6,11 +6,8 @@ import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
 import com.kiosco.constants.SinPermisoException;
 
-import com.kiosco.dao.CajaMovimientoDAO;
 import com.kiosco.dao.CompraDAO;
 import com.kiosco.dao.CompraPagoDAO;
-import com.kiosco.model.CajaMovimiento;
-import com.kiosco.model.CajaTurno;
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraPago;
 import com.kiosco.model.Usuario;
@@ -50,8 +47,6 @@ public class CuentaPagarService {
     private final CompraDAO compraDAO;
     /** Lectura de los pagos ya registrados de una compra. */
     private final CompraPagoDAO compraPagoDAO;
-    /** Guarda los movimientos de caja dentro de la transacción del pago. */
-    private final CajaMovimientoDAO cajaMovimientoDAO;
     /** Informa cuál es el turno de caja abierto, donde se asientan los pagos en efectivo. */
     private final CajaService cajaService;
     /** Verifica que el usuario tenga el permiso CUENTAS_PAGAR. */
@@ -60,7 +55,6 @@ public class CuentaPagarService {
     public CuentaPagarService() {
         this.compraDAO = new CompraDAO();
         this.compraPagoDAO = new CompraPagoDAO();
-        this.cajaMovimientoDAO = new CajaMovimientoDAO();
         this.cajaService = new CajaService();
         this.usuarioService = new UsuarioService();
     }
@@ -239,22 +233,7 @@ public class CuentaPagarService {
      */
     private void registrarMovimientoCaja(EntityManager em, Usuario usuario, String tipo,
                                          BigDecimal monto, String descripcion, Integer compraId) throws SQLException {
-        CajaTurno turno = cajaService.getTurnoActivo();
-        if (turno == null)
-            throw new IllegalStateException("Caja cerrada. Abra caja para registrar el movimiento.");
-        if (TipoMovimientoCaja.EGRESO.equals(tipo))
-            cajaService.exigirEfectivoDisponible(turno, monto, "pagar");
-        CajaTurno turnoGest = em.find(CajaTurno.class, turno.getId());
-
-        CajaMovimiento mov = new CajaMovimiento();
-        mov.setCajaTurno(turnoGest);
-        mov.setCajaTurnoId(turnoGest.getId());
-        mov.setTipoMovimiento(tipo);
-        mov.setMonto(monto);
-        mov.setDescripcion(descripcion);
-        mov.setUsuario(usuario);
-        mov.setReferenciaId(compraId);
-        mov.setReferenciaTipo(ReferenciaTipo.COMPRA);
-        cajaMovimientoDAO.save(mov, em);
+        cajaService.asentar(tipo, monto, descripcion, compraId, ReferenciaTipo.COMPRA,
+            TipoMovimientoCaja.EGRESO.equals(tipo) ? "pagar" : "devolver el pago", usuario, em);
     }
 }

@@ -62,8 +62,6 @@ public class VentaService {
     private final VentaPagoDAO ventaPagoDAO;
     /** Productos y su stock. */
     private final ProductoDAO productoDAO;
-    /** Movimientos de la caja (entradas y salidas de dinero del turno). */
-    private final CajaMovimientoDAO cajaMovimientoDAO;
     /** Movimientos de la cuenta corriente del cliente (deudas y pagos). */
     private final CcMovimientoDAO ccMovimientoDAO;
     /** Cuenta corriente del cliente: saldo de deuda y límite de crédito. */
@@ -80,7 +78,6 @@ public class VentaService {
         this.ventaDetalleDAO = new VentaDetalleDAO();
         this.ventaPagoDAO = new VentaPagoDAO();
         this.productoDAO = new ProductoDAO();
-        this.cajaMovimientoDAO = new CajaMovimientoDAO();
         this.ccMovimientoDAO = new CcMovimientoDAO();
         this.cuentaCorrienteDAO = new CuentaCorrienteDAO();
         this.auditoriaService = new AuditoriaService();
@@ -474,7 +471,9 @@ public class VentaService {
                 ventaPagoDAO.insert(p, venta, usuarioGestionado, em);
 
                 if (MedioPago.afectaCaja(p.getFormaPago()))
-                    registrarMovimientoCaja(venta, p.getMonto(), turnoGestionado, usuarioGestionado, em);
+                    cajaService.asentar(TipoMovimientoCaja.VENTA_EFECTIVO, p.getMonto(),
+                        "Venta #" + venta.getNumeroVenta(), venta.getId(), ReferenciaTipo.VENTA,
+                        "cobrar", usuarioGestionado, em);
                 if (MedioPago.generaDeuda(p.getFormaPago()))
                     registrarMovimientoFiado(venta, p.getMonto(), cc, usuarioGestionado, em);
             }
@@ -597,25 +596,6 @@ public class VentaService {
         } finally {
             em.close();
         }
-    }
-
-    /**
-     * Asienta en la caja el efectivo cobrado por una venta (movimiento {@code VENTA_EFECTIVO}),
-     * dentro de la transacción del llamador. Queda vinculado a la venta para poder rastrearlo.
-     */
-    private void registrarMovimientoCaja(Venta v, BigDecimal monto,
-                                         CajaTurno turno, Usuario u,
-                                         EntityManager em) {
-        CajaMovimiento mov = new CajaMovimiento();
-        mov.setCajaTurno(turno);            // objeto gestionado por JPA
-        mov.setCajaTurnoId(turno.getId());  // campo @Transient (no persistido), por compatibilidad
-        mov.setTipoMovimiento(TipoMovimientoCaja.VENTA_EFECTIVO);
-        mov.setMonto(monto);
-        mov.setDescripcion("Venta #" + v.getNumeroVenta());
-        mov.setUsuario(u);
-        mov.setReferenciaId(v.getId());
-        mov.setReferenciaTipo(ReferenciaTipo.VENTA);
-        cajaMovimientoDAO.save(mov, em);
     }
 
     /**
@@ -838,33 +818,21 @@ public class VentaService {
     }
 
     /**
-     * Reembolso en EFECTIVO: egreso de caja en el turno activo. El llamador garantiza que
-     * hay turno abierto (anularVenta valida la regla; devolverItem chequea != null).
+     * Reembolso en EFECTIVO: egreso de caja en el turno activo, por {@link CajaService#asentar}
+     * (exige caja abierta y efectivo suficiente).
      * refTipo distingue el origen: "ANULACION" / "DEVOLUCION".
      * El movimiento queda vinculado a la venta y registra quién lo hizo.
      */
     private void reembolsarEfectivo(Venta v, BigDecimal monto, Usuario u, String descripcion,
                                     String refTipo, EntityManager em) {
-        CajaTurno turnoActivo;
         try {
-            turnoActivo = cajaService.getTurnoActivo();
-            cajaService.exigirEfectivoDisponible(turnoActivo, monto, "devolver");
+            cajaService.asentar(TipoMovimientoCaja.EGRESO, monto, descripcion, v.getId(), refTipo,
+                "devolver", u, em);
         } catch (SQLException e) {
             // Se convierte la excepción checked en unchecked para que el catch(RuntimeException)
             // del llamador (anularVenta/devolverItem) la envuelva como SQLException con mensaje legible.
-            throw new RuntimeException("Error al obtener el turno activo: " + e.getMessage(), e);
+            throw new RuntimeException("Error al registrar el reembolso en caja: " + e.getMessage(), e);
         }
-        CajaTurno turnoGest = em.find(CajaTurno.class, turnoActivo.getId());
-        CajaMovimiento mov = new CajaMovimiento();
-        mov.setCajaTurno(turnoGest);
-        mov.setCajaTurnoId(turnoGest.getId());
-        mov.setTipoMovimiento(TipoMovimientoCaja.EGRESO);
-        mov.setMonto(monto);
-        mov.setDescripcion(descripcion);
-        mov.setUsuario(em.getReference(Usuario.class, u.getId()));
-        mov.setReferenciaId(v.getId());
-        mov.setReferenciaTipo(refTipo);
-        cajaMovimientoDAO.save(mov, em);
     }
 
     /**

@@ -4,8 +4,6 @@ import com.kiosco.dao.CompraDAO;
 import com.kiosco.dao.CompraDetalleDAO;
 import com.kiosco.dao.ProductoDAO;
 import com.kiosco.dao.ProveedorDAO;
-import com.kiosco.model.CajaMovimiento;
-import com.kiosco.model.CajaTurno;
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraDetalle;
 import com.kiosco.model.CompraPago;
@@ -416,24 +414,8 @@ public class CompraService {
     private void registrarMovimientoCajaCompra(Compra compra, BigDecimal monto,
                                                String tipo, String descripcion,
                                                Usuario usuario, EntityManager em) throws SQLException {
-        CajaTurno turno = cajaService.getTurnoActivo();
-        if (turno == null)
-            throw new IllegalStateException("Caja cerrada. Abra caja para registrar el pago.");
-
-        if (TipoMovimientoCaja.EGRESO.equals(tipo))
-            cajaService.exigirEfectivoDisponible(turno, monto, "pagar");
-        CajaTurno turnoGestionado = em.find(CajaTurno.class, turno.getId());
-
-        CajaMovimiento mov = new CajaMovimiento();
-        mov.setCajaTurno(turnoGestionado);
-        mov.setCajaTurnoId(turnoGestionado.getId()); // @Transient: campo no persistido, se completa por compatibilidad
-        mov.setTipoMovimiento(tipo);
-        mov.setMonto(monto);
-        mov.setDescripcion(descripcion);
-        mov.setUsuario(usuario);
-        mov.setReferenciaId(compra.getId());
-        mov.setReferenciaTipo(ReferenciaTipo.COMPRA);
-        em.persist(mov);
+        cajaService.asentar(tipo, monto, descripcion, compra.getId(), ReferenciaTipo.COMPRA,
+            "pagar", usuario, em);
     }
 
     /**

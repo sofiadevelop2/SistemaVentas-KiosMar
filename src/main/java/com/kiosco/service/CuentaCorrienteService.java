@@ -14,11 +14,8 @@ import java.util.List;
 import javax.persistence.EntityManager;
 import javax.persistence.LockModeType;
 
-import com.kiosco.dao.CajaMovimientoDAO;
 import com.kiosco.dao.CcMovimientoDAO;
 import com.kiosco.dao.CuentaCorrienteDAO;
-import com.kiosco.model.CajaMovimiento;
-import com.kiosco.model.CajaTurno;
 import com.kiosco.model.CcMovimiento;
 import com.kiosco.model.CuentaCorriente;
 import com.kiosco.model.Usuario;
@@ -58,8 +55,6 @@ public class CuentaCorrienteService {
     private final CuentaCorrienteDAO ccDAO;
     /** Acceso a los movimientos (deudas y pagos) de cada cuenta. */
     private final CcMovimientoDAO movDAO;
-    /** Para guardar el ingreso de caja de un cobro en efectivo. */
-    private final CajaMovimientoDAO cajaMovimientoDAO;
     /** Para obtener el turno de caja abierto. */
     private final CajaService cajaService;
     /** Deja constancia de cobros, deudas, límites y bajas. */
@@ -72,7 +67,6 @@ public class CuentaCorrienteService {
     public CuentaCorrienteService() {
         this.ccDAO = new CuentaCorrienteDAO();
         this.movDAO = new CcMovimientoDAO();
-        this.cajaMovimientoDAO = new CajaMovimientoDAO();
         this.cajaService = new CajaService();
         this.auditoriaService = new AuditoriaService();
         this.usuarioService = new UsuarioService();
@@ -369,20 +363,9 @@ public class CuentaCorrienteService {
             // Si es efectivo, impacta en caja (ingreso). El movimiento queda referido a la cuenta
             // corriente para poder rastrear de dónde vino esa plata.
             if (MedioPago.afectaCaja(formaPago)) {
-                CajaTurno turno = cajaService.getTurnoActivo();
-                if (turno == null) throw new IllegalStateException("Caja cerrada. No se puede recibir efectivo.");
-                CajaTurno turnoGest = em.find(CajaTurno.class, turno.getId());
-
-                CajaMovimiento cm = new CajaMovimiento();
-                cm.setCajaTurno(turnoGest);
-                cm.setCajaTurnoId(turnoGest.getId());
-                cm.setTipoMovimiento(TipoMovimientoCaja.INGRESO);
-                cm.setMonto(monto);
-                cm.setDescripcion("Cobro a " + cc.getCliente().getNombreCompleto());
-                cm.setUsuario(u);
-                cm.setReferenciaId(ccId);
-                cm.setReferenciaTipo(ReferenciaTipo.CUENTA_CORRIENTE);
-                cajaMovimientoDAO.save(cm, em);
+                cajaService.asentar(TipoMovimientoCaja.INGRESO, monto,
+                    "Cobro a " + cc.getCliente().getNombreCompleto(), ccId,
+                    ReferenciaTipo.CUENTA_CORRIENTE, "recibir efectivo", u, em);
             }
 
             em.getTransaction().commit();
