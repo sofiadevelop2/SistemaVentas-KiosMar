@@ -71,8 +71,9 @@ public class HibernateUtil {
         Properties dbProps = loadDbProperties();
 
         Map<String, Object> overrides = new HashMap<>();
-        overrides.put("javax.persistence.jdbc.url",
-            dbProps.getProperty("db.url"));
+        overrides.put("javax.persistence.jdbc.url", conTiempoMaximo(dbProps.getProperty("db.url"),
+            dbProps.getProperty("db.connectTimeout", "5000"),
+            dbProps.getProperty("db.socketTimeout", "30000")));
         overrides.put("javax.persistence.jdbc.user",
             dbProps.getProperty("db.username"));
         overrides.put("javax.persistence.jdbc.password",
@@ -90,18 +91,19 @@ public class HibernateUtil {
             dbProps.getProperty("db.hibernate.hbm2ddl.auto", "validate"));
 
         // Pool de conexiones HikariCP: máximo de conexiones abiertas, mínimo en espera
-        // y milisegundos que se espera una conexión libre antes de fallar.
+        // y milisegundos que se espera una conexión libre antes de fallar. 8 s alcanzan de
+        // sobra en un kiosco (una sola caja) y, con MySQL apagado, el aviso llega a los
+        // 8 s en vez de dejar la pantalla esperando medio minuto.
         overrides.put("hibernate.hikari.maximumPoolSize",
             dbProps.getProperty("db.pool.maximumPoolSize", "10"));
         overrides.put("hibernate.hikari.minimumIdle",
             dbProps.getProperty("db.pool.minimumIdle", "2"));
         overrides.put("hibernate.hikari.connectionTimeout",
-            dbProps.getProperty("db.pool.connectionTimeout", "30000"));
+            dbProps.getProperty("db.pool.connectionTimeout", "8000"));
 
         return Persistence.createEntityManagerFactory("kioscoPU", overrides);
     }
 
-    /** Elige de dónde salen los datos de conexión: del classpath en modo test, del archivo .env del usuario en uso real. */
     /**
      * Datos de conexión que usa la aplicación (los mismos de {@link #getEntityManager()}):
      * {@code ~/.kiosco-sistema/.env} en uso real, {@code db-test.properties} en los tests.
@@ -166,6 +168,28 @@ public class HibernateUtil {
             throw new IllegalStateException("No se pudo leer " + archivo + ".", e);
         }
         return props;
+    }
+
+    /**
+     * Agrega a una URL de MySQL los tiempos máximos de espera, si no los trae ya:
+     * <ul>
+     *   <li>{@code connectTimeout}: cuánto esperar para conectar (MySQL apagado o PC
+     *       equivocada).</li>
+     *   <li>{@code socketTimeout}: cuánto esperar la respuesta de una consulta. Sin él, un
+     *       MySQL colgado (que no se apagó pero no contesta) deja la caja congelada sin límite;
+     *       con él, la operación falla con un aviso y se puede reintentar.</li>
+     * </ul>
+     * Los valores salen de {@code db.connectTimeout} y {@code db.socketTimeout} del .env (en
+     * milisegundos). Otras bases (H2 en los tests) no se tocan.
+     */
+    static String conTiempoMaximo(String url, String connectTimeout, String socketTimeout) {
+        if (url == null || !url.startsWith("jdbc:mysql:")) return url;
+        String resultado = url;
+        if (!resultado.contains("connectTimeout="))
+            resultado += (resultado.contains("?") ? "&" : "?") + "connectTimeout=" + connectTimeout;
+        if (!resultado.contains("socketTimeout="))
+            resultado += "&socketTimeout=" + socketTimeout;
+        return resultado;
     }
 
     private HibernateUtil() {}

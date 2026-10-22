@@ -393,13 +393,27 @@ public class VentaPresenter {
         // deja en el log. Se registra el número de venta para rastrearla, no el detalle
         // del carrito ni los datos del cliente.
         log.error("Fallo de base de datos al guardar la venta {}: {}",
-                ventaActual.getNumeroVenta(), e.getMessage(), e);
-        view.mostrarError("Error de base de datos al guardar: " + e.getMessage());
+                ventaParaLog(), e.getMessage(), e);
+        String sinConexion = com.kiosco.util.UiErrores.mensajeSiEsFalloDeConexion(e);
+        view.mostrarError(sinConexion != null ? sinConexion : "Error de base de datos al guardar: " + e.getMessage());
     } catch (Exception e) {
         log.error("Error inesperado al finalizar la venta {}: {}",
-                ventaActual.getNumeroVenta(), e.getMessage(), e);
-        view.mostrarError("Error crítico: " + e.getMessage());
+                ventaParaLog(), e.getMessage(), e);
+        // Una caída de la base también puede llegar como RuntimeException de Hibernate.
+        String sinConexion = com.kiosco.util.UiErrores.mensajeSiEsFalloDeConexion(e);
+        view.mostrarError(sinConexion != null ? sinConexion : "Error crítico: " + e.getMessage());
     }
+    }
+
+    /**
+     * Cómo identificar la venta en el log: su número si ya lo tiene. Si la falla fue antes de
+     * numerarla (por ejemplo, sin conexión), se dice eso en vez de "null".
+     */
+    private String ventaParaLog() {
+        String numero = ventaActual.getNumeroVenta();
+        return numero != null ? numero
+            : "(sin número todavía, " + ventaActual.getDetalles().size() + " ítems, total $"
+                + ventaActual.getTotalFinal() + ")";
     }
 
     /** Cancela la venta en curso y arranca una nueva. No toca la base: la venta aún no se había guardado. */

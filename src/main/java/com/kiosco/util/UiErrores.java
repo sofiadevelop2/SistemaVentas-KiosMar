@@ -104,13 +104,23 @@ public final class UiErrores {
             : msg;
     }
 
+    /** Texto que ve el usuario cuando la base no responde (el detalle técnico va al log). */
+    static final String MENSAJE_SIN_CONEXION = "Se perdió la conexión con la base de datos.\n\n"
+        + "Revisá que MySQL esté iniciado (WampServer en verde) y volvé a intentar.\n"
+        + "Lo que estabas haciendo NO se guardó; si era una venta, el carrito sigue cargado.";
+
     /**
-     * Detecta si la falla se debe a que la base de datos está caída o inalcanzable. En ese
-     * caso el mensaje de la excepción es técnico (Hibernate, HikariCP o el driver JDBC:
-     * "Unable to create requested service...", "Communications link failure...") y no le
-     * sirve a un cajero. Se detecta recorriendo las causas por nombre de clase (sin depender
-     * de HikariCP ni del driver de MySQL desde la capa de pantallas) y se devuelve un
-     * mensaje en español llano.
+     * Detecta si la falla se debe a que la base de datos está caída, colgada o inalcanzable.
+     * En ese caso el mensaje de la excepción es técnico (Hibernate, HikariCP o el driver JDBC:
+     * "could not extract ResultSet", "Communications link failure...") y no le sirve a un
+     * cajero. Se recorren las causas buscando:
+     * <ul>
+     *   <li>el SQLState de conexión del estándar SQL (empieza con "08"), que informa
+     *       cualquier driver JDBC;</li>
+     *   <li>o, por nombre de clase y sin distinguir mayúsculas (Hibernate la llama
+     *       {@code JDBCConnectionException}), las clases de conexión y de tiempo agotado.</li>
+     * </ul>
+     * No se depende de HikariCP ni del driver de MySQL desde la capa de pantallas.
      *
      * @return el mensaje amigable si la cadena de causas es de conexión, o
      *         null si no lo es (para que el caller siga con su mensaje normal).
@@ -118,15 +128,19 @@ public final class UiErrores {
     public static String mensajeSiEsFalloDeConexion(Throwable e) {
         Throwable actual = e;
         int saltos = 0;
-        while (actual != null && saltos < 10) {
-            String nombreClase = actual.getClass().getName();
-            if (nombreClase.contains("Communications")
-                    || nombreClase.contains("ConnectException")
-                    || nombreClase.contains("PoolInitializationException")
-                    || nombreClase.contains("JdbcConnectionException")) {
-                return "No se pudo conectar con la base de datos.\n\n" +
-                    "Verificá que el servidor de MySQL esté encendido y que la red " +
-                    "esté funcionando, y volvé a intentar.";
+        while (actual != null && saltos < 15) {
+            if (actual instanceof java.sql.SQLException) {
+                String estado = ((java.sql.SQLException) actual).getSQLState();
+                if (estado != null && estado.startsWith("08")) return MENSAJE_SIN_CONEXION;
+            }
+            String nombreClase = actual.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            if (nombreClase.contains("communications")
+                    || nombreClase.contains("connectexception")
+                    || nombreClase.contains("sockettimeout")
+                    || nombreClase.contains("poolinitializationexception")
+                    || nombreClase.contains("jdbcconnectionexception")
+                    || nombreClase.contains("sqltransientconnectionexception")) {
+                return MENSAJE_SIN_CONEXION;
             }
             actual = actual.getCause();
             saltos++;

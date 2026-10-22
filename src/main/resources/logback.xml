@@ -49,6 +49,10 @@
          causa del ruido que hacía ilegible cualquier salida de consola. -->
     <logger name="org.hibernate"  level="WARN"/>
     <logger name="com.zaxxer"     level="WARN"/>
+    <!-- "Thread starvation or clock leap detected": lo avisa el pool cada vez que la PC se
+         suspende o hiberna. Es inofensivo y solo ensuciaba el log; las fallas de conexión
+         reales las registra la aplicación con su contexto. -->
+    <logger name="com.zaxxer.hikari.pool.HikariPool" level="ERROR"/>
     <logger name="org.jboss"      level="WARN"/>
 
     <root level="WARN">
