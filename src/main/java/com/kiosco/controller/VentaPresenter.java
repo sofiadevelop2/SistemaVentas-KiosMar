@@ -143,7 +143,7 @@ public class VentaPresenter {
                 view.mostrarError("Producto no encontrado");
             }
         } catch (SQLException e) {
-            view.mostrarError("Error DB: " + e.getMessage());
+            mostrarErrorDeBase("No se pudo buscar el producto: ", e, false);
         }
     }
     
@@ -160,10 +160,13 @@ public class VentaPresenter {
 
     /** Búsqueda de productos para el POS (popup de coincidencias). */
     public java.util.List<Producto> buscarProductos(String texto) {
+        if (enPausaPorFalloDeConexion()) return java.util.List.of();
         try {
-            return productoService.buscarPorNombreOCodigo(texto);
+            java.util.List<Producto> encontrados = productoService.buscarPorNombreOCodigo(texto);
+            ultimoFalloConexion = 0;
+            return encontrados;
         } catch (SQLException e) {
-            view.mostrarError("Error DB: " + e.getMessage());
+            mostrarErrorDeBase("No se pudo buscar el producto: ", e, true);
             return java.util.List.of();
         }
     }
@@ -229,7 +232,7 @@ public class VentaPresenter {
             actualizarVista();
             
         } catch (SQLException e) {
-             view.mostrarError("Error al consultar Cuenta Corriente: " + e.getMessage());
+             mostrarErrorDeBase("No se pudo consultar la cuenta del cliente: ", e, false);
         }
     }
 
@@ -244,16 +247,19 @@ public class VentaPresenter {
             Cliente guardado = clienteService.save(cliente, usuarioActual);
             setClienteEnVenta(guardado);
         } catch (Exception ex) {
-            view.mostrarError("Error al guardar cliente: " + ex.getMessage());
+            mostrarErrorDeBase("No se pudo guardar el cliente: ", ex, false);
         }
     }
 
     /** Búsqueda incremental de clientes para el POS (popup). */
     public java.util.List<Cliente> buscarClientes(String texto) {
+        if (enPausaPorFalloDeConexion()) return java.util.List.of();
         try {
-            return clienteService.buscarPorNombreODni(texto);
+            java.util.List<Cliente> encontrados = clienteService.buscarPorNombreODni(texto);
+            ultimoFalloConexion = 0;
+            return encontrados;
         } catch (SQLException e) {
-            view.mostrarError("Error buscando cliente: " + e.getMessage());
+            mostrarErrorDeBase("No se pudo buscar el cliente: ", e, true);
             return java.util.List.of();
         }
     }
@@ -394,15 +400,52 @@ public class VentaPresenter {
         // del carrito ni los datos del cliente.
         log.error("Fallo de base de datos al guardar la venta {}: {}",
                 ventaParaLog(), e.getMessage(), e);
-        String sinConexion = com.kiosco.util.UiErrores.mensajeSiEsFalloDeConexion(e);
-        view.mostrarError(sinConexion != null ? sinConexion : "Error de base de datos al guardar: " + e.getMessage());
+        mostrarErrorDeBase("Error de base de datos al guardar: ", e, false);
     } catch (Exception e) {
         log.error("Error inesperado al finalizar la venta {}: {}",
                 ventaParaLog(), e.getMessage(), e);
         // Una caída de la base también puede llegar como RuntimeException de Hibernate.
-        String sinConexion = com.kiosco.util.UiErrores.mensajeSiEsFalloDeConexion(e);
-        view.mostrarError(sinConexion != null ? sinConexion : "Error crítico: " + e.getMessage());
+        mostrarErrorDeBase("Error crítico: ", e, false);
     }
+    }
+
+    /** Momento (ms) de la última búsqueda que falló por falta de conexión; 0 si la última anduvo. */
+    private long ultimoFalloConexion = 0;
+    /** Tras una búsqueda sin conexión, cuánto esperar antes de volver a intentar. */
+    private static final long PAUSA_TRAS_FALLO_MS = 10_000;
+
+    /**
+     * Las búsquedas corren con cada letra que se tipea. Si la base acaba de fallar, no se
+     * vuelve a intentar enseguida: cada intento esperaría varios segundos y congelaría el
+     * tipeo. Pasada la pausa se reintenta, y si la base volvió todo sigue normal.
+     */
+    private boolean enPausaPorFalloDeConexion() {
+        return ultimoFalloConexion != 0
+            && System.currentTimeMillis() - ultimoFalloConexion < PAUSA_TRAS_FALLO_MS;
+    }
+
+    /**
+     * Muestra una falla al consultar o guardar. Si la causa es que la base no responde, en
+     * lugar del texto técnico se muestra el aviso en castellano (ver {@code UiErrores}); el
+     * detalle queda en el log.
+     *
+     * @param prefijo    qué no se pudo hacer, para los errores que no son de conexión
+     * @param esBusqueda si es una búsqueda por tecla: el aviso de conexión se muestra una sola
+     *                   vez por corte (no uno por letra) y se pausa la búsqueda
+     */
+    private void mostrarErrorDeBase(String prefijo, Exception e, boolean esBusqueda) {
+        String sinConexion = com.kiosco.util.UiErrores.mensajeSiEsFalloDeConexion(e);
+        if (sinConexion == null) {
+            view.mostrarError(prefijo + e.getMessage());
+            return;
+        }
+        log.warn("Sin conexión con la base ({}): {}", prefijo.trim(), e.getMessage());
+        if (esBusqueda) {
+            boolean yaAvisado = ultimoFalloConexion != 0;
+            ultimoFalloConexion = System.currentTimeMillis();
+            if (yaAvisado) return;
+        }
+        view.mostrarError(sinConexion);
     }
 
     /**
