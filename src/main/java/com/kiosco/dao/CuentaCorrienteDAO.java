@@ -23,9 +23,10 @@ import javax.persistence.EntityManager;
  *       llama, para que todo se confirme junto o se deshaga junto (rollback). Las
  *       lecturas y las escrituras sueltas abren su propio EntityManager y lo cierran al
  *       terminar.</li>
- *   <li>{@code saldoDeuda} de la cuenta es el dato de referencia. {@link #actualizarSaldo}
- *       mantiene {@code clientes.deuda_total} como una copia de ese saldo, que se
- *       recalcula en cada cambio para que la ficha del cliente muestre lo mismo.</li>
+ *   <li>{@code saldoDeuda} de la cuenta es el dato de referencia. El saldo se cambia solo
+ *       en {@code CuentaCorrienteService.aplicarMovimiento}, que mantiene
+ *       {@code clientes.deuda_total} como una copia para que la ficha del cliente muestre lo
+ *       mismo.</li>
  *   <li>Lo usan {@code CuentaCorrienteService} (altas, límites, bajas, cobros) y
  *       {@code VentaService} (ventas fiadas). Los permisos se controlan en esos services,
  *       no acá.</li>
@@ -51,73 +52,6 @@ public class CuentaCorrienteDAO {
             .setParameter("clienteId", clienteId)
             .getResultList();
         return result.isEmpty() ? null : result.get(0);
-    }
-
-    /**
-     * Suma un monto al saldo de la cuenta ({@code saldo_deuda += monto}) y copia en
-     * {@code clientes.deuda_total} el nuevo saldo real, todo dentro de la transacción de
-     * quien llama.
-     *
-     * <ul>
-     *   <li>Monto positivo: el cliente se llevó algo fiado y la deuda sube.</li>
-     *   <li>Monto negativo: el cliente pagó y la deuda baja.</li>
-     *   <li>También pone {@code fecha_ultima_compra} en el momento actual, sea cual sea el
-     *       signo del monto.</li>
-     * </ul>
-     *
-     * <p>La suma se hace en la base ({@code saldoDeuda + :monto}) y no leyendo el valor,
-     * sumando en Java y guardando, para que el cálculo parta del saldo vigente y no de una
-     * copia vieja. Después se vuelve a leer el saldo resultante, y ese valor (no el monto)
-     * es el que se copia al cliente.</p>
-     *
-     * <p>Usa UPDATE masivo de JPQL, que NO sincroniza el caché de primer nivel del
-     * EntityManager (los objetos que ya tiene cargados en memoria): quien llama debe hacer
-     * {@code em.refresh(cc)} si va a leer el saldo después.</p>
-     *
-     * @param ccId  id de la cuenta corriente
-     * @param monto importe a sumar al saldo; negativo para restar. BigDecimal (decimal
-     *              exacto) porque con double se acumularían errores de centavos
-     * @param plazoDias días de plazo de fiado: con ellos se fija o se borra la fecha de vencimiento
-     *              (ver {@code CuentaCorriente.vencimientoTrasMovimiento})
-     * @param em    EntityManager de quien llama, con la transacción abierta
-     */
-    public void actualizarSaldo(Integer ccId, BigDecimal monto, int plazoDias, EntityManager em) {
-        // 1) Sumar el monto al saldo de la cuenta directamente en la base.
-        em.createQuery(
-                "UPDATE CuentaCorriente cc " +
-                "SET cc.saldoDeuda = cc.saldoDeuda + :monto, " +
-                "    cc.fechaUltimaCompra = :ahora " +
-                "WHERE cc.id = :id")
-            .setParameter("monto", monto)
-            .setParameter("ahora", java.time.LocalDateTime.now())
-            .setParameter("id", ccId)
-            .executeUpdate();
-
-        // 2) Leer el saldo que quedó y el cliente dueño de la cuenta.
-        List<Object[]> filas = em.createQuery(
-                "SELECT cc.saldoDeuda, cc.cliente.id, cc.fechaVencimiento FROM CuentaCorriente cc WHERE cc.id = :id",
-                Object[].class)
-            .setParameter("id", ccId)
-            .getResultList();
-
-        // 3) Copiar ese saldo a clientes.deuda_total, para que ambos datos coincidan.
-        if (!filas.isEmpty()) {
-            BigDecimal nuevoSaldo = (BigDecimal) filas.get(0)[0];
-            Integer clienteId    = (Integer) filas.get(0)[1];
-            java.time.LocalDate vencActual = (java.time.LocalDate) filas.get(0)[2];
-
-            // Fecha de vencimiento: se fija cuando la deuda arranca y se borra al saldarla.
-            java.time.LocalDate nuevoVenc = CuentaCorriente.vencimientoTrasMovimiento(
-                nuevoSaldo.subtract(monto), nuevoSaldo, vencActual, plazoDias);
-            em.createQuery("UPDATE CuentaCorriente cc SET cc.fechaVencimiento = :f WHERE cc.id = :id")
-                .setParameter("f", nuevoVenc)
-                .setParameter("id", ccId)
-                .executeUpdate();
-            em.createQuery("UPDATE Cliente c SET c.deudaTotal = :saldo WHERE c.id = :cid")
-                .setParameter("saldo", nuevoSaldo)
-                .setParameter("cid", clienteId)
-                .executeUpdate();
-        }
     }
 
     // ── Lecturas (abren su propio EntityManager) ──────────────────────────────
@@ -322,10 +256,8 @@ public class CuentaCorrienteDAO {
      *  - {@code cuentas_corrientes.fecha_vencimiento}: es el vencimiento (inicio de la deuda
      *    + plazo de fiado) y se mantiene en cada movimiento; acá se prefiere reconstruir el
      *    inicio desde los movimientos porque es exacto aun si el plazo cambió.
-     *  - {@code cuentas_corrientes.fecha_ultima_compra}: el nombre engaña.
-     *    {@link #actualizarSaldo(Integer, BigDecimal, int, EntityManager)} la pisa con now() en
-     *    TODO cambio de saldo, sea cual sea el signo del monto. Un pago o una devolución
-     *    "rejuvenecería" la deuda.
+     *  - {@code cuentas_corrientes.fecha_ultima_compra}: es la del último fiado, no la del
+     *    inicio de la deuda; con un fiado nuevo se "rejuvenecería" el saldo viejo impago.
      *  - Último movimiento de deuda: un fiado nuevo borraría la antigüedad del saldo viejo
      *    que sigue impago.
      *

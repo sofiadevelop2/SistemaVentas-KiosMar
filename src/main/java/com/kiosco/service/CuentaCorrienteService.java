@@ -265,28 +265,8 @@ public class CuentaCorrienteService {
             CuentaCorriente cc = em.find(CuentaCorriente.class, ccId, LockModeType.PESSIMISTIC_WRITE);
             Usuario u = em.find(Usuario.class, usuario.getId());
 
-            // Saldo nuevo: la deuda suma, el pago resta, y nunca baja de cero.
-            BigDecimal saldoAnterior = cc.getSaldoDeuda();
-            BigDecimal saldoNuevo = esDeuda ? saldoAnterior.add(monto) : saldoAnterior.subtract(monto);
-            if (saldoNuevo.compareTo(BigDecimal.ZERO) < 0) saldoNuevo = BigDecimal.ZERO;
-
-            // Se deja el movimiento con el antes y el después del saldo.
-            CcMovimiento ccm = new CcMovimiento();
-            ccm.setCuentaCorriente(cc);
-            if (ventaId != null) ccm.setVenta(em.getReference(Venta.class, ventaId));
-            ccm.setTipoMovimiento(tipoMovimiento);
-            ccm.setMonto(monto);
-            ccm.setSaldoAnterior(saldoAnterior);
-            ccm.setSaldoNuevo(saldoNuevo);
-            ccm.setDescripcion(descripcion);
-            ccm.setUsuario(u);
-            movDAO.save(ccm, em);
-
-            // saldo real + espejo deuda_total (entidades gestionadas: JPA detecta el cambio y hace el UPDATE)
-            cc.setSaldoDeuda(saldoNuevo);
-            cc.actualizarVencimiento(saldoAnterior, diasPlazoFiado());
-            cc.getCliente().setDeudaTotal(saldoNuevo);
-            if (esDeuda) cc.setFechaUltimaCompra(java.time.LocalDateTime.now());
+            aplicarMovimiento(cc, tipoMovimiento, monto,
+                ventaId != null ? em.getReference(Venta.class, ventaId) : null, descripcion, u, em);
 
             em.getTransaction().commit();
         } catch (Exception e) {
@@ -341,24 +321,9 @@ public class CuentaCorrienteService {
 
             Usuario u = em.find(Usuario.class, usuario.getId());
 
-            // Se baja la deuda, se deja el movimiento PAGO y se actualiza también el espejo del cliente.
-            BigDecimal saldoAnterior = cc.getSaldoDeuda();
-            BigDecimal saldoNuevo = saldoAnterior.subtract(monto);
-            if (saldoNuevo.compareTo(BigDecimal.ZERO) < 0) saldoNuevo = BigDecimal.ZERO;
-
-            CcMovimiento ccm = new CcMovimiento();
-            ccm.setCuentaCorriente(cc);
-            ccm.setTipoMovimiento(TipoMovimientoCC.PAGO);
-            ccm.setMonto(monto);
-            ccm.setSaldoAnterior(saldoAnterior);
-            ccm.setSaldoNuevo(saldoNuevo);
-            ccm.setDescripcion("Pago de Deuda (" + formaPago + ")");
-            ccm.setUsuario(u);
-            movDAO.save(ccm, em);
-
-            cc.setSaldoDeuda(saldoNuevo);
-            cc.actualizarVencimiento(saldoAnterior, diasPlazoFiado());
-            cc.getCliente().setDeudaTotal(saldoNuevo);
+            // Se baja la deuda y se deja el movimiento PAGO.
+            aplicarMovimiento(cc, TipoMovimientoCC.PAGO, monto, null,
+                "Pago de Deuda (" + com.kiosco.constants.FormaPago.etiqueta(formaPago) + ")", u, em);
 
             // Si es efectivo, impacta en caja (ingreso). El movimiento queda referido a la cuenta
             // corriente para poder rastrear de dónde vino esa plata.
@@ -405,6 +370,49 @@ public class CuentaCorrienteService {
         auditoriaService.registrarAccion(usuario, "UPDATE_LIMITE_CC", "cuentas_corrientes",
             "Nuevo límite: $" + nuevoLimite + " para CC ID: " + ccId);
 
+    }
+
+    /**
+     * Único lugar que cambia el saldo de una cuenta corriente: el fiado y el cobro de deuda
+     * vieja de una venta, sus reversas al anular o devolver, y los cobros y cargos manuales.
+     * Corre dentro de la transacción de quien llama.
+     * <ul>
+     *   <li>Bloquea la cuenta hasta el commit y parte de su saldo actual en la base: dos
+     *       operaciones simultáneas sobre el mismo cliente no se pisan.</li>
+     *   <li>DEUDA (o COMPRA) suma; PAGO resta. El saldo nunca queda negativo.</li>
+     *   <li>Actualiza el vencimiento (empieza al nacer la deuda, se borra al saldarla), el
+     *       espejo {@code clientes.deuda_total} y, si es deuda, la fecha de última compra.</li>
+     *   <li>Deja el movimiento con el saldo antes y después.</li>
+     * </ul>
+     *
+     * @param venta venta que lo origina, o null (cobro o cargo manual)
+     * @return el movimiento guardado
+     */
+    public CcMovimiento aplicarMovimiento(CuentaCorriente cc, String tipo, BigDecimal monto, Venta venta,
+                                          String descripcion, Usuario usuario, EntityManager em) {
+        boolean esDeuda = TipoMovimientoCC.DEUDA.equals(tipo) || TipoMovimientoCC.COMPRA.equals(tipo);
+        em.flush(); // que el refresh no descarte cambios todavía no enviados de esta transacción
+        em.refresh(cc, LockModeType.PESSIMISTIC_WRITE);
+
+        BigDecimal saldoAnterior = cc.getSaldoDeuda();
+        BigDecimal saldoNuevo = (esDeuda ? saldoAnterior.add(monto) : saldoAnterior.subtract(monto))
+            .max(BigDecimal.ZERO);
+        cc.setSaldoDeuda(saldoNuevo);
+        cc.actualizarVencimiento(saldoAnterior, diasPlazoFiado());
+        cc.getCliente().setDeudaTotal(saldoNuevo);
+        if (esDeuda) cc.setFechaUltimaCompra(java.time.LocalDateTime.now());
+
+        CcMovimiento ccm = new CcMovimiento();
+        ccm.setCuentaCorriente(cc);
+        ccm.setVenta(venta);
+        ccm.setTipoMovimiento(tipo);
+        ccm.setMonto(monto);
+        ccm.setSaldoAnterior(saldoAnterior);
+        ccm.setSaldoNuevo(saldoNuevo);
+        ccm.setDescripcion(descripcion);
+        ccm.setUsuario(usuario != null ? em.getReference(Usuario.class, usuario.getId()) : null);
+        movDAO.save(ccm, em);
+        return ccm;
     }
 
     /** Días de plazo de fiado de la configuración (30 si no está cargado). */

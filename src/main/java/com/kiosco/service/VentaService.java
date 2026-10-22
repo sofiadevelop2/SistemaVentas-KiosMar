@@ -70,6 +70,8 @@ public class VentaService {
     private final AuditoriaService auditoriaService;
     /** Informa cuál es el turno de caja abierto. */
     private final CajaService cajaService;
+    /** Dueño del saldo de las cuentas corrientes: todo fiado, cobro o reversa pasa por él. */
+    private final CuentaCorrienteService cuentaCorrienteService;
     /** Verifica los permisos del usuario. */
     private final UsuarioService usuarioService;
 
@@ -82,6 +84,7 @@ public class VentaService {
         this.cuentaCorrienteDAO = new CuentaCorrienteDAO();
         this.auditoriaService = new AuditoriaService();
         this.cajaService = new CajaService();
+        this.cuentaCorrienteService = new CuentaCorrienteService();
         this.usuarioService = new UsuarioService();
     }
 
@@ -606,26 +609,8 @@ public class VentaService {
     private void registrarMovimientoFiado(Venta v, BigDecimal monto,
                                           CuentaCorriente cc, Usuario u,
                                           EntityManager em) {
-        // saldoAnterior: se lee del objeto cc en memoria
-        BigDecimal saldoAnt = cc.getSaldoDeuda();
-
-        // UPDATE incremental en la base
-        cuentaCorrienteDAO.actualizarSaldo(cc.getId(), monto, diasPlazoFiado(), em);
-
-        // Refrescar cc: el bulk update JPQL no sincroniza el caché de primer nivel,
-        // así que sin esto cc.getSaldoDeuda() devolvería el saldo previo al update.
-        em.refresh(cc);
-
-        CcMovimiento ccm = new CcMovimiento();
-        ccm.setCuentaCorriente(cc);
-        ccm.setTipoMovimiento(TipoMovimientoCC.DEUDA);
-        ccm.setMonto(monto);
-        ccm.setSaldoAnterior(saldoAnt);
-        ccm.setSaldoNuevo(saldoAnt.add(monto));
-        ccm.setDescripcion("Fiado en Venta #" + v.getNumeroVenta());
-        ccm.setVenta(v);
-        ccm.setUsuario(u);
-        ccMovimientoDAO.save(ccm, em);
+        cuentaCorrienteService.aplicarMovimiento(cc, TipoMovimientoCC.DEUDA, monto, v,
+            "Fiado en Venta #" + v.getNumeroVenta(), u, em);
     }
 
     /** Texto con que se registra en la cuenta corriente el cobro de deuda vieja hecho junto con una venta (lo sigue el número de venta). */
@@ -638,26 +623,8 @@ public class VentaService {
      */
     private void registrarCobroDeudaVieja(Venta v, CuentaCorriente cc,
                                           Usuario u, EntityManager em) {
-        BigDecimal monto = v.getDeudaPreviaAgregada();
-
-        // cc ya fue refrescado por registrarMovimientoFiado si hubo fiado en esta
-        // misma venta; si no hubo, cc tiene el saldo original (correcto). En ambos
-        // casos getSaldoDeuda() devuelve el saldo actual real.
-        BigDecimal saldoAnt = cc.getSaldoDeuda();
-
-        cuentaCorrienteDAO.actualizarSaldo(cc.getId(), monto.negate(), diasPlazoFiado(), em);
-        em.refresh(cc); // dejar el objeto consistente al salir
-
-        CcMovimiento ccm = new CcMovimiento();
-        ccm.setCuentaCorriente(cc);
-        ccm.setTipoMovimiento(TipoMovimientoCC.PAGO);
-        ccm.setMonto(monto);
-        ccm.setSaldoAnterior(saldoAnt);
-        ccm.setSaldoNuevo(saldoAnt.subtract(monto));
-        ccm.setDescripcion(DESCRIPCION_COBRO_DEUDA_PREVIA + v.getNumeroVenta());
-        ccm.setVenta(v);
-        ccm.setUsuario(u);
-        ccMovimientoDAO.save(ccm, em);
+        cuentaCorrienteService.aplicarMovimiento(cc, TipoMovimientoCC.PAGO, v.getDeudaPreviaAgregada(), v,
+            DESCRIPCION_COBRO_DEUDA_PREVIA + v.getNumeroVenta(), u, em);
     }
 
     /**
@@ -846,19 +813,7 @@ public class VentaService {
         if (v.getCliente() == null) return;
         CuentaCorriente cc = cuentaCorrienteDAO.findByClienteId(v.getCliente().getId(), em);
         if (cc == null) return;
-        BigDecimal saldoAnt = cc.getSaldoDeuda();
-        cuentaCorrienteDAO.actualizarSaldo(cc.getId(), monto.negate(), diasPlazoFiado(), em);
-        em.refresh(cc);
-        CcMovimiento ccm = new CcMovimiento();
-        ccm.setCuentaCorriente(cc);
-        ccm.setTipoMovimiento(TipoMovimientoCC.PAGO);
-        ccm.setMonto(monto);
-        ccm.setSaldoAnterior(saldoAnt);
-        ccm.setSaldoNuevo(saldoAnt.subtract(monto));
-        ccm.setDescripcion(descripcion);
-        ccm.setVenta(v);
-        ccm.setUsuario(em.getReference(Usuario.class, u.getId()));
-        ccMovimientoDAO.save(ccm, em);
+        cuentaCorrienteService.aplicarMovimiento(cc, TipoMovimientoCC.PAGO, monto, v, descripcion, u, em);
     }
 
     /**
@@ -870,19 +825,8 @@ public class VentaService {
         if (v.getCliente() == null) return;
         CuentaCorriente cc = cuentaCorrienteDAO.findByClienteId(v.getCliente().getId(), em);
         if (cc == null) return;
-        BigDecimal saldoAnt = cc.getSaldoDeuda();
-        cuentaCorrienteDAO.actualizarSaldo(cc.getId(), monto, diasPlazoFiado(), em);
-        em.refresh(cc);
-        CcMovimiento ccm = new CcMovimiento();
-        ccm.setCuentaCorriente(cc);
-        ccm.setTipoMovimiento(TipoMovimientoCC.DEUDA);
-        ccm.setMonto(monto);
-        ccm.setSaldoAnterior(saldoAnt);
-        ccm.setSaldoNuevo(saldoAnt.add(monto));
-        ccm.setDescripcion("Anulación - restituye deuda previa - Venta #" + v.getNumeroVenta());
-        ccm.setVenta(v);
-        ccm.setUsuario(em.getReference(Usuario.class, u.getId()));
-        ccMovimientoDAO.save(ccm, em);
+        cuentaCorrienteService.aplicarMovimiento(cc, TipoMovimientoCC.DEUDA, monto, v,
+            "Anulación - restituye deuda previa - Venta #" + v.getNumeroVenta(), u, em);
     }
 
     /** Texto de los reembolsos por devolución (lo sigue el número de venta); sirve para sumar lo ya reembolsado. */
