@@ -364,6 +364,14 @@ public class VentaPresenter {
             return;
         }
         
+        // Sin base no se intenta: cobrar hace varias consultas seguidas y cada una esperaría
+        // el tiempo máximo antes de fallar. Se avisa al instante y el carrito queda como está.
+        if (!ventaService.hayConexion()) {
+            log.warn("COBRAR sin conexión con la base: venta {} no guardada", ventaParaLog());
+            view.mostrarError(com.kiosco.util.UiErrores.MENSAJE_SIN_CONEXION);
+            return;
+        }
+
         // El total (con descuento y deuda previa aceptada) debe estar cubierto por los pagos;
         // el fiado cuenta como pago porque queda registrado como deuda del cliente.
         if (!ventaActual.esPagada()) {

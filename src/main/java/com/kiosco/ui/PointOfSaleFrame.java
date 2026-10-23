@@ -750,7 +750,15 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         // Limpiar pagos de un intento previo (un cobro rechazado deja la venta abierta) y registrar los actuales.
         while (pagoCount > 0) presenter.quitarPago(0);
         for (Pago p : aRegistrar) presenter.agregarPago(p);
-        presenter.finalizarVenta();
+        // Mientras se guarda: cursor de espera y COBRAR apagado (sin doble cobro por doble clic).
+        setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        btnCobrar.setEnabled(false);
+        try {
+            presenter.finalizarVenta();
+        } finally {
+            setCursor(java.awt.Cursor.getDefaultCursor());
+            recomputarEstado(); // vuelve a habilitar COBRAR si corresponde
+        }
     }
 
     /**

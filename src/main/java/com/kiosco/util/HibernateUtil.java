@@ -91,15 +91,16 @@ public class HibernateUtil {
             dbProps.getProperty("db.hibernate.hbm2ddl.auto", "validate"));
 
         // Pool de conexiones HikariCP: máximo de conexiones abiertas, mínimo en espera
-        // y milisegundos que se espera una conexión libre antes de fallar. 8 s alcanzan de
-        // sobra en un kiosco (una sola caja) y, con MySQL apagado, el aviso llega a los
-        // 8 s en vez de dejar la pantalla esperando medio minuto.
+        // y milisegundos que se espera una conexión libre antes de fallar. Con MySQL en la
+        // misma PC y una sola caja, conseguir una conexión es instantáneo: 3 s alcanzan de
+        // sobra y, con MySQL apagado, cada consulta falla a los 3 s en vez de trabar la
+        // pantalla más tiempo.
         overrides.put("hibernate.hikari.maximumPoolSize",
             dbProps.getProperty("db.pool.maximumPoolSize", "10"));
         overrides.put("hibernate.hikari.minimumIdle",
             dbProps.getProperty("db.pool.minimumIdle", "2"));
         overrides.put("hibernate.hikari.connectionTimeout",
-            dbProps.getProperty("db.pool.connectionTimeout", "8000"));
+            dbProps.getProperty("db.pool.connectionTimeout", "3000"));
 
         return Persistence.createEntityManagerFactory("kioscoPU", overrides);
     }
@@ -190,6 +191,26 @@ public class HibernateUtil {
         if (!resultado.contains("socketTimeout="))
             resultado += "&socketTimeout=" + socketTimeout;
         return resultado;
+    }
+
+    /**
+     * Prueba rápida de que MySQL responde, sin pasar por el pool: abre una conexión directa
+     * con 2 s de tiempo máximo y la descarta. Si MySQL está apagado, el rechazo es inmediato;
+     * si está colgado, a los 2 s. Sirve para avisar al instante antes de una operación que
+     * haría varias consultas seguidas (cada una esperaría el tiempo del pool).
+     *
+     * <p>Con otra base (H2 en los tests) devuelve true: no hay servidor que pueda caerse.</p>
+     */
+    public static boolean baseResponde() {
+        Properties p = loadDbProperties();
+        String url = p.getProperty("db.url");
+        if (url == null || !url.startsWith("jdbc:mysql:")) return true;
+        try (java.sql.Connection c = java.sql.DriverManager.getConnection(
+                conTiempoMaximo(url, "2000", "2000"), p.getProperty("db.username"), p.getProperty("db.password"))) {
+            return c.isValid(2);
+        } catch (java.sql.SQLException e) {
+            return false;
+        }
     }
 
     private HibernateUtil() {}

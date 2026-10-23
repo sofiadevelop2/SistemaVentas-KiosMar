@@ -105,7 +105,7 @@ public final class UiErrores {
     }
 
     /** Texto que ve el usuario cuando la base no responde (el detalle técnico va al log). */
-    static final String MENSAJE_SIN_CONEXION = "Se perdió la conexión con la base de datos.\n\n"
+    public static final String MENSAJE_SIN_CONEXION = "Se perdió la conexión con la base de datos.\n\n"
         + "Revisá que MySQL esté iniciado (WampServer en verde) y volvé a intentar.\n"
         + "Lo que estabas haciendo NO se guardó; si era una venta, el carrito sigue cargado.";
 

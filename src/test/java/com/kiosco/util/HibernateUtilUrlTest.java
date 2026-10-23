@@ -30,4 +30,11 @@ public class HibernateUtilUrlTest {
         String h2 = "jdbc:h2:mem:test;MODE=MySQL";
         assertEquals(h2, HibernateUtil.conTiempoMaximo(h2, "5000", "30000"));
     }
+
+    /** En los tests (H2 en memoria) no hay servidor que pueda caerse: el ping siempre da true. */
+    @Test
+    public void ping_conBaseQueNoEsMySQL_daTrue() {
+        System.setProperty("kiosco.env", "test");
+        assertTrue(HibernateUtil.baseResponde());
+    }
 }

@@ -3,6 +3,11 @@ package com.kiosco.controller;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.ProductoService;
+import com.kiosco.service.VentaService;
+import com.kiosco.model.Pago;
+import com.kiosco.model.Venta;
+import com.kiosco.constants.FormaPago;
+import java.math.BigDecimal;
 import com.kiosco.ui.VentaView;
 
 import org.junit.BeforeClass;
@@ -79,5 +84,41 @@ public class VentaPresenterSinConexionTest {
 
         assertEquals(1, errores.size());
         assertEquals("No se pudo buscar el producto: Tabla dañada", errores.get(0));
+    }
+
+    /** VentaService con la base caída: el ping falla y cuenta si se intentó guardar igual. */
+    private static final class VentaServiceSinBase extends VentaService {
+        int intentosDeGuardar = 0;
+        @Override public boolean hayConexion() { return false; }
+        @Override public String procesarVentaCompleta(Venta venta, Usuario usuario) {
+            intentosDeGuardar++;
+            return null;
+        }
+    }
+
+    /**
+     * COBRAR sin base: aviso claro al instante, no se intenta guardar (antes cada consulta
+     * esperaba el tiempo máximo y terminaba en un falso "no tiene permiso") y el carrito queda.
+     */
+    @Test
+    public void cobrarSinBase_avisaAlInstante_noGuarda_yElCarritoQueda() {
+        VentaServiceSinBase ventas = new VentaServiceSinBase();
+        VentaPresenter presenter = new VentaPresenter(vista(), new Usuario(), ventas, null, null, null);
+        presenter.iniciarNuevaVenta();
+        Producto p = new Producto();
+        p.setId(1);
+        p.setNombre("Alfajor");
+        p.setPrecioVenta(new BigDecimal("900.00"));
+        presenter.agregarProductoDirecto(p);
+        presenter.agregarPago(new Pago(FormaPago.EFECTIVO, new BigDecimal("900.00")));
+
+        long inicio = System.currentTimeMillis();
+        presenter.finalizarVenta();
+
+        assertTrue("Al instante", System.currentTimeMillis() - inicio < 1000);
+        assertEquals(0, ventas.intentosDeGuardar);
+        assertEquals(1, errores.size());
+        assertTrue(errores.get(0), errores.get(0).startsWith("Se perdió la conexión"));
+        assertFalse(errores.get(0).contains("permiso"));
     }
 }

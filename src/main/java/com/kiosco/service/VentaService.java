@@ -320,6 +320,15 @@ public class VentaService {
     }
     
     /**
+     * Si la base responde ahora. El punto de venta lo pregunta antes de cobrar: sin base,
+     * avisa al instante en lugar de esperar consulta por consulta (y de terminar con un
+     * engañoso "no tiene permiso", porque el permiso tampoco se puede leer).
+     */
+    public boolean hayConexion() {
+        return HibernateUtil.baseResponde();
+    }
+
+    /**
      * Registra la venta completa y devuelve el texto del ticket, o null si la
      * venta se guardó pero el ticket no se pudo armar. Mostrarlo es decisión de
      * la UI: este método no abre ninguna ventana.
