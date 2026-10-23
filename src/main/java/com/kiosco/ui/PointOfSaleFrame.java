@@ -2,6 +2,7 @@ package com.kiosco.ui;
 
 import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
+import com.kiosco.controller.ArmadoPagos;
 
 import com.kiosco.controller.VentaPresenter;
 import com.kiosco.model.*;
@@ -660,15 +661,14 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      *   <li>Sin formas activas: informa que se cobrará todo en efectivo.</li>
      *   <li>Con formas activas: compara la suma con el total y muestra "Monto exacto", "Faltante" o "Vuelto"
      *       (el vuelto es el excedente, que se entrega en efectivo).</li>
-     *   <li>COBRAR se habilita si hay carrito y el pago está cubierto: sin formas activas, con Fiado
-     *       (el faltante queda como deuda del cliente) o con suma mayor o igual al total.</li>
+     *   <li>COBRAR se habilita si hay carrito y el pago está cubierto: sin formas activas, o si lo
+     *       tipeado cubre el total con la regla de {@link ArmadoPagos} (también con Fiado: se fía
+     *       lo tipeado, no "lo que falte").</li>
      * </ul>
      */
     private void recomputarEstado() {
         BigDecimal total = totalActual;
         boolean carritoVacio = carritoActual.isEmpty();
-        boolean fiado = hayMedioQueGeneraDeuda();
-
         if (metodosActivos.isEmpty()) {
             lblEstadoPago.setText("Se cobrará " + com.kiosco.util.Formato.moneda(total) + " en Efectivo");
             lblEstadoPago.setForeground(Color.DARK_GRAY);
@@ -679,6 +679,9 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
                 lblEstadoPago.setText(com.kiosco.util.Theme.OK + " Monto exacto " + com.kiosco.util.Formato.moneda(total)); lblEstadoPago.setForeground(com.kiosco.util.Theme.TEXT_OK);
             } else if (cmp < 0) {
                 lblEstadoPago.setText("Faltante " + com.kiosco.util.Formato.moneda(total.subtract(suma))); lblEstadoPago.setForeground(com.kiosco.util.Theme.TEXT_DANGER);
+            } else if (!armarPagos(total).esValido()) {
+                // Sobra, pero no en efectivo (una transferencia o un fiado de más): no hay vuelto.
+                lblEstadoPago.setText(armarPagos(total).getError()); lblEstadoPago.setForeground(com.kiosco.util.Theme.TEXT_DANGER);
             } else {
                 lblEstadoPago.setText("Vuelto " + com.kiosco.util.Formato.moneda(suma.subtract(total))); lblEstadoPago.setForeground(com.kiosco.util.Theme.TEXT_OK);
             }
@@ -689,14 +692,18 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
             }
         }
 
-        boolean cubierto = metodosActivos.isEmpty() || fiado || sumaMetodos().compareTo(total) >= 0;
+        // Se puede cobrar si lo tipeado cubre el total, con la misma regla que al guardar
+        // (ArmadoPagos). El fiado ya no habilita COBRAR por sí solo: se fía lo que se tipea.
+        boolean cubierto = metodosActivos.isEmpty() || armarPagos(total).esValido();
         btnCobrar.setText("COBRAR · " + com.kiosco.util.Formato.moneda(total));
         btnCobrar.setEnabled(!carritoVacio && cubierto);
     }
 
-    /** Si entre los medios activos hay uno que deja el faltante como deuda (el fiado). */
-    private boolean hayMedioQueGeneraDeuda() {
-        return metodosActivos.keySet().stream().anyMatch(MedioPago::generaDeuda);
+    /** Pagos que se guardarían con lo tipeado ahora (ver {@link ArmadoPagos}). */
+    private ArmadoPagos.Resultado armarPagos(BigDecimal total) {
+        List<Pago> tipeados = new ArrayList<>();
+        for (MetodoPago m : metodosActivos.values()) tipeados.add(construirPago(m, parse(m.txtMonto.getText())));
+        return ArmadoPagos.armar(total, tipeados);
     }
 
     // ════════════════════════════ COBRAR ════════════════════════════
@@ -704,12 +711,10 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      * Confirma la venta (botón COBRAR). Pasos:
      * <ul>
      *   <li>1) Sin formas de pago activas, se registra un único pago en efectivo por el total.</li>
-     *   <li>2) Con formas activas, cada una distinta de efectivo se valida y se convierte en un
-     *       {@code Pago} con su monto y datos extra.</li>
-     *   <li>3) Efectivo se registra por lo que falta cubrir (total menos los demás pagos), no por lo que
-     *       entregó el cliente: el vuelto no es un ingreso de caja.</li>
-     *   <li>4) Si no hay Fiado y los pagos no cubren el total, se rechaza y se informa el faltante.</li>
-     *   <li>5) Se cargan los pagos en la venta y se pide al presenter que la finalice; el service guarda
+     *   <li>2) Con formas activas, {@link ArmadoPagos} convierte lo tipeado en pagos: transferencia y
+     *       fiado por lo tipeado; efectivo solo por lo que falta (el vuelto no entra a la caja).</li>
+     *   <li>3) Si lo tipeado no cubre el total (con o sin fiado), se rechaza y se informa el faltante.</li>
+     *   <li>4) Se cargan los pagos en la venta y se pide al presenter que la finalice; el service guarda
      *       todo en una transacción y, si algo falla, la venta sigue abierta para reintentar.</li>
      * </ul>
      */
@@ -723,28 +728,9 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         if (metodosActivos.isEmpty()) {
             aRegistrar.add(new Pago(MedioPago.EFECTIVO.getCodigo(), total)); // sin método → efectivo por el total
         } else {
-            BigDecimal sumaNoEfectivo = BigDecimal.ZERO;
-            boolean efectivoActivo = false;
-            for (MetodoPago m : metodosActivos.values()) {
-                // El efectivo se registra al final por lo que falta (el vuelto no entra a la caja).
-                if (MedioPago.afectaCaja(m.forma)) { efectivoActivo = true; continue; }
-                BigDecimal monto = parse(m.txtMonto.getText());
-                if (monto.compareTo(BigDecimal.ZERO) <= 0) { mostrarError("Ingresá el monto de " + etiqueta(m.forma) + "."); return; }
-                aRegistrar.add(construirPago(m, monto));
-                sumaNoEfectivo = sumaNoEfectivo.add(monto);
-            }
-            if (efectivoActivo) {
-                BigDecimal efe = total.subtract(sumaNoEfectivo);
-                if (efe.compareTo(BigDecimal.ZERO) < 0) efe = BigDecimal.ZERO;
-                if (efe.compareTo(BigDecimal.ZERO) > 0) aRegistrar.add(new Pago(MedioPago.EFECTIVO.getCodigo(), efe));
-            }
-            BigDecimal cubierto = BigDecimal.ZERO;
-            for (Pago p : aRegistrar) cubierto = cubierto.add(p.getMonto());
-            boolean fiado = hayMedioQueGeneraDeuda();
-            if (!fiado && cubierto.compareTo(total) < 0) {
-                mostrarError("Faltan " + com.kiosco.util.Formato.moneda(total.subtract(cubierto)) + " para cubrir el total.");
-                return;
-            }
+            ArmadoPagos.Resultado armado = armarPagos(total);
+            if (!armado.esValido()) { mostrarError(armado.getError()); return; }
+            aRegistrar.addAll(armado.getPagos());
         }
 
         // Limpiar pagos de un intento previo (un cobro rechazado deja la venta abierta) y registrar los actuales.

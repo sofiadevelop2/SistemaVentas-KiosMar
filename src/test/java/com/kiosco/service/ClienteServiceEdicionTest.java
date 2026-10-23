@@ -180,6 +180,49 @@ public class ClienteServiceEdicionTest {
         assertEquals(0, new BigDecimal("1300.00").compareTo(caja.calcularEfectivoEsperado(caja.getTurnoActivo())));
     }
 
+    /**
+     * De punta a punta (lo tipeado en el POS → ArmadoPagos → venta guardada): total $1000,
+     * Fiado $300 y el cliente da $1000 en efectivo. Entran $700 a la caja (el resto es vuelto)
+     * y la deuda sube $300. Antes, con Fiado $300 y Efectivo $200, se guardaban $700 de
+     * efectivo inexistente; ahora ese caso ni siquiera llega a guardarse.
+     */
+    @Test
+    public void ventaConFiadoYEfectivo_laCajaRecibeLoQueFaltaYLaDeudaLoFiado() throws Exception {
+        Usuario admin = crearAdmin();
+        Cliente c = crearClienteConDeuda(admin, "0");
+        com.kiosco.model.Producto p = new com.kiosco.model.Producto();
+        p.setCodigoBarras("7790000077777");
+        p.setNombre("Yerba Mixta");
+        p.setPrecioVenta(new BigDecimal("1000.00"));
+        p.setStockActual(5);
+        p.setStockMinimo(1);
+        p.setControlaStock(true);
+        p.setControlaVencimiento(false);
+        p.setActivo(true);
+        p = new ProductoService().save(p, admin);
+        CajaService caja = new CajaService();
+        caja.abrirCaja(admin, new BigDecimal("500.00"));
+
+        com.kiosco.controller.ArmadoPagos.Resultado sinPlata = com.kiosco.controller.ArmadoPagos.armar(
+            new BigDecimal("1000.00"), java.util.Arrays.asList(
+                new com.kiosco.model.Pago(com.kiosco.constants.FormaPago.CUENTA_CORRIENTE, new BigDecimal("300.00")),
+                new com.kiosco.model.Pago(com.kiosco.constants.FormaPago.EFECTIVO, new BigDecimal("200.00"))));
+        assertFalse("Fiado 300 + efectivo 200 no cubren 1000", sinPlata.esValido());
+
+        com.kiosco.controller.ArmadoPagos.Resultado armado = com.kiosco.controller.ArmadoPagos.armar(
+            new BigDecimal("1000.00"), java.util.Arrays.asList(
+                new com.kiosco.model.Pago(com.kiosco.constants.FormaPago.CUENTA_CORRIENTE, new BigDecimal("300.00")),
+                new com.kiosco.model.Pago(com.kiosco.constants.FormaPago.EFECTIVO, new BigDecimal("1000.00"))));
+        com.kiosco.model.Venta venta = new com.kiosco.model.Venta();
+        venta.setCliente(clienteService.findById(c.getId()));
+        venta.agregarDetalle(p, 1);
+        armado.getPagos().forEach(venta::agregarPago);
+        new VentaService().procesarVentaCompleta(venta, admin);
+
+        assertEquals(0, new BigDecimal("1200.00").compareTo(caja.calcularEfectivoEsperado(caja.getTurnoActivo())));
+        assertEquals(0, new BigDecimal("300.00").compareTo(ccService.findByClienteId(c.getId()).getSaldoDeuda()));
+    }
+
     private long cuentasDe(Integer clienteId) {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
