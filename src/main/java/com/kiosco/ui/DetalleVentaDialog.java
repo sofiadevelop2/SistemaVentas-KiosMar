@@ -206,8 +206,9 @@ public class DetalleVentaDialog extends JDialog {
         }
 
         try {
-            ventaService.devolverItem(venta.getId(), detalleId, cant, usuarioActual);
-            com.kiosco.util.Avisos.exito(this, "Devolución registrada.");
+            String resumen = ventaService.devolverItem(venta.getId(), detalleId, cant, usuarioActual);
+            // Dice cuánto sale de la caja y cuánto hay que devolver por transferencia.
+            com.kiosco.util.Avisos.info(this, resumen);
             loadDetalles();
         } catch (com.kiosco.constants.SinPermisoException ex) {
             com.kiosco.util.UiErrores.sinPermiso(this, ex);

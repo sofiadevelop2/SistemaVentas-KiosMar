@@ -740,6 +740,39 @@ public class VentaServiceDevolucionTest {
         assertEquals(Integer.valueOf(9), stockActualDe(producto.getId()));
     }
 
+    /**
+     * Venta mixta: 2 unidades de $500 = $1000, pagadas $200 en efectivo y $800 por
+     * transferencia. La reversa espeja lo cobrado: de la caja salen como máximo los $200 que
+     * entraron en efectivo (sumando todas las devoluciones de la venta), y el resto se indica
+     * para devolver por transferencia. Antes salía todo de la caja.
+     */
+    @Test
+    public void devolverVentaMixta_efectivoSoloHastaLoCobradoEnEfectivo() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_mixta");
+        Producto producto = crearProducto("Galletitas", new BigDecimal("500.00"), 10);
+        cajaService.abrirCaja(admin, new BigDecimal("5000.00"));
+
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 2);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, new BigDecimal("200.00")));
+        venta.agregarPago(new Pago(FormaPago.TRANSFERENCIA, new BigDecimal("800.00")));
+        ventaService.procesarVentaCompleta(venta, admin);
+        Integer detalleId = recargarVentaConDetalles(venta.getId()).getDetalles().get(0).getId();
+        // 5000 de apertura + 200 en efectivo
+        assertEquals(0, new BigDecimal("5200.00").compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+
+        String primera = ventaService.devolverItem(venta.getId(), detalleId, 1, admin); // $500
+        assertEquals("Salen solo los 200 de efectivo", 0,
+            new BigDecimal("5000.00").compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+        assertTrue(primera, primera.contains("200") && primera.contains("300") && primera.contains("transferencia"));
+
+        String segunda = ventaService.devolverItem(venta.getId(), detalleId, 1, admin); // otros $500
+        assertEquals("El efectivo ya se devolvió entero: la caja no se toca", 0,
+            new BigDecimal("5000.00").compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+        assertTrue(segunda, segunda.contains("500") && segunda.contains("transferencia"));
+        assertFalse(segunda, segunda.contains("efectivo de la caja"));
+    }
+
     /** La lectura de pagos por lote agrupa por venta y respeta el orden de carga (la usa el historial de ventas). */
     @Test
     public void pagosPorLote_agrupaPorVenta() throws Exception {

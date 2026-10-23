@@ -310,28 +310,31 @@ public class CuentaCorrienteService {
         try {
             em.getTransaction().begin();
 
-            // Bloqueada hasta el commit: el saldo se lee, se calcula y se reescribe, y otro cobro
-            // o fiado simultáneo sobre la misma cuenta no puede perderse en el medio.
-            CuentaCorriente cc = em.find(CuentaCorriente.class, ccId, LockModeType.PESSIMISTIC_WRITE);
+            CuentaCorriente cc = em.find(CuentaCorriente.class, ccId);
             if (cc == null) throw new IllegalArgumentException("Cuenta Corriente no encontrada ID: " + ccId);
-
-            if (monto.compareTo(cc.getSaldoDeuda()) > 0)
-                throw new IllegalArgumentException(
-                    "El monto ($" + monto + ") supera la deuda actual ($" + cc.getSaldoDeuda() + ").");
-
             Usuario u = em.find(Usuario.class, usuario.getId());
 
-            // Se baja la deuda y se deja el movimiento PAGO.
-            aplicarMovimiento(cc, TipoMovimientoCC.PAGO, monto, null,
-                "Pago de Deuda (" + com.kiosco.constants.FormaPago.etiqueta(formaPago) + ")", u, em);
-
-            // Si es efectivo, impacta en caja (ingreso). El movimiento queda referido a la cuenta
-            // corriente para poder rastrear de dónde vino esa plata.
+            // Orden de bloqueo: primero la caja y después la cuenta, igual que en una venta
+            // (VentaService bloquea el turno y después la cuenta). En el orden inverso, una venta
+            // fiada y un cobro simultáneos al mismo cliente podían trabarse (deadlock). De paso,
+            // "caja cerrada" se detecta antes de tocar la cuenta. Si es efectivo, entra a la caja
+            // referido a la cuenta, para rastrear de dónde vino esa plata.
             if (MedioPago.afectaCaja(formaPago)) {
                 cajaService.asentar(TipoMovimientoCaja.INGRESO, monto,
                     "Cobro a " + cc.getCliente().getNombreCompleto(), ccId,
                     ReferenciaTipo.CUENTA_CORRIENTE, "recibir efectivo", u, em);
             }
+
+            // Bloqueada hasta el commit: el saldo se lee, se calcula y se reescribe, y otro cobro
+            // o fiado simultáneo sobre la misma cuenta no puede perderse en el medio.
+            em.refresh(cc, LockModeType.PESSIMISTIC_WRITE);
+            if (monto.compareTo(cc.getSaldoDeuda()) > 0)
+                throw new IllegalArgumentException(
+                    "El monto ($" + monto + ") supera la deuda actual ($" + cc.getSaldoDeuda() + ").");
+
+            // Se baja la deuda y se deja el movimiento PAGO.
+            aplicarMovimiento(cc, TipoMovimientoCC.PAGO, monto, null,
+                "Pago de Deuda (" + com.kiosco.constants.FormaPago.etiqueta(formaPago) + ")", u, em);
 
             em.getTransaction().commit();
 

@@ -70,6 +70,8 @@ public class VentaService {
     private final AuditoriaService auditoriaService;
     /** Informa cuál es el turno de caja abierto. */
     private final CajaService cajaService;
+    /** Para saber cuánto efectivo ya se devolvió de una venta. */
+    private final CajaMovimientoDAO cajaMovimientoDAO = new CajaMovimientoDAO();
     /** Dueño del saldo de las cuentas corrientes: todo fiado, cobro o reversa pasa por él. */
     private final CuentaCorrienteService cuentaCorrienteService;
     /** Verifica los permisos del usuario. */
@@ -867,7 +869,7 @@ public class VentaService {
      * @throws IllegalStateException    si la venta está anulada, la cantidad excede lo disponible
      *                                  o falta caja abierta para un reembolso en efectivo
      */
-    public void devolverItem(Integer ventaId, Integer detalleId, Integer cantidadADevolver,
+    public String devolverItem(Integer ventaId, Integer detalleId, Integer cantidadADevolver,
                              Usuario usuario) throws Exception {
         if (cantidadADevolver == null || cantidadADevolver <= 0) {
             throw new IllegalArgumentException("La cantidad a devolver debe ser mayor a cero.");
@@ -939,26 +941,33 @@ public class VentaService {
             //    todavía no se reembolsó, sin dejarla negativa (si el cliente ya pagó, no hay
             //    deuda que bajar). Lo que sobra sale en efectivo de la caja.
             BigDecimal fiadoVenta = BigDecimal.ZERO;
-            boolean fueEfectivo = false;
+            BigDecimal efectivoVenta = BigDecimal.ZERO;
             for (VentaPago vp : venta.getVentaPagos()) {
                 if (MedioPago.generaDeuda(vp.getFormaPago())) fiadoVenta = fiadoVenta.add(vp.getMonto());
-                if (MedioPago.afectaCaja(vp.getFormaPago())) fueEfectivo = true;
+                if (MedioPago.afectaCaja(vp.getFormaPago())) efectivoVenta = efectivoVenta.add(vp.getMonto());
             }
+            BigDecimal fiadoYaReembolsado = ccMovimientoDAO.sumarPagosPorDescripcion(
+                venta.getId(), DESCRIPCION_DEVOLUCION_ITEM, em);
             BigDecimal aCuentaCorriente = BigDecimal.ZERO;
             CuentaCorriente cc = venta.getCliente() != null
                 ? cuentaCorrienteDAO.findByClienteId(venta.getCliente().getId(), em) : null;
             if (fiadoVenta.signum() > 0 && cc != null) {
-                BigDecimal yaReembolsado = ccMovimientoDAO.sumarPagosPorDescripcion(
-                    venta.getId(), DESCRIPCION_DEVOLUCION_ITEM, em);
                 BigDecimal saldo = cc.getSaldoDeuda() != null ? cc.getSaldoDeuda() : BigDecimal.ZERO;
-                aCuentaCorriente = montoDevuelto.min(fiadoVenta.subtract(yaReembolsado)).min(saldo)
+                aCuentaCorriente = montoDevuelto.min(fiadoVenta.subtract(fiadoYaReembolsado)).min(saldo)
                     .max(BigDecimal.ZERO);
             }
-            // Lo que no se pudo bajar de la deuda se devuelve en efectivo si la venta se cobró en
-            // efectivo o fiado (un fiado ya saldado es plata que el cliente puso). Una venta solo
-            // con transferencia (o tarjeta, en ventas viejas) no registra reembolso, igual que antes.
-            BigDecimal aEfectivo = (fueEfectivo || fiadoVenta.signum() > 0)
-                ? montoDevuelto.subtract(aCuentaCorriente) : BigDecimal.ZERO;
+            // Lo que no se pudo bajar de la deuda sale en efectivo, pero solo hasta lo que el
+            // cliente puso en efectivo o en fiado (un fiado ya saldado es plata que puso) menos
+            // lo ya devuelto de esta venta: la reversa espeja lo cobrado. Lo pagado por
+            // transferencia se devuelve por transferencia, por fuera de la caja; antes, en una
+            // venta mixta, todo salía de la caja aunque casi todo se hubiera transferido.
+            BigDecimal efectivoYaDevuelto = cajaMovimientoDAO.sumarPorReferencia(
+                venta.getId(), ReferenciaTipo.DEVOLUCION, TipoMovimientoCaja.EGRESO, em);
+            BigDecimal topeEfectivo = efectivoVenta.add(fiadoVenta)
+                .subtract(efectivoYaDevuelto).subtract(fiadoYaReembolsado).subtract(aCuentaCorriente)
+                .max(BigDecimal.ZERO);
+            BigDecimal aEfectivo = montoDevuelto.subtract(aCuentaCorriente).min(topeEfectivo);
+            BigDecimal aTransferencia = montoDevuelto.subtract(aCuentaCorriente).subtract(aEfectivo);
 
             // Reutiliza las mismas primitivas que anularVenta (misma lógica de reversión).
             String descDev = DESCRIPCION_DEVOLUCION_ITEM + venta.getNumeroVenta();
@@ -984,7 +993,9 @@ public class VentaService {
             auditoriaService.registrarAccion(usuario, "DEVOLUCION_ITEM", "venta_detalles",
                 "Venta #" + venta.getNumeroVenta() + " | detalle " + detalleId +
                 " | x" + cantidadADevolver + " | $" + montoDevuelto +
-                " (CC $" + aCuentaCorriente + " | Efectivo $" + aEfectivo + ")");
+                " (CC $" + aCuentaCorriente + " | Efectivo $" + aEfectivo
+                + " | Transferencia $" + aTransferencia + ")");
+            return resumenDevolucion(aCuentaCorriente, aEfectivo, aTransferencia);
 
         } catch (RuntimeException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
@@ -992,6 +1003,16 @@ public class VentaService {
         } finally {
             em.close();
         }
+    }
+
+    /** Texto para avisarle al usuario cómo se reembolsó (y qué tiene que devolver por fuera de la caja). */
+    private static String resumenDevolucion(BigDecimal aCuenta, BigDecimal aEfectivo, BigDecimal aTransferencia) {
+        StringBuilder sb = new StringBuilder("Devolución registrada.");
+        if (aCuenta.signum() > 0) sb.append("\n- Se descontaron ").append(com.kiosco.util.Formato.moneda(aCuenta)).append(" de la deuda del cliente.");
+        if (aEfectivo.signum() > 0) sb.append("\n- Salen ").append(com.kiosco.util.Formato.moneda(aEfectivo)).append(" en efectivo de la caja.");
+        if (aTransferencia.signum() > 0) sb.append("\n- Devolvele ").append(com.kiosco.util.Formato.moneda(aTransferencia))
+            .append(" por transferencia (se había pagado así; no sale de la caja).");
+        return sb.toString();
     }
 
     /**

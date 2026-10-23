@@ -25,6 +25,22 @@ public class CajaMovimientoDAO {
         em.persist(mov);
     }
 
+    /**
+     * Suma de los movimientos de un tipo que se registraron por una misma referencia (por
+     * ejemplo, los EGRESO de DEVOLUCION de una venta), dentro de la transacción de quien llama.
+     */
+    public BigDecimal sumarPorReferencia(Integer referenciaId, String referenciaTipo, String tipo,
+                                         EntityManager em) {
+        BigDecimal total = em.createQuery(
+                "SELECT SUM(m.monto) FROM CajaMovimiento m WHERE m.referenciaId = :id "
+                + "AND m.referenciaTipo = :rt AND m.tipoMovimiento = :t", BigDecimal.class)
+            .setParameter("id", referenciaId)
+            .setParameter("rt", referenciaTipo)
+            .setParameter("t", tipo)
+            .getSingleResult();
+        return total != null ? total : BigDecimal.ZERO;
+    }
+
     /** Movimientos de un turno (para la UI). Trae el usuario con JOIN FETCH. */
     public List<CajaMovimiento> findByTurno(Integer cajaTurnoId) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
