@@ -4,7 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.io.IOException;
@@ -14,7 +13,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -24,11 +22,9 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JSeparator;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
@@ -96,9 +92,10 @@ public class ReporteStockFrame extends JInternalFrame {
     private JButton btnLimpiar;
     private JButton btnExportarCSV;
     private JButton btnExportarTXT;
-    private JLabel lblTotalProductos;
-    private JLabel lblValorTotal;
-    private JLabel lblAlertas;
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
+    /** Las tres cifras del resumen, con el texto que va en la exportación TXT. */
+    private String[] lineasEstadisticas = {"Total Productos: 0",
+        "Valor Total Stock: " + com.kiosco.util.Formato.moneda(BigDecimal.ZERO), "Alertas: 0"};
     
     /**
      * Arma la pantalla, carga la tabla con todos los productos y calcula las estadísticas.
@@ -117,8 +114,8 @@ public class ReporteStockFrame extends JInternalFrame {
     }
     
     /**
-     * Construye todos los componentes: filtros arriba, tabla en el centro y estadísticas
-     * abajo; después conecta los eventos. Cualquier cambio en un filtro vuelve a cargar la
+     * Construye todos los componentes: filtros arriba y, debajo, la barra con los botones de
+     * exportación y las estadísticas a la derecha; la tabla ocupa el resto. Después conecta los eventos. Cualquier cambio en un filtro vuelve a cargar la
      * tabla, y Enter en el cuadro de búsqueda hace lo mismo.
      */
     private void initComponents() {
@@ -134,10 +131,10 @@ public class ReporteStockFrame extends JInternalFrame {
         
         // Panel superior de filtros
         JPanel panelFiltros = new JPanel(new BorderLayout());
-        panelFiltros.setBorder(BorderFactory.createTitledBorder("Filtros de Búsqueda"));
+        // Sin marco con título, como los demás listados.
         
         // Panel de filtros de búsqueda
-        JPanel panelBusqueda = new JPanel(new FlowLayout());
+        JPanel panelBusqueda = com.kiosco.ui.soporte.FilaDeControles.panel();
         panelBusqueda.add(new JLabel("Buscar:"));
         txtBuscar = new JTextField(20);
         panelBusqueda.add(txtBuscar);
@@ -163,7 +160,7 @@ public class ReporteStockFrame extends JInternalFrame {
         panelBusqueda.add(cmbCategoria);
         
         // Panel de filtros de estado
-        JPanel panelEstado = new JPanel(new FlowLayout());
+        JPanel panelEstado = com.kiosco.ui.soporte.FilaDeControles.panel();
         chkStockBajo = new JCheckBox("Stock Bajo");
         chkSinStock = new JCheckBox("Sin Stock");
         chkVencidos = new JCheckBox("Vencidos");
@@ -175,7 +172,7 @@ public class ReporteStockFrame extends JInternalFrame {
         panelEstado.add(chkPorVencer);
         
         // Panel de botones
-        JPanel panelBotones = new JPanel(new FlowLayout());
+        JPanel panelBotones = com.kiosco.ui.soporte.FilaDeControles.panel();
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
         btnExportarCSV = new JButton("Exportar CSV");
@@ -183,16 +180,15 @@ public class ReporteStockFrame extends JInternalFrame {
         
         panelBotones.add(btnBuscar);
         panelBotones.add(btnLimpiar);
-        panelBotones.add(new JSeparator(SwingConstants.VERTICAL));
-        panelBotones.add(btnExportarCSV);
-        panelBotones.add(btnExportarTXT);
+        barraResumen.agregarAccion(btnExportarCSV);
+        barraResumen.agregarAccion(btnExportarTXT);
         
         JPanel filtrosSuperior = new JPanel(new BorderLayout());
         filtrosSuperior.add(panelBusqueda, BorderLayout.NORTH);
         filtrosSuperior.add(panelEstado, BorderLayout.CENTER);
         
         panelFiltros.add(filtrosSuperior, BorderLayout.NORTH);
-        panelFiltros.add(panelBotones, BorderLayout.SOUTH);
+        panelFiltros.add(panelBotones, BorderLayout.CENTER);
         
         // Panel central con tabla
         JPanel panelTabla = new JPanel(new BorderLayout());
@@ -273,26 +269,15 @@ public class ReporteStockFrame extends JInternalFrame {
         
         panelTabla.add(scrollPane, BorderLayout.CENTER);
         
-        // Panel inferior con estadísticas
-        JPanel panelEstadisticas = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        panelEstadisticas.setBorder(BorderFactory.createTitledBorder("Estadísticas"));
-        
-        lblTotalProductos = new JLabel("Total Productos: 0");
-        lblValorTotal = new JLabel("Valor Total Stock: " + com.kiosco.util.Formato.moneda(BigDecimal.ZERO));
-        lblAlertas = new JLabel("Alertas: 0");
-        
-        lblTotalProductos.setFont(com.kiosco.ui.soporte.Theme.FONT_DESTACADO);
-        lblValorTotal.setFont(com.kiosco.ui.soporte.Theme.FONT_DESTACADO);
-        lblAlertas.setFont(com.kiosco.ui.soporte.Theme.FONT_DESTACADO);
-        
-        panelEstadisticas.add(lblTotalProductos);
-        panelEstadisticas.add(lblValorTotal);
-        panelEstadisticas.add(lblAlertas);
+        // Estadísticas en la barra de arriba, a la derecha (como en los demás listados)
+        mostrarEstadisticas(0, BigDecimal.ZERO, 0);
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(panelFiltros, BorderLayout.NORTH);
+        arriba.add(barraResumen, BorderLayout.CENTER);
         
         // Agregar componentes al frame
-        panelPrincipal.add(panelFiltros, BorderLayout.NORTH);
+        panelPrincipal.add(arriba, BorderLayout.NORTH);
         panelPrincipal.add(panelTabla, BorderLayout.CENTER);
-        panelPrincipal.add(panelEstadisticas, BorderLayout.SOUTH);
         
         add(panelPrincipal);
         
@@ -432,8 +417,18 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
+    /** Muestra las cifras en la barra y guarda su texto para la exportación TXT. */
+    private void mostrarEstadisticas(int totalProductos, BigDecimal valorTotal, int alertas) {
+        String valor = com.kiosco.util.Formato.moneda(valorTotal);
+        barraResumen.setDatos(totalProductos + (totalProductos == 1 ? " producto" : " productos"),
+            "Valor del stock " + valor,
+            alertas + (alertas == 1 ? " alerta" : " alertas"));
+        lineasEstadisticas = new String[]{"Total Productos: " + totalProductos,
+            "Valor Total Stock: " + valor, "Alertas: " + alertas};
+    }
+
     /**
-     * Recalcula las tres cifras del pie a partir de las filas que hoy muestra la tabla
+     * Recalcula las tres cifras del resumen a partir de las filas que hoy muestra la tabla
      * (no de toda la base): cantidad de productos, suma de la columna Valor Total y
      * cantidad de filas cuyo estado no es NORMAL. Si algo falla solo se deja
      * constancia en el log, para no molestar al usuario por un dato accesorio.
@@ -454,9 +449,7 @@ public class ReporteStockFrame extends JInternalFrame {
                 }
             }
             
-            lblTotalProductos.setText("Total Productos: " + totalProductos);
-            lblValorTotal.setText("Valor Total Stock: " + com.kiosco.util.Formato.moneda(valorTotal));
-            lblAlertas.setText("Alertas: " + alertas);
+            mostrarEstadisticas(totalProductos, valorTotal, alertas);
             
         } catch (Exception ex) {
             log.warn("No se pudieron calcular las estadisticas del reporte: {}", ex.getMessage(), ex);
@@ -565,9 +558,7 @@ public class ReporteStockFrame extends JInternalFrame {
                 
                 // Escribir estadísticas
                 writer.write("ESTADISTICAS\n");
-                writer.write(lblTotalProductos.getText() + "\n");
-                writer.write(lblValorTotal.getText() + "\n");
-                writer.write(lblAlertas.getText() + "\n");
+                for (String linea : lineasEstadisticas) writer.write(linea + "\n");
                 writer.write("\n");
                 
                 // Escribir encabezados de tabla

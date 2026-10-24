@@ -3,13 +3,11 @@ package com.kiosco.ui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.sql.SQLException;
 import java.util.List;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JInternalFrame;
@@ -68,7 +66,7 @@ public class ClientesFrame extends JInternalFrame {
     /** Cambia entre el listado de activos (por defecto) y el de inactivos. */
     private JCheckBox chkMostrarInactivos;
     /** Pie con la cantidad de clientes listados. */
-    private JLabel lblTotalRegistros;
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
 
     private JButton btnBuscar;
     private JButton btnLimpiar;
@@ -91,12 +89,14 @@ public class ClientesFrame extends JInternalFrame {
         SwingUtilities.invokeLater(this::loadData);
     }
 
-    /** Arma la pantalla: búsqueda, botones, tabla y pie con el total. */
+    /**
+     * Arma la pantalla como los demás listados: búsqueda arriba y, debajo, la barra con los
+     * botones a la izquierda y el total a la derecha; el resto es la tabla.
+     */
     private void initComponents() {
         setLayout(new BorderLayout());
         
-        JPanel pTop = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pTop.setBorder(BorderFactory.createTitledBorder("Búsqueda"));
+        JPanel pTop = com.kiosco.ui.soporte.FilaDeControles.panel();
         pTop.add(new JLabel("Buscar:"));
         txtBuscar = new JTextField(20);
         pTop.add(txtBuscar);
@@ -107,20 +107,19 @@ public class ClientesFrame extends JInternalFrame {
         chkMostrarInactivos = new JCheckBox("Mostrar Inactivos");
         pTop.add(chkMostrarInactivos);
         
-        JPanel pCrud = new JPanel(new FlowLayout(FlowLayout.LEFT));
         btnNuevo = new JButton("Nuevo Cliente");
-        pCrud.add(btnNuevo);
+        barraResumen.agregarAccion(btnNuevo);
         btnEditar = new JButton("Editar");
-        pCrud.add(btnEditar);
+        barraResumen.agregarAccion(btnEditar);
         btnAccionEstado = new JButton("Eliminar");
-        pCrud.add(btnAccionEstado);
+        barraResumen.agregarAccion(btnAccionEstado);
         JLabel hintCli = new JLabel("  (doble clic en una fila para editar)");
         hintCli.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
-        pCrud.add(hintCli);
+        barraResumen.agregarAccion(hintCli);
         
         JPanel pNorth = new JPanel(new BorderLayout());
         pNorth.add(pTop, BorderLayout.NORTH);
-        pNorth.add(pCrud, BorderLayout.CENTER);
+        pNorth.add(barraResumen, BorderLayout.CENTER);
         add(pNorth, BorderLayout.NORTH);
 
         tableModel = new DefaultTableModel(0, 0) {
@@ -134,11 +133,6 @@ public class ClientesFrame extends JInternalFrame {
         add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
             "No hay clientes para mostrar",
             "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Cliente\""), BorderLayout.CENTER);
-
-        JPanel pSouth = new JPanel(new BorderLayout());
-        lblTotalRegistros = new JLabel("Registros: 0");
-        pSouth.add(lblTotalRegistros, BorderLayout.WEST);
-        add(pSouth, BorderLayout.SOUTH);
     }
 
     /** Conecta búsqueda, limpieza, alternancia de inactivos, botones y doble clic de edición. */
@@ -207,7 +201,7 @@ public class ClientesFrame extends JInternalFrame {
                     });
                 }
             }
-            lblTotalRegistros.setText("Total: " + lista.size());
+            barraResumen.setDatos(lista.size() + (lista.size() == 1 ? " cliente" : " clientes"));
 
             ocultarColumnaId();
             if (!mostrarSoloInactivos) {

@@ -4,7 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.sql.SQLException;
@@ -88,9 +87,8 @@ public class LogsActividadFrame extends JInternalFrame {
     private javax.swing.JSpinner spnDesde;
     private javax.swing.JSpinner spnHasta;
     /** Cantidad de filas que quedaron en la tabla después de todos los filtros. */
-    private JLabel lblTotalRegistros;
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     /** Aviso de resultado truncado; queda vacío cuando no se llegó al tope de registros. */
-    private JLabel lblTruncado;
     
   /**
    * Construye la pantalla y carga los registros del rango por defecto (últimos 6 meses).
@@ -128,7 +126,7 @@ public class LogsActividadFrame extends JInternalFrame {
         JPanel panelSuperior = new JPanel(new BorderLayout());
         
         // Panel de búsqueda
-        JPanel panelBusqueda = new JPanel(new FlowLayout());
+        JPanel panelBusqueda = com.kiosco.ui.soporte.FilaDeControles.panel();
         txtBuscar = new JTextField(20);
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
@@ -139,7 +137,7 @@ public class LogsActividadFrame extends JInternalFrame {
         panelBusqueda.add(btnLimpiar);
         
         // Panel de filtros
-        JPanel panelFiltros = new JPanel(new FlowLayout());
+        JPanel panelFiltros = com.kiosco.ui.soporte.FilaDeControles.panel();
         
         // Filtro por acción
         cmbAccionFiltro = new JComboBox<>();
@@ -180,7 +178,7 @@ public class LogsActividadFrame extends JInternalFrame {
             com.kiosco.ui.soporte.UiErrores.carga(this, "los usuarios del filtro", ex);
         }
         
-        // Cada etiqueta se agrega junto a su combo, para que el FlowLayout las
+        // Cada etiqueta se agrega junto a su combo, para que la fila las
         // muestre como "Acción: [combo] Usuario: [combo]".
         panelFiltros.add(new JLabel("Acción:"));
         panelFiltros.add(cmbAccionFiltro);
@@ -197,18 +195,15 @@ public class LogsActividadFrame extends JInternalFrame {
         panelFiltros.add(new JLabel("Hasta:"));
         panelFiltros.add(spnHasta);
         
-        panelSuperior.add(panelBusqueda, BorderLayout.NORTH);
-        panelSuperior.add(panelFiltros, BorderLayout.CENTER);
         
-        // Panel inferior con totales
-        JPanel panelInferior = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        lblTotalRegistros = new JLabel("Registros mostrados: 0");
-        lblTotalRegistros.setFont(com.kiosco.ui.soporte.Theme.FONT_DESTACADO);
-        panelInferior.add(lblTotalRegistros);
-
-        lblTruncado = new JLabel("");
-        lblTruncado.setForeground(com.kiosco.ui.soporte.Theme.TEXT_WARNING);
-        panelInferior.add(lblTruncado);
+        // Debajo de los filtros, la barra común con el total de registros a la derecha
+        // (y el aviso de truncado como etiqueta amarilla), como en los demás listados.
+        JPanel filasFiltros = new JPanel(new BorderLayout());
+        filasFiltros.add(panelBusqueda, BorderLayout.NORTH);
+        filasFiltros.add(panelFiltros, BorderLayout.CENTER);
+        panelSuperior.add(filasFiltros, BorderLayout.NORTH);
+        panelSuperior.add(barraResumen, BorderLayout.CENTER);
+        barraResumen.setDatos("0 registros");
         
         // Tabla
         tableModel = new DefaultTableModel() {
@@ -290,7 +285,6 @@ public class LogsActividadFrame extends JInternalFrame {
         // Se agregan los paneles al frame.
         panelPrincipal.add(panelSuperior, BorderLayout.NORTH);
         panelPrincipal.add(scrollPane, BorderLayout.CENTER);
-        panelPrincipal.add(panelInferior, BorderLayout.SOUTH);
         
         add(panelPrincipal);
         
@@ -378,12 +372,13 @@ public class LogsActividadFrame extends JInternalFrame {
                 tableModel.addRow(row);
             }
 
-            lblTotalRegistros.setText("Registros mostrados: " + tableModel.getRowCount());
+            int filas = tableModel.getRowCount();
+            barraResumen.setDatos(filas + (filas == 1 ? " registro" : " registros"));
             // El tope no es una paginación: si el rango tiene más registros, se avisa y el usuario debe achicar el rango.
-            lblTruncado.setText(truncado
-                ? "   " + com.kiosco.ui.soporte.Theme.AVISO + " Mostrando los " + AuditoriaService.MAX_LOGS + " más recientes del rango; "
+            barraResumen.setAlerta(truncado
+                ? "Mostrando los " + AuditoriaService.MAX_LOGS + " más recientes del rango; "
                   + "puede haber más. Achicá el rango de fechas para verlos."
-                : "");
+                : null);
 
         } catch (IllegalArgumentException ex) {
             // Rango inválido ('hasta' anterior a 'desde'): es una corrección del usuario, no una falla del sistema.
