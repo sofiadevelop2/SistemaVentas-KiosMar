@@ -6,7 +6,7 @@ import java.util.List;
 
 import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.model.CajaMovimiento;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 

@@ -13,7 +13,7 @@ import com.kiosco.model.MovimientoStock;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Proveedor;
 import com.kiosco.model.Usuario;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
 import com.kiosco.constants.TipoMovimientoStock;

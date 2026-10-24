@@ -20,7 +20,7 @@ import com.kiosco.model.CcMovimiento;
 import com.kiosco.model.CuentaCorriente;
 import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 /**
  * Reglas de negocio de la cuenta corriente (CC) de clientes, es decir el fiado: saldo,

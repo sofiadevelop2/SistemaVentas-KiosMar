@@ -132,8 +132,8 @@ public class ProveedoresFrame extends JInternalFrame {
                         Boolean activo = (Boolean)tableModel.getValueAt(modelRow, COL_ESTADO);
                         
                         if(!activo) {
-                            c.setBackground(com.kiosco.util.Theme.FILA_INACTIVA);
-                            c.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+                            c.setBackground(com.kiosco.ui.soporte.Theme.FILA_INACTIVA);
+                            c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                         } else {
                             c.setBackground(Color.WHITE);
                             c.setForeground(Color.BLACK);
@@ -160,8 +160,8 @@ public class ProveedoresFrame extends JInternalFrame {
                     setText(activo ? "ACTIVO" : "INACTIVO");
                     
                     if (!isSel) {
-                        setBackground(activo ? com.kiosco.util.Theme.BADGE_ACTIVE_BG : com.kiosco.util.Theme.BADGE_DANGER_BG);
-                        setForeground(activo ? com.kiosco.util.Theme.BADGE_ACTIVE_TEXT : com.kiosco.util.Theme.BADGE_DANGER_TEXT);
+                        setBackground(activo ? com.kiosco.ui.soporte.Theme.BADGE_ACTIVE_BG : com.kiosco.ui.soporte.Theme.BADGE_DANGER_BG);
+                        setForeground(activo ? com.kiosco.ui.soporte.Theme.BADGE_ACTIVE_TEXT : com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
                     } else {
                         setBackground(table.getSelectionBackground());
                         setForeground(table.getSelectionForeground());
@@ -171,7 +171,7 @@ public class ProveedoresFrame extends JInternalFrame {
             }
         });
         // La columna Estado se dibuja como etiqueta de color según el tema del sistema
-        table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+        table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.ui.soporte.Theme.badgeRenderer());
 
         // El id está en el modelo pero se oculta: no aporta nada al usuario.
         javax.swing.table.TableColumn colIdProv = table.getColumnModel().getColumn(COL_ID);
@@ -215,7 +215,7 @@ public class ProveedoresFrame extends JInternalFrame {
         pBtns.add(btnEliminar);
         pBtns.add(btnHistorial);
         JLabel hintProv = new JLabel("  (doble clic en una fila para editar)");
-        hintProv.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+        hintProv.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
         pBtns.add(hintProv);
         
         JPanel top = new JPanel(new BorderLayout());
@@ -223,7 +223,7 @@ public class ProveedoresFrame extends JInternalFrame {
         top.add(pBtns, BorderLayout.CENTER);
         
         add(top, BorderLayout.NORTH);
-        add(com.kiosco.util.Theme.tablaConEstadoVacio(table,
+        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
             "No hay proveedores para mostrar",
             "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Proveedor\""), BorderLayout.CENTER);
 
@@ -296,7 +296,7 @@ public class ProveedoresFrame extends JInternalFrame {
                 + "   |   Activos: " + activos
                 + (inactivos > 0 ? "   ·   Inactivos: " + inactivos : ""));
         } catch(SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "los proveedores", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los proveedores", ex);
         }
     }
     
@@ -320,9 +320,9 @@ public class ProveedoresFrame extends JInternalFrame {
             try {
                 proveedorService.save(dialog.getProveedor(), usuarioActual);
                 loadProveedores();
-                com.kiosco.util.Avisos.exito(this, "Proveedor guardado.");
+                com.kiosco.ui.soporte.Avisos.exito(this, "Proveedor guardado.");
             } catch (Exception ex) {
-                com.kiosco.util.UiErrores.operacion(this, "guardar el proveedor", ex);
+                com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar el proveedor", ex);
             }
         }
     }
@@ -353,7 +353,7 @@ public class ProveedoresFrame extends JInternalFrame {
         try {
             Proveedor p = proveedorService.findById(id);
             if (p == null) {
-                com.kiosco.util.Avisos.advertencia(this, "No se encontró el proveedor.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "No se encontró el proveedor.");
                 return;
             }
             Window parent = SwingUtilities.getWindowAncestor(this);
@@ -365,7 +365,7 @@ public class ProveedoresFrame extends JInternalFrame {
                 loadProveedores();
             }
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "guardar el proveedor", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar el proveedor", ex);
         }
     }
     
@@ -391,7 +391,7 @@ public class ProveedoresFrame extends JInternalFrame {
         try {
             Proveedor proveedorSeleccionado = proveedorService.findById(id);
             if (proveedorSeleccionado == null) {
-                com.kiosco.util.Avisos.advertencia(this, "No se encontró el proveedor.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "No se encontró el proveedor.");
                 return;
             }
 
@@ -399,22 +399,22 @@ public class ProveedoresFrame extends JInternalFrame {
             // diálogo; para actuar sobre el registro manda el id.
             String nombre = proveedorSeleccionado.getNombre();
 
-            com.kiosco.util.DialogoBaja.Opcion opcion = com.kiosco.util.DialogoBaja.preguntar(
+            com.kiosco.ui.soporte.DialogoBaja.Opcion opcion = com.kiosco.ui.soporte.DialogoBaja.preguntar(
                 this, "el proveedor", nombre,
                 "Solo se puede eliminar si no tiene compras registradas ni productos asignados.");
 
-            if (opcion == com.kiosco.util.DialogoBaja.Opcion.DESACTIVAR) {
+            if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.DESACTIVAR) {
                 proveedorService.cambiarEstado(id, false, usuarioActual);
                 loadProveedores();
-            } else if (opcion == com.kiosco.util.DialogoBaja.Opcion.ELIMINAR) {
+            } else if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.ELIMINAR) {
                 proveedorService.delete(id, usuarioActual);
                 loadProveedores();
             }
         } catch (IllegalStateException ex) {
             // Regla de negocio, no falla del sistema: se muestra tal cual.
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "eliminar o desactivar el proveedor", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "eliminar o desactivar el proveedor", ex);
         }
     }
     
@@ -425,13 +425,13 @@ public class ProveedoresFrame extends JInternalFrame {
         try {
             Proveedor p = proveedorService.findById(id);
             if (p == null) {
-                com.kiosco.util.Avisos.advertencia(this, "No se encontró el proveedor.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "No se encontró el proveedor.");
                 return;
             }
             Window parent = SwingUtilities.getWindowAncestor(this);
             new ProveedorHistorialDialog(parent, p).setVisible(true);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.carga(this, "los proveedores", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los proveedores", ex);
         }
     }
 

@@ -104,7 +104,7 @@ public class CategoriasFrame extends JInternalFrame {
         btnEliminar = new JButton("Eliminar");
         pCrud.add(btnEliminar);
         JLabel hintCat = new JLabel("  (doble clic en una fila para editar)");
-        hintCat.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+        hintCat.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
         pCrud.add(hintCat);
         
         // --- COMBINAR PANELES ---
@@ -138,8 +138,8 @@ public class CategoriasFrame extends JInternalFrame {
                         Boolean activa = (Boolean) tableModel.getValueAt(modelRow, COL_ESTADO);
 
                         if (!activa) {
-                            c.setBackground(com.kiosco.util.Theme.FILA_INACTIVA);
-                            c.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+                            c.setBackground(com.kiosco.ui.soporte.Theme.FILA_INACTIVA);
+                            c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                         } else {
                             c.setBackground(Color.WHITE);
                             c.setForeground(Color.BLACK);
@@ -153,7 +153,7 @@ public class CategoriasFrame extends JInternalFrame {
         });
 
         // Estilo visual común de la aplicación: badge (texto en negrita y color) en la columna Estado
-        table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+        table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.ui.soporte.Theme.badgeRenderer());
 
         // El id está en el modelo pero se oculta (ancho 0): no aporta al usuario, sólo sirve para identificar la fila.
         javax.swing.table.TableColumn colIdCat = table.getColumnModel().getColumn(COL_ID);
@@ -166,7 +166,7 @@ public class CategoriasFrame extends JInternalFrame {
         table.getColumnModel().getColumn(COL_ESTADO).setPreferredWidth(80);
         table.getColumnModel().getColumn(COL_PRODUCTOS).setPreferredWidth(110);
         
-        add(com.kiosco.util.Theme.tablaConEstadoVacio(table,
+        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
             "No hay categorías para mostrar",
             "Probá limpiar el filtro, o creá una nueva con \"Nueva Categoría\""), BorderLayout.CENTER);
 
@@ -238,7 +238,7 @@ public class CategoriasFrame extends JInternalFrame {
                 + "   |   Activas: " + activas
                 + (inactivas > 0 ? "   ·   Inactivas: " + inactivas : ""));
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.carga(this, "las categorias", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "las categorias", ex);
         }
     }
     
@@ -273,7 +273,7 @@ public class CategoriasFrame extends JInternalFrame {
                 categoriaService.save(dialog.getCategoria(), usuarioActual);
                 loadData();
             } catch (Exception ex) {
-                com.kiosco.util.UiErrores.operacion(this, "guardar la categoria", ex);
+                com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar la categoria", ex);
             }
         }
     }
@@ -302,7 +302,7 @@ public class CategoriasFrame extends JInternalFrame {
         try {
             Categoria cat = categoriaService.findById(id);
             if (cat == null) {
-                com.kiosco.util.Avisos.advertencia(this, "No se encontró la categoría.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "No se encontró la categoría.");
                 return;
             }
             
@@ -314,7 +314,7 @@ public class CategoriasFrame extends JInternalFrame {
                 loadData();
             }
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "guardar la categoria", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar la categoria", ex);
         }
     }
 
@@ -336,29 +336,29 @@ public class CategoriasFrame extends JInternalFrame {
         try {
             Categoria cat = categoriaService.findById(id);
             if (cat == null) {
-                com.kiosco.util.Avisos.advertencia(this, "No se encontró la categoría.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "No se encontró la categoría.");
                 return;
             }
 
             // El nombre sólo se usa para el texto del diálogo; la acción se hace por id.
             String nombre = cat.getNombre();
 
-            com.kiosco.util.DialogoBaja.Opcion opcion = com.kiosco.util.DialogoBaja.preguntar(
+            com.kiosco.ui.soporte.DialogoBaja.Opcion opcion = com.kiosco.ui.soporte.DialogoBaja.preguntar(
                 this, "la categoría", nombre,
                 "Solo se puede eliminar si no tiene productos asociados.");
 
-            if (opcion == com.kiosco.util.DialogoBaja.Opcion.DESACTIVAR) {
+            if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.DESACTIVAR) {
                 categoriaService.cambiarEstado(id, false, usuarioActual);
                 loadData();
-            } else if (opcion == com.kiosco.util.DialogoBaja.Opcion.ELIMINAR) {
+            } else if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.ELIMINAR) {
                 categoriaService.delete(id, usuarioActual);
                 loadData();
             }
         } catch (IllegalStateException ex) {
             // Incumplimiento de una regla de negocio (p. ej. tiene productos), no una falla del sistema: se muestra el mensaje tal cual.
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "eliminar o desactivar la categoria", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "eliminar o desactivar la categoria", ex);
         }
     }
 }

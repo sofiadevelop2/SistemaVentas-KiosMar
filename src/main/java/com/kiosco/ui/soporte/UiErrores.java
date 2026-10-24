@@ -1,5 +1,6 @@
-package com.kiosco.util;
+package com.kiosco.ui.soporte;
 
+import com.kiosco.infra.HibernateUtil;
 import java.awt.Component;
 
 import javax.swing.JOptionPane;

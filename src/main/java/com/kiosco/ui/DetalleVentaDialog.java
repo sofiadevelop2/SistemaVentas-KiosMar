@@ -95,7 +95,7 @@ public class DetalleVentaDialog extends JDialog {
         JLabel lbl = new JLabel("Venta: " + venta.getNumeroVenta()
             + "    Cliente: " + cliente
             + "    Estado: " + venta.getEstadoVenta());
-        lbl.setFont(com.kiosco.util.Theme.FONT_RESUMEN);
+        lbl.setFont(com.kiosco.ui.soporte.Theme.FONT_RESUMEN);
         pHeader.add(lbl);
         add(pHeader, BorderLayout.NORTH);
 
@@ -154,7 +154,7 @@ public class DetalleVentaDialog extends JDialog {
                 });
             }
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.carga(this, "el detalle de la venta", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "el detalle de la venta", ex);
         }
     }
 
@@ -172,19 +172,19 @@ public class DetalleVentaDialog extends JDialog {
      */
     private void devolverSeleccionado() {
         if (!puedeDevolver) {
-            com.kiosco.util.Avisos.advertencia(this, "No tenés permiso para devolver ítems.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "No tenés permiso para devolver ítems.");
             return;
         }
         // El id y las unidades disponibles se leen del modelo (el id está oculto en la vista).
         int row = table.getSelectedRow();
         if (row < 0) {
-            com.kiosco.util.Avisos.advertencia(this, "Seleccioná un ítem.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccioná un ítem.");
             return;
         }
         Integer detalleId = (Integer) model.getValueAt(row, 0);
         int disponible = ((Number) model.getValueAt(row, 4)).intValue();
         if (disponible <= 0) {
-            com.kiosco.util.Avisos.advertencia(this, "Este ítem no tiene unidades disponibles para devolver.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Este ítem no tiene unidades disponibles para devolver.");
             return;
         }
 
@@ -197,23 +197,23 @@ public class DetalleVentaDialog extends JDialog {
         try {
             cant = Integer.parseInt(input.trim());
         } catch (NumberFormatException ex) {
-            com.kiosco.util.Avisos.advertencia(this, "Cantidad inválida.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Cantidad inválida.");
             return;
         }
         if (cant <= 0 || cant > disponible) {
-            com.kiosco.util.Avisos.advertencia(this, "La cantidad debe estar entre 1 y " + disponible + ".");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "La cantidad debe estar entre 1 y " + disponible + ".");
             return;
         }
 
         try {
             String resumen = ventaService.devolverItem(venta.getId(), detalleId, cant, usuarioActual);
             // Dice cuánto sale de la caja y cuánto hay que devolver por transferencia.
-            com.kiosco.util.Avisos.info(this, resumen);
+            com.kiosco.ui.soporte.Avisos.info(this, resumen);
             loadDetalles();
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "registrar la devolucion", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "registrar la devolucion", ex);
         }
     }
 }

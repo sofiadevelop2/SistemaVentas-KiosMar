@@ -115,7 +115,7 @@ public class ClientesFrame extends JInternalFrame {
         btnAccionEstado = new JButton("Eliminar");
         pCrud.add(btnAccionEstado);
         JLabel hintCli = new JLabel("  (doble clic en una fila para editar)");
-        hintCli.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+        hintCli.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
         pCrud.add(hintCli);
         
         JPanel pNorth = new JPanel(new BorderLayout());
@@ -131,7 +131,7 @@ public class ClientesFrame extends JInternalFrame {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setDefaultRenderer(Object.class, new ClienteColorRenderer()); 
         
-        add(com.kiosco.util.Theme.tablaConEstadoVacio(table,
+        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
             "No hay clientes para mostrar",
             "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Cliente\""), BorderLayout.CENTER);
 
@@ -212,11 +212,11 @@ public class ClientesFrame extends JInternalFrame {
             ocultarColumnaId();
             if (!mostrarSoloInactivos) {
                 table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(
-                    com.kiosco.util.Theme.badgeRenderer());
+                    com.kiosco.ui.soporte.Theme.badgeRenderer());
             }
 
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "los clientes", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los clientes", ex);
         }
     }
 
@@ -253,10 +253,10 @@ public class ClientesFrame extends JInternalFrame {
         if (dialog.isConfirmed()) {
             try {
                 clienteService.save(dialog.getCliente(), usuarioActual);
-                com.kiosco.util.Avisos.exito(this, "Cliente guardado.");
+                com.kiosco.ui.soporte.Avisos.exito(this, "Cliente guardado.");
                 loadData();
             } catch (Exception ex) {
-                com.kiosco.util.UiErrores.operacion(this, "guardar el cliente", ex);
+                com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar el cliente", ex);
             }
         }
     }
@@ -273,7 +273,7 @@ public class ClientesFrame extends JInternalFrame {
             Cliente c = clienteService.findById(id);
 
             if (c == null) {
-                com.kiosco.util.Avisos.advertencia(this, "No se encontró el cliente.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "No se encontró el cliente.");
                 return;
             }
 
@@ -282,11 +282,11 @@ public class ClientesFrame extends JInternalFrame {
             
             if (dialog.isConfirmed()) {
                 clienteService.save(dialog.getCliente(), usuarioActual);
-                com.kiosco.util.Avisos.exito(this, "Cambios guardados.");
+                com.kiosco.ui.soporte.Avisos.exito(this, "Cambios guardados.");
                 loadData();
             }
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "guardar el cliente", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar el cliente", ex);
         }
     }
 
@@ -303,7 +303,7 @@ public class ClientesFrame extends JInternalFrame {
     private void handleAccionBoton() {
         Integer id = idSeleccionado();
         if (id == null) {
-            com.kiosco.util.Avisos.advertencia(this, "Seleccione un cliente.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione un cliente.");
             return;
         }
 
@@ -311,7 +311,7 @@ public class ClientesFrame extends JInternalFrame {
             Cliente clienteSeleccionado = clienteService.findById(id);
 
             if (clienteSeleccionado == null) {
-                com.kiosco.util.Avisos.advertencia(this, "No se encontró el cliente.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "No se encontró el cliente.");
                 return;
             }
 
@@ -323,28 +323,28 @@ public class ClientesFrame extends JInternalFrame {
 
             if (chkMostrarInactivos.isSelected()) {
                 clienteService.cambiarEstado(id, true, usuarioActual);
-                com.kiosco.util.Avisos.exito(this, "Cliente Reactivado Exitosamente.");
+                com.kiosco.ui.soporte.Avisos.exito(this, "Cliente Reactivado Exitosamente.");
                 loadData();
             } else {
-                com.kiosco.util.DialogoBaja.Opcion opcion = com.kiosco.util.DialogoBaja.preguntar(
+                com.kiosco.ui.soporte.DialogoBaja.Opcion opcion = com.kiosco.ui.soporte.DialogoBaja.preguntar(
                     this, "el cliente", nombre,
                     "Solo se puede eliminar si no tiene ventas ni movimientos de cuenta corriente.");
 
-                if (opcion == com.kiosco.util.DialogoBaja.Opcion.DESACTIVAR) {
+                if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.DESACTIVAR) {
                     clienteService.cambiarEstado(id, false, usuarioActual);
-                    com.kiosco.util.Avisos.exito(this, "Cliente enviado a Inactivos.");
+                    com.kiosco.ui.soporte.Avisos.exito(this, "Cliente enviado a Inactivos.");
                     loadData();
-                } else if (opcion == com.kiosco.util.DialogoBaja.Opcion.ELIMINAR) {
+                } else if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.ELIMINAR) {
                     clienteService.deleteFisico(id, usuarioActual);
-                    com.kiosco.util.Avisos.exito(this, "Cliente eliminado permanentemente.");
+                    com.kiosco.ui.soporte.Avisos.exito(this, "Cliente eliminado permanentemente.");
                     loadData();
                 }
             }
         } catch (IllegalStateException ex) {
             // Incumplimiento de una regla de negocio (p. ej. tiene ventas), no una falla del sistema: se muestra el mensaje tal cual.
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "cambiar el estado del cliente", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "cambiar el estado del cliente", ex);
         }
     }
 
@@ -365,15 +365,15 @@ public class ClientesFrame extends JInternalFrame {
                 if (estadoColumn >= 0) {
                     String estado = (String) table.getValueAt(row, estadoColumn); 
                     if ("INACTIVO".equals(estado)) {
-                        c.setBackground(com.kiosco.util.Theme.FILA_INACTIVA);
-                        c.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+                        c.setBackground(com.kiosco.ui.soporte.Theme.FILA_INACTIVA);
+                        c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                     } else {
                         c.setBackground(Color.WHITE);
                         c.setForeground(Color.BLACK);
                     }
                 } else {
-                    c.setBackground(com.kiosco.util.Theme.FILA_INACTIVA);
-                    c.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+                    c.setBackground(com.kiosco.ui.soporte.Theme.FILA_INACTIVA);
+                    c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                 }
             }
             return c;

@@ -6,7 +6,7 @@ import com.kiosco.service.CajaService;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.session.SesionActual;
 import com.kiosco.constants.Permisos;
-import com.kiosco.util.Theme;
+import com.kiosco.ui.soporte.Theme;
 
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicInternalFrameUI;
@@ -507,7 +507,7 @@ public class MainWindow extends JFrame {
                 return;
             }
         } catch (SQLException e) {
-            com.kiosco.util.UiErrores.carga(this, "el estado de la caja", e);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "el estado de la caja", e);
         }
         abrirInternalFrame(new PointOfSaleFrame(usuarioActual));
     }
@@ -533,7 +533,7 @@ public class MainWindow extends JFrame {
      */
     public void abrirCuentasAPagar() {
         if (!tienePermiso(Permisos.CUENTAS_PAGAR)) {
-            com.kiosco.util.Avisos.advertencia(this, "No tiene permiso para usar Cuentas a Pagar. Pida a un administrador que registre el pago.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "No tiene permiso para usar Cuentas a Pagar. Pida a un administrador que registre el pago.");
             return;
         }
         abrirInternalFrame(new CuentasPagarFrame(usuarioActual));
@@ -559,9 +559,9 @@ public class MainWindow extends JFrame {
         }
 
         configurarComoVistaPrincipal(frame);
-        com.kiosco.util.Theme.styleButtonsByText(frame); // tema AMELIA: estila los botones del frame
-        com.kiosco.util.Theme.normalizeFonts(frame);     // tipografía uniforme (Segoe UI)
-        com.kiosco.util.Accesibilidad.asociarEtiquetas(frame); // etiquetas↔campos, Alt+letra y nombres de tablas
+        com.kiosco.ui.soporte.Theme.styleButtonsByText(frame); // tema AMELIA: estila los botones del frame
+        com.kiosco.ui.soporte.Theme.normalizeFonts(frame);     // tipografía uniforme (Segoe UI)
+        com.kiosco.ui.soporte.Accesibilidad.asociarEtiquetas(frame); // etiquetas↔campos, Alt+letra y nombres de tablas
         desktopPane.add(frame);
         ajustarFrameAlContenedor(frame);
 
@@ -733,13 +733,13 @@ public class MainWindow extends JFrame {
         try {
             CajaTurno turnoAbierto = cajaService.getTurnoActivo();
             if (turnoAbierto != null) {
-                com.kiosco.util.Avisos.advertencia(this, "Debe cerrar la caja antes de cerrar sesión.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "Debe cerrar la caja antes de cerrar sesión.");
                 return;
             }
         } catch (Exception e) {
             // Si no se puede confirmar el estado de la caja (p. ej. corte de red en la consulta),
             // NO se cierra sesión: de lo contrario podría salir alguien con la caja abierta sin arquear.
-            com.kiosco.util.UiErrores.carga(this, "el estado de la caja", e);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "el estado de la caja", e);
             return;
         }
 

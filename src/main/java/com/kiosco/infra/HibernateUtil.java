@@ -1,4 +1,4 @@
-package com.kiosco.util;
+package com.kiosco.infra;
 
 import javax.persistence.EntityManager;
 import javax.persistence.EntityManagerFactory;

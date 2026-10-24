@@ -198,9 +198,9 @@ public class ExportacionFrame extends JInternalFrame {
                 });
             }
         } catch (DateTimeParseException ex) {
-            com.kiosco.util.Avisos.advertencia(this, "Formato de fecha incorrecto (dd/MM/yyyy)");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Formato de fecha incorrecto (dd/MM/yyyy)");
         } catch (SQLException ex) { error("cargar las ventas", ex); }
-        catch (com.kiosco.constants.SinPermisoException ex) { com.kiosco.util.UiErrores.sinPermiso(this, ex); }
+        catch (com.kiosco.constants.SinPermisoException ex) { com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex); }
     }
 
     /**
@@ -239,7 +239,7 @@ public class ExportacionFrame extends JInternalFrame {
         // Exportar saca datos del sistema: exige REPORTES_EXPORTAR.
         if (!new com.kiosco.service.UsuarioService().hasPermission(usuarioActual,
                 com.kiosco.constants.Permisos.REPORTES_EXPORTAR)) {
-            com.kiosco.util.UiErrores.sinPermiso(this, new com.kiosco.constants.SinPermisoException(
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, new com.kiosco.constants.SinPermisoException(
                 com.kiosco.constants.Permisos.REPORTES_EXPORTAR, "No tiene permiso para exportar reportes."));
             return;
         }
@@ -248,7 +248,7 @@ public class ExportacionFrame extends JInternalFrame {
                        (tabs.getSelectedIndex() == 1) ? tblVentas : tblFiados;
         
         if (table.getRowCount() == 0) {
-            com.kiosco.util.Avisos.advertencia(this, "No hay datos para exportar en la tabla seleccionada.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "No hay datos para exportar en la tabla seleccionada.");
             return;
         }
 
@@ -275,13 +275,13 @@ public class ExportacionFrame extends JInternalFrame {
                 }
                 // 5) Se escribe en UTF-8 con BOM para que Excel respete las tildes.
                 com.kiosco.util.CsvUtil.escribir(path, sb.toString());
-                com.kiosco.util.Avisos.info(this, "Exportación exitosa en: " + path);
+                com.kiosco.ui.soporte.Avisos.info(this, "Exportación exitosa en: " + path);
             } catch (Exception ex) { error("exportar el archivo", ex); }
         }
     }
 
     /** Informa un error de operación delegando en UiErrores, para que mensaje y registro (log) sean iguales en todo el sistema. */
     private void error(String m, Exception e) {
-        com.kiosco.util.UiErrores.operacion(this, m, e);
+        com.kiosco.ui.soporte.UiErrores.operacion(this, m, e);
     }
 }

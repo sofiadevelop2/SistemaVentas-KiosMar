@@ -1,4 +1,4 @@
-package com.kiosco.util;
+package com.kiosco.infra;
 
 import static org.junit.Assert.*;
 import static org.junit.Assume.assumeTrue;

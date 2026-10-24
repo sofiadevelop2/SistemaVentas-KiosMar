@@ -12,7 +12,7 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.CompraService;
 import com.kiosco.service.ProductoService;
 import com.kiosco.service.ProveedorService;
-import com.kiosco.util.Theme;
+import com.kiosco.ui.soporte.Theme;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.math.BigDecimal;
@@ -143,7 +143,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         lblFechaVenc.setEnabled(false);
         lblFechaVenc.setLabelFor(txtFechaVenc);
         lblFechaVenc.setDisplayedMnemonic(java.awt.event.KeyEvent.VK_V);
-        com.kiosco.util.Accesibilidad.nombreExplicito(txtFechaVenc, "Fecha de vencimiento");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(txtFechaVenc, "Fecha de vencimiento");
 
         // ===== NORTE: DATOS DE LA COMPRA =====
         JPanel pTop = new JPanel(new BorderLayout(0, 8));
@@ -158,7 +158,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         // proveedor nuevo sin cancelar la compra.
         btnNuevoProveedor = new JButton("+");
         btnNuevoProveedor.setMargin(new Insets(2, 6, 2, 6));
-        com.kiosco.util.Accesibilidad.nombreExplicito(btnNuevoProveedor, "Nuevo proveedor");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnNuevoProveedor, "Nuevo proveedor");
         btnNuevoProveedor.setToolTipText("Dar de alta un proveedor sin salir de la compra");
         JPanel pProv = new JPanel(new BorderLayout(5, 0));
         pProv.setOpaque(false);
@@ -204,9 +204,9 @@ public class NuevaCompraFrame extends JInternalFrame {
         // Alta rápida de producto, mismo lugar que en el POS (punto de venta): permite crear un
         // producto que todavía no existe sin abandonar la compra.
         btnNuevoProducto = new JButton("Nuevo (+)");
-        com.kiosco.util.Accesibilidad.nombreExplicito(btnNuevoProducto, "Nuevo producto");
-        com.kiosco.util.Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");
-        com.kiosco.util.Accesibilidad.nombreExplicito(btnQuitar, "Quitar el producto seleccionado de la compra");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnNuevoProducto, "Nuevo producto");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnQuitar, "Quitar el producto seleccionado de la compra");
         btnNuevoProducto.setToolTipText("Dar de alta un producto sin salir de la compra");
 
         JPanel prodDerecha = new JPanel(new BorderLayout(6, 0));
@@ -230,7 +230,7 @@ public class NuevaCompraFrame extends JInternalFrame {
             @Override public boolean isCellEditable(int row, int col) { return false; }
         };
         tableDetalles = new JTable(tableModel);
-        com.kiosco.util.Accesibilidad.nombreExplicito(tableDetalles, "Productos de la compra");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(tableDetalles, "Productos de la compra");
         // Ocultar columna ID (el usuario no la necesita): igual queda disponible en el modelo de la tabla.
         javax.swing.table.TableColumn colId = tableDetalles.getColumnModel().getColumn(0);
         colId.setMinWidth(0); colId.setMaxWidth(0); colId.setPreferredWidth(0); colId.setWidth(0);
@@ -245,7 +245,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         txtObservaciones = new JTextArea(3, 20);
         lblObs.setLabelFor(txtObservaciones);
         lblObs.setDisplayedMnemonic(java.awt.event.KeyEvent.VK_O);
-        com.kiosco.util.Accesibilidad.nombreExplicito(txtObservaciones, "Observaciones");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(txtObservaciones, "Observaciones");
         txtObservaciones.setLineWrap(true);
         txtObservaciones.setWrapStyleWord(true);
         obs.add(new JScrollPane(txtObservaciones), BorderLayout.CENTER);
@@ -397,8 +397,8 @@ public class NuevaCompraFrame extends JInternalFrame {
         fila.setAlignmentX(Component.LEFT_ALIGNMENT);
         JLabel lbl = new JLabel(nombreForma(forma));
         lbl.setLabelFor(m.txtMonto);
-        com.kiosco.util.Accesibilidad.nombreExplicito(m.txtMonto, "Monto " + nombreForma(forma));
-        com.kiosco.util.Accesibilidad.nombreExplicito(btnX, "Quitar forma de pago " + nombreForma(forma));
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(m.txtMonto, "Monto " + nombreForma(forma));
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnX, "Quitar forma de pago " + nombreForma(forma));
         lbl.setPreferredSize(new Dimension(95, 22));
         fila.add(lbl, BorderLayout.WEST);
         fila.add(m.txtMonto, BorderLayout.CENTER);
@@ -466,7 +466,7 @@ public class NuevaCompraFrame extends JInternalFrame {
             cmbProveedor.removeAllItems();
             for (Proveedor p : lista) cmbProveedor.addItem(p);
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "los proveedores", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los proveedores", ex);
         }
     }
 
@@ -484,11 +484,11 @@ public class NuevaCompraFrame extends JInternalFrame {
             loadProveedores();
             seleccionarProveedor(guardado);
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (IllegalArgumentException ex) {
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "guardar el proveedor", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar el proveedor", ex);
         }
     }
 
@@ -519,11 +519,11 @@ public class NuevaCompraFrame extends JInternalFrame {
             agregarProducto(guardado);
             txtBuscarProd.setText("");
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (IllegalArgumentException ex) {
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "guardar el producto", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar el producto", ex);
         }
     }
 
@@ -616,9 +616,9 @@ public class NuevaCompraFrame extends JInternalFrame {
             p.getPrecioCompra() != null ? p.getPrecioCompra().toPlainString() : "0.00", 10);
 
         JPanel panel = new JPanel(new GridLayout(2, 2, 6, 6));
-        panel.add(com.kiosco.util.Accesibilidad.etiqueta("Cantidad:", txtCant, java.awt.event.KeyEvent.VK_C));
+        panel.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Cantidad:", txtCant, java.awt.event.KeyEvent.VK_C));
         panel.add(txtCant);
-        panel.add(com.kiosco.util.Accesibilidad.etiqueta("Costo Unitario:", txtPrecio, java.awt.event.KeyEvent.VK_U));
+        panel.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Costo Unitario:", txtPrecio, java.awt.event.KeyEvent.VK_U));
         panel.add(txtPrecio);
 
         int result = JOptionPane.showConfirmDialog(
@@ -632,11 +632,11 @@ public class NuevaCompraFrame extends JInternalFrame {
             BigDecimal precio = new BigDecimal(txtPrecio.getText().replace(",", ".").trim());
 
             if (cant <= 0) {
-                com.kiosco.util.Avisos.advertencia(this, "La cantidad debe ser mayor a 0.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "La cantidad debe ser mayor a 0.");
                 return;
             }
             if (precio.compareTo(BigDecimal.ZERO) <= 0) {
-                com.kiosco.util.Avisos.advertencia(this, "El costo debe ser mayor a $0.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "El costo debe ser mayor a $0.");
                 return;
             }
 
@@ -653,7 +653,7 @@ public class NuevaCompraFrame extends JInternalFrame {
             calcularTotal();
 
         } catch (NumberFormatException ex) {
-            com.kiosco.util.Avisos.error(this, "Ingrese valores numéricos válidos.");
+            com.kiosco.ui.soporte.Avisos.error(this, "Ingrese valores numéricos válidos.");
         }
     }
 
@@ -665,7 +665,7 @@ public class NuevaCompraFrame extends JInternalFrame {
             tableModel.removeRow(row);
             calcularTotal();
         } else {
-            com.kiosco.util.Avisos.advertencia(this, "Seleccione un producto de la tabla para quitarlo.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione un producto de la tabla para quitarlo.");
         }
     }
 
@@ -696,7 +696,7 @@ public class NuevaCompraFrame extends JInternalFrame {
      */
     private void handleGuardar(ActionEvent e) {
         if (detallesList.isEmpty()) {
-            com.kiosco.util.Avisos.advertencia(this, "Agregue productos.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Agregue productos.");
             return;
         }
 
@@ -707,7 +707,7 @@ public class NuevaCompraFrame extends JInternalFrame {
             for (MetodoRow m : metodosActivos.values()) {
                 BigDecimal monto = parseMonto(m.txtMonto.getText());
                 if (monto.compareTo(BigDecimal.ZERO) <= 0) {
-                    com.kiosco.util.Avisos.advertencia(this, "Ingresá un monto válido para " + nombreForma(m.forma) + ".");
+                    com.kiosco.ui.soporte.Avisos.advertencia(this, "Ingresá un monto válido para " + nombreForma(m.forma) + ".");
                     return;
                 }
                 CompraPago cp = new CompraPago();
@@ -718,7 +718,7 @@ public class NuevaCompraFrame extends JInternalFrame {
             }
 
             if (abono.compareTo(totalActual) > 0) {
-                com.kiosco.util.Avisos.advertencia(this, "La suma de los pagos (" + money(abono) + ") no puede superar el total (" + money(totalActual) + ").");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "La suma de los pagos (" + money(abono) + ") no puede superar el total (" + money(totalActual) + ").");
                 return;
             }
 
@@ -739,7 +739,7 @@ public class NuevaCompraFrame extends JInternalFrame {
                     .atZone(ZoneId.systemDefault())
                     .toLocalDate();
                 if (vencimiento.isBefore(java.time.LocalDate.now())) {
-                    com.kiosco.util.Avisos.advertencia(this, "La fecha de vencimiento no puede ser anterior a hoy.");
+                    com.kiosco.ui.soporte.Avisos.advertencia(this, "La fecha de vencimiento no puede ser anterior a hoy.");
                     return;
                 }
                 compra.setFechaVencimiento(vencimiento);
@@ -750,13 +750,13 @@ public class NuevaCompraFrame extends JInternalFrame {
             // 4) Guardado real: stock, pagos y egresos de caja en una transacción.
             compraService.registrarCompra(compra, pagos, usuarioActual);
 
-            com.kiosco.util.Avisos.exito(this, "Compra registrada exitosamente.");
+            com.kiosco.ui.soporte.Avisos.exito(this, "Compra registrada exitosamente.");
             dispose();
 
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "registrar la compra", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "registrar la compra", ex);
         }
     }
 
@@ -791,7 +791,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         JLabel l = (JLabel) ((BorderLayout) p.getLayout()).getLayoutComponent(BorderLayout.NORTH);
         l.setLabelFor(control);
         l.setDisplayedMnemonic(tecla);
-        com.kiosco.util.Accesibilidad.nombreExplicito(control, "PROVEEDOR".equals(label) ? "Proveedor" : "Número de factura");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(control, "PROVEEDOR".equals(label) ? "Proveedor" : "Número de factura");
         return p;
     }
 

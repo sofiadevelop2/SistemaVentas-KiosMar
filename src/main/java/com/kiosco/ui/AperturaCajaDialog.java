@@ -101,11 +101,11 @@ public class AperturaCajaDialog extends JDialog {
 
         btnAbrirCaja = new JButton("Abrir Caja");
         btnAbrirCaja.setMnemonic(java.awt.event.KeyEvent.VK_A);
-        com.kiosco.util.Theme.applyButtonStyle(btnAbrirCaja, "positive");
+        com.kiosco.ui.soporte.Theme.applyButtonStyle(btnAbrirCaja, "positive");
 
         btnCancelar = new JButton("Cancelar");
         btnCancelar.setMnemonic(java.awt.event.KeyEvent.VK_C);
-        com.kiosco.util.Theme.applyButtonStyle(btnCancelar, "secondary");
+        com.kiosco.ui.soporte.Theme.applyButtonStyle(btnCancelar, "secondary");
         
         lblEstado = new JLabel(" ");
         lblEstado.setForeground(Color.BLUE);
@@ -123,13 +123,13 @@ public class AperturaCajaDialog extends JDialog {
         
         // Fecha y hora
         gbc.gridx = 0; gbc.gridy = 0;
-        mainPanel.add(com.kiosco.util.Accesibilidad.etiqueta("Fecha y Hora:", txtFechaHora, java.awt.event.KeyEvent.VK_F), gbc);
+        mainPanel.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Fecha y Hora:", txtFechaHora, java.awt.event.KeyEvent.VK_F), gbc);
         gbc.gridx = 1; gbc.gridwidth = 2;
         mainPanel.add(txtFechaHora, gbc);
         
         // Monto de apertura
         gbc.gridx = 0; gbc.gridy = 1; gbc.gridwidth = 1;
-        mainPanel.add(com.kiosco.util.Accesibilidad.etiqueta("Monto Apertura $:", txtMontoApertura, java.awt.event.KeyEvent.VK_M), gbc);
+        mainPanel.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Monto Apertura $:", txtMontoApertura, java.awt.event.KeyEvent.VK_M), gbc);
         gbc.gridx = 1;
         mainPanel.add(txtMontoApertura, gbc);
         gbc.gridx = 2;
@@ -182,10 +182,10 @@ public class AperturaCajaDialog extends JDialog {
             if (cajaService.hayCajaAbiertaHoy()) {
                 // Caso 1: ya hay caja abierta hoy. Se informa quién y cuándo, y no se permite abrir otra.
                 CajaTurno turnoHoy = cajaService.getTurnoActivoHoy();
-                lblEstado.setText(com.kiosco.util.Theme.OK + " Caja ya abierta hoy a las " + 
+                lblEstado.setText(com.kiosco.ui.soporte.Theme.OK + " Caja ya abierta hoy a las " + 
                     turnoHoy.getFechaApertura().format(DateTimeFormatter.ofPattern("HH:mm")) + 
                     " por " + turnoHoy.getUsuario().getNombreCompleto());
-                lblEstado.setForeground(com.kiosco.util.Theme.BADGE_ACTIVE_TEXT);
+                lblEstado.setForeground(com.kiosco.ui.soporte.Theme.BADGE_ACTIVE_TEXT);
                 btnAbrirCaja.setEnabled(false);
                 txtMontoApertura.setEnabled(false);
                 
@@ -199,14 +199,14 @@ public class AperturaCajaDialog extends JDialog {
                 cierreAutomatico.start();
             } else if (cajaService.hayCajaAbierta()) {
                 // Caso 2: hay un turno abierto de días anteriores; debe cerrarse antes de abrir uno nuevo.
-                lblEstado.setText(com.kiosco.util.Theme.AVISO + " Existe caja abierta de días anteriores. Debe cerrarla primero.");
-                lblEstado.setForeground(com.kiosco.util.Theme.BADGE_WARNING_TEXT);
+                lblEstado.setText(com.kiosco.ui.soporte.Theme.AVISO + " Existe caja abierta de días anteriores. Debe cerrarla primero.");
+                lblEstado.setForeground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_TEXT);
                 btnAbrirCaja.setEnabled(false);
                 txtMontoApertura.setEnabled(false);
             } else {
                 // Caso 3: no hay ningún turno abierto; se pide el monto inicial.
-                lblEstado.setText(com.kiosco.util.Theme.AVISO + " Debe abrir la caja para comenzar a operar");
-                lblEstado.setForeground(com.kiosco.util.Theme.BADGE_WARNING_TEXT);
+                lblEstado.setText(com.kiosco.ui.soporte.Theme.AVISO + " Debe abrir la caja para comenzar a operar");
+                lblEstado.setForeground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_TEXT);
                 txtMontoApertura.requestFocus();
             }
         } catch (SQLException ex) {
@@ -236,19 +236,19 @@ public class AperturaCajaDialog extends JDialog {
         BigDecimal montoApertura = com.kiosco.util.Formato.parsearImporte(txtMontoApertura.getText());
         cajaService.abrirCaja(usuarioActual, montoApertura);
         
-        com.kiosco.util.Avisos.exito(this, "Caja abierta exitosamente");
+        com.kiosco.ui.soporte.Avisos.exito(this, "Caja abierta exitosamente");
         cajaAbierta = true;
         dispose();
         
     } catch (com.kiosco.constants.SinPermisoException ex) {
-        com.kiosco.util.UiErrores.sinPermiso(this, ex);
+        com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
     } catch (IllegalArgumentException ex) {
-        com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+        com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         txtMontoApertura.requestFocus();
     } catch (SQLException ex) {
-        com.kiosco.util.UiErrores.operacion(this, "abrir la caja", ex);
+        com.kiosco.ui.soporte.UiErrores.operacion(this, "abrir la caja", ex);
     } catch (IllegalStateException ex) {
-        com.kiosco.util.Avisos.error(this, ex.getMessage());
+        com.kiosco.ui.soporte.Avisos.error(this, ex.getMessage());
     }
     }
     /**

@@ -225,7 +225,7 @@ public class PriceUpdateFrame extends JDialog {
                 cmbCategoria.addItem(categoria);
             }
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "las categorias", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "las categorias", ex);
         }
         
         try {
@@ -233,7 +233,7 @@ public class PriceUpdateFrame extends JDialog {
                 cmbProveedor.addItem(proveedor);
             }
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "los proveedores", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los proveedores", ex);
         }
     }
     
@@ -293,7 +293,7 @@ public class PriceUpdateFrame extends JDialog {
                 productoService.previsualizarAjustePrecios(categoriaId, proveedorId, porcentaje);
 
             if (ajustes.isEmpty()) {
-                com.kiosco.util.Avisos.info(this, "Ningún producto activo coincide con ese filtro.\nNo hay precios para actualizar.");
+                com.kiosco.ui.soporte.Avisos.info(this, "Ningún producto activo coincide con ese filtro.\nNo hay precios para actualizar.");
                 return;
             }
 
@@ -304,21 +304,21 @@ public class PriceUpdateFrame extends JDialog {
             int afectados = productoService.updatePrecioMasivoPorcentaje(
                 categoriaId, proveedorId, porcentaje, usuarioActual);
 
-            com.kiosco.util.Avisos.exito(this, afectados + (afectados == 1 ? " precio actualizado." : " precios actualizados."));
+            com.kiosco.ui.soporte.Avisos.exito(this, afectados + (afectados == 1 ? " precio actualizado." : " precios actualizados."));
             updated = true;
             dispose();
 
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (NumberFormatException ex) {
-            com.kiosco.util.Avisos.error(this, "Ingrese un porcentaje válido");
+            com.kiosco.ui.soporte.Avisos.error(this, "Ingrese un porcentaje válido");
         } catch (IllegalArgumentException ex) {
             // Regla de negocio (porcentaje fuera de rango): es una corrección, no una falla.
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.operacion(this, "actualizar los precios", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "actualizar los precios", ex);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "actualizar los precios", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "actualizar los precios", ex);
         }
     }
 
@@ -379,9 +379,9 @@ public class PriceUpdateFrame extends JDialog {
         boolean todos = (categoria == null || categoria.getId() == 0)
                      && (proveedor == null || proveedor.getId() == 0);
         if (todos) {
-            JLabel alcance = new JLabel(com.kiosco.util.Theme.AVISO
+            JLabel alcance = new JLabel(com.kiosco.ui.soporte.Theme.AVISO
                 + " Sin filtros: alcanza a TODOS los productos activos del sistema.");
-            alcance.setForeground(com.kiosco.util.Theme.BADGE_DANGER_TEXT);
+            alcance.setForeground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
             contenido.add(alcance, BorderLayout.SOUTH);
         }
 

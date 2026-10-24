@@ -1,6 +1,6 @@
 package com.kiosco.ui;
 
-import com.kiosco.util.TicketPrinter;
+import com.kiosco.ui.soporte.TicketPrinter;
 
 import javax.swing.*;
 import java.awt.*;
@@ -46,7 +46,7 @@ public class TicketPreviewDialog extends JDialog {
 
         JTextArea area = new JTextArea(texto);
         area.setEditable(false);
-        area.setFont(com.kiosco.util.Theme.FONT_MONO);
+        area.setFont(com.kiosco.ui.soporte.Theme.FONT_MONO);
         area.setMargin(new Insets(8, 10, 8, 10));
         add(new JScrollPane(area), BorderLayout.CENTER);
 
@@ -58,7 +58,7 @@ public class TicketPreviewDialog extends JDialog {
             try {
                 TicketPrinter.imprimirTexto(texto);
             } catch (Exception ex) {
-                com.kiosco.util.Avisos.advertencia(this, "No se pudo imprimir.\n¿Hay una impresora configurada?\n\nDetalle: " + ex.getMessage());
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "No se pudo imprimir.\n¿Hay una impresora configurada?\n\nDetalle: " + ex.getMessage());
             }
         });
         btnCerrar.addActionListener(e -> dispose());

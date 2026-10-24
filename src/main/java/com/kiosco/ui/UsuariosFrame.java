@@ -118,8 +118,8 @@ public class UsuariosFrame extends JInternalFrame {
                         int modelRow = table.convertRowIndexToModel(row);
                         Boolean activo = (Boolean)tableModel.getValueAt(modelRow, 5);
                         if(!activo) {
-                            c.setBackground(com.kiosco.util.Theme.FILA_INACTIVA);
-                            c.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+                            c.setBackground(com.kiosco.ui.soporte.Theme.FILA_INACTIVA);
+                            c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                         } else {
                             c.setBackground(Color.WHITE);
                             c.setForeground(Color.BLACK);
@@ -131,7 +131,7 @@ public class UsuariosFrame extends JInternalFrame {
         });
 
         // Tema AMELIA: badge (solo texto negrita+color) en la columna Estado
-        table.getColumnModel().getColumn(5).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+        table.getColumnModel().getColumn(5).setCellRenderer(com.kiosco.ui.soporte.Theme.badgeRenderer());
 
         // Anchos
         int[] widths = {40, 100, 100, 150, 150, 80};
@@ -164,7 +164,7 @@ public class UsuariosFrame extends JInternalFrame {
         pBtns.add(btnNuevo);
         pBtns.add(btnEliminar);
         JLabel hintUsr = new JLabel("  (doble clic en una fila para editar)");
-        hintUsr.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+        hintUsr.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
         pBtns.add(hintUsr);
         pBtns.add(new JLabel("|"));
         pBtns.add(btnResetPassword);
@@ -174,7 +174,7 @@ public class UsuariosFrame extends JInternalFrame {
         top.add(pBtns, BorderLayout.CENTER);
         
         add(top, BorderLayout.NORTH);
-        add(com.kiosco.util.Theme.tablaConEstadoVacio(table,
+        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
             "No hay usuarios para mostrar",
             "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Usuario\""), BorderLayout.CENTER);
 
@@ -262,7 +262,7 @@ public class UsuariosFrame extends JInternalFrame {
                 + (roles.length() > 0 ? "   |   " + roles : "")
                 + (inactivos > 0 ? "   ·   Inactivos: " + inactivos : ""));
         } catch(SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "los usuarios", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los usuarios", ex);
         }
     }
     
@@ -282,11 +282,11 @@ public class UsuariosFrame extends JInternalFrame {
             try {
                 usuarioService.save(dialog.getUsuario(), dialog.getPasswordIngresado(), usuarioActual);
                 loadUsuarios();
-                com.kiosco.util.Avisos.exito(this, "Usuario creado exitosamente.");
+                com.kiosco.ui.soporte.Avisos.exito(this, "Usuario creado exitosamente.");
             } catch(com.kiosco.constants.SinPermisoException ex) {
-                com.kiosco.util.UiErrores.sinPermiso(this, ex);
+                com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
             } catch(Exception ex) {
-                com.kiosco.util.UiErrores.operacion(this, "crear el usuario", ex);
+                com.kiosco.ui.soporte.UiErrores.operacion(this, "crear el usuario", ex);
             }
         }
     }
@@ -314,9 +314,9 @@ public class UsuariosFrame extends JInternalFrame {
                 loadUsuarios();
             }
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "guardar el usuario", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar el usuario", ex);
         }
     }
     
@@ -339,25 +339,25 @@ public class UsuariosFrame extends JInternalFrame {
         String user = (String)tableModel.getValueAt(table.convertRowIndexToModel(row), 1);
         Boolean activo = (Boolean)tableModel.getValueAt(table.convertRowIndexToModel(row), 5);
         
-        com.kiosco.util.DialogoBaja.Opcion opcion = com.kiosco.util.DialogoBaja.preguntar(
+        com.kiosco.ui.soporte.DialogoBaja.Opcion opcion = com.kiosco.ui.soporte.DialogoBaja.preguntar(
             this, "el usuario", user,
             "Solo se puede eliminar si no registró ventas, movimientos de caja ni auditoría.");
 
         try {
-            if (opcion == com.kiosco.util.DialogoBaja.Opcion.DESACTIVAR) {
+            if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.DESACTIVAR) {
                 usuarioService.toggleActivo(id, false, usuarioActual);
                 loadUsuarios();
-            } else if (opcion == com.kiosco.util.DialogoBaja.Opcion.ELIMINAR) {
+            } else if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.ELIMINAR) {
                 usuarioService.delete(id, usuarioActual);
                 loadUsuarios();
             }
         } catch(com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (IllegalStateException ex) {
             // Regla de negocio, no falla del sistema: se muestra tal cual.
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         } catch(Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "eliminar el usuario", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "eliminar el usuario", ex);
         }
     }
 
@@ -391,9 +391,9 @@ public class UsuariosFrame extends JInternalFrame {
             mostrarPasswordTemporal(username, temporal);
             loadUsuarios();
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "resetear la contrasena", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "resetear la contrasena", ex);
         }
     }
 
@@ -405,7 +405,7 @@ public class UsuariosFrame extends JInternalFrame {
     private void mostrarPasswordTemporal(String username, String temporal) {
         JTextField campo = new JTextField(temporal);
         campo.setEditable(false);
-        campo.setFont(com.kiosco.util.Theme.FONT_MONO_GRANDE);
+        campo.setFont(com.kiosco.ui.soporte.Theme.FONT_MONO_GRANDE);
         campo.setHorizontalAlignment(JTextField.CENTER);
 
         JPanel panel = new JPanel(new BorderLayout(0, 8));

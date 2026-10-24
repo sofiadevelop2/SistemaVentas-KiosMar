@@ -4,7 +4,7 @@ import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.session.SesionActual;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 import com.kiosco.util.PasswordUtils;
 
 import org.junit.After;

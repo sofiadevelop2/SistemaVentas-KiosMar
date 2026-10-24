@@ -2,7 +2,7 @@ package com.kiosco.service;
 
 import com.kiosco.dao.*;
 import com.kiosco.model.*;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 import com.kiosco.util.Roles;
 import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
@@ -547,7 +547,7 @@ public class VentaService {
      */
     private String construirTextoTicket(Integer ventaId, Venta venta, Usuario usuario) {
         try {
-            return com.kiosco.util.TicketPrinter.buildTicket(venta, usuario);
+            return com.kiosco.ui.soporte.TicketPrinter.buildTicket(venta, usuario);
         } catch (Exception e) {
             auditoriaService.registrarAccion(usuario, "ERROR_TICKET",
                 "ventas", "No se pudo generar ticket para venta #" + ventaId + ": " + e.getMessage());
@@ -613,7 +613,7 @@ public class VentaService {
             venta.setPagos(pagosTicket);
 
             Usuario usuarioTicket = venta.getUsuario() != null ? venta.getUsuario() : usuario;
-            return com.kiosco.util.TicketPrinter.buildTicket(venta, usuarioTicket);
+            return com.kiosco.ui.soporte.TicketPrinter.buildTicket(venta, usuarioTicket);
         } catch (javax.persistence.NoResultException e) {
             throw new SQLException("Venta no encontrada: " + ventaId, e);
         } catch (RuntimeException e) {

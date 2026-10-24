@@ -157,7 +157,7 @@ public class LogsActividadFrame extends JInternalFrame {
             // lateral según el permiso AUDITORIA_VER. Si igual llega acá (defensa en
             // profundidad, es decir, una segunda barrera de seguridad), se avisa como
             // en el resto de la UI.
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         }
         // Muestra etiquetas amigables (Alta/Modificación/Baja) sin cambiar el valor real que se filtra.
         cmbAccionFiltro.setRenderer(new javax.swing.DefaultListCellRenderer() {
@@ -177,7 +177,7 @@ public class LogsActividadFrame extends JInternalFrame {
                 cmbUsuarioFiltro.addItem(usuario);
             }
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "los usuarios del filtro", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los usuarios del filtro", ex);
         }
         
         // Cada etiqueta se agrega junto a su combo, para que el FlowLayout las
@@ -190,8 +190,8 @@ public class LogsActividadFrame extends JInternalFrame {
         // Rango de fechas: mismos helpers y mismo valor por defecto (6 meses) que
         // HistorialVentasFrame y MovimientosStockFrame, para mantener un criterio
         // único y no traer toda la tabla de auditoría.
-        spnDesde = com.kiosco.util.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(6));
-        spnHasta = com.kiosco.util.Theme.dateSpinner(java.time.LocalDate.now());
+        spnDesde = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(6));
+        spnHasta = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now());
         panelFiltros.add(new JLabel("Desde:"));
         panelFiltros.add(spnDesde);
         panelFiltros.add(new JLabel("Hasta:"));
@@ -203,11 +203,11 @@ public class LogsActividadFrame extends JInternalFrame {
         // Panel inferior con totales
         JPanel panelInferior = new JPanel(new FlowLayout(FlowLayout.LEFT));
         lblTotalRegistros = new JLabel("Registros mostrados: 0");
-        lblTotalRegistros.setFont(com.kiosco.util.Theme.FONT_DESTACADO);
+        lblTotalRegistros.setFont(com.kiosco.ui.soporte.Theme.FONT_DESTACADO);
         panelInferior.add(lblTotalRegistros);
 
         lblTruncado = new JLabel("");
-        lblTruncado.setForeground(com.kiosco.util.Theme.TEXT_WARNING);
+        lblTruncado.setForeground(com.kiosco.ui.soporte.Theme.TEXT_WARNING);
         panelInferior.add(lblTruncado);
         
         // Tabla
@@ -282,7 +282,7 @@ public class LogsActividadFrame extends JInternalFrame {
         table.setRowSorter(sorter);
         
         // Barra de desplazamiento de la tabla.
-        javax.swing.JComponent scrollPane = com.kiosco.util.Theme.tablaConEstadoVacio(table,
+        javax.swing.JComponent scrollPane = com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
             "No hay registros de actividad",
             "Probá ampliar el rango de fechas o limpiar los filtros");
         scrollPane.setPreferredSize(new Dimension(1150, 450));
@@ -332,8 +332,8 @@ public class LogsActividadFrame extends JInternalFrame {
             Usuario usuarioFiltro = (Usuario) cmbUsuarioFiltro.getSelectedItem();
             String texto = (filtro != null) ? filtro.trim().toLowerCase() : "";
 
-            java.time.LocalDate desde = com.kiosco.util.Theme.spinnerDate(spnDesde);
-            java.time.LocalDate hasta = com.kiosco.util.Theme.spinnerDate(spnHasta);
+            java.time.LocalDate desde = com.kiosco.ui.soporte.Theme.spinnerDate(spnDesde);
+            java.time.LocalDate hasta = com.kiosco.ui.soporte.Theme.spinnerDate(spnHasta);
 
             // Acción y usuario se filtran en la consulta (query), no en el bucle: si se
             // filtraran después del tope de filas, "buscar por acción" significaría
@@ -381,17 +381,17 @@ public class LogsActividadFrame extends JInternalFrame {
             lblTotalRegistros.setText("Registros mostrados: " + tableModel.getRowCount());
             // El tope no es una paginación: si el rango tiene más registros, se avisa y el usuario debe achicar el rango.
             lblTruncado.setText(truncado
-                ? "   " + com.kiosco.util.Theme.AVISO + " Mostrando los " + AuditoriaService.MAX_LOGS + " más recientes del rango; "
+                ? "   " + com.kiosco.ui.soporte.Theme.AVISO + " Mostrando los " + AuditoriaService.MAX_LOGS + " más recientes del rango; "
                   + "puede haber más. Achicá el rango de fechas para verlos."
                 : "");
 
         } catch (IllegalArgumentException ex) {
             // Rango inválido ('hasta' anterior a 'desde'): es una corrección del usuario, no una falla del sistema.
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "los logs de actividad", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los logs de actividad", ex);
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         }
     }
 
@@ -568,14 +568,14 @@ public class LogsActividadFrame extends JInternalFrame {
                 Object acc = t.getModel().getValueAt(t.convertRowIndexToModel(row), COL_ACCION);
                 String accion = acc == null ? "" : acc.toString().toUpperCase();
                 if (accion.contains("ELIMINAR") || accion.equals("DELETE")) {
-                    c.setBackground(com.kiosco.util.Theme.BADGE_DANGER_BG);
-                    c.setForeground(com.kiosco.util.Theme.BADGE_DANGER_TEXT);
+                    c.setBackground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_BG);
+                    c.setForeground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
                 } else if (accion.contains("RESET_PASSWORD") || accion.contains("CAMBIO_PASSWORD")) {
-                    c.setBackground(com.kiosco.util.Theme.BADGE_WARNING_BG);
-                    c.setForeground(com.kiosco.util.Theme.BADGE_WARNING_TEXT);
+                    c.setBackground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_BG);
+                    c.setForeground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_TEXT);
                 } else {
-                    c.setBackground(com.kiosco.util.Theme.CARD_WHITE);
-                    c.setForeground(com.kiosco.util.Theme.TEXT_PRIMARY);
+                    c.setBackground(com.kiosco.ui.soporte.Theme.CARD_WHITE);
+                    c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
                 }
             }
             return c;

@@ -15,7 +15,7 @@ import org.hibernate.JDBCException;
 import org.hibernate.Session;
 
 import com.kiosco.model.ConfiguracionItem;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de la configuración del

@@ -10,7 +10,7 @@ import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
 import com.kiosco.util.PasswordPolicy;
 import com.kiosco.util.PasswordUtils;
-import com.kiosco.util.PermissionManager;
+import com.kiosco.infra.PermissionManager;
 import com.kiosco.util.ValidationUtils;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;

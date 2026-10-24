@@ -98,7 +98,7 @@ public class CambiarPasswordDialog extends JDialog {
         g.gridx = 1; g.gridy = y++; panel.add(txtRepetir, g);
 
         lblError = new JLabel(" ");
-        lblError.setForeground(com.kiosco.util.Theme.BADGE_DANGER_TEXT);
+        lblError.setForeground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
         g.gridx = 0; g.gridy = y++; g.gridwidth = 2;
         panel.add(lblError, g);
 
@@ -151,7 +151,7 @@ public class CambiarPasswordDialog extends JDialog {
             // El Service valida largo, que sea distinta de la actual, y verifica la
             // vigente contra el hash. Acá solo se muestra lo que devuelva.
             usuarioActualizado = usuarioService.cambiarPasswordPropia(usuario, actual, nueva);
-            com.kiosco.util.Avisos.exito(this, "Contraseña actualizada.");
+            com.kiosco.ui.soporte.Avisos.exito(this, "Contraseña actualizada.");
             dispose();
         } catch (IllegalArgumentException ex) {
             lblError.setText(ex.getMessage());

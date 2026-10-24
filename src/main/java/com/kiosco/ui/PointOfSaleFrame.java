@@ -173,14 +173,14 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         btnNuevoCli.addActionListener(e -> abrirNuevoCliente());
         JPanel pCliBtns = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
         pCliBtns.add(btnLimpiarCli); pCliBtns.add(btnNuevoCli);
-        pCliSearch.add(com.kiosco.util.Accesibilidad.etiqueta("Buscar: ", txtBuscarCli, 0), BorderLayout.WEST);
-        com.kiosco.util.Accesibilidad.nombreExplicito(txtBuscarCli, "Buscar cliente por nombre o documento");
-        com.kiosco.util.Accesibilidad.nombreExplicito(btnLimpiarCli, "Quitar cliente (Consumidor Final)");
-        com.kiosco.util.Accesibilidad.nombreExplicito(btnNuevoCli, "Nuevo cliente");
+        pCliSearch.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Buscar: ", txtBuscarCli, 0), BorderLayout.WEST);
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(txtBuscarCli, "Buscar cliente por nombre o documento");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnLimpiarCli, "Quitar cliente (Consumidor Final)");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnNuevoCli, "Nuevo cliente");
         pCliSearch.add(txtBuscarCli, BorderLayout.CENTER);
         pCliSearch.add(pCliBtns, BorderLayout.EAST);
         lblDatosCliente = new JLabel("Consumidor Final");
-        lblDatosCliente.setFont(com.kiosco.util.Theme.FONT_RESUMEN);
+        lblDatosCliente.setFont(com.kiosco.ui.soporte.Theme.FONT_RESUMEN);
         pCli.add(pCliSearch, BorderLayout.NORTH);
         pCli.add(lblDatosCliente, BorderLayout.CENTER);
         pCli.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -190,7 +190,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         JPanel pProd = new JPanel(new BorderLayout(5, 0));
         pProd.setBorder(new TitledBorder("Buscar Producto"));
         txtBuscarProd = new JTextField();
-        txtBuscarProd.setFont(com.kiosco.util.Theme.FONT_ENTRADA_GRANDE);
+        txtBuscarProd.setFont(com.kiosco.ui.soporte.Theme.FONT_ENTRADA_GRANDE);
         txtBuscarProd.addActionListener(e -> buscarProductoUI(true));
         autoProd = new Autocomplete<>(txtBuscarProd,
             (pr) -> pr.getNombre() + "   —   " + com.kiosco.util.Formato.moneda(pr.getPrecioVenta()) + "   (stock " + pr.getStockActual() + ")",
@@ -202,8 +202,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         });
         JButton btnNuevoProd = new JButton("Nuevo (+)");
         btnNuevoProd.addActionListener(e -> abrirNuevoProducto());
-        com.kiosco.util.Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");
-        com.kiosco.util.Accesibilidad.nombreExplicito(btnNuevoProd, "Nuevo producto");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnNuevoProd, "Nuevo producto");
         pProd.add(txtBuscarProd, BorderLayout.CENTER);
         pProd.add(btnNuevoProd, BorderLayout.EAST);
         pProd.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -228,7 +228,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         JPanel pBot = new JPanel(new BorderLayout());
         lblContadorItems = new JLabel("Items: 0");
         JButton btnCancelar = new JButton("Cancelar Venta");
-        com.kiosco.util.Theme.applyButtonStyle(btnCancelar, "secondary");
+        com.kiosco.ui.soporte.Theme.applyButtonStyle(btnCancelar, "secondary");
         btnCancelar.addActionListener(e -> presenter.cancelarVenta());
         pBot.add(lblContadorItems, BorderLayout.WEST);
         pBot.add(btnCancelar, BorderLayout.EAST);
@@ -252,9 +252,9 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         pRes.setBorder(new TitledBorder("Resumen"));
         pRes.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
         lblSubtotal = der("$0.00");
-        lblDescMonto = der("-$0.00"); lblDescMonto.setForeground(com.kiosco.util.Theme.TEXT_OK);
-        lblDeudaMonto = der("+$0.00"); lblDeudaMonto.setForeground(com.kiosco.util.Theme.TEXT_DANGER);
-        lblTotal = der("$0.00"); lblTotal.setFont(com.kiosco.util.Theme.FONT_TOTAL);
+        lblDescMonto = der("-$0.00"); lblDescMonto.setForeground(com.kiosco.ui.soporte.Theme.TEXT_OK);
+        lblDeudaMonto = der("+$0.00"); lblDeudaMonto.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
+        lblTotal = der("$0.00"); lblTotal.setFont(com.kiosco.ui.soporte.Theme.FONT_TOTAL);
         lblDescRowLabel = new JLabel("Descuento:");
         lblDeudaRowLabel = new JLabel("Pago de Deuda:");
         pRes.add(new JLabel("Subtotal:")); pRes.add(lblSubtotal);
@@ -275,8 +275,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         btnAplicarDesc.addActionListener(e -> aplicarDescuentoUI());
         JButton btnQuitarDesc = new JButton("Quitar");
         btnQuitarDesc.addActionListener(e -> quitarDescuentoUI());
-        com.kiosco.util.Accesibilidad.nombreExplicito(txtDescPorcentaje, "Descuento en porcentaje");
-        com.kiosco.util.Accesibilidad.nombreExplicito(txtDescMonto, "Descuento en pesos");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(txtDescPorcentaje, "Descuento en porcentaje");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(txtDescMonto, "Descuento en pesos");
         pDesc.add(txtDescPorcentaje); pDesc.add(new JLabel("%"));
         pDesc.add(new JLabel("o $")); pDesc.add(txtDescMonto);
         pDesc.add(btnAplicarDesc); pDesc.add(btnQuitarDesc);
@@ -294,7 +294,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         pMetodosContainer = new JPanel();
         pMetodosContainer.setLayout(new BoxLayout(pMetodosContainer, BoxLayout.Y_AXIS));
         lblEstadoPago = new JLabel(" ");
-        lblEstadoPago.setFont(com.kiosco.util.Theme.FONT_DESTACADO);
+        lblEstadoPago.setFont(com.kiosco.ui.soporte.Theme.FONT_DESTACADO);
         lblEstadoPago.setBorder(BorderFactory.createEmptyBorder(5, 4, 5, 4));
         JPanel pPagoCenter = new JPanel(new BorderLayout());
         pPagoCenter.add(pMetodosContainer, BorderLayout.NORTH);
@@ -304,7 +304,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         // contenedor propio porque pToggles es un GridLayout de una fila; dentro de él el aviso
         // quedaría como un botón más al lado, no debajo.
         JLabel lblAvisoCombinar = new JLabel("Podés combinar varios medios de pago");
-        lblAvisoCombinar.setFont(com.kiosco.util.Theme.FONT_AYUDA);
+        lblAvisoCombinar.setFont(com.kiosco.ui.soporte.Theme.FONT_AYUDA);
         lblAvisoCombinar.setForeground(Color.GRAY);
         lblAvisoCombinar.setBorder(BorderFactory.createEmptyBorder(3, 2, 0, 0));
 
@@ -319,8 +319,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
         // COBRAR
         btnCobrar = new JButton("COBRAR");
-        com.kiosco.util.Theme.applyButtonStyle(btnCobrar, "primary");
-        btnCobrar.setFont(com.kiosco.util.Theme.FONT_TITULO_GRANDE);
+        com.kiosco.ui.soporte.Theme.applyButtonStyle(btnCobrar, "primary");
+        btnCobrar.setFont(com.kiosco.ui.soporte.Theme.FONT_TITULO_GRANDE);
         btnCobrar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
         btnCobrar.setPreferredSize(new Dimension(0, 60));
         btnCobrar.setEnabled(false);
@@ -428,11 +428,11 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
                 .save(dialog.getProducto(), usuarioActual);
             presenter.agregarProductoDirecto(guardado);
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (IllegalArgumentException ex) {
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "guardar el producto", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar el producto", ex);
         }
     }
 
@@ -513,7 +513,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     private void toggleMetodo(String forma, boolean on) {
         if (on) {
             if (MedioPago.requiereCliente(forma) && !clienteSeleccionado) {
-                com.kiosco.util.Avisos.advertencia(this, "Seleccioná un cliente para usar Fiado.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccioná un cliente para usar Fiado.");
                 botonesMetodo.get(forma).setSelected(false);
                 return;
             }
@@ -602,8 +602,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         btnX.addActionListener(e -> { botonesMetodo.get(forma).setSelected(false); toggleMetodo(forma, false); });
 
         JPanel fila = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
-        fila.add(com.kiosco.util.Accesibilidad.etiqueta("Monto " + etiqueta(forma) + ":", m.txtMonto, 0));
-        com.kiosco.util.Accesibilidad.nombreExplicito(btnX, "Quitar forma de pago " + etiqueta(forma));
+        fila.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Monto " + etiqueta(forma) + ":", m.txtMonto, 0));
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnX, "Quitar forma de pago " + etiqueta(forma));
         fila.add(m.txtMonto);
         fila.add(btnX);
 
@@ -617,7 +617,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         if (medio.afectaCaja()) {
             // El que paga con billetes puede entregar de más: se muestra el vuelto.
             m.lblVuelto = new JLabel("Vuelto: $0.00");
-            m.lblVuelto.setForeground(com.kiosco.util.Theme.TEXT_OK);
+            m.lblVuelto.setForeground(com.kiosco.ui.soporte.Theme.TEXT_OK);
             m.lblVuelto.setAlignmentX(Component.LEFT_ALIGNMENT);
             panel.add(m.lblVuelto);
         }
@@ -645,7 +645,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     /** Fila con una etiqueta y un campo, para los datos extra de cada forma de pago. */
     private JPanel filaExtra(String etiqueta, JComponent campo) {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 1));
-        p.add(com.kiosco.util.Accesibilidad.etiqueta(etiqueta, campo, 0)); p.add(campo);
+        p.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta(etiqueta, campo, 0)); p.add(campo);
         p.setAlignmentX(Component.LEFT_ALIGNMENT);
         return p;
     }
@@ -676,14 +676,14 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
             BigDecimal suma = sumaMetodos();
             int cmp = suma.compareTo(total);
             if (cmp == 0) {
-                lblEstadoPago.setText(com.kiosco.util.Theme.OK + " Monto exacto " + com.kiosco.util.Formato.moneda(total)); lblEstadoPago.setForeground(com.kiosco.util.Theme.TEXT_OK);
+                lblEstadoPago.setText(com.kiosco.ui.soporte.Theme.OK + " Monto exacto " + com.kiosco.util.Formato.moneda(total)); lblEstadoPago.setForeground(com.kiosco.ui.soporte.Theme.TEXT_OK);
             } else if (cmp < 0) {
-                lblEstadoPago.setText("Faltante " + com.kiosco.util.Formato.moneda(total.subtract(suma))); lblEstadoPago.setForeground(com.kiosco.util.Theme.TEXT_DANGER);
+                lblEstadoPago.setText("Faltante " + com.kiosco.util.Formato.moneda(total.subtract(suma))); lblEstadoPago.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
             } else if (!armarPagos(total).esValido()) {
                 // Sobra, pero no en efectivo (una transferencia o un fiado de más): no hay vuelto.
-                lblEstadoPago.setText(armarPagos(total).getError()); lblEstadoPago.setForeground(com.kiosco.util.Theme.TEXT_DANGER);
+                lblEstadoPago.setText(armarPagos(total).getError()); lblEstadoPago.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
             } else {
-                lblEstadoPago.setText("Vuelto " + com.kiosco.util.Formato.moneda(suma.subtract(total))); lblEstadoPago.setForeground(com.kiosco.util.Theme.TEXT_OK);
+                lblEstadoPago.setText("Vuelto " + com.kiosco.util.Formato.moneda(suma.subtract(total))); lblEstadoPago.setForeground(com.kiosco.ui.soporte.Theme.TEXT_OK);
             }
             // Vuelto en vivo del efectivo
             BigDecimal vuelto = suma.subtract(total).max(BigDecimal.ZERO);
@@ -813,14 +813,14 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     // Cuadros de diálogo estándar: información, error, advertencia y confirmación sí/no.
-    @Override public void mostrarMensaje(String m) { com.kiosco.util.Avisos.exito(this, m); }
+    @Override public void mostrarMensaje(String m) { com.kiosco.ui.soporte.Avisos.exito(this, m); }
     @Override public void mostrarError(String e) {
         // Si el error llega mientras se cobra, el cursor de espera no tiene que quedar puesto
         // mientras el aviso está abierto.
         setCursor(java.awt.Cursor.getDefaultCursor());
-        com.kiosco.util.Avisos.error(this, e);
+        com.kiosco.ui.soporte.Avisos.error(this, e);
     }
-    @Override public void mostrarAdvertencia(String a) { com.kiosco.util.Avisos.advertencia(this, a); }
+    @Override public void mostrarAdvertencia(String a) { com.kiosco.ui.soporte.Avisos.advertencia(this, a); }
     @Override public boolean confirmarAccion(String m) {
         return JOptionPane.showConfirmDialog(this, m, "Confirmar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
     }
@@ -870,9 +870,9 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         JTextField txtCant = new JTextField(String.valueOf(d.getCantidad()), 3);
         txtCant.setHorizontalAlignment(SwingConstants.CENTER);
         JButton btnMas = new JButton("+");
-        com.kiosco.util.Accesibilidad.nombreExplicito(btnMenos, "Restar una unidad de " + nombreProd);
-        com.kiosco.util.Accesibilidad.nombreExplicito(btnMas, "Sumar una unidad de " + nombreProd);
-        com.kiosco.util.Accesibilidad.nombreExplicito(txtCant, "Cantidad de " + nombreProd);
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnMenos, "Restar una unidad de " + nombreProd);
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnMas, "Sumar una unidad de " + nombreProd);
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(txtCant, "Cantidad de " + nombreProd);
         btnMenos.addActionListener(e -> {
             if (d.getCantidad() <= 1) presenter.quitarArticulo(index);
             else { d.setCantidad(d.getCantidad() - 1); refrescar(); }
@@ -892,7 +892,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
         JLabel lblSub = new JLabel(com.kiosco.util.Formato.moneda(d.getSubtotal()));
         JButton btnX = new JButton("X");
-        com.kiosco.util.Accesibilidad.nombreExplicito(btnX, "Quitar " + nombreProd + " del carrito");
+        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnX, "Quitar " + nombreProd + " del carrito");
         btnX.addActionListener(e -> presenter.quitarArticulo(index));
 
         JPanel pRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));

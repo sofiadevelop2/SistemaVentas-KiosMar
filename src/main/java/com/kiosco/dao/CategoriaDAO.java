@@ -1,7 +1,7 @@
 package com.kiosco.dao;
 
 import com.kiosco.model.Categoria;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 import java.sql.SQLException;

@@ -3,8 +3,8 @@ package com.kiosco.service;
 import com.kiosco.constants.Permisos;
 import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
-import com.kiosco.util.HibernateUtil;
-import com.kiosco.util.PermissionManager;
+import com.kiosco.infra.HibernateUtil;
+import com.kiosco.infra.PermissionManager;
 
 import org.junit.Before;
 import org.junit.BeforeClass;

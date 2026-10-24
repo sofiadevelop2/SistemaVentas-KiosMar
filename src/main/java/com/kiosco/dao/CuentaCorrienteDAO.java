@@ -5,7 +5,7 @@ import java.sql.SQLException;
 import java.util.List;
 
 import com.kiosco.model.CuentaCorriente;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 

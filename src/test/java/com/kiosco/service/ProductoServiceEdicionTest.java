@@ -6,7 +6,7 @@ import com.kiosco.model.Producto;
 import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 import org.junit.After;
 import org.junit.Before;

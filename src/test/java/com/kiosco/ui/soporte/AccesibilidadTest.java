@@ -1,4 +1,4 @@
-package com.kiosco.util;
+package com.kiosco.ui.soporte;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;

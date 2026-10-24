@@ -117,7 +117,7 @@ public class BackupService {
         File opciones;
         try {
             opciones = File.createTempFile("kiosco_backup_", ".cnf");
-            com.kiosco.util.ArchivosPrivados.escribir(opciones.toPath(), opcionesCliente(conexion.password));
+            com.kiosco.infra.ArchivosPrivados.escribir(opciones.toPath(), opcionesCliente(conexion.password));
         } catch (IOException e) {
             throw new BackupException("No se pudo preparar el respaldo: " + e.getMessage(), e);
         }
@@ -185,7 +185,7 @@ public class BackupService {
         }
 
         // 6) La copia lleva DNI, teléfonos y mails de clientes: solo para quien la generó.
-        com.kiosco.util.ArchivosPrivados.restringir(destino.toPath());
+        com.kiosco.infra.ArchivosPrivados.restringir(destino.toPath());
         borrarBackupsViejos(carpetaDestino);
         return destino;
     }
@@ -243,7 +243,7 @@ public class BackupService {
         try {
             // Se crea ya restringido (600 / ACL solo dueño), en vez de escribirlo y
             // restringirlo después: así no hay un lapso en que otros usuarios puedan leerlo.
-            com.kiosco.util.ArchivosPrivados.escribir(credenciales.toPath(), contenidoCredenciales);
+            com.kiosco.infra.ArchivosPrivados.escribir(credenciales.toPath(), contenidoCredenciales);
         } catch (IOException e) {
             throw new BackupException("No se pudo escribir el archivo de credenciales: " + e.getMessage(), e);
         }
@@ -290,7 +290,7 @@ public class BackupService {
         if (!carpeta.mkdirs()) {
             throw new BackupException("No se pudo crear la carpeta de backups: " + carpeta.getAbsolutePath());
         }
-        com.kiosco.util.ArchivosPrivados.restringir(carpeta.toPath());
+        com.kiosco.infra.ArchivosPrivados.restringir(carpeta.toPath());
     }
 
     /** Clave en la tabla de configuración donde se guarda la carpeta destino de los backups. */
@@ -351,7 +351,7 @@ public class BackupService {
         // credenciales se mudaron al .env), y el respaldo fallaba siempre.
         Properties props;
         try {
-            props = com.kiosco.util.HibernateUtil.propiedadesConexion();
+            props = com.kiosco.infra.HibernateUtil.propiedadesConexion();
         } catch (RuntimeException e) {
             throw new BackupException("No se pudieron leer los datos de conexión: " + e.getMessage(), e);
         }

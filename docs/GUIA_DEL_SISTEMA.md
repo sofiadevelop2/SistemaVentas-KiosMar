@@ -44,7 +44,10 @@ El proyecto se divide en **capas**. Cada capa solo habla con la que tiene debajo
 | `model` | Las **entidades**: clases que representan filas de las tablas. | `Venta`, `Producto`, `Cliente`, `CajaTurno` |
 | `constants` | Listas de valores fijos: permisos, formas de pago, estados. | `Permisos`, `FormaPago`, `EstadoVenta` |
 | `session` | Quién está logueado en este momento. | `SesionActual` |
-| `util` | Herramientas de apoyo: contraseñas, montos, formato, tema visual, impresión del ticket. | `PasswordUtils`, `Montos`, `Theme`, `Avisos`, `Formularios` |
+| `ui.soporte` | Ayudas para las pantallas: tema visual, avisos, errores, cargas en segundo plano, ticket. | `Theme`, `Avisos`, `UiErrores`, `TareaEnSegundoPlano` |
+| `infra` | Conexión con la base (Hibernate + pool HikariCP) y caché de permisos. | `HibernateUtil`, `PermissionManager` |
+| `util` | Funciones puras sin estado: formato, fechas, montos, validaciones, contraseñas. | `Formato`, `Fechas`, `Montos`, `PasswordUtils` |
+| `herramientas` | Programas de consola: alta del admin, contraseña de emergencia, datos de prueba. | `CargarDatosDemo`, `ResetPasswordEmergencia` |
 
 **Regla de oro:** los permisos se verifican en la capa `service`, no solo en la pantalla.
 Ocultar un botón en la UI no alcanza; si alguien llamara al service sin permiso, falla con

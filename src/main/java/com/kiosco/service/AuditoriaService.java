@@ -9,7 +9,7 @@ import com.kiosco.constants.SinPermisoException;
 import com.kiosco.dao.AuditoriaDAO;
 import com.kiosco.model.Auditoria;
 import com.kiosco.model.Usuario;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 

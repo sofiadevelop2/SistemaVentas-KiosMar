@@ -11,7 +11,7 @@ import com.kiosco.model.MovimientoStock;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Proveedor;
 import com.kiosco.model.Usuario;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.EstadoCompra;

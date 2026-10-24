@@ -248,7 +248,7 @@ public class ReporteStockFrame extends JInternalFrame {
         tableModel.addColumn("Estado");
         
         // Render personalizado para estado: etiqueta de color según el texto del estado
-        table.getColumnModel().getColumn(10).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+        table.getColumnModel().getColumn(10).setCellRenderer(com.kiosco.ui.soporte.Theme.badgeRenderer());
 
         // Las columnas de dinero se muestran con Formato.moneda, el mismo formato
         // del resto del sistema. Es sólo presentación: las exportaciones leen del
@@ -266,7 +266,7 @@ public class ReporteStockFrame extends JInternalFrame {
         table.getColumnModel().getColumn(8).setCellRenderer(moneda);
         
         // Scroll para la tabla
-        javax.swing.JComponent scrollPane = com.kiosco.util.Theme.tablaConEstadoVacio(table,
+        javax.swing.JComponent scrollPane = com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
             "No hay productos para mostrar",
             "Probá cambiar o limpiar los filtros");
         scrollPane.setPreferredSize(new Dimension(1150, 500));
@@ -281,9 +281,9 @@ public class ReporteStockFrame extends JInternalFrame {
         lblValorTotal = new JLabel("Valor Total Stock: " + com.kiosco.util.Formato.moneda(BigDecimal.ZERO));
         lblAlertas = new JLabel("Alertas: 0");
         
-        lblTotalProductos.setFont(com.kiosco.util.Theme.FONT_DESTACADO);
-        lblValorTotal.setFont(com.kiosco.util.Theme.FONT_DESTACADO);
-        lblAlertas.setFont(com.kiosco.util.Theme.FONT_DESTACADO);
+        lblTotalProductos.setFont(com.kiosco.ui.soporte.Theme.FONT_DESTACADO);
+        lblValorTotal.setFont(com.kiosco.ui.soporte.Theme.FONT_DESTACADO);
+        lblAlertas.setFont(com.kiosco.ui.soporte.Theme.FONT_DESTACADO);
         
         panelEstadisticas.add(lblTotalProductos);
         panelEstadisticas.add(lblValorTotal);
@@ -360,7 +360,7 @@ public class ReporteStockFrame extends JInternalFrame {
             }
             
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "los productos del reporte", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los productos del reporte", ex);
         }
     }
     
@@ -531,10 +531,10 @@ public class ReporteStockFrame extends JInternalFrame {
                     "Exportación de reporte de stock a CSV"
                 );
                 
-                com.kiosco.util.Avisos.exito(this, "Reporte exportado exitosamente");
+                com.kiosco.ui.soporte.Avisos.exito(this, "Reporte exportado exitosamente");
                     
             } catch (IOException ex) {
-                com.kiosco.util.UiErrores.operacion(this, "exportar el reporte a CSV", ex);
+                com.kiosco.ui.soporte.UiErrores.operacion(this, "exportar el reporte a CSV", ex);
             }
         }
     }
@@ -601,10 +601,10 @@ public class ReporteStockFrame extends JInternalFrame {
                     "Archivo: " + fileChooser.getSelectedFile().getName()
                 );
                 
-                com.kiosco.util.Avisos.exito(this, "Reporte exportado exitosamente");
+                com.kiosco.ui.soporte.Avisos.exito(this, "Reporte exportado exitosamente");
                     
             } catch (IOException ex) {
-                com.kiosco.util.UiErrores.operacion(this, "exportar el reporte a TXT", ex);
+                com.kiosco.ui.soporte.UiErrores.operacion(this, "exportar el reporte a TXT", ex);
             }
         }
     }

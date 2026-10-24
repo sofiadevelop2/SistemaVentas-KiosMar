@@ -12,7 +12,7 @@ import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
 import com.kiosco.model.VentaDetalle;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 import org.junit.Before;
 import org.junit.BeforeClass;

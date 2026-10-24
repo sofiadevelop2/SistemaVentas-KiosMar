@@ -393,11 +393,11 @@ public class ReportesFrame extends JInternalFrame {
             desde = com.kiosco.util.Fechas.leerFecha(txtVentasDesde.getText());
             hasta = com.kiosco.util.Fechas.leerFecha(txtVentasHasta.getText());
         } catch (IllegalArgumentException ex) {
-            com.kiosco.util.Avisos.error(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.error(this, ex.getMessage());
             return;
         }
         if (desde.isAfter(hasta)) {
-            com.kiosco.util.Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
+            com.kiosco.ui.soporte.Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
             return;
         }
 
@@ -428,20 +428,20 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     /**
-     * Corre una consulta de reporte fuera de la pantalla ({@link com.kiosco.util.TareaEnSegundoPlano})
+     * Corre una consulta de reporte fuera de la pantalla ({@link com.kiosco.ui.soporte.TareaEnSegundoPlano})
      * con el manejo de errores de esta ventana: falta de permiso con su aviso, un rango inválido
      * (IllegalArgumentException del service) con su mensaje tal cual, y cualquier otra falla
      * (incluida la base caída) como operación no realizada.
      */
     private <T> void enSegundoPlano(String accion, java.util.concurrent.Callable<T> consulta,
                                     java.util.function.Consumer<T> mostrar) {
-        com.kiosco.util.TareaEnSegundoPlano.ejecutar(this, consulta, mostrar, ex -> {
+        com.kiosco.ui.soporte.TareaEnSegundoPlano.ejecutar(this, consulta, mostrar, ex -> {
             if (ex instanceof com.kiosco.constants.SinPermisoException)
-                com.kiosco.util.UiErrores.sinPermiso(this, (com.kiosco.constants.SinPermisoException) ex);
+                com.kiosco.ui.soporte.UiErrores.sinPermiso(this, (com.kiosco.constants.SinPermisoException) ex);
             else if (ex instanceof IllegalArgumentException)
-                com.kiosco.util.Avisos.error(this, ex.getMessage());
+                com.kiosco.ui.soporte.Avisos.error(this, ex.getMessage());
             else
-                com.kiosco.util.UiErrores.operacion(this, accion, ex);
+                com.kiosco.ui.soporte.UiErrores.operacion(this, accion, ex);
         });
     }
 
@@ -554,7 +554,7 @@ public class ReportesFrame extends JInternalFrame {
                 modelRentCategoria.addRow(new Object[]{ e.getKey(), (int) v[1], String.format("%.1f%%", avg) });
             }
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "calcular la rentabilidad", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "calcular la rentabilidad", ex);
         }
     }
 
@@ -573,11 +573,11 @@ public class ReportesFrame extends JInternalFrame {
             desde = com.kiosco.util.Fechas.leerFechaHora(txtCajaDesde.getText());
             hasta = com.kiosco.util.Fechas.leerFechaHora(txtCajaHasta.getText());
         } catch (IllegalArgumentException ex) {
-            com.kiosco.util.Avisos.error(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.error(this, ex.getMessage());
             return;
         }
         if (desde.isAfter(hasta)) {
-            com.kiosco.util.Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
+            com.kiosco.ui.soporte.Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
             return;
         }
 
@@ -672,7 +672,7 @@ public class ReportesFrame extends JInternalFrame {
                 try {
                     g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,
                         java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                    g2.setColor(com.kiosco.util.Theme.TEXT_INACTIVE);
+                    g2.setColor(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                     g2.setFont(getFont().deriveFont(java.awt.Font.PLAIN, 13f));
                     java.awt.FontMetrics fm = g2.getFontMetrics();
                     int x = r.x + (r.width - fm.stringWidth(SIN_DATOS)) / 2;
@@ -739,7 +739,7 @@ public class ReportesFrame extends JInternalFrame {
 
     /** Avisa que las pestañas Stock y Exportación se exportan con sus propios botones. */
     private void avisarPestaniaSinExportar() {
-        com.kiosco.util.Avisos.info(this, "Esta pestaña tiene sus propios botones de exportación.");
+        com.kiosco.ui.soporte.Avisos.info(this, "Esta pestaña tiene sus propios botones de exportación.");
     }
 
     /**
@@ -752,7 +752,7 @@ public class ReportesFrame extends JInternalFrame {
         // Exportar saca datos del sistema: exige REPORTES_EXPORTAR, aparte de poder ver reportes.
         if (!new com.kiosco.service.UsuarioService().hasPermission(usuarioActual,
                 com.kiosco.constants.Permisos.REPORTES_EXPORTAR)) {
-            com.kiosco.util.UiErrores.sinPermiso(this, new com.kiosco.constants.SinPermisoException(
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, new com.kiosco.constants.SinPermisoException(
                 com.kiosco.constants.Permisos.REPORTES_EXPORTAR, "No tiene permiso para exportar reportes."));
             return;
         }
@@ -777,9 +777,9 @@ public class ReportesFrame extends JInternalFrame {
         try {
             String csv = toCsv(table);
             com.kiosco.util.CsvUtil.escribir(path, csv);
-            com.kiosco.util.Avisos.info(this, "Exportado: " + path);
+            com.kiosco.ui.soporte.Avisos.info(this, "Exportado: " + path);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "exportar el reporte", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "exportar el reporte", ex);
         }
     }
 
@@ -842,10 +842,10 @@ public class ReportesFrame extends JInternalFrame {
         try {
             boolean ok = table.print(JTable.PrintMode.FIT_WIDTH, new MessageFormat(titulo), new MessageFormat("Página {0}"));
             if (!ok) {
-                com.kiosco.util.Avisos.info(this, "Impresión cancelada");
+                com.kiosco.ui.soporte.Avisos.info(this, "Impresión cancelada");
             }
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "imprimir el reporte", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "imprimir el reporte", ex);
         }
     }
 }

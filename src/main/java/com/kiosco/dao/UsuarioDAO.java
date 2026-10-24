@@ -8,7 +8,7 @@ import javax.persistence.TypedQuery;
 
 import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de los usuarios del

@@ -11,7 +11,7 @@ import com.kiosco.dao.CompraPagoDAO;
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraPago;
 import com.kiosco.model.Usuario;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;

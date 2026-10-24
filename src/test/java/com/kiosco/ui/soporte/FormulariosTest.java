@@ -1,5 +1,6 @@
-package com.kiosco.util;
+package com.kiosco.ui.soporte;
 
+import com.kiosco.util.ValidationUtils;
 import org.junit.Test;
 
 import javax.swing.JTextField;

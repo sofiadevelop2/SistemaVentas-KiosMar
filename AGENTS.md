@@ -5,7 +5,7 @@ CAPAS: ui -> controller -> service -> dao -> model.
 
 REGLAS:
 - Reglas de negocio y permisos SOLO en service (SinPermisoException, Permisos.*).
-- ui no conoce SQL ni EntityManager. Colores y estilos solo vía util/Theme.java.
+- ui no conoce SQL ni EntityManager. Colores y estilos solo vía ui/soporte/Theme.java.
 - NO modificar database/schema.sql. Cambios de BD van en database/migrations/ con fecha.
 - Toda migración de BD se corre contra una base de prueba real (MySQL) antes de darla
   por buena: cargarla sobre una base "vieja" (sin el cambio) y, si es idempotente,

@@ -5,7 +5,7 @@ import static org.junit.Assert.*;
 import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 import com.kiosco.util.PasswordUtils;
 
 import java.awt.Component;
@@ -155,7 +155,7 @@ public class BloqueoInactividadTest {
             // Los componentes se ubican por tipo y texto: el campo de clave, la etiqueta de error (color de peligro) y el botón.
 
             JPasswordField txt = buscar(d, JPasswordField.class).get(0);
-            JLabel error = buscar(d, JLabel.class).stream().filter(l -> l.getForeground().equals(com.kiosco.util.Theme.BADGE_DANGER_TEXT)).findFirst().get();
+            JLabel error = buscar(d, JLabel.class).stream().filter(l -> l.getForeground().equals(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT)).findFirst().get();
             JButton ok = buscar(d, JButton.class).stream().filter(x -> "Desbloquear".equals(x.getText())).findFirst().get();
 
             // 1) Clave mala: el diálogo sigue en pantalla, muestra el error y el bloqueo no termina.

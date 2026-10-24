@@ -92,10 +92,10 @@ public class ControlCajaPanel extends JPanel {
         pTop.setBorder(BorderFactory.createTitledBorder("Estado de Caja"));
         pTop.setPreferredSize(new Dimension(0, 80));
 
-        lblEstado = crearLabelInfo("ESTADO", EstadoCaja.CERRADO, com.kiosco.util.Theme.TEXT_INACTIVE);
+        lblEstado = crearLabelInfo("ESTADO", EstadoCaja.CERRADO, com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
         lblMontoInicial = crearLabelInfo("Inicio", com.kiosco.util.Formato.moneda(java.math.BigDecimal.ZERO), Color.BLACK);
-        lblTotalVentas = crearLabelInfo("Ventas del turno", "0", com.kiosco.util.Theme.TEXT_OK);
-        lblSaldoTeorico = crearLabelInfo("En Caja", com.kiosco.util.Formato.moneda(java.math.BigDecimal.ZERO), com.kiosco.util.Theme.TEXT_INFO);
+        lblTotalVentas = crearLabelInfo("Ventas del turno", "0", com.kiosco.ui.soporte.Theme.TEXT_OK);
+        lblSaldoTeorico = crearLabelInfo("En Caja", com.kiosco.util.Formato.moneda(java.math.BigDecimal.ZERO), com.kiosco.ui.soporte.Theme.TEXT_INFO);
 
         pTop.add(lblEstado);
         pTop.add(lblMontoInicial);
@@ -116,7 +116,7 @@ public class ControlCajaPanel extends JPanel {
         tablaMovimientos.getColumnModel().getColumn(2).setCellRenderer(new DineroRenderer());
         tablaMovimientos.getColumnModel().getColumn(3).setCellRenderer(new SaldoRenderer());
         
-        add(com.kiosco.util.Theme.tablaConEstadoVacio(tablaMovimientos,
+        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tablaMovimientos,
             "Sin movimientos en este turno",
             "Van a aparecer acá a medida que vendas, cobres o registres retiros"), BorderLayout.CENTER);
 
@@ -212,7 +212,7 @@ public class ControlCajaPanel extends JPanel {
             modeloTabla.setRowCount(0);
 
             if (abierta) {
-                lblEstado.setText(recuadro("ESTADO", "ABIERTO", com.kiosco.util.Theme.TEXT_OK));
+                lblEstado.setText(recuadro("ESTADO", "ABIERTO", com.kiosco.ui.soporte.Theme.TEXT_OK));
                 lblMontoInicial.setText(recuadro("Inicio",
                     com.kiosco.util.Formato.moneda(turno.getMontoApertura()), null));
 
@@ -250,22 +250,22 @@ public class ControlCajaPanel extends JPanel {
                 // ventas pagadas con otros medios (p. ej. tarjeta).
                 long cantidad = cajaService.contarVentasDelTurno(turno);
                 lblTotalVentas.setText(recuadro("Ventas del turno",
-                    String.valueOf(cantidad), com.kiosco.util.Theme.TEXT_OK,
+                    String.valueOf(cantidad), com.kiosco.ui.soporte.Theme.TEXT_OK,
                     com.kiosco.util.Formato.moneda(ventas) + " en efectivo"));
                 // Mismo criterio que SaldoRenderer en la tabla: un saldo negativo no debería
                 // ocurrir nunca y, si ocurre, se resalta en rojo para que se note.
                 lblSaldoTeorico.setText(recuadro("En Caja",
                     com.kiosco.util.Formato.moneda(saldo),
-                    saldo.signum() < 0 ? com.kiosco.util.Theme.TEXT_DANGER : com.kiosco.util.Theme.TEXT_INFO));
+                    saldo.signum() < 0 ? com.kiosco.ui.soporte.Theme.TEXT_DANGER : com.kiosco.ui.soporte.Theme.TEXT_INFO));
 
             } else {
-                lblEstado.setText(recuadro("ESTADO", "CERRADO", com.kiosco.util.Theme.TEXT_DANGER));
+                lblEstado.setText(recuadro("ESTADO", "CERRADO", com.kiosco.ui.soporte.Theme.TEXT_DANGER));
                 lblMontoInicial.setText(recuadro("Inicio", "-", null));
                 lblTotalVentas.setText(recuadro("Ventas del turno", "-", null));
                 lblSaldoTeorico.setText(recuadro("En Caja", "-", null));
             }
         } catch (Exception e) {
-            com.kiosco.util.UiErrores.carga(this, "los datos de caja", e);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los datos de caja", e);
         }
     }
 
@@ -290,7 +290,7 @@ public class ControlCajaPanel extends JPanel {
             // Se verifica que haya un turno abierto antes de mostrar el cierre
             CajaTurno turno = cajaService.getTurnoActivo();
             if (turno == null) {
-                com.kiosco.util.Avisos.advertencia(this, "No hay caja abierta");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "No hay caja abierta");
                 return;
             }
             
@@ -304,7 +304,7 @@ public class ControlCajaPanel extends JPanel {
             }
         } catch (Exception e) {
              // Se informa como error de operación (UiErrores.operacion): el cierre de caja mueve dinero.
-             com.kiosco.util.UiErrores.operacion(this, "cerrar la caja", e);
+             com.kiosco.ui.soporte.UiErrores.operacion(this, "cerrar la caja", e);
         }
     }
 
@@ -329,7 +329,7 @@ public class ControlCajaPanel extends JPanel {
             if(value instanceof BigDecimal) {
                 setText(com.kiosco.util.Formato.moneda((BigDecimal)value));
                 setHorizontalAlignment(RIGHT);
-                setForeground(isSelected ? Color.WHITE : com.kiosco.util.Theme.TEXT_OK);
+                setForeground(isSelected ? Color.WHITE : com.kiosco.ui.soporte.Theme.TEXT_OK);
             }
             return c;
         }
@@ -352,8 +352,8 @@ public class ControlCajaPanel extends JPanel {
                 setHorizontalAlignment(RIGHT);
                 setFont(getFont().deriveFont(java.awt.Font.BOLD));
                 if (!isSelected) {
-                    setForeground(saldo.signum() < 0 ? com.kiosco.util.Theme.TEXT_DANGER
-                                                     : com.kiosco.util.Theme.TEXT_PRIMARY);
+                    setForeground(saldo.signum() < 0 ? com.kiosco.ui.soporte.Theme.TEXT_DANGER
+                                                     : com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
                 }
             }
             return c;

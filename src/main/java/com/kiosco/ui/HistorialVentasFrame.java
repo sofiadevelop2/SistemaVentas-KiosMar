@@ -108,8 +108,8 @@ public class HistorialVentasFrame extends JInternalFrame {
         txtBusquedaGeneral = new JTextField(30);
         txtBusquedaGeneral.setToolTipText("Buscar en todas las columnas (ID, Número Venta, Cliente, Total, Estado, etc.)");
 
-        spnDesde = com.kiosco.util.Theme.dateSpinner(LocalDate.now().minusMonths(1));
-        spnHasta = com.kiosco.util.Theme.dateSpinner(LocalDate.now());
+        spnDesde = com.kiosco.ui.soporte.Theme.dateSpinner(LocalDate.now().minusMonths(1));
+        spnHasta = com.kiosco.ui.soporte.Theme.dateSpinner(LocalDate.now());
 
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
@@ -117,8 +117,8 @@ public class HistorialVentasFrame extends JInternalFrame {
         btnAnular.setEnabled(false); // se habilita al seleccionar una venta
         btnAnular.setOpaque(true);
         btnAnular.setBorderPainted(false);
-        btnAnular.setBackground(com.kiosco.util.Theme.BADGE_INFO_BG);
-        btnAnular.setForeground(com.kiosco.util.Theme.BADGE_INFO_TEXT);
+        btnAnular.setBackground(com.kiosco.ui.soporte.Theme.BADGE_INFO_BG);
+        btnAnular.setForeground(com.kiosco.ui.soporte.Theme.BADGE_INFO_TEXT);
         btnDetalle = new JButton("Ver Detalle / Devolver");
         btnTicket = new JButton("Ver Ticket");
         btnTicket.setEnabled(false);
@@ -142,7 +142,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         tblVentas = new JTable(modelVentas);
         tblVentas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         ocultarColumna(tblVentas, 0); // oculta el ID (sigue accesible en el modelo)
-        tblVentas.getColumnModel().getColumn(5).setCellRenderer(com.kiosco.util.Theme.badgeRenderer()); // Estado
+        tblVentas.getColumnModel().getColumn(5).setCellRenderer(com.kiosco.ui.soporte.Theme.badgeRenderer()); // Estado
 
     }
 
@@ -186,7 +186,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         filtros.setBorder(BorderFactory.createTitledBorder("Filtros"));
 
         add(filtros, BorderLayout.NORTH);
-        add(com.kiosco.util.Theme.tablaConEstadoVacio(tblVentas,
+        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tblVentas,
             "No hay ventas en este período",
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
 
@@ -194,12 +194,12 @@ public class HistorialVentasFrame extends JInternalFrame {
         // (cantidad y facturado) y otro en negrita con las anuladas, que pueden
         // explicar por qué el facturado no es el esperado.
         lblResumenVentas = new JLabel(" ");
-        lblResumenVentas.setFont(com.kiosco.util.Theme.FONT_BASE);
-        lblResumenVentas.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
+        lblResumenVentas.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
+        lblResumenVentas.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
 
         lblResumen = new JLabel(" ");
-        lblResumen.setFont(com.kiosco.util.Theme.FONT_RESUMEN);
-        lblResumen.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
+        lblResumen.setFont(com.kiosco.ui.soporte.Theme.FONT_RESUMEN);
+        lblResumen.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
 
         JPanel panelResumen = new JPanel();
         panelResumen.setLayout(new javax.swing.BoxLayout(panelResumen, javax.swing.BoxLayout.Y_AXIS));
@@ -247,7 +247,7 @@ public class HistorialVentasFrame extends JInternalFrame {
     private void verTicketSeleccionado() {
         int row = tblVentas.getSelectedRow();
         if (row < 0) {
-            com.kiosco.util.Avisos.advertencia(this, "Seleccione una venta");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione una venta");
             return;
         }
 
@@ -259,9 +259,9 @@ public class HistorialVentasFrame extends JInternalFrame {
             String textoTicket = ventaService.generarTextoTicket(ventaId, usuarioActual);
             TicketPreviewDialog.mostrar(textoTicket);
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.operacion(this, "generar el ticket", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "generar el ticket", ex);
         }
     }
 
@@ -272,12 +272,12 @@ public class HistorialVentasFrame extends JInternalFrame {
      */
     private void verDetalleSeleccionada() {
         if (!usuarioService.hasPermission(usuarioActual, Permisos.DEVOLVER_VENTAS)) {
-            com.kiosco.util.Avisos.advertencia(this, "Acceso denegado");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Acceso denegado");
             return;
         }
         int row = tblVentas.getSelectedRow();
         if (row < 0) {
-            com.kiosco.util.Avisos.advertencia(this, "Seleccione una venta");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione una venta");
             return;
         }
         int modelRow = tblVentas.convertRowIndexToModel(row);
@@ -406,8 +406,8 @@ public class HistorialVentasFrame extends JInternalFrame {
                                         : " ventas anuladas (no suman al facturado)")
             : "Sin ventas anuladas");
         lblResumen.setForeground(anuladas > 0
-            ? com.kiosco.util.Theme.TEXT_DANGER
-            : com.kiosco.util.Theme.TEXT_SECONDARY);
+            ? com.kiosco.ui.soporte.Theme.TEXT_DANGER
+            : com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
     }
 
     /** Lo que trae la búsqueda en segundo plano: las ventas a mostrar y sus pagos. */
@@ -427,15 +427,15 @@ public class HistorialVentasFrame extends JInternalFrame {
      * historial, el service rechaza la consulta y se muestra el aviso correspondiente.
      * <p>
      * La consulta, el filtrado y la lectura de pagos corren en segundo plano
-     * ({@link com.kiosco.util.TareaEnSegundoPlano}): con un año de ventas la ventana sigue
+     * ({@link com.kiosco.ui.soporte.TareaEnSegundoPlano}): con un año de ventas la ventana sigue
      * respondiendo. Los filtros se leen antes, en la pantalla.
      */
     private void handleBuscar() {
         // El rango de fechas se acota en SQL (no se trae todo a memoria); el texto se filtra después.
-        LocalDate desde = com.kiosco.util.Theme.spinnerDate(spnDesde);
-        LocalDate hasta = com.kiosco.util.Theme.spinnerDate(spnHasta);
+        LocalDate desde = com.kiosco.ui.soporte.Theme.spinnerDate(spnDesde);
+        LocalDate hasta = com.kiosco.ui.soporte.Theme.spinnerDate(spnHasta);
         String busqueda = txtBusquedaGeneral.getText().trim().toLowerCase();
-        com.kiosco.util.TareaEnSegundoPlano.ejecutar(this, "el historial de ventas",
+        com.kiosco.ui.soporte.TareaEnSegundoPlano.ejecutar(this, "el historial de ventas",
             () -> {
                 List<Venta> filtradas = filtrar(ventaService.findByFecha(desde, hasta, usuarioActual), busqueda);
                 java.util.Map<Integer, java.util.List<com.kiosco.model.VentaPago>> pagos;
@@ -489,13 +489,13 @@ public class HistorialVentasFrame extends JInternalFrame {
      */
     private void anularSeleccionada() {
         if (!usuarioService.hasPermission(usuarioActual, Permisos.VENTAS_ANULAR)) {
-            com.kiosco.util.Avisos.advertencia(this, "Acceso denegado");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Acceso denegado");
             return;
         }
 
         int row = tblVentas.getSelectedRow();
         if (row < 0) {
-            com.kiosco.util.Avisos.advertencia(this, "Seleccione una venta");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione una venta");
             return;
         }
 
@@ -504,7 +504,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         String estado = (String) modelVentas.getValueAt(modelRow, 5);
 
         if (EstadoVenta.ANULADA.equalsIgnoreCase(estado)) {
-            com.kiosco.util.Avisos.info(this, "La venta ya está anulada");
+            com.kiosco.ui.soporte.Avisos.info(this, "La venta ya está anulada");
             return;
         }
 
@@ -523,13 +523,13 @@ public class HistorialVentasFrame extends JInternalFrame {
             ventaService.anularVenta(ventaId, usuarioActual, motivo);
             auditoriaService.registrarAnulacionVenta(usuarioActual, ventaId, motivo);
             handleBuscar();
-            com.kiosco.util.Avisos.exito(this, "Venta anulada");
+            com.kiosco.ui.soporte.Avisos.exito(this, "Venta anulada");
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
             // Captura amplia a propósito: también las excepciones de validación de
             // anularVenta deben mostrarse al usuario y no quedar silenciadas.
-            com.kiosco.util.UiErrores.operacion(this, "anular la venta", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "anular la venta", ex);
         }
     }
 }

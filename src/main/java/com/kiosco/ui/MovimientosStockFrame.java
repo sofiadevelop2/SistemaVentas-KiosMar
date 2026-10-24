@@ -127,8 +127,8 @@ public class MovimientosStockFrame extends JInternalFrame {
 
         txtProducto = new JTextField(20);
         cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoStock.ENTRADA, TipoMovimientoStock.SALIDA});
-        spnDesde = com.kiosco.util.Theme.dateSpinner(LocalDate.now().minusMonths(6));
-        spnHasta = com.kiosco.util.Theme.dateSpinner(LocalDate.now());
+        spnDesde = com.kiosco.ui.soporte.Theme.dateSpinner(LocalDate.now().minusMonths(6));
+        spnHasta = com.kiosco.ui.soporte.Theme.dateSpinner(LocalDate.now());
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
 
@@ -163,7 +163,7 @@ public class MovimientosStockFrame extends JInternalFrame {
             tabla.getColumnModel().getColumn(c).setCellRenderer(conTooltip);
         }
 
-        add(com.kiosco.util.Theme.tablaConEstadoVacio(tabla,
+        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tabla,
             "No hay movimientos de stock en este período",
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
 
@@ -209,12 +209,12 @@ public class MovimientosStockFrame extends JInternalFrame {
     private void cargarDatos() {
         try {
             // Acotar por rango de fechas en SQL (no traer todo a memoria); producto/tipo se filtran después.
-            LocalDate desde = com.kiosco.util.Theme.spinnerDate(spnDesde);
-            LocalDate hasta = com.kiosco.util.Theme.spinnerDate(spnHasta);
+            LocalDate desde = com.kiosco.ui.soporte.Theme.spinnerDate(spnDesde);
+            LocalDate hasta = com.kiosco.ui.soporte.Theme.spinnerDate(spnHasta);
             movimientos = productoService.getMovimientosStock(usuarioActual, desde.atStartOfDay(), hasta.atTime(23, 59, 59));
             filtrar();
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.carga(this, "los movimientos de stock", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los movimientos de stock", ex);
         }
     }
 
@@ -261,12 +261,12 @@ public class MovimientosStockFrame extends JInternalFrame {
         try {
             com.kiosco.model.Compra compra = compraService.findById(m.getReferenciaId());
             if (compra == null) {
-                com.kiosco.util.Avisos.advertencia(this, "La compra #" + m.getReferenciaId() + " ya no existe.");
+                com.kiosco.ui.soporte.Avisos.advertencia(this, "La compra #" + m.getReferenciaId() + " ya no existe.");
                 return;
             }
             new DetalleCompraDialog(SwingUtilities.getWindowAncestor(this), compra).setVisible(true);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.carga(this, "el comprobante de la compra", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "el comprobante de la compra", ex);
         }
     }
 
@@ -354,8 +354,8 @@ public class MovimientosStockFrame extends JInternalFrame {
             setHorizontalAlignment(SwingConstants.CENTER);
             if (!sel) {
                 String tipo = String.valueOf(value);
-                if (TipoMovimientoStock.ENTRADA.equals(tipo)) c.setForeground(com.kiosco.util.Theme.TEXT_OK);
-                else if (TipoMovimientoStock.SALIDA.equals(tipo)) c.setForeground(com.kiosco.util.Theme.TEXT_DANGER);
+                if (TipoMovimientoStock.ENTRADA.equals(tipo)) c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_OK);
+                else if (TipoMovimientoStock.SALIDA.equals(tipo)) c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
                 else c.setForeground(Color.BLACK);
             }
             return c;

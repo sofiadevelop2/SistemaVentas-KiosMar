@@ -2,7 +2,7 @@ package com.kiosco.ui;
 
 import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
-import com.kiosco.util.Theme;
+import com.kiosco.ui.soporte.Theme;
 
 import javax.swing.*;
 import java.awt.*;

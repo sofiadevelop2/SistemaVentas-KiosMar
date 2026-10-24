@@ -125,10 +125,10 @@ public class ResumenTurnoPanel extends JPanel {
         int signo = diferencia.signum();
         if (signo > 0) {
             etiqueta = "Sobrante";
-            color = com.kiosco.util.Theme.TEXT_OK;
+            color = com.kiosco.ui.soporte.Theme.TEXT_OK;
         } else if (signo < 0) {
             etiqueta = "Faltante";
-            color = com.kiosco.util.Theme.TEXT_DANGER;
+            color = com.kiosco.ui.soporte.Theme.TEXT_DANGER;
         } else {
             etiqueta = "Diferencia";
             color = Color.BLACK;

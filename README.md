@@ -54,13 +54,16 @@ El proyecto esta organizado por capas:
 
 ```text
 ui          -> pantallas Swing
+ui.soporte  -> ayudas de pantalla: tema visual, avisos, errores, cargas en segundo plano
 controller  -> coordinacion entre vistas y casos de uso
 service     -> reglas de negocio y control de permisos
 dao         -> acceso a datos
 model       -> entidades JPA y DTOs del dominio
 constants   -> constantes de dominio y excepciones propias
 session     -> usuario autenticado de la sesion actual
-util        -> utilidades compartidas (tema visual, validaciones, seguridad)
+infra       -> conexion a la base (Hibernate/HikariCP) y cache de permisos
+util        -> funciones puras: formato, fechas, montos, validaciones, contrasenas
+herramientas-> programas de consola (alta del admin, reset de contrasena, datos de prueba)
 ```
 
 La idea principal es evitar que la interfaz grafica conozca detalles de SQL o
@@ -226,8 +229,9 @@ sin tocar MySQL:
 - `PermissionMatrixTest`: la matriz de permisos por rol contra los datos
   reales de `schema.sql` (no una lista inventada), mas la mecanica de cache
   de `PermissionManager` (invalidacion al cambiar de rol).
-- Utilidades (`util/`): montos, CSV, formato, politica de contrasenas,
-  contraste del tema, accesibilidad y permisos de archivos privados.
+- Utilidades (`util/`, `ui/soporte/`, `infra/`): montos, fechas, CSV, formato,
+  politica de contrasenas, contraste del tema, accesibilidad, cargas en segundo
+  plano, conexion y permisos de archivos privados.
 - Pantallas (`ui/`): login, POS, cierre de caja, bloqueo por inactividad y
   reportes, manejadas de punta a punta. Necesitan un entorno grafico: en un
   servidor sin pantalla fallan con `HeadlessException`, y ahi se corren con

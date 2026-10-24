@@ -5,7 +5,7 @@ import static org.junit.Assert.*;
 import com.kiosco.dao.UsuarioDAO;
 import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 import com.kiosco.util.PasswordUtils;
 import com.kiosco.herramientas.ResetPasswordEmergencia;
 

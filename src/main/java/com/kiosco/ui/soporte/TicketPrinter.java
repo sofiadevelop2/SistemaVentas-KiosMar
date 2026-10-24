@@ -1,4 +1,4 @@
-package com.kiosco.util;
+package com.kiosco.ui.soporte;
 
 import java.awt.Font;
 import java.awt.Graphics;

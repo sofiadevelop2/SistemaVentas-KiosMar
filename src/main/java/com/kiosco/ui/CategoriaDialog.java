@@ -76,10 +76,10 @@ public class CategoriaDialog extends JDialog {
         chkActiva.setMnemonic(java.awt.event.KeyEvent.VK_V);
         chkActiva.setSelected(true);
 
-        gbc.gridx=0; gbc.gridy=0; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), gbc);
+        gbc.gridx=0; gbc.gridy=0; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), gbc);
         gbc.gridx=1; pForm.add(txtNombre, gbc);
 
-        gbc.gridx=0; gbc.gridy=1; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Descripción:", txtDescripcion, java.awt.event.KeyEvent.VK_D), gbc);
+        gbc.gridx=0; gbc.gridy=1; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Descripción:", txtDescripcion, java.awt.event.KeyEvent.VK_D), gbc);
         gbc.gridx=1; pForm.add(new JScrollPane(txtDescripcion), gbc);
 
         gbc.gridx=1; gbc.gridy=2; pForm.add(chkActiva, gbc);
@@ -102,8 +102,8 @@ public class CategoriaDialog extends JDialog {
         btnLimpiar.addActionListener(e -> limpiarCampos());
 
         // Teclado: Enter guarda, el cursor arranca en Nombre, y el nombre se revisa al salir del campo.
-        com.kiosco.util.Formularios.preparar(this, btnGuardar, txtNombre);
-        com.kiosco.util.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarNombreComercial(v, "Nombre"));
+        com.kiosco.ui.soporte.Formularios.preparar(this, btnGuardar, txtNombre);
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarNombreComercial(v, "Nombre"));
     }
     
     /** Deja el formulario en blanco, listo para cargar otra categoría. */
@@ -155,7 +155,7 @@ public class CategoriaDialog extends JDialog {
             dispose();
             
         } catch (IllegalArgumentException ex) {
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         }
     }
     

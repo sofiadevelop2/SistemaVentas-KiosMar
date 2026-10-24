@@ -97,7 +97,7 @@ public class MovimientoManualDialog extends JDialog {
      */
     private void initializeComponents() {
         txtMonto = new JTextField(15);
-        txtMonto.setFont(com.kiosco.util.Theme.FONT_ENTRADA);
+        txtMonto.setFont(com.kiosco.ui.soporte.Theme.FONT_ENTRADA);
         
         cmbMotivo = new JComboBox<>();
         if (esIngreso) {
@@ -116,10 +116,10 @@ public class MovimientoManualDialog extends JDialog {
             cmbMotivo.addItem("Otro egreso");
         }
         cmbMotivo.setEditable(true);
-        cmbMotivo.setFont(com.kiosco.util.Theme.FONT_BASE);
+        cmbMotivo.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
         
         txtDescripcion = new JTextField(30);
-        txtDescripcion.setFont(com.kiosco.util.Theme.FONT_BASE);
+        txtDescripcion.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
         btnAceptar = new JButton(esIngreso ? "Registrar Ingreso" : "Registrar Egreso");
         btnAceptar.setMnemonic(java.awt.event.KeyEvent.VK_R);
         btnCancelar = new JButton("Cancelar");
@@ -142,7 +142,7 @@ public class MovimientoManualDialog extends JDialog {
         // Título
         gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
         JLabel lblTitulo = new JLabel(esIngreso ? "Ingreso de Efectivo" : "Egreso de Efectivo");
-        lblTitulo.setFont(com.kiosco.util.Theme.FONT_TITULO);
+        lblTitulo.setFont(com.kiosco.ui.soporte.Theme.FONT_TITULO);
         panelPrincipal.add(lblTitulo, gbc);
         
         // Espacio
@@ -153,33 +153,33 @@ public class MovimientoManualDialog extends JDialog {
         gbc.gridy = 2; gbc.gridwidth = 1;
         gbc.gridx = 0;
         JLabel lblUsuario = new JLabel("Operador:");
-        lblUsuario.setFont(com.kiosco.util.Theme.FONT_BASE);
+        lblUsuario.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
         panelPrincipal.add(lblUsuario, gbc);
         gbc.gridx = 1;
         JLabel lblUsuarioValor = new JLabel(usuarioActual.getNombreCompleto());
-        lblUsuarioValor.setFont(com.kiosco.util.Theme.FONT_HEADER);
+        lblUsuarioValor.setFont(com.kiosco.ui.soporte.Theme.FONT_HEADER);
         panelPrincipal.add(lblUsuarioValor, gbc);
         
         // Monto
         gbc.gridx = 0; gbc.gridy = 3;
-        JLabel lblMonto = com.kiosco.util.Accesibilidad.etiqueta("Monto ($):", txtMonto, java.awt.event.KeyEvent.VK_M);
-        lblMonto.setFont(com.kiosco.util.Theme.FONT_BASE);
+        JLabel lblMonto = com.kiosco.ui.soporte.Accesibilidad.etiqueta("Monto ($):", txtMonto, java.awt.event.KeyEvent.VK_M);
+        lblMonto.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
         panelPrincipal.add(lblMonto, gbc);
         gbc.gridx = 1;
         panelPrincipal.add(txtMonto, gbc);
         
         // Motivo
         gbc.gridx = 0; gbc.gridy = 4;
-        JLabel lblMotivo = com.kiosco.util.Accesibilidad.etiqueta("Motivo:", cmbMotivo, java.awt.event.KeyEvent.VK_O);
-        lblMotivo.setFont(com.kiosco.util.Theme.FONT_BASE);
+        JLabel lblMotivo = com.kiosco.ui.soporte.Accesibilidad.etiqueta("Motivo:", cmbMotivo, java.awt.event.KeyEvent.VK_O);
+        lblMotivo.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
         panelPrincipal.add(lblMotivo, gbc);
         gbc.gridx = 1;
         panelPrincipal.add(cmbMotivo, gbc);
         
         // Descripción
         gbc.gridx = 0; gbc.gridy = 5;
-        JLabel lblDescripcion = com.kiosco.util.Accesibilidad.etiqueta("Descripción:", txtDescripcion, java.awt.event.KeyEvent.VK_D);
-        lblDescripcion.setFont(com.kiosco.util.Theme.FONT_BASE);
+        JLabel lblDescripcion = com.kiosco.ui.soporte.Accesibilidad.etiqueta("Descripción:", txtDescripcion, java.awt.event.KeyEvent.VK_D);
+        lblDescripcion.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
         panelPrincipal.add(lblDescripcion, gbc);
         gbc.gridx = 1;
         panelPrincipal.add(txtDescripcion, gbc);
@@ -191,7 +191,7 @@ public class MovimientoManualDialog extends JDialog {
             : "<html><i>Registre el retiro de efectivo de la caja.</i></html>";
         JLabel lblInstrucciones = new JLabel(instruccion);
         lblInstrucciones.setForeground(java.awt.Color.GRAY);
-        lblInstrucciones.setFont(com.kiosco.util.Theme.FONT_AYUDA);
+        lblInstrucciones.setFont(com.kiosco.ui.soporte.Theme.FONT_AYUDA);
         panelPrincipal.add(lblInstrucciones, gbc);
         
         // Panel de botones
@@ -209,10 +209,10 @@ public class MovimientoManualDialog extends JDialog {
             JPanel pAviso = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
             pAviso.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
             JLabel lblAviso = new JLabel("¿Vas a pagarle a un proveedor?");
-            lblAviso.setFont(com.kiosco.util.Theme.FONT_AYUDA);
+            lblAviso.setFont(com.kiosco.ui.soporte.Theme.FONT_AYUDA);
             lblAviso.setForeground(java.awt.Color.GRAY);
             btnIrCuentasPagar = new JButton("Ir a Cuentas a Pagar");
-            btnIrCuentasPagar.setFont(com.kiosco.util.Theme.FONT_CHICA);
+            btnIrCuentasPagar.setFont(com.kiosco.ui.soporte.Theme.FONT_CHICA);
             btnIrCuentasPagar.setToolTipText(
                 "Registra el pago contra la factura y el egreso de caja, todo junto.");
             pAviso.add(lblAviso);
@@ -239,7 +239,7 @@ public class MovimientoManualDialog extends JDialog {
                 if (w instanceof MainWindow) {
                     ((MainWindow) w).abrirCuentasAPagar();
                 } else {
-                    com.kiosco.util.Avisos.info(this, "Buscá Compras → Cuentas a Pagar en el menú.");
+                    com.kiosco.ui.soporte.Avisos.info(this, "Buscá Compras → Cuentas a Pagar en el menú.");
                 }
             });
         }
@@ -279,9 +279,9 @@ public class MovimientoManualDialog extends JDialog {
         // se corrige registrando el ingreso inverso, no es irreversible como Eliminar o Cerrar Caja
         // (ver Theme.variantForText()).
         if (esIngreso) {
-            com.kiosco.util.Theme.positive(btnAceptar);
+            com.kiosco.ui.soporte.Theme.positive(btnAceptar);
         } else {
-            com.kiosco.util.Theme.warning(btnAceptar);
+            com.kiosco.ui.soporte.Theme.warning(btnAceptar);
         }
         btnCancelar.setBorderPainted(false);
         btnCancelar.setFocusPainted(false);
@@ -306,7 +306,7 @@ public class MovimientoManualDialog extends JDialog {
             String montoStr = txtMonto.getText().trim();
             
             if (montoStr.isEmpty()) {
-                com.kiosco.util.Avisos.error(this, "Debe ingresar el monto");
+                com.kiosco.ui.soporte.Avisos.error(this, "Debe ingresar el monto");
                 txtMonto.requestFocus();
                 return;
             }
@@ -315,13 +315,13 @@ public class MovimientoManualDialog extends JDialog {
             try {
                 monto = com.kiosco.util.Formato.parsearImporte(montoStr);
             } catch (NumberFormatException ex) {
-                com.kiosco.util.Avisos.error(this, "El monto ingresado no es válido");
+                com.kiosco.ui.soporte.Avisos.error(this, "El monto ingresado no es válido");
                 txtMonto.requestFocus();
                 return;
             }
             
             if (monto.compareTo(BigDecimal.ZERO) <= 0) {
-                com.kiosco.util.Avisos.error(this, "El monto debe ser mayor a cero");
+                com.kiosco.ui.soporte.Avisos.error(this, "El monto debe ser mayor a cero");
                 txtMonto.requestFocus();
                 return;
             }
@@ -352,18 +352,18 @@ public class MovimientoManualDialog extends JDialog {
                     cajaService.registrarEgreso(monto, descripcion, usuarioActual);
                 }
                 
-                com.kiosco.util.Avisos.exito(this, (esIngreso ? "Ingreso" : "Egreso") + " registrado correctamente");
+                com.kiosco.ui.soporte.Avisos.exito(this, (esIngreso ? "Ingreso" : "Egreso") + " registrado correctamente");
                 
                 aceptado = true;
                 dispose();
             }
             
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.operacion(this, "registrar el movimiento de caja", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "registrar el movimiento de caja", ex);
         } catch (IllegalStateException ex) {
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         }
     }
     

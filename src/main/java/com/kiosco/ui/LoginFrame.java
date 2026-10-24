@@ -3,7 +3,7 @@ package com.kiosco.ui;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.session.SesionActual;
-import com.kiosco.util.Theme;
+import com.kiosco.ui.soporte.Theme;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyAdapter;
@@ -66,9 +66,9 @@ public class LoginFrame extends JFrame {
      */
     public static void main(String[] args) {
         // 1. Look & Feel (aspecto visual): FlatLaf en vez del nativo de Windows (ver Theme.installLookAndFeel).
-        com.kiosco.util.Theme.installLookAndFeel();
+        com.kiosco.ui.soporte.Theme.installLookAndFeel();
         // Tema visual KiosMar (paleta global): va después del L&F y antes de crear ventanas.
-        com.kiosco.util.Theme.install();
+        com.kiosco.ui.soporte.Theme.install();
 
         // 2. La interfaz se crea en el Event Dispatch Thread (EDT), el hilo de Swing donde deben correr los componentes visuales.
         javax.swing.SwingUtilities.invokeLater(() -> {
@@ -287,7 +287,7 @@ public class LoginFrame extends JFrame {
 
         // Los campos vacíos se rechazan sin consultar al service.
         if (user.trim().isEmpty() || pass.isEmpty()) {
-            com.kiosco.util.Avisos.advertencia(this, "Por favor ingrese usuario y contraseña.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Por favor ingrese usuario y contraseña.");
             return;
         }
 
@@ -326,7 +326,7 @@ public class LoginFrame extends JFrame {
                             setLoading(false);
                             txtPass.setText("");
                             txtPass.requestFocusInWindow();
-                            com.kiosco.util.Avisos.advertencia(LoginFrame.this, "Tenés que cambiar la contraseña para poder entrar.");
+                            com.kiosco.ui.soporte.Avisos.advertencia(LoginFrame.this, "Tenés que cambiar la contraseña para poder entrar.");
                             return;
                         }
                         // Se sigue con el usuario releído: debe_cambiar_password en false.
@@ -343,12 +343,12 @@ public class LoginFrame extends JFrame {
                 }
             } catch (IllegalArgumentException e) {
                 setLoading(false);
-                com.kiosco.util.Avisos.error(LoginFrame.this, e.getMessage());
+                com.kiosco.ui.soporte.Avisos.error(LoginFrame.this, e.getMessage());
             } catch (IllegalStateException e) {
                 // Cubre dos casos del Service: usuario inactivo y contraseña que debe
                 // restablecerse (password guardado que no es un hash BCrypt válido).
                 setLoading(false);
-                com.kiosco.util.Avisos.advertencia(LoginFrame.this, e.getMessage());
+                com.kiosco.ui.soporte.Avisos.advertencia(LoginFrame.this, e.getMessage());
             } catch (Exception e) {
                 setLoading(false);
                 // Nivel ERROR: si el login falla por algo técnico (base caída, driver,
@@ -356,8 +356,8 @@ public class LoginFrame extends JFrame {
                 // después. Se registra el nombre de usuario, NUNCA la contraseña.
                 log.error("Fallo técnico al autenticar al usuario '{}': {}",
                         user, e.getMessage(), e);
-                String mensajeConexion = com.kiosco.util.UiErrores.mensajeSiEsFalloDeConexion(e);
-                com.kiosco.util.Avisos.error(LoginFrame.this, mensajeConexion != null ? mensajeConexion : "Error técnico: " + e.getMessage());
+                String mensajeConexion = com.kiosco.ui.soporte.UiErrores.mensajeSiEsFalloDeConexion(e);
+                com.kiosco.ui.soporte.Avisos.error(LoginFrame.this, mensajeConexion != null ? mensajeConexion : "Error técnico: " + e.getMessage());
             }
             }
 

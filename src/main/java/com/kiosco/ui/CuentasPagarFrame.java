@@ -6,7 +6,7 @@ import com.kiosco.model.Compra;
 import com.kiosco.model.CompraPago;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.CuentaPagarService;
-import com.kiosco.util.Theme;
+import com.kiosco.ui.soporte.Theme;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -178,10 +178,10 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         btnAnularPago = new JButton("Anular Pago Seleccionado");
         btnAnularPago.setEnabled(false);
-        btnAnularPago.setForeground(com.kiosco.util.Theme.TEXT_DANGER); // Rojo para advertencia
+        btnAnularPago.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER); // Rojo para advertencia
 
         chkVerHistorial = new JCheckBox("Ver Historial Completo (Pagadas)");
-        chkVerHistorial.setFont(com.kiosco.util.Theme.FONT_HEADER);
+        chkVerHistorial.setFont(com.kiosco.ui.soporte.Theme.FONT_HEADER);
 
         // Búsqueda por proveedor o factura y filtro de facturas con saldo, para
         // ubicar rápido una deuda en una lista larga.
@@ -218,7 +218,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         // solo cuando no hay ninguna factura elegida: una factura elegida sin pagos
         // sí muestra la tabla vacía, porque la columna Estado Pago ya dice "Sin pagos".
         lblSinSeleccion = new JLabel("Seleccioná una factura para ver su historial de pagos.");
-        lblSinSeleccion.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
+        lblSinSeleccion.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
         lblSinSeleccion.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         pnlDetalle.add(lblSinSeleccion, BorderLayout.NORTH);
         pnlDetalle.add(new JScrollPane(tblPagos), BorderLayout.CENTER);
@@ -226,7 +226,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         // Split Central
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
         split.setResizeWeight(0.60); // 60% para compras, 40% para pagos
-        split.setTopComponent(com.kiosco.util.Theme.tablaConEstadoVacio(tblCompras,
+        split.setTopComponent(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tblCompras,
             "No hay facturas para mostrar",
             "Probá cambiar los filtros o tildar \"Ver Historial Completo\""));
         split.setBottomComponent(pnlDetalle);
@@ -337,7 +337,7 @@ public class CuentasPagarFrame extends JInternalFrame {
             }
 
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "los datos de cuentas a pagar", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los datos de cuentas a pagar", ex);
         }
     }
 
@@ -443,7 +443,7 @@ public class CuentasPagarFrame extends JInternalFrame {
                 });
             }
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "el detalle de pagos", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "el detalle de pagos", ex);
         }
     }
 
@@ -470,7 +470,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         
         // Validación de negocio
         if (!compra.tieneSaldoPendiente()) {
-            com.kiosco.util.Avisos.info(this, "Esta factura ya está pagada.");
+            com.kiosco.ui.soporte.Avisos.info(this, "Esta factura ya está pagada.");
             return;
         }
 
@@ -509,7 +509,7 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         // Los botones nombran su acción y el foco inicial queda en "Cancelar",
         // igual que en los demás diálogos del sistema.
-        com.kiosco.util.Accesibilidad.asociarEtiquetas(form);
+        com.kiosco.ui.soporte.Accesibilidad.asociarEtiquetas(form);
         Object[] opciones = { "Cancelar", "Registrar pago" };
         int r = JOptionPane.showOptionDialog(this, form,
             "Registrar pago a proveedor",
@@ -529,15 +529,15 @@ public class CuentasPagarFrame extends JInternalFrame {
             // Llamada al servicio
             cuentaPagarService.registrarPago(compra.getId(), monto, forma, ref, usuarioActual);
             
-            com.kiosco.util.Avisos.exito(this, "Pago registrado con éxito.");
+            com.kiosco.ui.soporte.Avisos.exito(this, "Pago registrado con éxito.");
             cargarDatos(); // Refresco automático
 
         } catch (NumberFormatException ex) {
-            com.kiosco.util.Avisos.advertencia(this, "Monto inválido.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Monto inválido.");
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "registrar el pago al proveedor", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "registrar el pago al proveedor", ex);
         }
     }
 
@@ -572,13 +572,13 @@ public class CuentasPagarFrame extends JInternalFrame {
             // El service recibe el id del pago, no el objeto.
             cuentaPagarService.anularPago(pago.getId(), usuarioActual);
             
-            com.kiosco.util.Avisos.exito(this, "Pago anulado correctamente.");
+            com.kiosco.ui.soporte.Avisos.exito(this, "Pago anulado correctamente.");
             cargarDatos(); // Refresco automático de ambas tablas
 
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "anular el pago", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "anular el pago", ex);
         }
     }
 

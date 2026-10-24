@@ -1,4 +1,4 @@
-package com.kiosco.util;
+package com.kiosco.infra;
 
 import org.junit.Test;
 

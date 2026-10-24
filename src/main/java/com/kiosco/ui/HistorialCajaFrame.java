@@ -162,7 +162,7 @@ public class HistorialCajaFrame extends JInternalFrame {
         }
 
         tblHistorial = new JTable(tableModel);
-        scrollPane = com.kiosco.util.Theme.tablaConEstadoVacio(tblHistorial,
+        scrollPane = com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tblHistorial,
             "No hay turnos de caja para mostrar",
             "Probá ampliar el rango de fechas");
         scrollPane.setPreferredSize(new Dimension(900, 400));
@@ -171,8 +171,8 @@ public class HistorialCajaFrame extends JInternalFrame {
         setupOrdenamiento();
 
         // Por defecto se muestra el último mes; el historial completo se obtiene con "Limpiar".
-        spnDesde = com.kiosco.util.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(1));
-        spnHasta = com.kiosco.util.Theme.dateSpinner(java.time.LocalDate.now());
+        spnDesde = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(1));
+        spnHasta = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now());
 
         chkSoloConDiferencia = new JCheckBox("Solo con diferencia");
         chkSoloConDiferencia.setToolTipText(
@@ -185,12 +185,12 @@ public class HistorialCajaFrame extends JInternalFrame {
         // Dos renglones: uno de contexto (turnos y ventas) y otro, en negrita, con
         // las diferencias de arqueo, que es lo que puede requerir una acción.
         lblResumenGeneral = new JLabel("Total de turnos: 0");
-        lblResumenGeneral.setFont(com.kiosco.util.Theme.FONT_BASE);
-        lblResumenGeneral.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
+        lblResumenGeneral.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
+        lblResumenGeneral.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
 
         lblTotalTurnos = new JLabel("Sin diferencias de arqueo");
-        lblTotalTurnos.setFont(com.kiosco.util.Theme.FONT_HEADER);
-        lblTotalTurnos.setForeground(com.kiosco.util.Theme.TEXT_SECONDARY);
+        lblTotalTurnos.setFont(com.kiosco.ui.soporte.Theme.FONT_HEADER);
+        lblTotalTurnos.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
     }
 
     /**
@@ -364,17 +364,17 @@ public class HistorialCajaFrame extends JInternalFrame {
     private void cargarHistorial(java.time.LocalDate desde, java.time.LocalDate hasta) {
         // Consulta y cálculo por turno en segundo plano (con un año son cientos de turnos y
         // cada uno se resume con varias consultas): la ventana sigue respondiendo.
-        com.kiosco.util.TareaEnSegundoPlano.ejecutar(this,
+        com.kiosco.ui.soporte.TareaEnSegundoPlano.ejecutar(this,
             () -> armarHistorial(desde, hasta),
             this::mostrarHistorial,
             ex -> {
                 if (ex instanceof IllegalArgumentException)
                     // Rango invertido: es una corrección del usuario, no una falla.
-                    com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+                    com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
                 else if (ex instanceof com.kiosco.constants.SinPermisoException)
-                    com.kiosco.util.UiErrores.sinPermiso(this, (com.kiosco.constants.SinPermisoException) ex);
+                    com.kiosco.ui.soporte.UiErrores.sinPermiso(this, (com.kiosco.constants.SinPermisoException) ex);
                 else
-                    com.kiosco.util.UiErrores.carga(this, "el historial de caja", ex);
+                    com.kiosco.ui.soporte.UiErrores.carga(this, "el historial de caja", ex);
             });
     }
 
@@ -465,14 +465,14 @@ public class HistorialCajaFrame extends JInternalFrame {
         // revisar; sin diferencias el renglón queda en gris, como el de arriba.
         lblTotalTurnos.setText(textoDif);
         lblTotalTurnos.setForeground(h.dif.hayDiferencias()
-            ? com.kiosco.util.Theme.BADGE_DANGER_TEXT
-            : com.kiosco.util.Theme.TEXT_SECONDARY);
+            ? com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT
+            : com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
     }
 
     /** Busca los turnos con el rango de fechas que muestran los selectores de fecha. */
     private void handleBuscar() {
-        cargarHistorial(com.kiosco.util.Theme.spinnerDate(spnDesde),
-                        com.kiosco.util.Theme.spinnerDate(spnHasta));
+        cargarHistorial(com.kiosco.ui.soporte.Theme.spinnerDate(spnDesde),
+                        com.kiosco.ui.soporte.Theme.spinnerDate(spnHasta));
     }
 
     /**
@@ -485,7 +485,7 @@ public class HistorialCajaFrame extends JInternalFrame {
         try {
             ponerFecha(spnDesde, cajaService.fechaPrimerTurno());
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "la fecha del primer turno", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "la fecha del primer turno", ex);
             return;
         }
         ponerFecha(spnHasta, java.time.LocalDate.now());
@@ -531,7 +531,7 @@ public class HistorialCajaFrame extends JInternalFrame {
     private void handleVerDetalles(ActionEvent e) {
         int selectedRow = tblHistorial.getSelectedRow();
         if (selectedRow < 0) {
-            com.kiosco.util.Avisos.advertencia(this, "Seleccione un turno para ver detalles");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione un turno para ver detalles");
             return;
         }
 
@@ -543,10 +543,10 @@ public class HistorialCajaFrame extends JInternalFrame {
             if (turno != null) {
                 mostrarDetallesTurno(turno);
             } else {
-                com.kiosco.util.Avisos.error(this, "No se encontró el turno seleccionado");
+                com.kiosco.ui.soporte.Avisos.error(this, "No se encontró el turno seleccionado");
             }
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "los detalles del turno", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los detalles del turno", ex);
         }
     }
 
@@ -598,7 +598,7 @@ public class HistorialCajaFrame extends JInternalFrame {
                     // Monto de cierre de un turno abierto: el dinero todavía no se contó.
                     // Formato.moneda(null) daría "$0,00", que afirmaría algo falso.
                     label.setText("En curso");
-                    if (!isSelected) label.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+                    if (!isSelected) label.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                 } else if (value instanceof BigDecimal) {
                     label.setText(com.kiosco.util.Formato.moneda((BigDecimal) value));
                 }
@@ -623,7 +623,7 @@ public class HistorialCajaFrame extends JInternalFrame {
                 JLabel label = (JLabel) component;
                 if (value == null) {
                     label.setText("Abierto");
-                    if (!isSelected) label.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+                    if (!isSelected) label.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                 } else if (value instanceof LocalDateTime) {
                     label.setText(((LocalDateTime) value).format(fmt));
                 }
@@ -655,7 +655,7 @@ public class HistorialCajaFrame extends JInternalFrame {
                     // Turno abierto: el arqueo todavía no se hizo. No es un cero
                     // ni un faltante, simplemente no hay número que mostrar.
                     label.setText("En curso");
-                    if (!isSelected) label.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+                    if (!isSelected) label.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                 } else {
                     BigDecimal diferencia = (BigDecimal) value;
                     label.setText(com.kiosco.util.Formato.moneda(diferencia));
@@ -691,15 +691,15 @@ public class HistorialCajaFrame extends JInternalFrame {
                 String estado = (String) value;
                 if (EstadoCaja.ABIERTO.equals(estado)) {
                     label.setText(EstadoCaja.ABIERTO);
-                    label.setBackground(com.kiosco.util.Theme.BADGE_ACTIVE_BG);
-                    label.setForeground(com.kiosco.util.Theme.BADGE_ACTIVE_TEXT);
+                    label.setBackground(com.kiosco.ui.soporte.Theme.BADGE_ACTIVE_BG);
+                    label.setForeground(com.kiosco.ui.soporte.Theme.BADGE_ACTIVE_TEXT);
                 } else if (EstadoCaja.CERRADO.equals(estado)) {
                     // CERRADO es el estado normal de un turno terminado, no un problema:
                     // por eso usa un color neutro. La diferencia de caja ya tiene su
                     // propio color en la columna "Diferencia".
                     label.setText(EstadoCaja.CERRADO);
-                    label.setBackground(com.kiosco.util.Theme.BADGE_NEUTRAL_BG);
-                    label.setForeground(com.kiosco.util.Theme.BADGE_NEUTRAL_TEXT);
+                    label.setBackground(com.kiosco.ui.soporte.Theme.BADGE_NEUTRAL_BG);
+                    label.setForeground(com.kiosco.ui.soporte.Theme.BADGE_NEUTRAL_TEXT);
                 } else {
                     label.setBackground(java.awt.Color.WHITE);
                     label.setForeground(java.awt.Color.BLACK);

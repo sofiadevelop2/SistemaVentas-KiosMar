@@ -85,7 +85,7 @@ public class ClienteDialog extends JDialog {
         addField(pForm, "Dirección:", txtDireccion = new JTextField(20), 5, 'I', gbc);
 
         JLabel nota = new JLabel("(*) Teléfono o Email: al menos uno es obligatorio");
-        nota.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+        nota.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
         gbc.gridx = 0; gbc.gridy = 6; gbc.gridwidth = 2;
         pForm.add(nota, gbc);
         gbc.gridwidth = 1;
@@ -115,11 +115,11 @@ public class ClienteDialog extends JDialog {
         add(pBot, BorderLayout.SOUTH);
 
         // Teclado: Enter guarda, el cursor arranca en Nombre, y los campos se revisan al salir de ellos.
-        com.kiosco.util.Formularios.preparar(this, btnGuardar, txtNombre);
-        com.kiosco.util.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Nombre"));
-        com.kiosco.util.Formularios.validarAlSalir(txtApellido, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Apellido"));
-        com.kiosco.util.Formularios.validarAlSalir(txtTelefono, v -> { if (!v.isEmpty()) com.kiosco.util.ValidationUtils.validarTelefono(v, "Teléfono"); });
-        com.kiosco.util.Formularios.validarAlSalir(txtEmail, v -> { if (!v.isEmpty()) com.kiosco.util.ValidationUtils.validarEmail(v, "Email"); });
+        com.kiosco.ui.soporte.Formularios.preparar(this, btnGuardar, txtNombre);
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Nombre"));
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtApellido, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Apellido"));
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtTelefono, v -> { if (!v.isEmpty()) com.kiosco.util.ValidationUtils.validarTelefono(v, "Teléfono"); });
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtEmail, v -> { if (!v.isEmpty()) com.kiosco.util.ValidationUtils.validarEmail(v, "Email"); });
     }
     
     /** Deja el formulario en blanco, listo para cargar otro cliente. */
@@ -186,7 +186,7 @@ public class ClienteDialog extends JDialog {
             dispose();
             
         } catch (IllegalArgumentException ex) {
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         }
     }
     

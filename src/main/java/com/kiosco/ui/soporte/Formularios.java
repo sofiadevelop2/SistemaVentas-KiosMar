@@ -1,4 +1,4 @@
-package com.kiosco.util;
+package com.kiosco.ui.soporte;
 
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;

@@ -3,7 +3,7 @@ package com.kiosco.dao;
 import com.kiosco.model.Cliente;
 import com.kiosco.model.CuentaCorriente;
 import com.kiosco.model.Usuario;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;

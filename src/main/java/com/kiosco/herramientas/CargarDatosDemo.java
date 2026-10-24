@@ -1,7 +1,7 @@
 package com.kiosco.herramientas;
 
 import com.kiosco.util.Formato;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 import com.kiosco.constants.FormaPago;
 import com.kiosco.dao.CuentaCorrienteDAO;
 import com.kiosco.dao.UsuarioDAO;

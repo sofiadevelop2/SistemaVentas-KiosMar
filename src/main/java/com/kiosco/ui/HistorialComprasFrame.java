@@ -106,8 +106,8 @@ public class HistorialComprasFrame extends JInternalFrame {
         txtBusquedaGeneral = new JTextField(30);
         txtBusquedaGeneral.setToolTipText("Buscar por ID, Proveedor, Factura, etc.");
 
-        txtDesde = com.kiosco.util.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(6));
-        txtHasta = com.kiosco.util.Theme.dateSpinner(java.time.LocalDate.now());
+        txtDesde = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(6));
+        txtHasta = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now());
 
         btnBuscar = new JButton("Buscar");
         btnAnular = new JButton("Anular Compra");
@@ -142,7 +142,7 @@ public class HistorialComprasFrame extends JInternalFrame {
         // Oculta la columna ID (sigue accesible en el modelo).
         javax.swing.table.TableColumn colIdCompra = tbl.getColumnModel().getColumn(0);
         colIdCompra.setMinWidth(0); colIdCompra.setMaxWidth(0); colIdCompra.setPreferredWidth(0); colIdCompra.setWidth(0);
-        tbl.getColumnModel().getColumn(7).setCellRenderer(com.kiosco.util.Theme.badgeRenderer()); // Estado
+        tbl.getColumnModel().getColumn(7).setCellRenderer(com.kiosco.ui.soporte.Theme.badgeRenderer()); // Estado
 
         // Renderer de filas (el "pintor" de cada celda): rojo si la compra está anulada/cancelada;
         // rojo suave si tiene saldo pendiente > 0 (se le debe al proveedor); blanco en el resto.
@@ -163,11 +163,11 @@ public class HistorialComprasFrame extends JInternalFrame {
                     } catch (Exception ex) { /* saldo 0 */ }
 
                     if ("ANULADA".equalsIgnoreCase(estado) || EstadoCompra.CANCELADA.equalsIgnoreCase(estado)) {
-                        c.setBackground(com.kiosco.util.Theme.FILA_PELIGRO);
-                        c.setForeground(com.kiosco.util.Theme.TEXT_DANGER);
+                        c.setBackground(com.kiosco.ui.soporte.Theme.FILA_PELIGRO);
+                        c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
                     } else if (saldo.compareTo(java.math.BigDecimal.ZERO) > 0) {
-                        c.setBackground(com.kiosco.util.Theme.FILA_PELIGRO); // deuda pendiente
-                        c.setForeground(com.kiosco.util.Theme.TEXT_DANGER);
+                        c.setBackground(com.kiosco.ui.soporte.Theme.FILA_PELIGRO); // deuda pendiente
+                        c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
                     } else {
                         c.setBackground(Color.WHITE);
                         c.setForeground(Color.BLACK);
@@ -208,7 +208,7 @@ public class HistorialComprasFrame extends JInternalFrame {
         gbc.gridx=7; pFiltros.add(btnLimpiar, gbc);
 
         add(pFiltros, BorderLayout.NORTH);
-        add(com.kiosco.util.Theme.tablaConEstadoVacio(tbl,
+        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tbl,
             "No hay compras en este período",
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
         
@@ -265,8 +265,8 @@ private void cargarDatos() {
      */
     private void handleBuscar(ActionEvent e) {
         try {
-            LocalDate desde = com.kiosco.util.Theme.spinnerDate(txtDesde);
-            LocalDate hasta = com.kiosco.util.Theme.spinnerDate(txtHasta);
+            LocalDate desde = com.kiosco.ui.soporte.Theme.spinnerDate(txtDesde);
+            LocalDate hasta = com.kiosco.ui.soporte.Theme.spinnerDate(txtHasta);
             // El rango de fechas se acota en SQL (no se trae todo a memoria); texto y estado se filtran después.
             List<Compra> todas = compraService.findByFecha(desde.atStartOfDay(), hasta.atTime(23, 59, 59), usuarioActual);
             // Resultado del filtrado en memoria.
@@ -297,9 +297,9 @@ private void cargarDatos() {
             renderTable(filtradas);
 
         } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "el historial de compras", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "el historial de compras", ex);
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         }
     }
     
@@ -327,7 +327,7 @@ private void cargarDatos() {
     private void handleAnular(ActionEvent e) {
         int row = tbl.getSelectedRow();
         if (row < 0) {
-            com.kiosco.util.Avisos.advertencia(this, "Seleccione una compra para anular.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione una compra para anular.");
             return;
         }
 
@@ -373,17 +373,17 @@ private void cargarDatos() {
                   + "los reintegre (efectivo, transferencia o saldo a favor), registralo como "
                   + "Ingreso en Control de Caja."
                 : "";
-            com.kiosco.util.Avisos.info(this, (devuelveStock
+            com.kiosco.ui.soporte.Avisos.info(this, (devuelveStock
                     ? "Compra anulada. El stock fue devuelto."
                     : "Compra anulada.") + aviso);
             handleBuscar(null);
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (IllegalStateException | IllegalArgumentException ex) {
             // Reglas de negocio (por ejemplo, compra ya cancelada o ya pagada): no son fallas.
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "anular la compra", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "anular la compra", ex);
         }
     }
 
@@ -394,7 +394,7 @@ private void cargarDatos() {
     private void handleVerDetalle(ActionEvent e) {
         int row = tbl.getSelectedRow();
         if (row < 0) {
-            com.kiosco.util.Avisos.advertencia(this, "Seleccione una compra para ver el detalle.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione una compra para ver el detalle.");
             return;
         }
         

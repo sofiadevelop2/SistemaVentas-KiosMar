@@ -29,7 +29,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-import com.kiosco.util.Theme;
+import com.kiosco.ui.soporte.Theme;
 import com.kiosco.model.Categoria;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Usuario;
@@ -153,7 +153,7 @@ public class ProductManagementFrame extends JInternalFrame {
                 return;
             }
 
-            lblAlertaStock.setText(com.kiosco.util.Theme.AVISO + " " + r.totalAReponer() +
+            lblAlertaStock.setText(com.kiosco.ui.soporte.Theme.AVISO + " " + r.totalAReponer() +
                 " producto(s) para reponer");
             lblAlertaStock.setVisible(true);
 
@@ -245,7 +245,7 @@ public class ProductManagementFrame extends JInternalFrame {
         for(int i=0; i<widths.length; i++) tblProductos.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
 
         // La columna Estado (Boolean) se dibuja como etiqueta de color según el tema del sistema
-        tblProductos.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.util.Theme.badgeRenderer());
+        tblProductos.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.ui.soporte.Theme.badgeRenderer());
 
         // Alerta de stock en su propia celda. Es numérica (stock contra mínimo), no un estado de
         // texto, así que no sale de badgeRenderer(): usa la misma paleta pero decide con los dos
@@ -267,8 +267,8 @@ public class ProductManagementFrame extends JInternalFrame {
                         Boolean activo = (Boolean) tableModel.getValueAt(modelRow, COL_ESTADO);
 
                         if (!activo) {
-                            c.setBackground(com.kiosco.util.Theme.FILA_INACTIVA);
-                            c.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+                            c.setBackground(com.kiosco.ui.soporte.Theme.FILA_INACTIVA);
+                            c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                         } else {
                             // Alertas (Solo activos)
                             Integer stockActual = (Integer) tableModel.getValueAt(modelRow, COL_STOCK);
@@ -280,12 +280,12 @@ public class ProductManagementFrame extends JInternalFrame {
                             Color fondo = Color.WHITE;
 
                             if (venc != null) {
-                                if (venc.isBefore(LocalDate.now())) fondo = com.kiosco.util.Theme.FILA_VENCIDA;
-                                else if (venc.isBefore(LocalDate.now().plusDays(7))) fondo = com.kiosco.util.Theme.FILA_POR_VENCER;
+                                if (venc.isBefore(LocalDate.now())) fondo = com.kiosco.ui.soporte.Theme.FILA_VENCIDA;
+                                else if (venc.isBefore(LocalDate.now().plusDays(7))) fondo = com.kiosco.ui.soporte.Theme.FILA_POR_VENCER;
                             }
 
                             if (fondo.equals(Color.WHITE) && stockActual <= stockMinimo) {
-                                fondo = com.kiosco.util.Theme.FILA_STOCK_BAJO;
+                                fondo = com.kiosco.ui.soporte.Theme.FILA_STOCK_BAJO;
                             }
                             
                             c.setBackground(fondo);
@@ -333,7 +333,7 @@ public class ProductManagementFrame extends JInternalFrame {
         pBtns.add(btnEliminar);
 
         JLabel lblHintEditar = new JLabel("  (doble clic en una fila para editar)");
-        lblHintEditar.setForeground(com.kiosco.util.Theme.TEXT_INACTIVE);
+        lblHintEditar.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
         pBtns.add(lblHintEditar);
 
         pBtns.add(new JLabel(" | ")); // Separador
@@ -403,7 +403,7 @@ public class ProductManagementFrame extends JInternalFrame {
             loadCategorias();
             handleBuscar(null);
         } catch (Exception e) {
-            com.kiosco.util.UiErrores.carga(this, "los productos", e);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los productos", e);
         }
     }
     
@@ -444,7 +444,7 @@ public class ProductManagementFrame extends JInternalFrame {
             
             updateTableData(lista);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.carga(this, "los productos buscados", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los productos buscados", ex);
         }
     }
     
@@ -518,11 +518,11 @@ public class ProductManagementFrame extends JInternalFrame {
                 boolean activo = Boolean.TRUE.equals(tableModel.getValueAt(modelRow, COL_ESTADO));
                 if (activo && stock != null) {
                     if (stock <= 0) {
-                        comp.setBackground(com.kiosco.util.Theme.BADGE_DANGER_BG);
-                        comp.setForeground(com.kiosco.util.Theme.BADGE_DANGER_TEXT);
+                        comp.setBackground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_BG);
+                        comp.setForeground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
                     } else if (minimo != null && stock <= minimo) {
-                        comp.setBackground(com.kiosco.util.Theme.BADGE_WARNING_BG);
-                        comp.setForeground(com.kiosco.util.Theme.BADGE_WARNING_TEXT);
+                        comp.setBackground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_BG);
+                        comp.setForeground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_TEXT);
                     }
                 }
             } catch (Exception ignorado) {
@@ -604,28 +604,28 @@ public class ProductManagementFrame extends JInternalFrame {
         Integer id = (Integer) tableModel.getValueAt(modelRow, 0);
         String nombre = (String) tableModel.getValueAt(modelRow, 2);
 
-        com.kiosco.util.DialogoBaja.Opcion opcion = com.kiosco.util.DialogoBaja.preguntar(
+        com.kiosco.ui.soporte.DialogoBaja.Opcion opcion = com.kiosco.ui.soporte.DialogoBaja.preguntar(
             this, "el producto", nombre,
             "Solo se puede eliminar si nunca se vendió ni se compró.");
 
         try {
-            if (opcion == com.kiosco.util.DialogoBaja.Opcion.DESACTIVAR) {
+            if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.DESACTIVAR) {
                 Producto p = productoService.findById(id);
                 p.setActivo(false);
                 productoService.save(p, usuarioActual);
                 handleBuscar(null);
-            } else if (opcion == com.kiosco.util.DialogoBaja.Opcion.ELIMINAR) {
+            } else if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.ELIMINAR) {
                 productoService.delete(id, usuarioActual);
                 handleBuscar(null);
             }
         } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
         } catch (IllegalStateException ex) {
             // Regla de negocio (tiene ventas o compras), no falla del sistema:
             // se muestra tal cual, sin el prefijo "No se pudo..." de UiErrores.
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.operacion(this, "eliminar el producto", ex);
+            com.kiosco.ui.soporte.UiErrores.operacion(this, "eliminar el producto", ex);
         }
     }
 
@@ -644,28 +644,28 @@ public class ProductManagementFrame extends JInternalFrame {
         try {
             if (filtroStockBajoActivo) {
                 filtroStockBajoActivo = false;
-                btnStockBajo.setBackground(com.kiosco.util.Theme.BADGE_WARNING_BG); // vuelve al color de reposo, no a null
-                btnStockBajo.setForeground(com.kiosco.util.Theme.BADGE_WARNING_TEXT);
+                btnStockBajo.setBackground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_BG); // vuelve al color de reposo, no a null
+                btnStockBajo.setForeground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_TEXT);
                 handleBuscar(null);
                 return;
             }
             java.util.List<com.kiosco.model.Producto> lista = productoService.obtenerBajoStockMinimo();
             if (lista.isEmpty()) {
-                com.kiosco.util.Avisos.info(this, "No hay productos con stock bajo.");
+                com.kiosco.ui.soporte.Avisos.info(this, "No hay productos con stock bajo.");
                 return;
             }
             filtroStockBajoActivo = true;
             // "Filtro activo" usa el mismo color de warning pero más oscuro (el del texto del badge).
-            btnStockBajo.setBackground(com.kiosco.util.Theme.BADGE_WARNING_TEXT);
+            btnStockBajo.setBackground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_TEXT);
             btnStockBajo.setForeground(Color.WHITE);
             updateTableData(lista);
             if (filtroPorVencerActivo) {
                 filtroPorVencerActivo = false;
-                btnPorVencer.setBackground(com.kiosco.util.Theme.BADGE_DANGER_BG);
-                btnPorVencer.setForeground(com.kiosco.util.Theme.BADGE_DANGER_TEXT);
+                btnPorVencer.setBackground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_BG);
+                btnPorVencer.setForeground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
             }
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.carga(this, "los productos con stock bajo", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los productos con stock bajo", ex);
         }
     }
 
@@ -680,27 +680,27 @@ public class ProductManagementFrame extends JInternalFrame {
         try {
             if (filtroPorVencerActivo) {
                 filtroPorVencerActivo = false;
-                btnPorVencer.setBackground(com.kiosco.util.Theme.BADGE_DANGER_BG);
-                btnPorVencer.setForeground(com.kiosco.util.Theme.BADGE_DANGER_TEXT);
+                btnPorVencer.setBackground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_BG);
+                btnPorVencer.setForeground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
                 handleBuscar(null);
                 return;
             }
             java.util.List<com.kiosco.model.Producto> lista = productoService.findPorVencer();
             if (lista.isEmpty()) {
-                com.kiosco.util.Avisos.info(this, "No hay productos próximos a vencer.");
+                com.kiosco.ui.soporte.Avisos.info(this, "No hay productos próximos a vencer.");
                 return;
             }
             filtroPorVencerActivo = true;
             // "Filtro activo" usa el color de peligro del badge (el del texto).
-            btnPorVencer.setBackground(com.kiosco.util.Theme.BADGE_DANGER_TEXT);
+            btnPorVencer.setBackground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
             btnPorVencer.setForeground(Color.WHITE);
             updateTableData(lista);
             if (filtroStockBajoActivo) {
                 filtroStockBajoActivo = false;
-                btnStockBajo.setBackground(com.kiosco.util.Theme.BADGE_WARNING_BG);
+                btnStockBajo.setBackground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_BG);
             }
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.carga(this, "los productos por vencer", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los productos por vencer", ex);
         }
     }
 
@@ -724,7 +724,7 @@ public class ProductManagementFrame extends JInternalFrame {
         ProductoEditFrame f = new ProductoEditFrame(parent, null, usuarioActual);
         f.setCallback(new ProductoEditFrame.ProductoEditCallback(){
             public void onProductoGuardado(Producto p){handleBuscar(null);}
-            public void onCategoriaCreada(){try{cmbCategoria.removeAllItems();loadCategorias();}catch(Exception ex){com.kiosco.util.UiErrores.carga(ProductManagementFrame.this, "las categorias", ex);}}
+            public void onCategoriaCreada(){try{cmbCategoria.removeAllItems();loadCategorias();}catch(Exception ex){com.kiosco.ui.soporte.UiErrores.carga(ProductManagementFrame.this, "las categorias", ex);}}
             public void onProveedorCreado(){}
         });
         f.setVisible(true);
@@ -750,7 +750,7 @@ public class ProductManagementFrame extends JInternalFrame {
             });
             f.setVisible(true);
         } catch (Exception ex) {
-            com.kiosco.util.UiErrores.carga(this, "el editor de producto", ex);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "el editor de producto", ex);
         }
     }
     

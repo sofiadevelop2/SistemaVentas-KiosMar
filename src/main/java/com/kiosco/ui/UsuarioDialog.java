@@ -129,18 +129,18 @@ public class UsuarioDialog extends JDialog {
             List<Rol> roles = usuarioService.findAllRoles();
             for(Rol r : roles) cmbRol.addItem(r);
         } catch (Exception e) {
-            com.kiosco.util.UiErrores.carga(this, "los roles", e);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "los roles", e);
         }
 
         btnGuardar.addActionListener(this::handleGuardar);
         btnLimpiar.addActionListener(e -> limpiarCampos());
 
         // Teclado: Enter guarda, el cursor arranca en Usuario, y los campos se revisan al salir de ellos.
-        com.kiosco.util.Formularios.preparar(this, btnGuardar, txtUsername);
-        com.kiosco.util.Formularios.validarAlSalir(txtUsername, v -> com.kiosco.util.ValidationUtils.validarUsername(v, "Usuario"));
-        com.kiosco.util.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Nombre"));
-        com.kiosco.util.Formularios.validarAlSalir(txtApellido, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Apellido"));
-        com.kiosco.util.Formularios.validarAlSalir(txtEmail, v -> com.kiosco.util.ValidationUtils.validarEmail(v, "Email"));
+        com.kiosco.ui.soporte.Formularios.preparar(this, btnGuardar, txtUsername);
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtUsername, v -> com.kiosco.util.ValidationUtils.validarUsername(v, "Usuario"));
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Nombre"));
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtApellido, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Apellido"));
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtEmail, v -> com.kiosco.util.ValidationUtils.validarEmail(v, "Email"));
     }
 
     /**
@@ -181,29 +181,29 @@ public class UsuarioDialog extends JDialog {
         
         int y=0;
         // Username
-        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Usuario (*):", txtUsername, java.awt.event.KeyEvent.VK_U), g);
+        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Usuario (*):", txtUsername, java.awt.event.KeyEvent.VK_U), g);
         g.gridx=1; pForm.add(txtUsername, g); y++;
         
         // Passwords (Solo si es nuevo)
         if(!isEditMode) {
-            g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Contraseña (*):", txtPassword, java.awt.event.KeyEvent.VK_C), g);
+            g.gridx=0; g.gridy=y; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Contraseña (*):", txtPassword, java.awt.event.KeyEvent.VK_C), g);
             g.gridx=1; pForm.add(txtPassword, g); y++;
             
-            g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Repetir (*):", txtConfirmPassword, java.awt.event.KeyEvent.VK_R), g);
+            g.gridx=0; g.gridy=y; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Repetir (*):", txtConfirmPassword, java.awt.event.KeyEvent.VK_R), g);
             g.gridx=1; pForm.add(txtConfirmPassword, g); y++;
         }
         
         // Datos personales
-        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), g);
+        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), g);
         g.gridx=1; pForm.add(txtNombre, g); y++;
         
-        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Apellido (*):", txtApellido, java.awt.event.KeyEvent.VK_A), g);
+        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Apellido (*):", txtApellido, java.awt.event.KeyEvent.VK_A), g);
         g.gridx=1; pForm.add(txtApellido, g); y++;
         
-        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Email (*):", txtEmail, java.awt.event.KeyEvent.VK_E), g);
+        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Email (*):", txtEmail, java.awt.event.KeyEvent.VK_E), g);
         g.gridx=1; pForm.add(txtEmail, g); y++;
         
-        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Rol (*):", cmbRol, java.awt.event.KeyEvent.VK_O), g);
+        g.gridx=0; g.gridy=y; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Rol (*):", cmbRol, java.awt.event.KeyEvent.VK_O), g);
         g.gridx=1; pForm.add(cmbRol, g); y++;
         
         g.gridx=1; g.gridy=y; pForm.add(chkActivo, g);
@@ -274,7 +274,7 @@ public class UsuarioDialog extends JDialog {
             confirmed = true;
             dispose();
         } catch(IllegalArgumentException ex) {
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         }
     }
     

@@ -6,7 +6,7 @@ import java.util.List;
 
 import com.kiosco.constants.EstadoVenta;
 import com.kiosco.model.Venta;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 

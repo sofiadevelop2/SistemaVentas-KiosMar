@@ -24,7 +24,7 @@ import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.model.ReporteCajaTurnoItem;
 import com.kiosco.model.ReporteMorosoItem;
 import com.kiosco.model.ReporteVentaItem;
-import com.kiosco.util.HibernateUtil;
+import com.kiosco.infra.HibernateUtil;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de los reportes: ventas

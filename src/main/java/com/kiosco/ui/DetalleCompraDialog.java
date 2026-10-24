@@ -112,7 +112,7 @@ public class DetalleCompraDialog extends JDialog {
         // Formato.numero da el número con el formato monetario del sistema; el "$" se agrega aparte.
         JPanel pFooter = new JPanel(new BorderLayout());
         JLabel lblTotal = new JLabel("TOTAL: $" + com.kiosco.util.Formato.numero(compra.getTotalCompra()));
-        lblTotal.setFont(com.kiosco.util.Theme.FONT_TITULO);
+        lblTotal.setFont(com.kiosco.ui.soporte.Theme.FONT_TITULO);
         lblTotal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         
         JButton btnCerrar = new JButton("Cerrar");
@@ -159,7 +159,7 @@ public class DetalleCompraDialog extends JDialog {
                 });
             }
         } catch (Exception e) {
-            com.kiosco.util.UiErrores.carga(this, "el detalle de la compra", e);
+            com.kiosco.ui.soporte.UiErrores.carga(this, "el detalle de la compra", e);
         }
     }
 }

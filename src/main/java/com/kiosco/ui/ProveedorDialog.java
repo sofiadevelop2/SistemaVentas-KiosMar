@@ -101,23 +101,23 @@ public class ProveedorDialog extends JDialog {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         
         // Fila 0: Nombre (*)
-        gbc.gridx=0; gbc.gridy=0; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), gbc);
+        gbc.gridx=0; gbc.gridy=0; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), gbc);
         gbc.gridx=1; pForm.add(txtNombre, gbc);
         
         // Fila 1: CUIT (*)
-        gbc.gridx=0; gbc.gridy=1; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("CUIT (*):", txtCuit, java.awt.event.KeyEvent.VK_U), gbc);
+        gbc.gridx=0; gbc.gridy=1; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("CUIT (*):", txtCuit, java.awt.event.KeyEvent.VK_U), gbc);
         gbc.gridx=1; pForm.add(txtCuit, gbc);
         
         // Fila 2: Telefono (*)
-        gbc.gridx=0; gbc.gridy=2; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Teléfono (*):", txtTelefono, java.awt.event.KeyEvent.VK_T), gbc);
+        gbc.gridx=0; gbc.gridy=2; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Teléfono (*):", txtTelefono, java.awt.event.KeyEvent.VK_T), gbc);
         gbc.gridx=1; pForm.add(txtTelefono, gbc);
         
         // Fila 3: Email (*)
-        gbc.gridx=0; gbc.gridy=3; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Email (*):", txtEmail, java.awt.event.KeyEvent.VK_E), gbc);
+        gbc.gridx=0; gbc.gridy=3; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Email (*):", txtEmail, java.awt.event.KeyEvent.VK_E), gbc);
         gbc.gridx=1; pForm.add(txtEmail, gbc);
         
         // Fila 4: Dirección (Opcional)
-        gbc.gridx=0; gbc.gridy=4; pForm.add(com.kiosco.util.Accesibilidad.etiqueta("Dirección:", txtDireccion, java.awt.event.KeyEvent.VK_I), gbc);
+        gbc.gridx=0; gbc.gridy=4; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Dirección:", txtDireccion, java.awt.event.KeyEvent.VK_I), gbc);
         gbc.gridx=1; pForm.add(txtDireccion, gbc);
         
         // Fila 5: Activo
@@ -138,11 +138,11 @@ public class ProveedorDialog extends JDialog {
         btnLimpiar.addActionListener(e -> limpiarCampos());
 
         // Teclado: Enter guarda, el cursor arranca en Nombre, y los campos se revisan al salir de ellos.
-        com.kiosco.util.Formularios.preparar(this, btnGuardar, txtNombre);
-        com.kiosco.util.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarNombreComercial(v, "Nombre"));
-        com.kiosco.util.Formularios.validarAlSalir(txtCuit, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioCUIT(v, "CUIT"));
-        com.kiosco.util.Formularios.validarAlSalir(txtTelefono, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioTelefono(v, "Teléfono"));
-        com.kiosco.util.Formularios.validarAlSalir(txtEmail, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioEmail(v, "Email"));
+        com.kiosco.ui.soporte.Formularios.preparar(this, btnGuardar, txtNombre);
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarNombreComercial(v, "Nombre"));
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtCuit, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioCUIT(v, "CUIT"));
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtTelefono, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioTelefono(v, "Teléfono"));
+        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtEmail, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioEmail(v, "Email"));
     }
     
     /** En una edición, vuelca los datos actuales del proveedor en los campos; en un alta no hace nada. */
@@ -179,7 +179,7 @@ public class ProveedorDialog extends JDialog {
             dispose();
             
         } catch (IllegalArgumentException ex) {
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
         }
     }
     
