@@ -58,7 +58,7 @@ public class UsuariosFrame extends JInternalFrame {
     
     private JTable table;
     /** Línea al pie con el total de usuarios, el desglose por rol y la cantidad de inactivos. */
-    private JLabel lblResumen;
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     /** Datos de la tabla; la columna 0 (ID) está oculta pero se lee para saber qué usuario es. */
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
@@ -153,7 +153,7 @@ public class UsuariosFrame extends JInternalFrame {
         setLayout(new BorderLayout());
         
         JPanel pSearch = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pSearch.setBorder(BorderFactory.createTitledBorder("Búsqueda"));
+        pSearch.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 4)); // sin marco con título, como los demás listados
         pSearch.add(new JLabel("Filtrar:"));
         pSearch.add(txtBuscar);
         pSearch.add(btnBuscar);
@@ -166,7 +166,7 @@ public class UsuariosFrame extends JInternalFrame {
         JLabel hintUsr = new JLabel("  (doble clic en una fila para editar)");
         hintUsr.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
         pBtns.add(hintUsr);
-        pBtns.add(new JLabel("|"));
+        pBtns.add(javax.swing.Box.createHorizontalStrut(12));
         pBtns.add(btnResetPassword);
         
         JPanel top = new JPanel(new BorderLayout());
@@ -178,9 +178,7 @@ public class UsuariosFrame extends JInternalFrame {
             "No hay usuarios para mostrar",
             "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Usuario\""), BorderLayout.CENTER);
 
-        lblResumen = new JLabel(" ");
-        lblResumen.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        add(lblResumen, BorderLayout.SOUTH);
+        add(barraResumen, BorderLayout.SOUTH);
     }
     
     /**
@@ -252,15 +250,15 @@ public class UsuariosFrame extends JInternalFrame {
 
             // El desglose útil es por rol: saber cuántos administradores hay es lo
             // que se controla en esta pantalla.
-            StringBuilder roles = new StringBuilder();
+            int total = tableModel.getRowCount();
+            java.util.List<String> partes = new java.util.ArrayList<>();
+            partes.add(total + (total == 1 ? " usuario" : " usuarios"));
             for (java.util.Map.Entry<String, Integer> e : porRol.entrySet()) {
-                if (roles.length() > 0) roles.append("   ·   ");
-                roles.append(e.getKey().charAt(0)).append(e.getKey().substring(1).toLowerCase())
-                     .append(": ").append(e.getValue());
+                partes.add(e.getKey().charAt(0) + e.getKey().substring(1).toLowerCase()
+                    + ": " + e.getValue());
             }
-            lblResumen.setText(" Usuarios: " + tableModel.getRowCount()
-                + (roles.length() > 0 ? "   |   " + roles : "")
-                + (inactivos > 0 ? "   ·   Inactivos: " + inactivos : ""));
+            if (inactivos > 0) partes.add(inactivos + (inactivos == 1 ? " inactivo" : " inactivos"));
+            barraResumen.setDatos(partes.toArray(new String[0]));
         } catch(SQLException ex) {
             com.kiosco.ui.soporte.UiErrores.carga(this, "los usuarios", ex);
         }

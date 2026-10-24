@@ -64,7 +64,8 @@ public class HistorialComprasFrame extends JInternalFrame {
 
     private JButton btnBuscar;
     private JButton btnAnular;
-    private JLabel lblResumen;
+    /** Pie: compras y total; etiqueta con las que tienen saldo; botones de acción. */
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     private JButton btnLimpiar;
     private JButton btnVerDetalle;
     /** Filtro por estado logístico o de pago. */
@@ -111,6 +112,7 @@ public class HistorialComprasFrame extends JInternalFrame {
 
         btnBuscar = new JButton("Buscar");
         btnAnular = new JButton("Anular Compra");
+        com.kiosco.ui.soporte.Theme.destructive(btnAnular); // no se deshace: mismo estilo que Eliminar
         btnAnular.setToolTipText("Revierte el stock que ingresó con esta compra");
         btnLimpiar = new JButton("Limpiar");
         btnVerDetalle = new JButton("Ver Detalle");
@@ -152,6 +154,13 @@ public class HistorialComprasFrame extends JInternalFrame {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasF, int row, int col) {
                 Component c = super.getTableCellRendererComponent(table, value, isSel, hasF, row, col);
+                // Importes como moneda y a la derecha ("$236.257,00", no "236257.00").
+                if (value instanceof java.math.BigDecimal) {
+                    setText(com.kiosco.util.Formato.moneda((java.math.BigDecimal) value));
+                    setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+                } else {
+                    setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+                }
                 if (!isSel) {
                     int m = table.convertRowIndexToModel(row);
                     String estado = (String) tableModel.getValueAt(m, 7);
@@ -183,45 +192,36 @@ public class HistorialComprasFrame extends JInternalFrame {
     private void setupLayout() {
         setLayout(new BorderLayout());
 
+        // Una sola fila, sin marco con título (como los demás listados): búsqueda de texto
+        // (ocupa lo que sobra), fechas, estado y Buscar/Limpiar, que aplican todo junto.
         JPanel pFiltros = new JPanel(new GridBagLayout());
-        pFiltros.setBorder(BorderFactory.createTitledBorder("Filtros y Búsqueda"));
+        pFiltros.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.insets = new Insets(0, 4, 0, 4);
         gbc.anchor = GridBagConstraints.WEST;
-
-        // Fila 1: búsqueda de texto, ocupando todo el ancho disponible.
-        // "Buscar" y "Limpiar" van juntos al final de la fila 2, porque
-        // handleBuscar() siempre aplica texto, fechas y estado en una sola búsqueda.
-        gbc.gridx=0; gbc.gridy=0; pFiltros.add(new JLabel("Buscar:"), gbc);
-        gbc.gridx=1; gbc.gridwidth=6; gbc.fill=GridBagConstraints.HORIZONTAL; gbc.weightx=1.0;
+        gbc.gridy = 0;
+        gbc.gridx=0; pFiltros.add(new JLabel("Buscar:"), gbc);
+        gbc.gridx=1; gbc.fill=GridBagConstraints.HORIZONTAL; gbc.weightx=1.0;
         pFiltros.add(txtBusquedaGeneral, gbc);
-        gbc.gridwidth=1; gbc.fill=GridBagConstraints.NONE; gbc.weightx=0;
-
-        // Fila 2: fechas y estado (filtros estructurados) y las dos acciones de búsqueda.
-        gbc.gridx=0; gbc.gridy=1; pFiltros.add(new JLabel("Desde:"), gbc);
-        gbc.gridx=1; pFiltros.add(txtDesde, gbc);
-        gbc.gridx=2; pFiltros.add(new JLabel("Hasta:"), gbc);
-        gbc.gridx=3; pFiltros.add(txtHasta, gbc);
-        gbc.gridx=4; pFiltros.add(new JLabel("Estado:"), gbc);
-        gbc.gridx=5; pFiltros.add(cmbEstadoFiltro, gbc);
-        gbc.gridx=6; pFiltros.add(btnBuscar, gbc);
-        gbc.gridx=7; pFiltros.add(btnLimpiar, gbc);
+        gbc.fill=GridBagConstraints.NONE; gbc.weightx=0;
+        gbc.gridx=2; pFiltros.add(new JLabel("Desde:"), gbc);
+        gbc.gridx=3; pFiltros.add(txtDesde, gbc);
+        gbc.gridx=4; pFiltros.add(new JLabel("Hasta:"), gbc);
+        gbc.gridx=5; pFiltros.add(txtHasta, gbc);
+        gbc.gridx=6; pFiltros.add(new JLabel("Estado:"), gbc);
+        gbc.gridx=7; pFiltros.add(cmbEstadoFiltro, gbc);
+        gbc.gridx=8; pFiltros.add(btnBuscar, gbc);
+        gbc.gridx=9; pFiltros.add(btnLimpiar, gbc);
 
         add(pFiltros, BorderLayout.NORTH);
         add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tbl,
             "No hay compras en este período",
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
         
-        lblResumen = new JLabel(" ");
-        lblResumen.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-
-        JPanel pBotones = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT));
-        pBotones.add(btnAnular);
-        pBotones.add(btnVerDetalle);
-        JPanel pSur = new JPanel(new BorderLayout());
-        pSur.add(lblResumen, BorderLayout.WEST);
-        pSur.add(pBotones, BorderLayout.EAST);
-        add(pSur, BorderLayout.SOUTH);
+        // Mismo orden que Historial de Ventas: la acción irreversible (Anular) al final.
+        barraResumen.agregarAccion(btnVerDetalle);
+        barraResumen.agregarAccion(btnAnular);
+        add(barraResumen, BorderLayout.SOUTH);
     }
 
     /** Conecta botones, el combo de estado y el doble clic en una fila (abre el detalle). */
@@ -437,7 +437,8 @@ private void cargarDatos() {
                 c.getFechaCompra() != null ? c.getFechaCompra().format(DF) : "",
                 c.getProveedor() != null ? c.getProveedor().getNombre() : "Sin Prov.",
                 c.getNumeroFactura(),
-                c.getFormaPago(),
+                // Texto para el usuario ("Transferencia / QR"), no el código guardado.
+                c.getFormaPago() != null ? com.kiosco.constants.FormaPago.etiqueta(c.getFormaPago()) : "",
                 c.getTotalCompra(),
                 c.getSaldoPendienteOCero(),
                 c.getEstadoCompra(),
@@ -445,11 +446,15 @@ private void cargarDatos() {
             });
         }
 
-        // Resumen: cantidad de compras, total comprado y cuánto falta pagar.
-        lblResumen.setText(" Compras: " + list.size()
-            + "   |   Total: " + com.kiosco.util.Formato.moneda(total)
-            + "   ·   Con saldo: " + saldos.cantidad
-            + " (" + com.kiosco.util.Formato.moneda(saldos.total) + ")"
-            + (anuladas > 0 ? "   ·   Anuladas: " + anuladas : ""));
+        // Resumen: cantidad de compras y total comprado. Lo que falta pagar va en la etiqueta,
+        // solo si hay: es lo que requiere acción.
+        java.util.List<String> partes = new java.util.ArrayList<>();
+        partes.add(list.size() + (list.size() == 1 ? " compra" : " compras"));
+        partes.add("Total " + com.kiosco.util.Formato.moneda(total));
+        if (anuladas > 0) partes.add(anuladas + (anuladas == 1 ? " anulada" : " anuladas"));
+        barraResumen.setDatos(partes.toArray(new String[0]));
+        barraResumen.setAlerta(saldos.cantidad == 0 ? null
+            : saldos.cantidad + (saldos.cantidad == 1 ? " con saldo" : " con saldo")
+                + " · se debe " + com.kiosco.util.Formato.moneda(saldos.total));
     }
 }

@@ -80,8 +80,8 @@ public class MovimientosStockFrame extends JInternalFrame {
     private JButton btnLimpiar;
     /** Abre la compra que originó el movimiento; solo se habilita en filas con comprobante. */
     private JButton btnVerComprobante;
-    /** Línea inferior con el total de movimientos, entradas y salidas mostrados. */
-    private JLabel lblResumen;
+    /** Pie con el total de movimientos, entradas y salidas mostrados, y "Ver Comprobante". */
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
 
     private JTable tabla;
     private DefaultTableModel model;
@@ -118,11 +118,11 @@ public class MovimientosStockFrame extends JInternalFrame {
     private void initComponents() {
         setLayout(new BorderLayout());
 
-        // --- Filtros ---
+        // --- Filtros: una sola fila, sin marco con título (como los demás listados) ---
         JPanel pFiltros = new JPanel(new GridBagLayout());
-        pFiltros.setBorder(BorderFactory.createTitledBorder("Filtros"));
+        pFiltros.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.insets = new Insets(0, 4, 0, 4);
         gbc.anchor = GridBagConstraints.WEST;
 
         txtProducto = new JTextField(20);
@@ -132,17 +132,19 @@ public class MovimientosStockFrame extends JInternalFrame {
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
 
-        gbc.gridx = 0; gbc.gridy = 0; pFiltros.add(new JLabel("Producto:"), gbc);
-        gbc.gridx = 1; pFiltros.add(txtProducto, gbc);
+        gbc.gridy = 0;
+        gbc.gridx = 0; pFiltros.add(new JLabel("Producto:"), gbc);
+        gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
+        pFiltros.add(txtProducto, gbc);
+        gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
         gbc.gridx = 2; pFiltros.add(new JLabel("Tipo:"), gbc);
         gbc.gridx = 3; pFiltros.add(cmbTipo, gbc);
-
-        gbc.gridx = 0; gbc.gridy = 1; pFiltros.add(new JLabel("Desde:"), gbc);
-        gbc.gridx = 1; pFiltros.add(spnDesde, gbc);
-        gbc.gridx = 2; pFiltros.add(new JLabel("Hasta:"), gbc);
-        gbc.gridx = 3; pFiltros.add(spnHasta, gbc);
-        gbc.gridx = 4; pFiltros.add(btnBuscar, gbc);
-        gbc.gridx = 5; pFiltros.add(btnLimpiar, gbc);
+        gbc.gridx = 4; pFiltros.add(new JLabel("Desde:"), gbc);
+        gbc.gridx = 5; pFiltros.add(spnDesde, gbc);
+        gbc.gridx = 6; pFiltros.add(new JLabel("Hasta:"), gbc);
+        gbc.gridx = 7; pFiltros.add(spnHasta, gbc);
+        gbc.gridx = 8; pFiltros.add(btnBuscar, gbc);
+        gbc.gridx = 9; pFiltros.add(btnLimpiar, gbc);
 
         add(pFiltros, BorderLayout.NORTH);
 
@@ -167,18 +169,12 @@ public class MovimientosStockFrame extends JInternalFrame {
             "No hay movimientos de stock en este período",
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
 
-        JPanel pSur = new JPanel(new BorderLayout());
-        lblResumen = new JLabel(" ");
-        lblResumen.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        pSur.add(lblResumen, BorderLayout.CENTER);
 
         btnVerComprobante = new JButton("Ver Comprobante");
         btnVerComprobante.setToolTipText("Abre la compra que originó este movimiento");
         btnVerComprobante.setEnabled(false);
-        JPanel pBoton = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 4));
-        pBoton.add(btnVerComprobante);
-        pSur.add(pBoton, BorderLayout.EAST);
-        add(pSur, BorderLayout.SOUTH);
+        barraResumen.agregarAccion(btnVerComprobante);
+        add(barraResumen, BorderLayout.SOUTH);
 
         // El botón solo tiene sentido si la fila elegida vino de un comprobante (COMPRA);
         // los AJUSTE y los movimientos sin referencia no tienen a dónde llevar.
@@ -314,8 +310,10 @@ public class MovimientosStockFrame extends JInternalFrame {
         }
         actualizarBotonComprobante();
 
-        lblResumen.setText(" Movimientos: " + model.getRowCount()
-            + "   |   Entradas: " + entradas + "   ·   Salidas: " + salidas);
+        int total = model.getRowCount();
+        barraResumen.setDatos(total + (total == 1 ? " movimiento" : " movimientos"),
+            entradas + (entradas == 1 ? " entrada" : " entradas"),
+            salidas + (salidas == 1 ? " salida" : " salidas"));
     }
 
     /**

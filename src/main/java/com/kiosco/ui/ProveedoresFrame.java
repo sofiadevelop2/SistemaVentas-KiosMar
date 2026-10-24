@@ -57,8 +57,8 @@ public class ProveedoresFrame extends JInternalFrame {
     private Usuario usuarioActual;
 
     private JTable table;
-    // Línea inferior con el conteo de proveedores, activos e inactivos.
-    private JLabel lblResumen;
+    // Pie con el conteo de proveedores, activos e inactivos.
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     // Modelo de datos de la tabla (solo lectura); la primera columna es el id, oculta.
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
@@ -203,7 +203,7 @@ public class ProveedoresFrame extends JInternalFrame {
         setLayout(new BorderLayout());
         
         JPanel pSearch = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pSearch.setBorder(BorderFactory.createTitledBorder("Búsqueda"));
+        pSearch.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 4)); // sin marco con título, como los demás listados
         pSearch.add(new JLabel("Buscar:"));
         pSearch.add(txtBuscar);
         pSearch.add(btnBuscar);
@@ -227,9 +227,7 @@ public class ProveedoresFrame extends JInternalFrame {
             "No hay proveedores para mostrar",
             "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Proveedor\""), BorderLayout.CENTER);
 
-        lblResumen = new JLabel(" ");
-        lblResumen.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        add(lblResumen, BorderLayout.SOUTH);
+        add(barraResumen, BorderLayout.SOUTH);
     }
     
     /**
@@ -292,9 +290,12 @@ public class ProveedoresFrame extends JInternalFrame {
                 });
                 if (p.isActivo()) activos++; else inactivos++;
             }
-            lblResumen.setText(" Proveedores: " + tableModel.getRowCount()
-                + "   |   Activos: " + activos
-                + (inactivos > 0 ? "   ·   Inactivos: " + inactivos : ""));
+            int total = tableModel.getRowCount();
+            java.util.List<String> partes = new java.util.ArrayList<>();
+            partes.add(total + (total == 1 ? " proveedor" : " proveedores"));
+            partes.add(activos + (activos == 1 ? " activo" : " activos"));
+            if (inactivos > 0) partes.add(inactivos + (inactivos == 1 ? " inactivo" : " inactivos"));
+            barraResumen.setDatos(partes.toArray(new String[0]));
         } catch(SQLException ex) {
             com.kiosco.ui.soporte.UiErrores.carga(this, "los proveedores", ex);
         }
