@@ -253,4 +253,42 @@ public class PointOfSaleFrameTest {
             SwingUtilities.invokeAndWait(frame::dispose);
         }
     }
+
+    /**
+     * El botón COBRAR ocupa todo el ancho de la zona derecha, así el total entra completo.
+     * Antes, dentro de un BoxLayout con alineaciones distintas, se dibujaba desde la mitad del
+     * panel y el total quedaba cortado ("COBRAR · $...").
+     */
+    @Test
+    public void cobrar_ocupaTodoElAnchoDeLaZonaDerecha() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_pos_ancho");
+        PointOfSaleFrame[] holder = new PointOfSaleFrame[1];
+        SwingUtilities.invokeAndWait(() -> holder[0] = new PointOfSaleFrame(admin));
+        PointOfSaleFrame frame = holder[0];
+        // Se monta en una ventana real (como en MainWindow) para que Swing calcule los tamaños.
+        JFrame ventana = new JFrame();
+        try {
+            int[] anchos = new int[2];
+            SwingUtilities.invokeAndWait(() -> {
+                JDesktopPane escritorio = new JDesktopPane();
+                ventana.setContentPane(escritorio);
+                ventana.setSize(1400, 800);
+                escritorio.add(frame);
+                frame.setBounds(0, 0, 1380, 760);
+                frame.setVisible(true);
+                ventana.setVisible(true);
+                ventana.validate();
+                JButton cobrar = find(frame, JButton.class).stream()
+                    .filter(b -> b.getText() != null && b.getText().startsWith("COBRAR"))
+                    .findFirst().orElseThrow(() -> new AssertionError("No se encontró COBRAR"));
+                anchos[0] = cobrar.getWidth();
+                anchos[1] = cobrar.getParent().getWidth() - cobrar.getParent().getInsets().left
+                    - cobrar.getParent().getInsets().right;
+            });
+            assertTrue("COBRAR debería tener ancho visible", anchos[0] > 0);
+            assertEquals("COBRAR debería ocupar todo el ancho de la zona derecha", anchos[1], anchos[0]);
+        } finally {
+            SwingUtilities.invokeAndWait(ventana::dispose);
+        }
+    }
 }

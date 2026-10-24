@@ -243,9 +243,13 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      * ven cuando corresponde.
      */
     private JComponent buildDerecha() {
+        // Arriba (CENTER) se apilan resumen, descuento y pago; COBRAR va abajo (SOUTH), a todo
+        // el ancho. Dentro de un BoxLayout el botón quedaba alineado distinto que los paneles y
+        // se dibujaba desde la mitad, cortando el total ("COBRAR · $...").
+        JPanel derecha = new JPanel(new BorderLayout());
+        derecha.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, Color.GRAY));
         JPanel p = new JPanel();
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        p.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, Color.GRAY));
 
         // Resumen
         JPanel pRes = new JPanel(new GridLayout(4, 2, 5, 4));
@@ -325,9 +329,10 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         btnCobrar.setPreferredSize(new Dimension(0, 60));
         btnCobrar.setEnabled(false);
         btnCobrar.addActionListener(e -> cobrar());
-        p.add(btnCobrar);
 
-        return p;
+        derecha.add(p, BorderLayout.CENTER);
+        derecha.add(btnCobrar, BorderLayout.SOUTH);
+        return derecha;
     }
 
     /** Rótulo alineado a la derecha, para los importes del resumen. */

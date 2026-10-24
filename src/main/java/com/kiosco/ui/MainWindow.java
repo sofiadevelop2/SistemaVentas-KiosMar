@@ -174,7 +174,19 @@ public class MainWindow extends JFrame {
         sidebar.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, Theme.BORDER_LIGHT));
         sidebar.setPreferredSize(new Dimension(250, 0));
 
-        sidebar.add(crearTarjetaUsuario());
+        // Cabecera: usuario a la izquierda y, a la derecha, el botón que oculta el menú.
+        JPanel cabecera = new JPanel(new BorderLayout());
+        cabecera.setBackground(Theme.CARD_WHITE);
+        // Centrada como el separador y la lista de abajo: en un BoxLayout, alineaciones
+        // distintas corren los componentes (antes el nombre quedaba desplazado a la derecha).
+        cabecera.setAlignmentX(Component.CENTER_ALIGNMENT);
+        cabecera.add(crearTarjetaUsuario(), BorderLayout.CENTER);
+        JPanel contBotonOcultar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 12));
+        contBotonOcultar.setBackground(Theme.CARD_WHITE);
+        contBotonOcultar.add(crearBotonMenu("Ocultar menú (Ctrl+B)"));
+        cabecera.add(contBotonOcultar, BorderLayout.EAST);
+        cabecera.setMaximumSize(new Dimension(Integer.MAX_VALUE, cabecera.getPreferredSize().height));
+        sidebar.add(cabecera);
         sidebar.add(new JSeparator());
         sidebar.add(Box.createVerticalStrut(8));
 
@@ -293,9 +305,76 @@ public class MainWindow extends JFrame {
         sidebar.add(new JSeparator());
         sidebar.add(crearItemCerrarSesion());
 
-        add(sidebar, BorderLayout.WEST);
+        // Con el menú oculto queda solo una tira angosta con el botón para volver a mostrarlo.
+        tiraMenu = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 12));
+        tiraMenu.setBackground(Theme.CARD_WHITE);
+        tiraMenu.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, Theme.BORDER_LIGHT));
+        tiraMenu.add(crearBotonMenu("Mostrar menú (Ctrl+B)"));
+
+        this.sidebar = sidebar;
+        JPanel izquierda = new JPanel(new BorderLayout());
+        izquierda.add(tiraMenu, BorderLayout.WEST);
+        izquierda.add(sidebar, BorderLayout.CENTER);
+        add(izquierda, BorderLayout.WEST);
+        mostrarMenuLateral(!PREFERENCIAS.getBoolean(PREF_MENU_OCULTO, false));
         construirAtajosTeclado();
         revalidate();
+    }
+
+    /** Preferencias del usuario de Windows (no de la base): sobreviven a cerrar la aplicación. */
+    private static final java.util.prefs.Preferences PREFERENCIAS =
+        java.util.prefs.Preferences.userNodeForPackage(MainWindow.class);
+    /** Clave de preferencia: true si el usuario dejó el menú lateral oculto. */
+    private static final String PREF_MENU_OCULTO = "menuLateralOculto";
+
+    /** Menú lateral completo y la tira angosta que lo reemplaza cuando está oculto. */
+    private JPanel sidebar;
+    private JPanel tiraMenu;
+
+    /**
+     * Muestra u oculta el menú lateral. Oculto, la pantalla abierta gana su ancho (el
+     * escritorio se agranda y ajustarFrameActivoAlContenedor la reacomoda) y queda la tira
+     * con el botón para volver a mostrarlo. La elección se recuerda para el próximo ingreso.
+     */
+    void mostrarMenuLateral(boolean visible) {
+        sidebar.setVisible(visible);
+        tiraMenu.setVisible(!visible);
+        PREFERENCIAS.putBoolean(PREF_MENU_OCULTO, !visible);
+        revalidate();
+        repaint();
+    }
+
+    /** true si el menú lateral completo está a la vista. */
+    boolean menuLateralVisible() {
+        return sidebar != null && sidebar.isVisible();
+    }
+
+    /** Alterna el menú lateral (botón de tres rayas o Ctrl+B). */
+    private void alternarMenuLateral() {
+        mostrarMenuLateral(!menuLateralVisible());
+    }
+
+    /**
+     * Botón de tres rayas que alterna el menú. El ícono se dibuja (no es un carácter): así
+     * se ve igual en cualquier PC, aunque la fuente no tenga el símbolo ☰.
+     */
+    private JButton crearBotonMenu(String ayuda) {
+        JButton b = new JButton(new Icon() {
+            public int getIconWidth()  { return 16; }
+            public int getIconHeight() { return 14; }
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                g.setColor(Theme.TEXT_SECONDARY);
+                for (int i = 0; i < 3; i++) g.fillRect(x, y + 1 + i * 5, 16, 2);
+            }
+        });
+        b.setToolTipText(ayuda);
+        b.getAccessibleContext().setAccessibleName(ayuda);
+        b.setFocusPainted(false);
+        b.setContentAreaFilled(false);
+        b.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.addActionListener(e -> alternarMenuLateral());
+        return b;
     }
 
     /** Tarjeta con nombre y rol del usuario logueado, arriba del todo del sidebar. */
@@ -306,8 +385,10 @@ public class MainWindow extends JFrame {
         tarjeta.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         tarjeta.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblNombre = new JLabel("<html><div style='width:210px'>"
-            + com.kiosco.util.Formato.htmlSeguro(usuarioActual.getNombreCompleto()) + "</div></html>");
+        // Texto simple (no HTML): si el nombre no entra termina en "..." y el completo
+        // aparece al pasar el mouse.
+        JLabel lblNombre = new JLabel(usuarioActual.getNombreCompleto());
+        lblNombre.setToolTipText(usuarioActual.getNombreCompleto());
         lblNombre.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblNombre.setForeground(Theme.TEXT_PRIMARY);
         lblNombre.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -317,8 +398,8 @@ public class MainWindow extends JFrame {
         lblRol.setForeground(Theme.TEXT_SECONDARY);
         lblRol.setAlignmentX(Component.LEFT_ALIGNMENT);
 
+        lblRol.setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
         tarjeta.add(lblNombre);
-        tarjeta.add(Box.createVerticalStrut(2));
         tarjeta.add(lblRol);
         return tarjeta;
     }
@@ -370,8 +451,8 @@ public class MainWindow extends JFrame {
         // layout manager propio. Se reproduce con un NullPointerException en
         // BasicButtonUI.getMinimumSize apenas la ventana intenta hacer layout.
         String html = atajo == null
-            ? "<html><div style='width:170px'>" + texto + "</div></html>"
-            : "<html><table width='190'><tr>"
+            ? "<html><div style='width:150px'>" + texto + "</div></html>"
+            : "<html><table width='190' cellpadding='0' cellspacing='0'><tr>"
                 + "<td>" + texto + "</td>"
                 + "<td align='right'><font size='2' color='#B8B9C2'>" + atajo + "</font></td>"
                 + "</tr></table></html>";
@@ -475,6 +556,10 @@ public class MainWindow extends JFrame {
                 public void actionPerformed(java.awt.event.ActionEvent e) { abrirControlCaja(); }
             });
         }
+        im.put(KeyStroke.getKeyStroke("ctrl B"), "kiosco.menuLateral");
+        am.put("kiosco.menuLateral", new AbstractAction() {
+            public void actionPerformed(java.awt.event.ActionEvent e) { alternarMenuLateral(); }
+        });
         im.put(KeyStroke.getKeyStroke("ctrl shift L"), "kiosco.cerrarSesion");
         am.put("kiosco.cerrarSesion", new AbstractAction() {
             public void actionPerformed(java.awt.event.ActionEvent e) { cerrarSesion(); }
