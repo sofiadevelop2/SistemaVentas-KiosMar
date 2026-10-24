@@ -7,7 +7,6 @@ import com.kiosco.constants.TipoMovimientoCC;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -128,14 +127,15 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
     /**
      * Arma la pantalla: barra de búsqueda y botones arriba, tabla de cuentas, y un panel inferior
-     * con filtros, tabla de movimientos y una línea de resumen (saldo, límite y disponible).
+     * con filtros y, debajo, la línea de resumen (saldo, límite y disponible) sobre la tabla de
+     * movimientos.
      * Ambas partes van en un divisor ajustable. Los clics sobre la tabla de cuentas cargan el historial.
      */
     private void initComponents() {
         setLayout(new BorderLayout());
 
         // ===== ARRIBA: cuentas + acciones =====
-        JPanel pTop = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel pTop = com.kiosco.ui.soporte.FilaDeControles.panel();
         pTop.add(new JLabel("Buscar Cliente:"));
         txtBuscar = new JTextField(20);
         pTop.add(txtBuscar);
@@ -144,7 +144,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         pTop.add(btnRefrescar);
         txtBuscar.addActionListener(e -> loadData());
 
-        JPanel pAcc = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel pAcc = com.kiosco.ui.soporte.FilaDeControles.panel();
+        pAcc.setBorder(BorderFactory.createEmptyBorder(2, 6, 6, 6)); // mismo espacio que la barra de acciones de los otros listados
         JButton btnConfig = new JButton("Configurar Límite/Estado");
         JButton btnPago = new JButton("Registrar Pago de Deuda");
         btnConfig.addActionListener(e -> abrirConfiguracion());
@@ -197,7 +198,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         JPanel pMov = new JPanel(new BorderLayout(5, 5));
         pMov.setBorder(BorderFactory.createTitledBorder("Historial de movimientos del cliente seleccionado"));
 
-        JPanel pFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel pFiltros = com.kiosco.ui.soporte.FilaDeControles.panel();
         cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoCC.DEUDA, TipoMovimientoCC.PAGO});
         txtDesde = new JTextField("", 8);
         txtHasta = new JTextField("", 8);
@@ -220,9 +221,11 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
         barraResumen.setDatos(SIN_CUENTA_ELEGIDA);
 
-        pMov.add(pFiltros, BorderLayout.NORTH);
+        JPanel pMovArriba = new JPanel(new BorderLayout());
+        pMovArriba.add(pFiltros, BorderLayout.NORTH);
+        pMovArriba.add(barraResumen, BorderLayout.CENTER);
+        pMov.add(pMovArriba, BorderLayout.NORTH);
         pMov.add(new JScrollPane(tblMov), BorderLayout.CENTER);
-        pMov.add(barraResumen, BorderLayout.SOUTH);
 
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pCuentas, pMov);
         split.setResizeWeight(0.45);

@@ -185,27 +185,31 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         // Búsqueda por proveedor o factura y filtro de facturas con saldo, para
         // ubicar rápido una deuda en una lista larga.
-        txtBuscar = new JTextField(18);
+        txtBuscar = new JTextField(20); // mismo ancho que en los demás listados
         txtBuscar.setToolTipText("Filtra por proveedor o número de factura");
         chkSoloConSaldo = new JCheckBox("Solo con saldo");
     }
 
-    /** Ubica los componentes: barra de acciones y filtros arriba, y un divisor entre compras y pagos. */
+    /**
+     * Ubica los componentes: arriba los filtros y, debajo, la barra con los botones de pago
+     * seguidos del resumen de facturas; abajo, un divisor entre facturas y pagos.
+     */
     private void setupLayout() {
         setLayout(new BorderLayout());
 
-        // Panel Superior (Botones y Filtros)
+        // Panel Superior: filtros y, debajo, acciones + resumen (igual que los demás listados)
+        JPanel filtros = com.kiosco.ui.soporte.FilaDeControles.panel();
+        filtros.add(new JLabel("Buscar:"));
+        filtros.add(txtBuscar);
+        filtros.add(chkSoloConSaldo);
+        filtros.add(chkVerHistorial);
+
+        barraResumen.agregarAccion(btnRegistrarPago);
+        barraResumen.agregarAccion(btnAnularPago);
+
         JPanel top = new JPanel(new BorderLayout());
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
-        actions.add(btnRegistrarPago);
-        actions.add(btnAnularPago);
-        actions.add(javax.swing.Box.createHorizontalStrut(12)); // separa acciones de filtros
-        actions.add(new JLabel("Buscar:"));
-        actions.add(txtBuscar);
-        actions.add(chkSoloConSaldo);
-        actions.add(chkVerHistorial);
-        
-        top.add(actions, BorderLayout.NORTH);
+        top.add(filtros, BorderLayout.NORTH);
+        top.add(barraResumen, BorderLayout.CENTER);
 
         // Panel Inferior (Detalle de Pagos + Botón Anular)
         JPanel pnlDetalle = new JPanel(new BorderLayout());
@@ -223,12 +227,11 @@ public class CuentasPagarFrame extends JInternalFrame {
         // Split Central
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
         split.setResizeWeight(0.60); // 60% para compras, 40% para pagos
-        // Facturas arriba, con su pie (cantidad y saldo) pegado a la tabla que resume.
+        // Facturas arriba (su resumen está en la barra de arriba, justo sobre la tabla).
         JPanel pnlFacturas = new JPanel(new BorderLayout());
         pnlFacturas.add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tblCompras,
             "No hay facturas para mostrar",
             "Probá cambiar los filtros o tildar \"Ver Historial Completo\""), BorderLayout.CENTER);
-        pnlFacturas.add(barraResumen, BorderLayout.SOUTH);
         split.setTopComponent(pnlFacturas);
         split.setBottomComponent(pnlDetalle);
 
