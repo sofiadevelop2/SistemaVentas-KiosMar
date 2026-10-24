@@ -1,5 +1,6 @@
-package com.kiosco.util;
+package com.kiosco.herramientas;
 
+import com.kiosco.util.PasswordUtils;
 import com.kiosco.dao.UsuarioDAO;
 import com.kiosco.model.Usuario;
 
@@ -22,7 +23,7 @@ import java.nio.charset.StandardCharsets;
  *
  * CÓMO CORRERLA (desde la raíz del proyecto, con el .jar ya compilado):
  *   java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar ^
- *        com.kiosco.util.SetupAdminInicial
+ *        com.kiosco.herramientas.SetupAdminInicial
  *
  * Imprime la contraseña generada UNA sola vez por consola — no queda
  * guardada en ningún archivo. Copiarla y dársela a quien va a usar el

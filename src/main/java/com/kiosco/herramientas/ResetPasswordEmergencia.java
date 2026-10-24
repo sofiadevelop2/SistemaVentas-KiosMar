@@ -1,5 +1,6 @@
-package com.kiosco.util;
+package com.kiosco.herramientas;
 
+import com.kiosco.util.PasswordUtils;
 import com.kiosco.dao.UsuarioDAO;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.AuditoriaService;
@@ -30,7 +31,7 @@ import java.nio.charset.StandardCharsets;
  *
  * CÓMO: desde la carpeta del sistema, con el .jar compilado:
  *   java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar ^
- *        com.kiosco.util.ResetPasswordEmergencia nombre_de_usuario
+ *        com.kiosco.herramientas.ResetPasswordEmergencia nombre_de_usuario
  */
 public final class ResetPasswordEmergencia {
 

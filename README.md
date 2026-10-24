@@ -194,6 +194,21 @@ aplicacion que se entrega, sin importar que este en `.gitignore` (eso solo
 protege el repositorio git, no lo que el build empaqueta). Con el archivo
 fuera del arbol del proyecto, Maven no tiene nada que empaquetar.
 
+### Herramientas de linea de comandos
+
+Viven en el paquete `com.kiosco.herramientas` (separadas de la aplicacion) y se
+corren desde la raiz del proyecto, con el `.jar` ya compilado:
+
+| Herramienta | Para que |
+|---|---|
+| `SetupAdminInicial` | Habilita la cuenta `admin` despues de instalar (una sola vez). |
+| `ResetPasswordEmergencia <usuario>` | Contrasena temporal si nadie puede entrar. |
+| `CargarDatosDemo` | Llena una base de PRUEBA vacia con un mes de kiosco. |
+
+```
+java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.CargarDatosDemo
+```
+
 ## Pruebas
 
 `mvn test` corre 192 tests en 25 clases contra una base H2 en memoria

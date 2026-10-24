@@ -1,4 +1,6 @@
-package com.kiosco.util;
+package com.kiosco.herramientas;
+
+import com.kiosco.util.ValidationUtils;
 
 import org.junit.Test;
 

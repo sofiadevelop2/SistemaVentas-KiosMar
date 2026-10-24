@@ -1,5 +1,7 @@
-package com.kiosco.util;
+package com.kiosco.herramientas;
 
+import com.kiosco.util.Formato;
+import com.kiosco.util.HibernateUtil;
 import com.kiosco.constants.FormaPago;
 import com.kiosco.dao.CuentaCorrienteDAO;
 import com.kiosco.dao.UsuarioDAO;
@@ -61,7 +63,7 @@ import java.util.Random;
  * <p>Cómo correrla (desde la raíz del proyecto, con el .jar ya compilado):</p>
  * <pre>
  *   java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar ^
- *        com.kiosco.util.CargarDatosDemo
+ *        com.kiosco.herramientas.CargarDatosDemo
  * </pre>
  * Los vendedores que crea entran con la contraseña {@value #PASSWORD_VENDEDORES}.
  */

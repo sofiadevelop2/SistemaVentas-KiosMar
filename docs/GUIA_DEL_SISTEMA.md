@@ -262,10 +262,10 @@ Las pruebas de pantalla manejan ventanas reales, por eso necesitan un entorno gr
 | "¿Por qué no me deja vender?" | `VentaService.validarPrevioATransaccion` (validaciones) y `CajaService` (caja abierta) |
 | "¿Quién puede hacer X?" | `constants/Permisos` + tabla `roles_permisos` + `MainWindow` (menú) |
 | "Cambió el precio y no sé quién fue" | Pantalla *Auditoría / Logs* |
-| "Se olvidó la contraseña" | *Usuarios* → restablecer, o `util/ResetPasswordEmergencia` |
+| "Se olvidó la contraseña" | *Usuarios* → restablecer, o `herramientas/ResetPasswordEmergencia` |
 | "Hay que cambiar un parámetro del negocio" | *Configuración del Sistema* (tabla `configuracion`) |
 | "Un error en el mostrador" | Logs en `~/.kiosco-sistema/logs/` |
-| "¿Qué se hizo y qué falta?" | `PROGRESO.md` y `AUDITORIA_2026-10-07.md` |
+| "¿Qué se hizo y qué falta?" | `PROGRESO.md` y `docs/historial/AUDITORIA_2026-10-07.md` |
 
 ## Restaurar un respaldo
 

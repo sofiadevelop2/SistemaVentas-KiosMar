@@ -17,7 +17,7 @@ import org.mindrot.jbcrypt.BCrypt;
  * almacenarla por separado.
  * <p>
  * Colaboran con esta clase {@code UsuarioService} (login y cambio de contraseña),
- * {@link SetupAdminInicial} y {@link ResetPasswordEmergencia}.
+ * {@link com.kiosco.herramientas.SetupAdminInicial} y {@link com.kiosco.herramientas.ResetPasswordEmergencia}.
  */
 public final class PasswordUtils {
 
@@ -122,8 +122,8 @@ public final class PasswordUtils {
      * se escribe en un papel: la confusión visual genera llamados al soporte, no
      * seguridad. Se compensa con 8 caracteres en vez de 6.
      * <p>
-     * Se centraliza acá porque la usan UsuarioService, {@link SetupAdminInicial} y
-     * {@link ResetPasswordEmergencia} (ver database/schema.sql: el admin nace con un hash
+     * Se centraliza acá porque la usan UsuarioService, {@link com.kiosco.herramientas.SetupAdminInicial} y
+     * {@link com.kiosco.herramientas.ResetPasswordEmergencia} (ver database/schema.sql: el admin nace con un hash
      * inválido a propósito). Las dos herramientas de línea de comandos la dejan marcada como
      * obligatoria de cambiar en el próximo ingreso.
      */

@@ -7,7 +7,7 @@ import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
 import com.kiosco.util.HibernateUtil;
 import com.kiosco.util.PasswordUtils;
-import com.kiosco.util.ResetPasswordEmergencia;
+import com.kiosco.herramientas.ResetPasswordEmergencia;
 
 import javax.persistence.EntityManager;
 import org.junit.After;
