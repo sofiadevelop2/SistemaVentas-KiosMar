@@ -106,7 +106,7 @@ public class CuentaPagarService {
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto del pago debe ser mayor a cero.");
         com.kiosco.util.Montos.validarEscalaYMaximo(monto, "El monto del pago", com.kiosco.util.Montos.MAXIMO);
-        CompraService.exigirMedioDeCompras(formaPago);
+        formaPago = CompraService.exigirMedioDeCompras(formaPago).getCodigo(); // código exacto
 
         // EntityManager: objeto de JPA que representa una "conversación" con la base;
         // se abre uno por operación y se cierra siempre en el finally.

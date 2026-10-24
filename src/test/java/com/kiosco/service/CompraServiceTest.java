@@ -443,6 +443,51 @@ public class CompraServiceTest {
         assertEquals(0, new BigDecimal("1000.00").compareTo(compraPorId(compra.getId()).getSaldoPendiente()));
     }
 
+    /** Pago parcial sin fecha de vencimiento: el saldo a deber la necesita; se rechaza sin tocar nada. */
+    @Test
+    public void registrarCompra_pagoParcialSinVencimiento_rechaza() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_c_venc");
+        Proveedor prov = crearProveedor("Proveedor Venc");
+        Producto prod = crearProducto("Harina", 2);
+        Compra compra = nuevaCompra(prov, prod, 10, "100.00"); // total 1000
+        List<CompraPago> pagos = new ArrayList<>();
+        pagos.add(pago(FormaPago.TRANSFERENCIA, "400.00"));
+        try {
+            compraService.registrarCompra(compra, pagos, admin);
+            fail("Quedan $600 a deber sin vencimiento");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("vencimiento"));
+        }
+        assertEquals(0L, contarCompras());
+        assertEquals(Integer.valueOf(2), stockDe(prod.getId()));
+    }
+
+    /** Dos pagos en efectivo en la misma compra se rechazan (y un código en minúscula se guarda exacto). */
+    @Test
+    public void registrarCompra_formasRepetidas_rechaza_yCodigoSeNormaliza() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_c_rep");
+        Proveedor prov = crearProveedor("Proveedor Rep");
+        Producto prod = crearProducto("Polenta", 0);
+        cajaService.abrirCaja(admin, new BigDecimal("5000.00"));
+
+        Compra repetida = nuevaCompra(prov, prod, 10, "100.00");
+        List<CompraPago> dos = new ArrayList<>();
+        dos.add(pago(FormaPago.EFECTIVO, "500.00"));
+        dos.add(pago(FormaPago.EFECTIVO, "500.00"));
+        try {
+            compraService.registrarCompra(repetida, dos, admin);
+            fail("Dos pagos en efectivo");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("dos pagos"));
+        }
+
+        Compra compra = nuevaCompra(prov, prod, 10, "100.00");
+        List<CompraPago> pagos = new ArrayList<>();
+        pagos.add(pago("transferencia", "1000.00"));
+        compraService.registrarCompra(compra, pagos, admin);
+        assertEquals(FormaPago.TRANSFERENCIA, compraPorId(compra.getId()).getFormaPago());
+    }
+
     /** Débito ya no se ofrece para pagar a proveedores: una compra nueva con ese pago se rechaza entera. */
     @Test
     public void registrarCompra_formaDePagoVieja_rechazaSinTocarNada() throws Exception {

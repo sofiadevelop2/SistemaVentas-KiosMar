@@ -450,6 +450,20 @@ public class VentaServiceTest {
         assertEquals(new BigDecimal("100.00"), cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo()));
     }
 
+    /** Un código en minúscula se acepta pero se guarda exacto: entra a la caja y suma en la misma fila de reportes. */
+    @Test
+    public void procesarVenta_codigoEnMinuscula_seGuardaExacto() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_minus");
+        Producto producto = crearProducto("Caramelos", new BigDecimal("300.00"), 10);
+        cajaService.abrirCaja(admin, new BigDecimal("100.00"));
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago("efectivo", venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, admin);
+        assertEquals("EFECTIVO", leer("SELECT forma_pago FROM venta_pagos WHERE venta_id = " + venta.getId()));
+        assertEquals(new BigDecimal("400.00"), cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo()));
+    }
+
     /** Débito ya no se ofrece: queda en el historial, pero una venta nueva con ese código se rechaza. */
     @Test
     public void procesarVenta_formaDePagoVieja_rechaza() throws Exception {

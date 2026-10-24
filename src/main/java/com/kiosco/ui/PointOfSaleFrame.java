@@ -814,7 +814,12 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
     // Cuadros de diálogo estándar: información, error, advertencia y confirmación sí/no.
     @Override public void mostrarMensaje(String m) { com.kiosco.util.Avisos.exito(this, m); }
-    @Override public void mostrarError(String e) { com.kiosco.util.Avisos.error(this, e); }
+    @Override public void mostrarError(String e) {
+        // Si el error llega mientras se cobra, el cursor de espera no tiene que quedar puesto
+        // mientras el aviso está abierto.
+        setCursor(java.awt.Cursor.getDefaultCursor());
+        com.kiosco.util.Avisos.error(this, e);
+    }
     @Override public void mostrarAdvertencia(String a) { com.kiosco.util.Avisos.advertencia(this, a); }
     @Override public boolean confirmarAccion(String m) {
         return JOptionPane.showConfirmDialog(this, m, "Confirmar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;

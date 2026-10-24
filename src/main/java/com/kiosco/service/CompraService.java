@@ -139,11 +139,12 @@ public class CompraService {
      * Rechaza un medio que no se ofrece para pagar a proveedores (ver {@link MedioPago#paraCompras()}).
      * Lo que no se paga queda "a crédito": no es un pago, es el saldo de la compra.
      */
-    static void exigirMedioDeCompras(String formaPago) {
+    static MedioPago exigirMedioDeCompras(String formaPago) {
         MedioPago medio = MedioPago.desdeCodigo(formaPago);
         if (medio == null || !MedioPago.paraCompras().contains(medio))
             throw new IllegalArgumentException(
                 "Forma de pago no disponible para pagar a un proveedor: " + FormaPago.etiqueta(formaPago));
+        return medio;
     }
 
     // El pago de compras se hace en CuentaPagarService.registrarPago. El estado de pago
@@ -154,8 +155,8 @@ public class CompraService {
     /**
      * Cancela una compra y revierte el stock si ya fue recibida.
      * <p>
-     * Pasos: 1) verificar el permiso, 2) cargar la compra y rechazarla si no existe, ya está
-     * cancelada o ya está pagada, 3) en una transacción pasarla a CANCELADA y, si había sido
+     * Pasos: 1) verificar el permiso, 2) cargar la compra y rechazarla si no existe o ya está
+     * cancelada (una compra pagada sí se puede cancelar: se informa lo pagado), 3) en una transacción pasarla a CANCELADA y, si había sido
      * recibida, descontar del stock lo que había ingresado (con movimientos SALIDA),
      * 4) auditar. Si la transacción falla, se deshace y se relanza el error.
      * <p>
@@ -168,7 +169,7 @@ public class CompraService {
      * @return monto ya pagado al proveedor por esta compra (cero si no se pagó nada)
      * @throws SinPermisoException si el usuario no tiene el permiso COMPRAS_ANULAR
      * @throws IllegalArgumentException si la compra no existe
-     * @throws IllegalStateException si ya estaba cancelada o ya está pagada
+     * @throws IllegalStateException si ya estaba cancelada
      */
     public BigDecimal cancelarCompra(Integer compraId, Usuario usuario) throws Exception {
         if (!usuarioService.hasPermission(usuario, Permisos.COMPRAS_ANULAR)) {
@@ -182,10 +183,6 @@ public class CompraService {
 
         if (EstadoCompra.CANCELADA.equals(compra.getEstadoCompra()))
             throw new IllegalStateException("La compra ya está cancelada.");
-
-        if (EstadoCompra.PAGADA.equals(compra.getEstadoCompra()))
-            throw new IllegalStateException(
-                "No se puede cancelar una compra ya pagada.");
 
         // Solo una compra RECIBIDA metió mercadería al stock; una pendiente no tiene nada que revertir.
         boolean fueRecibida = EstadoCompra.RECIBIDA.equals(compra.getEstadoCompra());
@@ -205,8 +202,6 @@ public class CompraService {
             Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
             if (EstadoCompra.CANCELADA.equals(compraGestionada.getEstadoCompra()))
                 throw new IllegalStateException("La compra ya está cancelada.");
-            if (EstadoCompra.PAGADA.equals(compraGestionada.getEstadoCompra()))
-                throw new IllegalStateException("No se puede cancelar una compra ya pagada.");
 
             compraGestionada.setEstadoCompra(EstadoCompra.CANCELADA);
             // Pagado = total - saldo pendiente; el saldo pasa a cero porque ya no se debe nada.
@@ -470,8 +465,15 @@ public class CompraService {
 
         // 4) Suma de los abonos (cada pago debe ser mayor a cero y la suma no puede pasar el total).
         BigDecimal abono = BigDecimal.ZERO;
+        java.util.Set<MedioPago> usados = java.util.EnumSet.noneOf(MedioPago.class);
         for (CompraPago p : pagos) {
-            exigirMedioDeCompras(p.getFormaPago());
+            MedioPago medio = exigirMedioDeCompras(p.getFormaPago());
+            // Una forma por pago: dos de efectivo se controlarían por separado contra la caja
+            // (ninguno ve al otro dentro de la transacción) y podría salir más de lo que hay.
+            if (!usados.add(medio))
+                throw new IllegalArgumentException("Hay dos pagos en " + medio.getEtiqueta()
+                    + " en la misma compra: sumalos en uno solo.");
+            p.setFormaPago(medio.getCodigo()); // siempre el código exacto ("efectivo" → EFECTIVO)
             if (p.getMonto() == null || p.getMonto().compareTo(BigDecimal.ZERO) <= 0)
                 throw new IllegalArgumentException("Cada pago debe tener un monto mayor a cero.");
             com.kiosco.util.Montos.validarEscalaYMaximo(p.getMonto(), "El monto del pago", com.kiosco.util.Montos.MAXIMO);
@@ -495,6 +497,12 @@ public class CompraService {
         // 6) Validaciones de negocio (proveedor/productos activos, cantidades, precios,
         // y fecha de vencimiento si es crédito puro).
         validarPrevioAGuardar(compra);
+        // Toda deuda con el proveedor necesita vencimiento, también si se pagó una parte (antes
+        // solo se exigía cuando no se había pagado nada; la pantalla lo cubría, el service no).
+        if (saldo.signum() > 0 && compra.getFechaVencimiento() == null)
+            throw new IllegalArgumentException(
+                "Queda un saldo de $" + com.kiosco.util.Formato.numero(saldo)
+                + " a deber al proveedor: indicá la fecha de vencimiento.");
 
         compra.setSaldoPendiente(saldo);
         compra.setEstadoCompra(EstadoCompra.RECIBIDA); // la mercadería ingresa al stock al registrar

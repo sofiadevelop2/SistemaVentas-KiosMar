@@ -237,6 +237,9 @@ public class VentaService {
             if (medio == null || !MedioPago.paraVentas().contains(medio))
                 throw new IllegalArgumentException(
                     "Forma de pago no disponible para vender: " + FormaPago.etiqueta(p.getFormaPago()));
+            // Se guarda el código exacto: un "efectivo" en minúscula sería una fila aparte en
+            // reportes y arqueo.
+            p.setFormaPago(medio.getCodigo());
         }
 
         // 4. Cuenta corriente (CC) válida si algún pago es a fiado

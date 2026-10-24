@@ -37,4 +37,14 @@ public class HibernateUtilUrlTest {
         System.setProperty("kiosco.env", "test");
         assertTrue(HibernateUtil.baseResponde());
     }
+
+    /** Los datos de conexión se entregan como copia: modificarla no cambia los de la aplicación. */
+    @Test
+    public void propiedadesConexion_esUnaCopia() {
+        System.setProperty("kiosco.env", "test");
+        java.util.Properties a = HibernateUtil.propiedadesConexion();
+        String url = a.getProperty("db.url");
+        a.setProperty("db.url", "jdbc:otra");
+        assertEquals(url, HibernateUtil.propiedadesConexion().getProperty("db.url"));
+    }
 }

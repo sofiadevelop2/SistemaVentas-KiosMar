@@ -111,10 +111,32 @@ public class HibernateUtil {
      * Los usa también {@code BackupService} para conectar mysqldump a la misma base.
      */
     public static Properties propiedadesConexion() {
-        return loadDbProperties();
+        Properties copia = new Properties();
+        copia.putAll(loadDbProperties()); // copia: quien la use no puede alterar la de la app
+        return copia;
     }
 
+    /** Datos de conexión ya leídos, y de qué modo ("test" o real) se leyeron. */
+    private static volatile Properties propiedadesLeidas;
+    private static volatile String modoLeido;
+
+    /**
+     * Lee los datos de conexión una sola vez (el ping de COBRAR y de los permisos los pide en
+     * cada operación; antes se volvía a leer el .env del disco cada vez). Si cambia el modo
+     * (tests), se vuelven a leer.
+     */
     private static Properties loadDbProperties() {
+        String modo = String.valueOf(System.getProperty("kiosco.env"));
+        Properties p = propiedadesLeidas;
+        if (p == null || !modo.equals(modoLeido)) {
+            p = leerDbProperties();
+            propiedadesLeidas = p;
+            modoLeido = modo;
+        }
+        return p;
+    }
+
+    private static Properties leerDbProperties() {
         // Con -Dkiosco.env=test (lo fija el propio test) se lee db-test.properties del
         // CLASSPATH: es configuración de test contra H2, nunca credenciales reales, así
         // que puede ir empaquetada.
