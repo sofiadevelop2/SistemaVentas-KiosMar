@@ -284,7 +284,7 @@ public class ReportesFrame extends JInternalFrame {
 
         JPanel filtros = new JPanel(new FlowLayout(FlowLayout.LEFT));
         filtros.setBorder(BorderFactory.createTitledBorder("Filtros"));
-        filtros.add(new JLabel("Desde (dd/MM/yyyy):"));
+        filtros.add(new JLabel("Desde (ej. 1/10/2026):"));
         filtros.add(txtVentasDesde);
         filtros.add(new JLabel("Hasta:"));
         filtros.add(txtVentasHasta);
@@ -309,7 +309,7 @@ public class ReportesFrame extends JInternalFrame {
 
         JPanel filtros = new JPanel(new FlowLayout(FlowLayout.LEFT));
         filtros.setBorder(BorderFactory.createTitledBorder("Filtros"));
-        filtros.add(new JLabel("Desde (dd/MM/yyyy HH:mm):"));
+        filtros.add(new JLabel("Desde (ej. 1/10/2026 8:30):"));
         filtros.add(txtCajaDesde);
         filtros.add(new JLabel("Hasta:"));
         filtros.add(txtCajaHasta);
@@ -376,7 +376,7 @@ public class ReportesFrame extends JInternalFrame {
      * Genera los cinco reportes de Ventas para el rango de fechas elegido.
      *
      * <ol>
-     *   <li>Lee y valida las fechas (dd/MM/yyyy). Si no se pueden interpretar, avisa y
+     *   <li>Lee y valida las fechas ({@code Fechas.leerFecha}: 1/10/2026 o 01/10/2026). Si no se pueden interpretar, avisa y
      *       corta sin consultar nada.</li>
      *   <li>Lee el límite de "Top productos" (50 si está vacío o no es un número).</li>
      *   <li>Pide cada reporte a {@code ReporteService}, que exige el permiso
@@ -390,10 +390,14 @@ public class ReportesFrame extends JInternalFrame {
         LocalDate desde;
         LocalDate hasta;
         try {
-            desde = LocalDate.parse(txtVentasDesde.getText().trim(), DF);
-            hasta = LocalDate.parse(txtVentasHasta.getText().trim(), DF);
-        } catch (DateTimeParseException ex) {
-            com.kiosco.util.Avisos.error(this, "Fechas inválidas. Use dd/MM/yyyy");
+            desde = com.kiosco.util.Fechas.leerFecha(txtVentasDesde.getText());
+            hasta = com.kiosco.util.Fechas.leerFecha(txtVentasHasta.getText());
+        } catch (IllegalArgumentException ex) {
+            com.kiosco.util.Avisos.error(this, ex.getMessage());
+            return;
+        }
+        if (desde.isAfter(hasta)) {
+            com.kiosco.util.Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
             return;
         }
 
@@ -409,7 +413,7 @@ public class ReportesFrame extends JInternalFrame {
             renderVentas(modelVentasDia, porDia);
 
             List<ReporteVentaItem> porFormaPago = reporteService.ventasPorFormaPago(desde, hasta, usuarioActual);
-            renderVentas(modelVentasFormaPago, porFormaPago);
+            renderVentas(modelVentasFormaPago, porFormaPago, com.kiosco.constants.FormaPago::etiqueta);
 
             List<ReporteVentaItem> porVendedor = reporteService.ventasPorVendedor(desde, hasta, usuarioActual);
             renderVentas(modelVentasVendedor, porVendedor);
@@ -435,10 +439,19 @@ public class ReportesFrame extends JInternalFrame {
      * el símbolo de moneda.
      */
     private void renderVentas(DefaultTableModel model, List<ReporteVentaItem> data) {
+        renderVentas(model, data, java.util.function.Function.identity());
+    }
+
+    /**
+     * Igual, pero mostrando cada etiqueta con un nombre legible: en "Por forma de pago" la base
+     * trae el código (CUENTA_CORRIENTE) y se muestra "Fiado".
+     */
+    private void renderVentas(DefaultTableModel model, List<ReporteVentaItem> data,
+                              java.util.function.Function<String, String> nombre) {
         model.setRowCount(0);
         for (ReporteVentaItem it : data) {
             model.addRow(new Object[]{
-                    it.getLabel(),
+                    nombre.apply(it.getLabel()),
                     it.getCantidad(),
                     formatMoney(it.getTotal())
             });
@@ -535,7 +548,7 @@ public class ReportesFrame extends JInternalFrame {
 
     /**
      * Genera el reporte de caja: un renglón por turno cuya apertura cae dentro del rango
-     * de fecha y hora (formato dd/MM/yyyy HH:mm). Muestra apertura, ventas en efectivo,
+     * de fecha y hora ({@code Fechas.leerFechaHora}: 1/10/2026 8:30). Muestra apertura, ventas en efectivo,
      * ingresos, egresos, monto de cierre y la diferencia del arqueo. Si el turno no tiene
      * fecha de cierre, esa celda queda vacía. La columna "Egresos($)" suma todo lo que
      * sale del cajón (retiros, egresos y pagos a proveedores). Maneja los errores igual que {@link #generarVentas()}: permiso,
@@ -545,10 +558,14 @@ public class ReportesFrame extends JInternalFrame {
         LocalDateTime desde;
         LocalDateTime hasta;
         try {
-            desde = LocalDateTime.parse(txtCajaDesde.getText().trim(), DTF);
-            hasta = LocalDateTime.parse(txtCajaHasta.getText().trim(), DTF);
-        } catch (DateTimeParseException ex) {
-            com.kiosco.util.Avisos.error(this, "Fechas inválidas. Use dd/MM/yyyy HH:mm");
+            desde = com.kiosco.util.Fechas.leerFechaHora(txtCajaDesde.getText());
+            hasta = com.kiosco.util.Fechas.leerFechaHora(txtCajaHasta.getText());
+        } catch (IllegalArgumentException ex) {
+            com.kiosco.util.Avisos.error(this, ex.getMessage());
+            return;
+        }
+        if (desde.isAfter(hasta)) {
+            com.kiosco.util.Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
             return;
         }
 

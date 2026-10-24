@@ -58,4 +58,17 @@ public class ThemeTablasTest {
         assertEquals(SwingConstants.RIGHT, alineacion(t, 1, 2));
         assertNotEquals(SwingConstants.RIGHT, alineacion(t, 1, 0));
     }
+
+    /** Los importes y porcentajes que ya vienen formateados como texto también van a la derecha. */
+    @Test
+    public void importesYPorcentajesEnTexto_seReconocen() {
+        assertTrue(Theme.esImporteOPorcentaje("$596.100,00"));
+        assertTrue(Theme.esImporteOPorcentaje("-$200,00"));
+        assertTrue(Theme.esImporteOPorcentaje("$ 1.234,5"));
+        assertTrue(Theme.esImporteOPorcentaje("12,5%"));
+        assertFalse(Theme.esImporteOPorcentaje("Efectivo"));
+        assertFalse("Un código de barras no es un importe", Theme.esImporteOPorcentaje("7790000400018"));
+        assertFalse(Theme.esImporteOPorcentaje("2026-10-01"));
+        assertFalse(Theme.esImporteOPorcentaje(Integer.valueOf(3)));
+    }
 }

@@ -200,8 +200,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoCC.DEUDA, TipoMovimientoCC.PAGO});
         txtDesde = new JTextField("", 8);
         txtHasta = new JTextField("", 8);
-        txtDesde.setToolTipText("dd/MM/yyyy (vacío = sin límite inferior)");
-        txtHasta.setToolTipText("dd/MM/yyyy (vacío = sin límite superior)");
+        txtDesde.setToolTipText("Ej. 1/10/2026 (vacío = sin límite inferior)");
+        txtHasta.setToolTipText("Ej. 1/10/2026 (vacío = sin límite superior)");
         JButton btnAplicar = new JButton("Aplicar filtros");
         btnAplicar.addActionListener(e -> filtrarMovimientos());
         cmbTipo.addActionListener(e -> filtrarMovimientos());
@@ -358,11 +358,18 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
     }
 
-    /** Convierte un texto dd/MM/yyyy en fecha; devuelve null si está vacío o es inválido (el filtro no se aplica). */
+    /**
+     * Convierte el texto de un filtro en fecha (acepta 1/10/2026 y 01/10/2026). Vacío = sin
+     * límite. Si no es una fecha válida se avisa y se devuelve null: antes se ignoraba en
+     * silencio y parecía que el filtro estaba aplicado.
+     */
     private LocalDate parseFecha(String s) {
         if (s == null || s.trim().isEmpty()) return null;
-        try { return LocalDate.parse(s.trim(), DMY); }
-        catch (Exception e) { return null; }
+        try { return com.kiosco.util.Fechas.leerFecha(s); }
+        catch (IllegalArgumentException e) {
+            com.kiosco.util.Avisos.advertencia(this, e.getMessage() + " Se muestra sin ese filtro.");
+            return null;
+        }
     }
 
     // ── Acciones ──

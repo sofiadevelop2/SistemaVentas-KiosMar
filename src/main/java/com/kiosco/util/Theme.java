@@ -318,14 +318,24 @@ public final class Theme {
         }
     }
 
+    /** Importe con símbolo de moneda o porcentaje, ya formateado como texto. */
+    private static final java.util.regex.Pattern IMPORTE_O_PORCENTAJE =
+        java.util.regex.Pattern.compile("^-?\\$\\s?-?[0-9][0-9.,]*$|^-?[0-9][0-9.,]*\\s?%$");
+
+    static boolean esImporteOPorcentaje(Object valor) {
+        return valor instanceof String && IMPORTE_O_PORCENTAJE.matcher(((String) valor).trim()).matches();
+    }
+
     /** Marca en la tabla que ya se le aplicó {@link #alinearNumeros}, para no envolverla dos veces. */
     private static final String TABLA_ALINEADA = "kiosmar.numerosAlineados";
 
     /**
      * Hace que los números de una tabla se vean alineados a la derecha, como en cualquier planilla,
      * para que las cifras de una columna se comparen de un vistazo. Solo afecta a las celdas que
-     * usan el dibujado por defecto y cuyo valor es un número; las columnas con su propio dibujado
-     * (importes con formato de moneda, estados) no cambian, y el texto queda como estaba.
+     * usan el dibujado por defecto y cuyo valor es un número o un importe ya formateado como
+     * texto ("$1.234,50", "-$200,00") o un porcentaje ("12,5%"); las columnas con su propio
+     * dibujado (estados) no cambian, y el resto del texto queda como estaba. Antes los importes
+     * en texto quedaban a la izquierda, pegados a la columna Cantidad.
      * Se aplica una sola vez por tabla.
      */
     public static void alinearNumeros(JTable tabla) {
@@ -339,7 +349,7 @@ public final class Theme {
             Component comp = base.getTableCellRendererComponent(t, valor, sel, foco, fila, col);
             if (comp instanceof javax.swing.JLabel) {
                 javax.swing.JLabel etiqueta = (javax.swing.JLabel) comp;
-                if (valor instanceof Number) {
+                if (valor instanceof Number || esImporteOPorcentaje(valor)) {
                     etiqueta.setHorizontalAlignment(SwingConstants.RIGHT);
                     forzado[0] = true;
                 } else if (forzado[0]) {
