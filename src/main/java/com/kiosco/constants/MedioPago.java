@@ -100,6 +100,11 @@ public enum MedioPago {
         return Arrays.stream(values()).filter(m -> m.enVentas).collect(Collectors.toList());
     }
 
+    /** Medios con los que un cliente puede pagar lo que fió: los de venta que no generan deuda. */
+    public static List<MedioPago> paraCobrarDeuda() {
+        return Arrays.stream(values()).filter(m -> m.enVentas && !m.generaDeuda).collect(Collectors.toList());
+    }
+
     /** Medios con los que se le puede pagar a un proveedor, en el orden en que se muestran. */
     public static List<MedioPago> paraCompras() {
         return Arrays.stream(values()).filter(m -> m.enCompras).collect(Collectors.toList());

@@ -39,4 +39,25 @@ public class UiErroresConexionTest {
         assertNull(UiErrores.mensajeSiEsFalloDeConexion(new SQLException("Duplicate entry", "23000")));
         assertNull(UiErrores.mensajeSiEsFalloDeConexion(null));
     }
+
+    /**
+     * Con la base caída, PermissionManager no puede leer el permiso y lo niega: el usuario no
+     * tiene que ver "Acción no autorizada" sino el aviso de conexión. Con la base andando, un
+     * rechazo es un rechazo real.
+     */
+    @Test
+    public void rechazoPorPermiso_conBaseCaida_muestraAvisoDeConexion() {
+        java.util.function.BooleanSupplier original = UiErrores.baseResponde;
+        com.kiosco.constants.SinPermisoException e =
+            new com.kiosco.constants.SinPermisoException("CAJA_MOVIMIENTOS", "No tiene permiso para registrar movimientos de caja.");
+        try {
+            UiErrores.baseResponde = () -> false;
+            assertEquals(UiErrores.MENSAJE_SIN_CONEXION, UiErrores.textoSinPermiso(e));
+            UiErrores.baseResponde = () -> true;
+            assertEquals("Acción no autorizada: No tiene permiso para registrar movimientos de caja.",
+                UiErrores.textoSinPermiso(e));
+        } finally {
+            UiErrores.baseResponde = original;
+        }
+    }
 }

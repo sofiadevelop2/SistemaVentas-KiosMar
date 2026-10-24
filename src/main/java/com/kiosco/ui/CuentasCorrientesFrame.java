@@ -1,6 +1,7 @@
 package com.kiosco.ui;
 
 import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.TipoMovimientoCC;
 
 import java.awt.BorderLayout;
@@ -408,9 +409,18 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                     return;
                 }
 
-                int opt = JOptionPane.showConfirmDialog(this, "¿Confirma el cobro de $" + monto + "?", "Confirmar", JOptionPane.YES_NO_OPTION);
-                if (opt == JOptionPane.YES_OPTION) {
-                    ccService.registrarPagoDeuda(id, monto, FormaPago.EFECTIVO, usuarioActual);
+                // Confirmación y medio en un solo paso: un botón por cada medio con el que se
+                // puede pagar una deuda (Efectivo entra a la caja; Transferencia / QR no).
+                java.util.List<MedioPago> medios = MedioPago.paraCobrarDeuda();
+                Object[] opciones = new Object[medios.size() + 1];
+                for (int i = 0; i < medios.size(); i++) opciones[i] = medios.get(i).getEtiqueta();
+                opciones[medios.size()] = "Cancelar";
+                int opt = JOptionPane.showOptionDialog(this,
+                    "Cobrar " + com.kiosco.util.Formato.moneda(monto) + " a " + cliente + ".\n¿Cómo paga?",
+                    "Confirmar cobro", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                    null, opciones, opciones[0]);
+                if (opt >= 0 && opt < medios.size()) {
+                    ccService.registrarPagoDeuda(id, monto, medios.get(opt).getCodigo(), usuarioActual);
                     loadData();
                     com.kiosco.util.Avisos.exito(this, "Pago registrado correctamente.");
                 }

@@ -305,6 +305,11 @@ public class CuentaCorrienteService {
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto debe ser mayor a cero.");
         com.kiosco.util.Montos.validarEscalaYMaximo(monto, "El monto del pago", com.kiosco.util.Montos.MAXIMO);
+        MedioPago medio = MedioPago.desdeCodigo(formaPago);
+        if (medio == null || !MedioPago.paraCobrarDeuda().contains(medio))
+            throw new IllegalArgumentException("Forma de pago no válida para cobrar una deuda: "
+                + com.kiosco.constants.FormaPago.etiqueta(formaPago));
+        formaPago = medio.getCodigo(); // se guarda siempre el código exacto
 
         EntityManager em = HibernateUtil.getEntityManager();
         try {

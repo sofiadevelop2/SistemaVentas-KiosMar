@@ -223,6 +223,46 @@ public class ClienteServiceEdicionTest {
         assertEquals(0, new BigDecimal("300.00").compareTo(ccService.findByClienteId(c.getId()).getSaldoDeuda()));
     }
 
+    /**
+     * Pago de un fiado por transferencia: baja la deuda y no toca la caja (ni siquiera la
+     * necesita abierta). Antes la pantalla lo registraba siempre como efectivo y la caja
+     * esperaba plata que no estaba.
+     */
+    @Test
+    public void cobroDeFiadoPorTransferencia_bajaLaDeuda_yNoTocaLaCaja() throws Exception {
+        Usuario admin = crearAdmin();
+        Cliente c = crearClienteConDeuda(admin, "800.00");
+        CuentaCorriente cc = ccService.findByClienteId(c.getId());
+
+        ccService.registrarPagoDeuda(cc.getId(), new BigDecimal("300.00"),
+            com.kiosco.constants.FormaPago.TRANSFERENCIA, admin); // con la caja cerrada
+        assertEquals(0, new BigDecimal("500.00").compareTo(ccService.findByClienteId(c.getId()).getSaldoDeuda()));
+
+        CajaService caja = new CajaService();
+        caja.abrirCaja(admin, new BigDecimal("1000.00"));
+        ccService.registrarPagoDeuda(cc.getId(), new BigDecimal("100.00"),
+            com.kiosco.constants.FormaPago.TRANSFERENCIA, admin);
+        assertEquals("La caja no se entera", 0,
+            new BigDecimal("1000.00").compareTo(caja.calcularEfectivoEsperado(caja.getTurnoActivo())));
+        assertEquals(0, new BigDecimal("400.00").compareTo(ccService.findByClienteId(c.getId()).getSaldoDeuda()));
+    }
+
+    /** Un fiado no se paga con "Fiado": se rechaza y la deuda queda igual. */
+    @Test
+    public void cobroDeFiadoConFormaInvalida_seRechaza() throws Exception {
+        Usuario admin = crearAdmin();
+        Cliente c = crearClienteConDeuda(admin, "800.00");
+        CuentaCorriente cc = ccService.findByClienteId(c.getId());
+        try {
+            ccService.registrarPagoDeuda(cc.getId(), new BigDecimal("300.00"),
+                com.kiosco.constants.FormaPago.CUENTA_CORRIENTE, admin);
+            fail("No se paga un fiado con fiado");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("Fiado"));
+        }
+        assertEquals(0, new BigDecimal("800.00").compareTo(ccService.findByClienteId(c.getId()).getSaldoDeuda()));
+    }
+
     private long cuentasDe(Integer clienteId) {
         EntityManager em = HibernateUtil.getEntityManager();
         try {

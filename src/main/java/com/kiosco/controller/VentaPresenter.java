@@ -398,7 +398,7 @@ public class VentaPresenter {
     } catch (com.kiosco.constants.SinPermisoException e) {
         // Falta de permiso (no es una falla técnica). Se informa por la vista
         // para no usar Swing dentro del presenter.
-        view.mostrarError("Acción no autorizada: " + e.getMessage());
+        view.mostrarError(com.kiosco.util.UiErrores.textoSinPermiso(e));
     } catch (IllegalStateException e) {
         // Errores de regla de negocio (Caja cerrada, etc.)
         view.mostrarError(e.getMessage());

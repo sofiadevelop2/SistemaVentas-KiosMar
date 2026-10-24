@@ -80,16 +80,40 @@ public final class UiErrores {
     }
 
     /**
-     * Rechazo por falta de permiso.
+     * Rechazo por falta de permiso. Si en realidad la base no responde (y por eso no se pudo
+     * leer el permiso), se muestra el aviso de conexión en su lugar.
      *
      * No se loguea como error porque no lo es: el sistema funcionó exactamente
      * como debía. El título dice qué pasó y el cuerpo es el mensaje del Service,
      * sin el prefijo "Error al..." que haría parecer que algo se rompió.
      */
     public static void sinPermiso(Component padre, SinPermisoException e) {
+        if (!baseResponde.getAsBoolean()) {
+            log.warn("Permiso {} no verificable: la base no responde", e.getPermiso());
+            JOptionPane.showMessageDialog(padre, MENSAJE_SIN_CONEXION, "Sin conexión", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
         log.info("Acceso denegado por falta del permiso {}", e.getPermiso());
         JOptionPane.showMessageDialog(padre, e.getMessage(),
             "Acción no autorizada", JOptionPane.WARNING_MESSAGE);
+    }
+
+    /**
+     * Prueba rápida de que la base responde (ver {@code HibernateUtil.baseResponde}). Es un
+     * campo para que los tests lo reemplacen sin necesitar un MySQL caído.
+     */
+    static java.util.function.BooleanSupplier baseResponde = HibernateUtil::baseResponde;
+
+    /**
+     * Texto para un rechazo por permiso, sin abrir diálogos (lo usa el punto de venta).
+     * <p>
+     * Con la base caída, {@code PermissionManager} no puede leer los permisos y niega por
+     * seguridad: sin esta verificación el usuario vería "Acción no autorizada" y buscaría un
+     * problema de permisos que no existe. Si la base no responde, se devuelve el aviso de
+     * conexión; si responde, el rechazo es real y se devuelve su mensaje.
+     */
+    public static String textoSinPermiso(SinPermisoException e) {
+        return baseResponde.getAsBoolean() ? "Acción no autorizada: " + e.getMessage() : MENSAJE_SIN_CONEXION;
     }
 
     /**
