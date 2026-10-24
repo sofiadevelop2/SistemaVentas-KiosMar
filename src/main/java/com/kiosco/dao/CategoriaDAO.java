@@ -148,7 +148,14 @@ public class CategoriaDAO {
                 em.persist(c);
                 em.flush();          // asigna el id generado al objeto recibido
             } else {
-                em.merge(c);
+                // Solo los datos de la ficha, sobre la fila actual. No se usa em.merge(): copiaría
+                // el objeto de la pantalla tal como estaba al abrirla.
+                Categoria enBase = em.find(Categoria.class, c.getId());
+                if (enBase == null) throw new IllegalArgumentException("La categoría ya no existe.");
+                enBase.setNombre(c.getNombre());
+                enBase.setDescripcion(c.getDescripcion());
+                enBase.setCodigoRapido(c.getCodigoRapido());
+                enBase.setActiva(c.isActiva());
             }
             em.getTransaction().commit();
         } catch (Exception e) {

@@ -103,7 +103,16 @@ public class ProveedorDAO {
                 em.persist(p);
                 em.flush();          // asigna el id generado al objeto recibido
             } else {
-                em.merge(p);
+                // Solo los datos de la ficha, sobre la fila actual. No se usa em.merge(): copiaría
+                // el objeto de la pantalla tal como estaba al abrirla.
+                Proveedor enBase = em.find(Proveedor.class, p.getId());
+                if (enBase == null) throw new IllegalArgumentException("El proveedor ya no existe.");
+                enBase.setNombre(p.getNombre());
+                enBase.setCuit(p.getCuit());
+                enBase.setTelefono(p.getTelefono());
+                enBase.setEmail(p.getEmail());
+                enBase.setDireccion(p.getDireccion());
+                enBase.setActivo(p.isActivo());
             }
             em.getTransaction().commit();
         } catch (Exception e) {

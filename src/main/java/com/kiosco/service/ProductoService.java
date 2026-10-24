@@ -329,22 +329,30 @@ public class ProductoService {
      * @throws IllegalArgumentException si el stock cambió en la base y también en la pantalla
      */
     public Producto save(Producto producto, Integer stockAlAbrir, Usuario usuario) throws Exception {
-        if (producto.getId() != null && stockAlAbrir != null) {
-            Producto enBase = productoDAO.findById(producto.getId());
-            int stockBase = (enBase != null && enBase.getStockActual() != null) ? enBase.getStockActual() : 0;
-            int stockPantalla = producto.getStockActual() != null ? producto.getStockActual() : 0;
-            if (stockPantalla == stockAlAbrir) {
-                producto.setStockActual(stockBase);
-            } else if (stockBase != stockAlAbrir) {
-                throw new IllegalArgumentException("El stock de '" + producto.getNombre()
-                    + "' cambió mientras lo editabas (se vendió o se compró): ahora hay " + stockBase
-                    + ". Cerrá y volvé a abrir el producto para ajustarlo sobre el número actual.");
-            }
-        }
-        return save(producto, usuario);
+        return guardar(producto, stockAlAbrir, usuario);
     }
 
     public Producto save(Producto producto, Usuario usuario) throws Exception {
+        return guardar(producto, null, usuario);
+    }
+
+    /**
+     * Decide el stock que se guarda en una edición, comparando con la fila actual (ya leída y
+     * bloqueada dentro de la transacción, así ninguna venta se cuela entre la lectura y el
+     * guardado; antes se leía afuera y una venta en ese instante podía perderse).
+     */
+    private static int stockAGuardar(Producto producto, Integer stockAlAbrir, int stockBase) {
+        int stockPantalla = producto.getStockActual() != null ? producto.getStockActual() : 0;
+        if (stockAlAbrir == null) return stockPantalla;
+        if (stockPantalla == stockAlAbrir) return stockBase;   // no se tocó: queda el de la base
+        if (stockBase != stockAlAbrir)
+            throw new IllegalArgumentException("El stock de '" + producto.getNombre()
+                + "' cambió mientras lo editabas (se vendió o se compró): ahora hay " + stockBase
+                + ". Cerrá y volvé a abrir el producto para ajustarlo sobre el número actual.");
+        return stockPantalla;
+    }
+
+    private Producto guardar(Producto producto, Integer stockAlAbrir, Usuario usuario) throws Exception {
         if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION)) {
             throw new SinPermisoException(Permisos.PRODUCTOS_GESTION,
                 "No tiene permiso para crear o editar productos.");
@@ -362,16 +370,6 @@ public class ProductoService {
         
         boolean esNuevo = producto.getId() == null;
 
-        // 4. Stock anterior: se lee ANTES de persistir. Si se leyera después de
-        //    productoDAO.save() se releería el stock recién escrito, la comparación con
-        //    el nuevo nunca detectaría el cambio y no se generaría el MovimientoStock.
-        int stockAnterior = 0;
-        if (!esNuevo) {
-            Producto anterior = productoDAO.findById(producto.getId());
-            stockAnterior = (anterior != null && anterior.getStockActual() != null)
-                ? anterior.getStockActual() : 0;
-        }
-        int stockNuevo = producto.getStockActual() != null ? producto.getStockActual() : 0;
 
         // 5. Producto + MovimientoStock en UNA SOLA transacción (todo o nada): si fallara el
         //    insert del movimiento, el stock no puede quedar cambiado sin rastro. Mismo
@@ -382,6 +380,19 @@ public class ProductoService {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
+
+            // 4. Stock anterior: se lee dentro de la transacción, con la fila bloqueada hasta
+            //    el commit, y ANTES de guardar (después se releería el recién escrito y no se
+            //    generaría el MovimientoStock).
+            int stockAnterior = 0;
+            if (!esNuevo) {
+                Producto anterior = em.find(Producto.class, producto.getId(),
+                    javax.persistence.LockModeType.PESSIMISTIC_WRITE);
+                if (anterior == null) throw new IllegalArgumentException("El producto ya no existe.");
+                stockAnterior = anterior.getStockActual() != null ? anterior.getStockActual() : 0;
+                producto.setStockActual(stockAGuardar(producto, stockAlAbrir, stockAnterior));
+            }
+            int stockNuevo = producto.getStockActual() != null ? producto.getStockActual() : 0;
 
             resultado = productoDAO.save(producto, em);
 
@@ -397,6 +408,11 @@ public class ProductoService {
             }
 
             em.getTransaction().commit();
+        } catch (IllegalArgumentException e) {
+            // Regla de negocio (stock cambiado mientras se editaba, producto borrado): se
+            // muestra tal cual, no como falla del sistema.
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
         } catch (RuntimeException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw new SQLException("Error al guardar el producto: " + e.getMessage(), e);

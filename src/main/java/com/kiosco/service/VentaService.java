@@ -416,6 +416,14 @@ public class VentaService {
             } else {
                 venta.setClienteNombre(null);
             }
+            // Los productos de la venta se bloquean ANTES de guardarla, de menor a mayor id
+            // (siempre en el mismo orden). Guardar la venta guarda también sus renglones
+            // (cascada), y cada renglón toma el producto en modo compartido: si el bloqueo
+            // exclusivo se pidiera después, una edición de la ficha del producto o otra venta
+            // con los mismos productos podía trabarse con esta (deadlock: MySQL corta una).
+            // Medido en MariaDB: con ventas y fichas simultáneas, 8-12 fichas cortadas de 150.
+            venta.getDetalles().stream().map(d -> d.getProducto().getId()).distinct().sorted()
+                .forEach(id -> em.find(Producto.class, id, javax.persistence.LockModeType.PESSIMISTIC_WRITE));
             ventaDAO.insert(venta, em);   // persist + flush → venta.id queda seteado
             ventaId = venta.getId();
 

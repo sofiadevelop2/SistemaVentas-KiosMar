@@ -59,15 +59,45 @@ public class ProductoDAO {
      * transacción: si el movimiento falla, el stock no queda cambiado.
      * No abre ni cierra transacción: eso lo hace quien llama.
      *
-     * <p>Sin id es un producto nuevo y se inserta ({@code persist}); con id es una edición
-     * y se copia su estado sobre la fila existente ({@code merge}).</p>
+     * <p>Sin id es un producto nuevo y se inserta ({@code persist}). Con id es una edición:
+     * se lee la fila (bloqueada hasta el commit) y se le copian solo los datos de la ficha
+     * ({@link #copiarFicha}). No se usa {@code em.merge}: copiaría sobre la base el objeto de
+     * la pantalla tal como estaba al abrirla.</p>
      *
      * @param p  producto a crear o actualizar
      * @param em EntityManager de quien llama, con la transacción abierta
      * @return el producto ya gestionado (con id asignado si era nuevo)
      */
     public Producto save(Producto p, EntityManager em) {
-        return (p.getId() == null) ? persistirNuevo(em, p) : em.merge(p);
+        if (p.getId() == null) return persistirNuevo(em, p);
+        Producto enBase = em.find(Producto.class, p.getId(), javax.persistence.LockModeType.PESSIMISTIC_WRITE);
+        if (enBase == null) throw new IllegalArgumentException("El producto ya no existe.");
+        copiarFicha(p, enBase, em);
+        return enBase;
+    }
+
+    /**
+     * Copia los datos que se editan en la ficha del producto sobre la fila gestionada.
+     * Categoría y proveedor se toman por id (referencia), no como objetos de la pantalla.
+     */
+    private static void copiarFicha(Producto desde, Producto hacia, EntityManager em) {
+        hacia.setCodigoBarras(desde.getCodigoBarras());
+        hacia.setNombre(desde.getNombre());
+        hacia.setDescripcion(desde.getDescripcion());
+        hacia.setCategoria(desde.getCategoria() != null && desde.getCategoria().getId() != null
+            ? em.getReference(com.kiosco.model.Categoria.class, desde.getCategoria().getId()) : null);
+        hacia.setProveedor(desde.getProveedor() != null && desde.getProveedor().getId() != null
+            ? em.getReference(com.kiosco.model.Proveedor.class, desde.getProveedor().getId()) : null);
+        hacia.setPrecioCompra(desde.getPrecioCompra());
+        hacia.setPrecioVenta(desde.getPrecioVenta());
+        hacia.setStockActual(desde.getStockActual());
+        hacia.setStockMinimo(desde.getStockMinimo());
+        hacia.setStockMaximo(desde.getStockMaximo());
+        hacia.setUnidadMedida(desde.getUnidadMedida());
+        hacia.setFechaVencimiento(desde.getFechaVencimiento());
+        hacia.setControlaStock(desde.getControlaStock());
+        hacia.setControlaVencimiento(desde.getControlaVencimiento());
+        hacia.setActivo(desde.isActivo());
     }
 
     /**
@@ -83,7 +113,7 @@ public class ProductoDAO {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
-            Producto resultado = (p.getId() == null) ? persistirNuevo(em, p) : em.merge(p);
+            Producto resultado = save(p, em);
             em.getTransaction().commit();
             return resultado;
         } catch (Exception e) {
