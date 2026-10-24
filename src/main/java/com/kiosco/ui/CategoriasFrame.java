@@ -85,8 +85,7 @@ public class CategoriasFrame extends JInternalFrame {
         setLayout(new BorderLayout());
         
         // --- PANEL BÚSQUEDA ---
-        JPanel pSearch = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pSearch.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 4)); // sin marco con título, como los demás listados
+        JPanel pSearch = com.kiosco.ui.soporte.FilaDeControles.panel();
         pSearch.add(new JLabel("Buscar:"));
         txtBuscar = new JTextField(20);
         pSearch.add(txtBuscar);
@@ -97,20 +96,19 @@ public class CategoriasFrame extends JInternalFrame {
         chkMostrarInactivos = new JCheckBox("Mostrar Inactivos");
         pSearch.add(chkMostrarInactivos);
         
-        // --- PANEL BOTONES CRUD ---
-        JPanel pCrud = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        // --- BARRA DE ACCIONES: botones y, seguido, el resumen ---
         btnNuevo = new JButton("Nueva Categoría");
-        pCrud.add(btnNuevo);
+        barraResumen.agregarAccion(btnNuevo);
         btnEliminar = new JButton("Eliminar");
-        pCrud.add(btnEliminar);
+        barraResumen.agregarAccion(btnEliminar);
         JLabel hintCat = new JLabel("  (doble clic en una fila para editar)");
         hintCat.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
-        pCrud.add(hintCat);
+        barraResumen.agregarAccion(hintCat);
         
         // --- COMBINAR PANELES ---
         JPanel pNorth = new JPanel(new BorderLayout());
         pNorth.add(pSearch, BorderLayout.NORTH);
-        pNorth.add(pCrud, BorderLayout.CENTER);
+        pNorth.add(barraResumen, BorderLayout.CENTER);
         add(pNorth, BorderLayout.NORTH);
         
         // --- TABLA ---
@@ -169,8 +167,6 @@ public class CategoriasFrame extends JInternalFrame {
         add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
             "No hay categorías para mostrar",
             "Probá limpiar el filtro, o creá una nueva con \"Nueva Categoría\""), BorderLayout.CENTER);
-
-        add(barraResumen, BorderLayout.SOUTH);
         
         // EVENTOS
         btnBuscar.addActionListener(e -> loadData());

@@ -3,7 +3,6 @@ package com.kiosco.ui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.FlowLayout;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
@@ -14,8 +13,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import javax.swing.Box;
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -299,8 +296,8 @@ public class ProductManagementFrame extends JInternalFrame {
     }
     
     /**
-     * Acomoda los componentes: arriba la búsqueda, los botones y el aviso de reposición; al centro la
-     * tabla (con un mensaje cuando no hay filas); abajo el resumen de cantidades.
+     * Acomoda los componentes: arriba la búsqueda y, debajo, la barra con los botones seguidos del
+     * resumen de cantidades; el resto es la tabla (con un mensaje cuando no hay filas).
      *
      * El botón "Editar" existe pero no se agrega al diseño: la edición se abre con doble clic en la fila,
      * como indica la leyenda junto a los botones.
@@ -309,8 +306,7 @@ public class ProductManagementFrame extends JInternalFrame {
         setLayout(new BorderLayout());
         
         // Panel Búsqueda
-        JPanel pSearch = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pSearch.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 4)); // sin marco con título, como los demás listados
+        JPanel pSearch = com.kiosco.ui.soporte.FilaDeControles.panel();
         pSearch.add(new JLabel("Buscar:"));
         pSearch.add(txtBusqueda);
         pSearch.add(new JLabel("Categoría:"));
@@ -319,33 +315,27 @@ public class ProductManagementFrame extends JInternalFrame {
         pSearch.add(btnLimpiar);
         pSearch.add(chkMostrarInactivos);
         
-        // Panel Botones
-        JPanel pBtns = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pBtns.add(btnNuevo);
-        pBtns.add(btnEditar);
-        pBtns.add(btnEliminar);
+        // Barra de acciones: botones y, seguido, el resumen de cantidades
+        barraResumen.agregarAccion(btnNuevo);
+        barraResumen.agregarAccion(btnEditar);
+        barraResumen.agregarAccion(btnEliminar);
 
-        JLabel lblHintEditar = new JLabel("  (doble clic en una fila para editar)");
+        JLabel lblHintEditar = new JLabel("  (doble clic en una fila para editar)  ");
         lblHintEditar.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
-        pBtns.add(lblHintEditar);
+        barraResumen.agregarAccion(lblHintEditar);
 
-        pBtns.add(Box.createHorizontalStrut(12)); // separa las acciones de los filtros rápidos
-
-        pBtns.add(btnStockBajo);            // Alerta rápida
-        pBtns.add(btnPorVencer);            // Alerta rápida
-        pBtns.add(btnActualizacionMasiva);  // Actualización masiva de precios
- 
+        barraResumen.agregarAccion(btnStockBajo);            // Alerta rápida
+        barraResumen.agregarAccion(btnPorVencer);            // Alerta rápida
+        barraResumen.agregarAccion(btnActualizacionMasiva);  // Actualización masiva de precios
 
         JPanel top = new JPanel(new BorderLayout());
         top.add(pSearch, BorderLayout.NORTH);
-        top.add(pBtns, BorderLayout.CENTER);
+        top.add(barraResumen, BorderLayout.CENTER);
         
         add(top, BorderLayout.NORTH);
         add(Theme.tablaConEstadoVacio(tblProductos,
             "No hay productos para mostrar",
             "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Producto\""), BorderLayout.CENTER);
-
-        add(barraResumen, BorderLayout.SOUTH);
     }
     
     /**

@@ -4,9 +4,6 @@ import com.kiosco.constants.EstadoCompra;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -16,7 +13,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
@@ -104,7 +100,7 @@ public class HistorialComprasFrame extends JInternalFrame {
      * La tabla no es editable: el historial solo se consulta.
      */
     private void initializeComponents() {
-        txtBusquedaGeneral = new JTextField(30);
+        txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
         txtBusquedaGeneral.setToolTipText("Buscar por ID, Proveedor, Factura, etc.");
 
         txtDesde = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(6));
@@ -188,40 +184,38 @@ public class HistorialComprasFrame extends JInternalFrame {
     }
     
 
-    /** Arma la pantalla: panel de filtros arriba, tabla en el centro y resumen con botones abajo. */
+    /**
+     * Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones sobre la compra
+     * elegida seguidas del resumen; el resto es la tabla.
+     */
     private void setupLayout() {
         setLayout(new BorderLayout());
 
-        // Una sola fila, sin marco con título (como los demás listados): búsqueda de texto
-        // (ocupa lo que sobra), fechas, estado y Buscar/Limpiar, que aplican todo junto.
-        JPanel pFiltros = new JPanel(new GridBagLayout());
-        pFiltros.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(0, 4, 0, 4);
-        gbc.anchor = GridBagConstraints.WEST;
-        gbc.gridy = 0;
-        gbc.gridx=0; pFiltros.add(new JLabel("Buscar:"), gbc);
-        gbc.gridx=1; gbc.fill=GridBagConstraints.HORIZONTAL; gbc.weightx=1.0;
-        pFiltros.add(txtBusquedaGeneral, gbc);
-        gbc.fill=GridBagConstraints.NONE; gbc.weightx=0;
-        gbc.gridx=2; pFiltros.add(new JLabel("Desde:"), gbc);
-        gbc.gridx=3; pFiltros.add(txtDesde, gbc);
-        gbc.gridx=4; pFiltros.add(new JLabel("Hasta:"), gbc);
-        gbc.gridx=5; pFiltros.add(txtHasta, gbc);
-        gbc.gridx=6; pFiltros.add(new JLabel("Estado:"), gbc);
-        gbc.gridx=7; pFiltros.add(cmbEstadoFiltro, gbc);
-        gbc.gridx=8; pFiltros.add(btnBuscar, gbc);
-        gbc.gridx=9; pFiltros.add(btnLimpiar, gbc);
+        // Fechas, estado y Buscar/Limpiar aplican todo junto.
+        JPanel pFiltros = com.kiosco.ui.soporte.FilaDeControles.panel();
+        pFiltros.add(new JLabel("Buscar:"));
+        pFiltros.add(txtBusquedaGeneral);
+        pFiltros.add(new JLabel("Desde:"));
+        pFiltros.add(txtDesde);
+        pFiltros.add(new JLabel("Hasta:"));
+        pFiltros.add(txtHasta);
+        pFiltros.add(new JLabel("Estado:"));
+        pFiltros.add(cmbEstadoFiltro);
+        pFiltros.add(btnBuscar);
+        pFiltros.add(btnLimpiar);
 
-        add(pFiltros, BorderLayout.NORTH);
-        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tbl,
-            "No hay compras en este período",
-            "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
-        
         // Mismo orden que Historial de Ventas: la acción irreversible (Anular) al final.
         barraResumen.agregarAccion(btnVerDetalle);
         barraResumen.agregarAccion(btnAnular);
-        add(barraResumen, BorderLayout.SOUTH);
+
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(pFiltros, BorderLayout.NORTH);
+        arriba.add(barraResumen, BorderLayout.CENTER);
+
+        add(arriba, BorderLayout.NORTH);
+        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tbl,
+            "No hay compras en este período",
+            "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
     }
 
     /** Conecta botones, el combo de estado y el doble clic en una fila (abre el detalle). */

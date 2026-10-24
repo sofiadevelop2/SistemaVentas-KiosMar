@@ -4,14 +4,10 @@ import com.kiosco.constants.TipoMovimientoStock;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JInternalFrame;
@@ -114,16 +110,12 @@ public class MovimientosStockFrame extends JInternalFrame {
         cargarDatos();
     }
 
-    /** Arma los filtros, la tabla (con renderers de color y tooltip), el resumen inferior y los eventos. */
+    /** Arma los filtros y la barra de acciones con el resumen arriba, la tabla (con renderers de color y tooltip) y los eventos. */
     private void initComponents() {
         setLayout(new BorderLayout());
 
         // --- Filtros: una sola fila, sin marco con título (como los demás listados) ---
-        JPanel pFiltros = new JPanel(new GridBagLayout());
-        pFiltros.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(0, 4, 0, 4);
-        gbc.anchor = GridBagConstraints.WEST;
+        JPanel pFiltros = com.kiosco.ui.soporte.FilaDeControles.panel();
 
         txtProducto = new JTextField(20);
         cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoStock.ENTRADA, TipoMovimientoStock.SALIDA});
@@ -132,21 +124,16 @@ public class MovimientosStockFrame extends JInternalFrame {
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
 
-        gbc.gridy = 0;
-        gbc.gridx = 0; pFiltros.add(new JLabel("Producto:"), gbc);
-        gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
-        pFiltros.add(txtProducto, gbc);
-        gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-        gbc.gridx = 2; pFiltros.add(new JLabel("Tipo:"), gbc);
-        gbc.gridx = 3; pFiltros.add(cmbTipo, gbc);
-        gbc.gridx = 4; pFiltros.add(new JLabel("Desde:"), gbc);
-        gbc.gridx = 5; pFiltros.add(spnDesde, gbc);
-        gbc.gridx = 6; pFiltros.add(new JLabel("Hasta:"), gbc);
-        gbc.gridx = 7; pFiltros.add(spnHasta, gbc);
-        gbc.gridx = 8; pFiltros.add(btnBuscar, gbc);
-        gbc.gridx = 9; pFiltros.add(btnLimpiar, gbc);
-
-        add(pFiltros, BorderLayout.NORTH);
+        pFiltros.add(new JLabel("Producto:"));
+        pFiltros.add(txtProducto);
+        pFiltros.add(new JLabel("Tipo:"));
+        pFiltros.add(cmbTipo);
+        pFiltros.add(new JLabel("Desde:"));
+        pFiltros.add(spnDesde);
+        pFiltros.add(new JLabel("Hasta:"));
+        pFiltros.add(spnHasta);
+        pFiltros.add(btnBuscar);
+        pFiltros.add(btnLimpiar);
 
         // --- Tabla ---
         model = new DefaultTableModel(
@@ -174,7 +161,11 @@ public class MovimientosStockFrame extends JInternalFrame {
         btnVerComprobante.setToolTipText("Abre la compra que originó este movimiento");
         btnVerComprobante.setEnabled(false);
         barraResumen.agregarAccion(btnVerComprobante);
-        add(barraResumen, BorderLayout.SOUTH);
+
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(pFiltros, BorderLayout.NORTH);
+        arriba.add(barraResumen, BorderLayout.CENTER);
+        add(arriba, BorderLayout.NORTH);
 
         // El botón solo tiene sentido si la fila elegida vino de un comprobante (COMPRA);
         // los AJUSTE y los movimientos sin referencia no tienen a dónde llevar.

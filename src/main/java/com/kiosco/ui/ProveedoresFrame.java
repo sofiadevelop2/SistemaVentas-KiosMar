@@ -3,7 +3,6 @@ package com.kiosco.ui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.FlowLayout;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
@@ -12,7 +11,6 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JInternalFrame;
@@ -196,38 +194,34 @@ public class ProveedoresFrame extends JInternalFrame {
     }
     
     /**
-     * Acomoda los componentes: arriba la búsqueda y los botones; al centro la tabla (con un mensaje
-     * cuando no hay filas); abajo el resumen.
+     * Acomoda los componentes: arriba la búsqueda y, debajo, la barra con los botones seguidos del
+     * resumen; el resto es la tabla (con un mensaje cuando no hay filas).
      */
     private void setupLayout() {
         setLayout(new BorderLayout());
         
-        JPanel pSearch = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pSearch.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 4)); // sin marco con título, como los demás listados
+        JPanel pSearch = com.kiosco.ui.soporte.FilaDeControles.panel();
         pSearch.add(new JLabel("Buscar:"));
         pSearch.add(txtBuscar);
         pSearch.add(btnBuscar);
         pSearch.add(btnLimpiar);
         pSearch.add(chkMostrarInactivos);
         
-        JPanel pBtns = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pBtns.add(btnNuevo);
-        pBtns.add(btnEliminar);
-        pBtns.add(btnHistorial);
+        barraResumen.agregarAccion(btnNuevo);
+        barraResumen.agregarAccion(btnEliminar);
+        barraResumen.agregarAccion(btnHistorial);
         JLabel hintProv = new JLabel("  (doble clic en una fila para editar)");
         hintProv.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
-        pBtns.add(hintProv);
+        barraResumen.agregarAccion(hintProv);
         
         JPanel top = new JPanel(new BorderLayout());
         top.add(pSearch, BorderLayout.NORTH);
-        top.add(pBtns, BorderLayout.CENTER);
+        top.add(barraResumen, BorderLayout.CENTER);
         
         add(top, BorderLayout.NORTH);
         add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
             "No hay proveedores para mostrar",
             "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Proveedor\""), BorderLayout.CENTER);
-
-        add(barraResumen, BorderLayout.SOUTH);
     }
     
     /**
