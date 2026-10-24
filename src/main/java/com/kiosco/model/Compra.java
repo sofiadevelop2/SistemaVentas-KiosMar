@@ -159,7 +159,6 @@ public class Compra {
     public void setNumeroFactura(String numeroFactura) { this.numeroFactura = numeroFactura; }
 
     public BigDecimal getTotalCompra() { return totalCompra; }
-    public BigDecimal totalCompra()    { return totalCompra; } // alias de getTotalCompra()
     public void setTotalCompra(BigDecimal totalCompra) { this.totalCompra = totalCompra; }
 
     public String getEstadoCompra() { return estadoCompra; }

@@ -354,11 +354,6 @@ public class CuentaCorrienteService {
         }
     }
 
-    /** Mismo comportamiento que {@link #registrarPagoDeuda}; es un nombre alternativo para quien lo invoca. */
-    public void registrarPago(Integer ccId, BigDecimal monto, String formaPago, Usuario usuario) throws Exception {
-        registrarPagoDeuda(ccId, monto, formaPago, usuario);
-    }
-
     /**
      * Actualiza el límite de crédito de una cuenta: el tope de deuda que se le permite al cliente.
      * Cero significa sin tope. Bajar el límite por debajo de la deuda actual no obliga al cliente a

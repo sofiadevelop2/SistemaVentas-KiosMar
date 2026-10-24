@@ -101,30 +101,6 @@ public class ProductoDAO {
     }
 
     /**
-     * Crea o actualiza el producto en su propia transacción (abre, guarda, confirma). Sin
-     * id lo inserta; con id actualiza la fila existente.
-     *
-     * @param p producto a guardar
-     * @return el producto guardado; si era nuevo, ya tiene su id
-     * @throws SQLException si falla el guardado; antes se hace rollback (se deshace la
-     *                      transacción)
-     */
-    public Producto save(Producto p) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
-            Producto resultado = save(p, em);
-            em.getTransaction().commit();
-            return resultado;
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al guardar producto: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
      * Inserta un producto nuevo. El {@code flush} fuerza el INSERT de inmediato, para que
      * la base asigne el id (clave autogenerada) y quien llama ya lo pueda usar, por ejemplo
      * para registrar el movimiento de stock inicial.

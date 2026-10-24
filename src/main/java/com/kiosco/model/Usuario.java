@@ -10,8 +10,6 @@ import javax.persistence.JoinColumn;
 import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import java.time.LocalDateTime;
-// Necesario para hasPermission()
-import com.kiosco.util.PermissionManager;
 import org.hibernate.Hibernate;
 
 /**
@@ -138,11 +136,6 @@ public class Usuario {
     public String getNombreCompleto() {
         if (apellido == null || apellido.isEmpty()) return nombre;
         return nombre + " " + apellido;
-    }
-
-    /** Consulta al PermissionManager si este usuario tiene el permiso indicado (lo usan las vistas). */
-    public boolean hasPermission(String permiso) {
-        return PermissionManager.getInstance().hasPermission(this, permiso);
     }
 
     /**

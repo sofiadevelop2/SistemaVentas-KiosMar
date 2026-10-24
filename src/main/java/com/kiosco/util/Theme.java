@@ -412,7 +412,6 @@ public final class Theme {
     public static void positive(AbstractButton b)    { applyButtonStyle(b, "positive"); }
     public static void destructive(AbstractButton b) { applyButtonStyle(b, "destructive"); }
     public static void warning(AbstractButton b)     { applyButtonStyle(b, "warning"); }
-    public static void secondary(AbstractButton b)   { applyButtonStyle(b, "secondary"); }
 
     /**
      * Estila los JButton de ACCIÓN (primary/positive/destructive); los comunes quedan nativos.

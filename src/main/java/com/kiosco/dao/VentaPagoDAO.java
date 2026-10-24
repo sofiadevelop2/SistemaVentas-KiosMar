@@ -52,27 +52,6 @@ public class VentaPagoDAO {
     }
 
     /**
-     * Pagos registrados de una venta, en el orden en que se cargaron (por {@code id}).
-     * Lo usa el historial de ventas para mostrar con qué se pagó cada venta.
-     *
-     * @param ventaId id de la venta
-     * @throws SQLException si falla la consulta
-     */
-    public List<VentaPago> findByVentaId(Integer ventaId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
-                "SELECT vp FROM VentaPago vp WHERE vp.venta.id = :id ORDER BY vp.id",
-                VentaPago.class
-            ).setParameter("id", ventaId).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByVentaId pagos: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
      * Pagos de varias ventas en pocas consultas (de a 500 ids), agrupados por venta. Evita hacer
      * una consulta por fila al armar el historial. Las ventas sin pagos no aparecen en el mapa.
      *

@@ -9,9 +9,6 @@ package com.kiosco.constants;
  *   <li>PENDIENTE: pedida pero sin recibir; todavía no afecta el stock.</li>
  *   <li>RECIBIDA: la mercadería ingresó y el stock ya se sumó. Es el estado con el que
  *       queda toda compra registrada desde la pantalla Nueva Compra.</li>
- *   <li>PAGADA: pensado para compras saldadas. El servicio de compras lo respeta (no
- *       permite cancelar una compra pagada), pero ninguna pantalla lo asigna: el pago se
- *       sigue por el saldo pendiente.</li>
  *   <li>CANCELADA: anulada; si había sido recibida, se revierte el stock.</li>
  * </ul>
  */
@@ -22,6 +19,5 @@ public final class EstadoCompra {
 
     public static final String PENDIENTE = "PENDIENTE";
     public static final String RECIBIDA  = "RECIBIDA";
-    public static final String PAGADA    = "PAGADA";
     public static final String CANCELADA = "CANCELADA";
 }

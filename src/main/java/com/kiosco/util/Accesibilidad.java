@@ -69,11 +69,6 @@ public final class Accesibilidad {
         c.getAccessibleContext().setAccessibleName(nombre);
     }
 
-    /** Mnemónico Alt+tecla para un botón o casilla (la letra aparece subrayada en su texto). */
-    public static void mnemonico(AbstractButton b, int tecla) {
-        b.setMnemonic(tecla);
-    }
-
     /** Quita del texto lo que no debe leerse: cualquier texto entre paréntesis (incluido "(*)") y los dos puntos. */
     static String limpiar(String t) {
         return t.replaceAll("\\([^)]*\\)", "").replace(":", "").trim();

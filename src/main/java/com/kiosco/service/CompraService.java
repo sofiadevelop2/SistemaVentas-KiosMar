@@ -570,23 +570,4 @@ public class CompraService {
             " | Total: $" + total + " | Abonado: $" + abono + " | Saldo: $" + saldo +
             " | Pagos: " + pagos.size());
     }
-
-    /**
-     * Variante con un solo abono y una única forma de pago.
-     * Si el abono es null o cero se registra sin pagos y toda la compra queda a deber (crédito).
-     * Delega en {@link #registrarCompra(Compra, List, Usuario)}, donde están las validaciones.
-     *
-     * @param abono     monto pagado en el acto (puede ser null)
-     * @param formaPago forma del abono (EFECTIVO, DEBITO, TRANSFERENCIA, etc.)
-     */
-    public void registrarCompra(Compra compra, BigDecimal abono, String formaPago, Usuario usuario) throws Exception {
-        List<CompraPago> pagos = new ArrayList<>();
-        if (abono != null && abono.compareTo(BigDecimal.ZERO) > 0) {
-            CompraPago p = new CompraPago();
-            p.setFormaPago(formaPago);
-            p.setMonto(abono);
-            pagos.add(p);
-        }
-        registrarCompra(compra, pagos, usuario);
-    }
 }
