@@ -102,7 +102,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private DefaultTableModel modelMov;
     private JComboBox<String> cmbTipo;
     private JTextField txtDesde, txtHasta;
-    private JLabel lblResumen;
+    /** Pie del historial: saldo, límite y disponible de la cuenta elegida. */
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     /** Movimientos de la cuenta seleccionada; sobre esta lista se aplican los filtros sin volver a consultar. */
     private List<CcMovimiento> movimientosCargados;
 
@@ -217,13 +218,11 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         tblMov = new JTable(modelMov);
         tblMov.getColumnModel().getColumn(2).setCellRenderer(new MontoRenderer());
 
-        lblResumen = new JLabel("Seleccioná una cuenta para ver su historial.");
-        lblResumen.setFont(com.kiosco.ui.soporte.Theme.FONT_RESUMEN);
-        lblResumen.setBorder(BorderFactory.createEmptyBorder(5, 8, 5, 8));
+        barraResumen.setDatos(SIN_CUENTA_ELEGIDA);
 
         pMov.add(pFiltros, BorderLayout.NORTH);
         pMov.add(new JScrollPane(tblMov), BorderLayout.CENTER);
-        pMov.add(lblResumen, BorderLayout.SOUTH);
+        pMov.add(barraResumen, BorderLayout.SOUTH);
 
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pCuentas, pMov);
         split.setResizeWeight(0.45);
@@ -289,7 +288,15 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         // Al recargar se vacía el historial, porque la selección se pierde.
         movimientosCargados = null;
         modelMov.setRowCount(0);
-        lblResumen.setText("Seleccioná una cuenta para ver su historial.");
+        mostrarSinCuentaElegida();
+    }
+
+    private static final String SIN_CUENTA_ELEGIDA = "Seleccioná una cuenta para ver su historial.";
+
+    /** Pie del historial cuando no hay ninguna cuenta elegida. */
+    private void mostrarSinCuentaElegida() {
+        barraResumen.setDatos(SIN_CUENTA_ELEGIDA);
+        barraResumen.setAlerta(null);
     }
 
     /**
@@ -302,7 +309,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         if (row < 0) {
             movimientosCargados = null;
             modelMov.setRowCount(0);
-            lblResumen.setText("Seleccioná una cuenta para ver su historial.");
+            mostrarSinCuentaElegida();
             return;
         }
         Integer id = (Integer) valorFila(row, COL_ID);
@@ -316,9 +323,12 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         BigDecimal limite = (BigDecimal) valorFila(row, COL_LIMITE);
         BigDecimal deuda  = (BigDecimal) valorFila(row, COL_DEUDA);
         BigDecimal disp   = (BigDecimal) valorFila(row, COL_DISPONIBLE);
-        lblResumen.setText("Saldo: " + com.kiosco.util.Formato.moneda(deuda)
-            + "   |   Límite: " + com.kiosco.util.Formato.moneda(limite)
-            + "   |   Disponible: " + com.kiosco.util.Formato.moneda(disp));
+        barraResumen.setDatos("Saldo " + com.kiosco.util.Formato.moneda(deuda),
+            "Límite " + com.kiosco.util.Formato.moneda(limite),
+            "Disponible " + com.kiosco.util.Formato.moneda(disp));
+        // Etiqueta solo si ya no le queda crédito: es lo que hay que mirar antes de fiarle.
+        boolean sinCredito = limite != null && limite.signum() > 0 && disp != null && disp.signum() <= 0;
+        barraResumen.setAlerta(sinCredito ? "Llegó al límite de fiado" : null);
 
         filtrarMovimientos();
     }
