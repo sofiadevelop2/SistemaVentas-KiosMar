@@ -78,8 +78,6 @@ public class HistorialVentasFrame extends JInternalFrame {
     private JTable tblVentas;
     /** Datos de la tabla; la columna ID (0) está oculta pero se usa para identificar la venta elegida. */
     private DefaultTableModel modelVentas;
-    /** DAO (clase de acceso a datos) de pagos de venta, usado para obtener la forma de pago principal. */
-    private final com.kiosco.dao.VentaPagoDAO ventaPagoDAO = new com.kiosco.dao.VentaPagoDAO();
 
     private List<Venta> ventas;
 
@@ -344,25 +342,16 @@ public class HistorialVentasFrame extends JInternalFrame {
 
     /**
      * Vuelca las ventas en la tabla y actualiza el resumen de cantidad, facturado y anuladas.
-     * El facturado suma solo las ventas no anuladas. Los pagos de todas las ventas se leen juntos
-     * (una consulta por lote) para mostrar la forma de pago principal; si esa lectura falla, la
-     * columna muestra "-" y el resto de la tabla se arma igual.
+     * El facturado suma solo las ventas no anuladas. Los pagos llegan ya leídos (una consulta
+     * por lote, en segundo plano) para mostrar la forma de pago principal.
      */
-    private void renderTable(List<Venta> ventas) {
+    private void renderTable(List<Venta> ventas,
+                             java.util.Map<Integer, java.util.List<com.kiosco.model.VentaPago>> pagosPorVenta) {
         modelVentas.setRowCount(0);
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
         int mostradas = 0, anuladas = 0;
         java.math.BigDecimal facturado = java.math.BigDecimal.ZERO;
-
-        java.util.Map<Integer, java.util.List<com.kiosco.model.VentaPago>> pagosPorVenta;
-        try {
-            pagosPorVenta = ventaPagoDAO.findByVentaIds(ventas.stream()
-                .filter(java.util.Objects::nonNull).map(Venta::getId)
-                .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toList()));
-        } catch (Exception e) {
-            pagosPorVenta = new java.util.HashMap<>();
-        }
 
         // Cada dato se valida contra nulos para mostrar un valor por defecto en vez de fallar.
         for (Venta v : ventas) {
@@ -421,48 +410,63 @@ public class HistorialVentasFrame extends JInternalFrame {
             : com.kiosco.util.Theme.TEXT_SECONDARY);
     }
 
+    /** Lo que trae la búsqueda en segundo plano: las ventas a mostrar y sus pagos. */
+    private static final class ResultadoBusqueda {
+        final List<Venta> ventas;
+        final java.util.Map<Integer, java.util.List<com.kiosco.model.VentaPago>> pagos;
+        ResultadoBusqueda(List<Venta> ventas, java.util.Map<Integer, java.util.List<com.kiosco.model.VentaPago>> pagos) {
+            this.ventas = ventas;
+            this.pagos = pagos;
+        }
+    }
+
     /**
      * Consulta las ventas del rango de fechas (en SQL) y luego filtra en memoria por
      * el texto de búsqueda general (ID, número, cliente, total, estado, tipo o usuario).
      * El texto no distingue mayúsculas de minúsculas. Si el usuario no tiene permiso de
      * historial, el service rechaza la consulta y se muestra el aviso correspondiente.
+     * <p>
+     * La consulta, el filtrado y la lectura de pagos corren en segundo plano
+     * ({@link com.kiosco.util.TareaEnSegundoPlano}): con un año de ventas la ventana sigue
+     * respondiendo. Los filtros se leen antes, en la pantalla.
      */
     private void handleBuscar() {
-        try {
-            // El rango de fechas se acota en SQL (no se trae todo a memoria); el texto se filtra después.
-            LocalDate desde = com.kiosco.util.Theme.spinnerDate(spnDesde);
-            LocalDate hasta = com.kiosco.util.Theme.spinnerDate(spnHasta);
-            List<Venta> todas = ventaService.findByFecha(desde, hasta, usuarioActual);
-            List<Venta> filtradas = new ArrayList<>();
-            
-            // Si hay texto de búsqueda, se filtra por él.
-            String busquedaGeneral = txtBusquedaGeneral.getText().trim();
-            if (!busquedaGeneral.isEmpty()) {
-                String busquedaLower = busquedaGeneral.toLowerCase();
-                
-                for (Venta v : todas) {
-                    // Se busca en ID, número de venta, cliente, total, estado, tipo y usuario.
-                    if (String.valueOf(v.getId()).contains(busquedaLower) ||
-                        (v.getNumeroVenta() != null && v.getNumeroVenta().toLowerCase().contains(busquedaLower)) ||
-                        (v.getClienteNombre() != null && v.getClienteNombre().toLowerCase().contains(busquedaLower)) ||
-                        (v.getTotalVenta() != null && com.kiosco.util.Formato.moneda(v.getTotalVenta()).contains(busquedaLower)) ||
-                        (v.getEstadoVenta() != null && v.getEstadoVenta().toLowerCase().contains(busquedaLower)) ||
-                        (v.getTipoVenta() != null && v.getTipoVenta().toLowerCase().contains(busquedaLower)) ||
-                        (v.getUsuario() != null && v.getUsuario().getNombreCompleto().toLowerCase().contains(busquedaLower))) {
-                        filtradas.add(v);
-                    }
+        // El rango de fechas se acota en SQL (no se trae todo a memoria); el texto se filtra después.
+        LocalDate desde = com.kiosco.util.Theme.spinnerDate(spnDesde);
+        LocalDate hasta = com.kiosco.util.Theme.spinnerDate(spnHasta);
+        String busqueda = txtBusquedaGeneral.getText().trim().toLowerCase();
+        com.kiosco.util.TareaEnSegundoPlano.ejecutar(this, "el historial de ventas",
+            () -> {
+                List<Venta> filtradas = filtrar(ventaService.findByFecha(desde, hasta, usuarioActual), busqueda);
+                java.util.Map<Integer, java.util.List<com.kiosco.model.VentaPago>> pagos;
+                try {
+                    pagos = ventaService.pagosPorVentas(filtradas.stream()
+                        .filter(java.util.Objects::nonNull).map(Venta::getId)
+                        .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toList()), usuarioActual);
+                } catch (Exception e) {
+                    pagos = new java.util.HashMap<>(); // la columna "Pago" muestra "-" y el resto se arma igual
                 }
-            } else {
-                // Sin texto de búsqueda se muestran todas.
-                filtradas = todas;
-            }
-            renderTable(filtradas);
+                return new ResultadoBusqueda(filtradas, pagos);
+            },
+            r -> renderTable(r.ventas, r.pagos));
+    }
 
-        } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "el historial de ventas", ex);
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
+    /** Ventas que contienen el texto (sin distinguir mayúsculas) en ID, número, cliente, total, estado, tipo o usuario. */
+    private static List<Venta> filtrar(List<Venta> todas, String busquedaLower) {
+        if (busquedaLower.isEmpty()) return todas;
+        List<Venta> filtradas = new ArrayList<>();
+        for (Venta v : todas) {
+            if (String.valueOf(v.getId()).contains(busquedaLower) ||
+                (v.getNumeroVenta() != null && v.getNumeroVenta().toLowerCase().contains(busquedaLower)) ||
+                (v.getClienteNombre() != null && v.getClienteNombre().toLowerCase().contains(busquedaLower)) ||
+                (v.getTotalVenta() != null && com.kiosco.util.Formato.moneda(v.getTotalVenta()).contains(busquedaLower)) ||
+                (v.getEstadoVenta() != null && v.getEstadoVenta().toLowerCase().contains(busquedaLower)) ||
+                (v.getTipoVenta() != null && v.getTipoVenta().toLowerCase().contains(busquedaLower)) ||
+                (v.getUsuario() != null && v.getUsuario().getNombreCompleto().toLowerCase().contains(busquedaLower))) {
+                filtradas.add(v);
+            }
         }
+        return filtradas;
     }
     
     /** Borra el texto de búsqueda, restablece el rango (último mes) y recarga. */

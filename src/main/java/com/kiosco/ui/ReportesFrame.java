@@ -401,36 +401,48 @@ public class ReportesFrame extends JInternalFrame {
             return;
         }
 
-        int limit;
+        int leido;
         try {
-            limit = Integer.parseInt(txtVentasProductoLimit.getText().trim());
+            leido = Integer.parseInt(txtVentasProductoLimit.getText().trim());
         } catch (NumberFormatException ex) {
-            limit = 50;
+            leido = 50;
         }
+        final int limit = leido;
 
-        try {
-            List<ReporteVentaItem> porDia = reporteService.ventasPorDia(desde, hasta, usuarioActual);
-            renderVentas(modelVentasDia, porDia);
+        // Los 5 reportes se consultan en segundo plano y se muestran juntos al terminar.
+        enSegundoPlano("generar el reporte de ventas", () -> {
+            List<List<ReporteVentaItem>> r = new java.util.ArrayList<>();
+            r.add(reporteService.ventasPorDia(desde, hasta, usuarioActual));
+            r.add(reporteService.ventasPorFormaPago(desde, hasta, usuarioActual));
+            r.add(reporteService.ventasPorVendedor(desde, hasta, usuarioActual));
+            r.add(reporteService.ventasPorCategoria(desde, hasta, usuarioActual));
+            r.add(reporteService.ventasPorProducto(desde, hasta, limit, usuarioActual));
+            return r;
+        }, r -> {
+            renderVentas(modelVentasDia, r.get(0));
+            renderVentas(modelVentasFormaPago, r.get(1), com.kiosco.constants.FormaPago::etiqueta);
+            renderVentas(modelVentasVendedor, r.get(2));
+            renderVentas(modelVentasCategoria, r.get(3));
+            renderVentas(modelVentasProducto, r.get(4));
+        });
+    }
 
-            List<ReporteVentaItem> porFormaPago = reporteService.ventasPorFormaPago(desde, hasta, usuarioActual);
-            renderVentas(modelVentasFormaPago, porFormaPago, com.kiosco.constants.FormaPago::etiqueta);
-
-            List<ReporteVentaItem> porVendedor = reporteService.ventasPorVendedor(desde, hasta, usuarioActual);
-            renderVentas(modelVentasVendedor, porVendedor);
-
-            List<ReporteVentaItem> porCategoria = reporteService.ventasPorCategoria(desde, hasta, usuarioActual);
-            renderVentas(modelVentasCategoria, porCategoria);
-
-            List<ReporteVentaItem> porProducto = reporteService.ventasPorProducto(desde, hasta, limit, usuarioActual);
-            renderVentas(modelVentasProducto, porProducto);
-
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
-        } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.operacion(this, "generar el reporte de ventas", ex);
-        } catch (IllegalArgumentException ex) {
-            com.kiosco.util.Avisos.error(this, ex.getMessage());
-        }
+    /**
+     * Corre una consulta de reporte fuera de la pantalla ({@link com.kiosco.util.TareaEnSegundoPlano})
+     * con el manejo de errores de esta ventana: falta de permiso con su aviso, un rango inválido
+     * (IllegalArgumentException del service) con su mensaje tal cual, y cualquier otra falla
+     * (incluida la base caída) como operación no realizada.
+     */
+    private <T> void enSegundoPlano(String accion, java.util.concurrent.Callable<T> consulta,
+                                    java.util.function.Consumer<T> mostrar) {
+        com.kiosco.util.TareaEnSegundoPlano.ejecutar(this, consulta, mostrar, ex -> {
+            if (ex instanceof com.kiosco.constants.SinPermisoException)
+                com.kiosco.util.UiErrores.sinPermiso(this, (com.kiosco.constants.SinPermisoException) ex);
+            else if (ex instanceof IllegalArgumentException)
+                com.kiosco.util.Avisos.error(this, ex.getMessage());
+            else
+                com.kiosco.util.UiErrores.operacion(this, accion, ex);
+        });
     }
 
     /**
@@ -569,8 +581,9 @@ public class ReportesFrame extends JInternalFrame {
             return;
         }
 
-        try {
-            List<ReporteCajaTurnoItem> items = reporteService.resumenCajaPorTurno(desde, hasta, usuarioActual);
+        enSegundoPlano("generar el reporte de caja",
+            () -> reporteService.resumenCajaPorTurno(desde, hasta, usuarioActual),
+            items -> {
             modelCaja.setRowCount(0);
             for (ReporteCajaTurnoItem it : items) {
                 modelCaja.addRow(new Object[]{
@@ -586,13 +599,7 @@ public class ReportesFrame extends JInternalFrame {
                         formatMoney(it.getDiferencia())
                 });
             }
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
-        } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.operacion(this, "generar el reporte de caja", ex);
-        } catch (IllegalArgumentException ex) {
-            com.kiosco.util.Avisos.error(this, ex.getMessage());
-        }
+            });
     }
 
     /**
@@ -602,15 +609,20 @@ public class ReportesFrame extends JInternalFrame {
      * vacías. Requiere {@code REPORTES_VER}.
      */
     private void refrescarFiado() {
-        int top;
+        int leido;
         try {
-            top = Integer.parseInt(txtFiadoTop.getText().trim());
+            leido = Integer.parseInt(txtFiadoTop.getText().trim());
         } catch (NumberFormatException ex) {
-            top = 20;
+            leido = 20;
         }
+        final int top = leido;
 
-        try {
-            List<ReporteMorosoItem> morosos = reporteService.topMorosos(top, usuarioActual);
+        enSegundoPlano("cargar el reporte de fiado", () -> {
+            Object[] r = { reporteService.topMorosos(top, usuarioActual), reporteService.fiadoAging(usuarioActual) };
+            return r;
+        }, r -> {
+            @SuppressWarnings("unchecked") List<ReporteMorosoItem> morosos = (List<ReporteMorosoItem>) r[0];
+            @SuppressWarnings("unchecked") List<ReporteVentaItem> aging = (List<ReporteVentaItem>) r[1];
             modelFiadoMorosos.setRowCount(0);
             for (ReporteMorosoItem it : morosos) {
                 modelFiadoMorosos.addRow(new Object[]{
@@ -622,7 +634,6 @@ public class ReportesFrame extends JInternalFrame {
                 });
             }
 
-            List<ReporteVentaItem> aging = reporteService.fiadoAging(usuarioActual);
             modelFiadoAging.setRowCount(0);
             for (ReporteVentaItem it : aging) {
                 modelFiadoAging.addRow(new Object[]{
@@ -631,12 +642,7 @@ public class ReportesFrame extends JInternalFrame {
                         formatMoney(it.getTotal())
                 });
             }
-
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
-        } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "el reporte de fiado", ex);
-        }
+        });
     }
 
     /** Lo que se lee en una tabla de reporte todavía sin resultados. */

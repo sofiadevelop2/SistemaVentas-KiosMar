@@ -670,6 +670,22 @@ public class VentaService {
     }
 
     /**
+     * Pagos de varias ventas a la vez (una sola consulta), agrupados por venta. Lo usa el
+     * historial para mostrar la forma de pago principal de cada fila; antes la pantalla
+     * leía el DAO directamente, salteando el control de permisos.
+     *
+     * @throws SinPermisoException si el usuario no tiene VENTAS_HISTORIAL
+     */
+    public java.util.Map<Integer, List<VentaPago>> pagosPorVentas(List<Integer> ventaIds, Usuario usuario)
+            throws SQLException {
+        if (!usuarioService.hasPermission(usuario, Permisos.VENTAS_HISTORIAL)) {
+            throw new SinPermisoException(Permisos.VENTAS_HISTORIAL,
+                "No tiene permiso para ver el historial de ventas.");
+        }
+        return ventaPagoDAO.findByVentaIds(ventaIds);
+    }
+
+    /**
      * Renglones de una venta, en orden. Incluye {@code cantidad_devuelta} (cuántas unidades ya
      * se devolvieron) y el producto, que se carga junto con el renglón (EAGER: carga
      * inmediata, sin esperar a que se lo pida). No exige permiso: la pantalla de historial

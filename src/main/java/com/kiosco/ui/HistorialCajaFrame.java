@@ -362,95 +362,111 @@ public class HistorialCajaFrame extends JInternalFrame {
      * diferencias de arqueo). Un rango invertido se informa como advertencia.</p>
      */
     private void cargarHistorial(java.time.LocalDate desde, java.time.LocalDate hasta) {
-        try {
-            // 1) Consulta (con validación de permiso y de fechas en el service).
-            List<CajaTurno> turnos = cajaService.getHistorialTurnos(desde, hasta, usuarioActual);
+        // Consulta y cálculo por turno en segundo plano (con un año son cientos de turnos y
+        // cada uno se resume con varias consultas): la ventana sigue respondiendo.
+        com.kiosco.util.TareaEnSegundoPlano.ejecutar(this,
+            () -> armarHistorial(desde, hasta),
+            this::mostrarHistorial,
+            ex -> {
+                if (ex instanceof IllegalArgumentException)
+                    // Rango invertido: es una corrección del usuario, no una falla.
+                    com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
+                else if (ex instanceof com.kiosco.constants.SinPermisoException)
+                    com.kiosco.util.UiErrores.sinPermiso(this, (com.kiosco.constants.SinPermisoException) ex);
+                else
+                    com.kiosco.util.UiErrores.carga(this, "el historial de caja", ex);
+            });
+    }
 
-            tableModel.setRowCount(0);
+    /** Filas y totales del historial, calculados fuera de la pantalla. */
+    private static final class Historial {
+        final List<Object[]> filas = new java.util.ArrayList<>();
+        int totalTurnos;
+        int turnosCerrados;
+        BigDecimal totalVentas = BigDecimal.ZERO;
+        CajaService.ResumenDiferencias dif;
+    }
 
-            int totalTurnos = turnos.size();
-            int turnosCerrados = 0;
-            BigDecimal totalVentas = BigDecimal.ZERO;
+    /** Lee los turnos del rango y arma cada fila (sin tocar componentes: corre en segundo plano). */
+    private Historial armarHistorial(java.time.LocalDate desde, java.time.LocalDate hasta) throws SQLException {
+        Historial h = new Historial();
+        // 1) Consulta (con validación de permiso y de fechas en el service).
+        List<CajaTurno> turnos = cajaService.getHistorialTurnos(desde, hasta, usuarioActual);
+        h.totalTurnos = turnos.size();
 
-            // 2) Una fila por turno.
-            for (CajaTurno turno : turnos) {
-                // Un turno ABIERTO todavía no tiene escritos monto_ventas ni
-                // monto_retiros: esas columnas se completan recién al cerrar. Para el
-                // turno abierto se calcula en vivo, con la misma fuente que usa el
-                // cierre; para los cerrados se leen las columnas, que son el valor
-                // congelado. Como mucho hay UN turno abierto, así que son pocas
-                // consultas extra en toda la tabla y no una por fila.
-                boolean abierto = !EstadoCaja.CERRADO.equals(turno.getEstado());
+        // 2) Una fila por turno.
+        for (CajaTurno turno : turnos) {
+            // Un turno ABIERTO todavía no tiene escritos monto_ventas ni
+            // monto_retiros: esas columnas se completan recién al cerrar. Para el
+            // turno abierto se calcula en vivo, con la misma fuente que usa el
+            // cierre; para los cerrados se leen las columnas, que son el valor
+            // congelado.
+            boolean abierto = !EstadoCaja.CERRADO.equals(turno.getEstado());
 
-                // resumirTurno calcula ventas en efectivo, egresos, esperado y
-                // diferencia en una sola pasada por turno.
-                CajaService.ResumenTurno res = cajaService.resumirTurno(turno);
+            // resumirTurno calcula ventas en efectivo, egresos, esperado y
+            // diferencia en una sola pasada por turno.
+            CajaService.ResumenTurno res = cajaService.resumirTurno(turno);
 
-                BigDecimal ventas   = abierto ? res.ventasEfectivo : turno.getMontoVentas();
-                BigDecimal retiros  = abierto ? res.egresos        : turno.getMontoRetiros();
+            BigDecimal ventas   = abierto ? res.ventasEfectivo : turno.getMontoVentas();
+            BigDecimal retiros  = abierto ? res.egresos        : turno.getMontoRetiros();
 
-                // Esperado y Diferencia salen SIEMPRE del service, también con el turno
-                // cerrado. getMontoEsperado() de la entidad calcula apertura + monto_ventas
-                // - monto_retiros, y monto_ventas solo cuenta VENTA_EFECTIVO: los INGRESO
-                // manuales quedan afuera aunque sí sean dinero en el cajón. Usar la
-                // entidad mostraría una diferencia inexistente y distinta de la que
-                // cerrarCaja deja escrita en observaciones.
-                Object[] row = {
-                    turno.getId(),
-                    turno.getUsuario() != null ? turno.getUsuario().getNombreCompleto() : "N/A",
-                    turno.getFechaApertura(),
-                    turno.getFechaCierre(),                       // null si sigue abierto
-                    turno.getMontoApertura(),
-                    ventas,
-                    retiros,
-                    res.esperado,
-                    abierto ? null : turno.getMontoCierre(),      // null: todavía no se contó
-                    res.diferencia,                               // null si no hay arqueo
-                    turno.getEstado()
-                };
-                tableModel.addRow(row);
+            // Esperado y Diferencia salen SIEMPRE del service, también con el turno
+            // cerrado. getMontoEsperado() de la entidad calcula apertura + monto_ventas
+            // - monto_retiros, y monto_ventas solo cuenta VENTA_EFECTIVO: los INGRESO
+            // manuales quedan afuera aunque sí sean dinero en el cajón. Usar la
+            // entidad mostraría una diferencia inexistente y distinta de la que
+            // cerrarCaja deja escrita en observaciones.
+            h.filas.add(new Object[]{
+                turno.getId(),
+                turno.getUsuario() != null ? turno.getUsuario().getNombreCompleto() : "N/A",
+                turno.getFechaApertura(),
+                turno.getFechaCierre(),                       // null si sigue abierto
+                turno.getMontoApertura(),
+                ventas,
+                retiros,
+                res.esperado,
+                abierto ? null : turno.getMontoCierre(),      // null: todavía no se contó
+                res.diferencia,                               // null si no hay arqueo
+                turno.getEstado()
+            });
 
-                if (!abierto) {
-                    turnosCerrados++;
-                    totalVentas = totalVentas.add(turno.getMontoVentas());
-                }
+            if (!abierto) {
+                h.turnosCerrados++;
+                h.totalVentas = h.totalVentas.add(turno.getMontoVentas());
             }
-
-            // 4) Resúmenes. "Ventas totales" suma solo turnos cerrados y solo ventas en efectivo.
-
-            // Se informa cuántos turnos no cerraron exactos y cuál fue el peor, en
-            // vez de la suma de las diferencias (ver CajaService.ResumenDiferencias).
-            CajaService.ResumenDiferencias dif = cajaService.resumirDiferencias(turnos);
-
-            String textoDif;
-            if (!dif.hayDiferencias()) {
-                textoDif = "Sin diferencias de arqueo";
-            } else {
-                textoDif = dif.conDiferencia + (dif.conDiferencia == 1
-                        ? " turno con diferencia" : " turnos con diferencia")
-                    + "   ·   la mayor: " + com.kiosco.util.Formato.moneda(dif.peorDiferencia)
-                    + " (turno " + dif.peorTurnoId + ")";
-            }
-
-            lblResumenGeneral.setText(
-                "Total de turnos: " + totalTurnos + " (" + turnosCerrados + " cerrados)"
-              + "   ·   Ventas totales: " + com.kiosco.util.Formato.moneda(totalVentas));
-
-            // El rojo (color de peligro del Theme) aparece solo cuando hay algo que
-            // revisar; sin diferencias el renglón queda en gris, como el de arriba.
-            lblTotalTurnos.setText(textoDif);
-            lblTotalTurnos.setForeground(dif.hayDiferencias()
-                ? com.kiosco.util.Theme.BADGE_DANGER_TEXT
-                : com.kiosco.util.Theme.TEXT_SECONDARY);
-
-        } catch (IllegalArgumentException ex) {
-            // Rango invertido: es una corrección del usuario, no una falla.
-            com.kiosco.util.Avisos.advertencia(this, ex.getMessage());
-        } catch (SQLException ex) {
-            com.kiosco.util.UiErrores.carga(this, "el historial de caja", ex);
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.util.UiErrores.sinPermiso(this, ex);
         }
+        // Se informa cuántos turnos no cerraron exactos y cuál fue el peor, en
+        // vez de la suma de las diferencias (ver CajaService.ResumenDiferencias).
+        h.dif = cajaService.resumirDiferencias(turnos);
+        return h;
+    }
+
+    /** Vuelca el historial en la tabla y arma los dos renglones de resumen (en la pantalla). */
+    private void mostrarHistorial(Historial h) {
+        tableModel.setRowCount(0);
+        for (Object[] fila : h.filas) tableModel.addRow(fila);
+
+        // "Ventas totales" suma solo turnos cerrados y solo ventas en efectivo.
+        String textoDif;
+        if (!h.dif.hayDiferencias()) {
+            textoDif = "Sin diferencias de arqueo";
+        } else {
+            textoDif = h.dif.conDiferencia + (h.dif.conDiferencia == 1
+                    ? " turno con diferencia" : " turnos con diferencia")
+                + "   ·   la mayor: " + com.kiosco.util.Formato.moneda(h.dif.peorDiferencia)
+                + " (turno " + h.dif.peorTurnoId + ")";
+        }
+
+        lblResumenGeneral.setText(
+            "Total de turnos: " + h.totalTurnos + " (" + h.turnosCerrados + " cerrados)"
+          + "   ·   Ventas totales: " + com.kiosco.util.Formato.moneda(h.totalVentas));
+
+        // El rojo (color de peligro del Theme) aparece solo cuando hay algo que
+        // revisar; sin diferencias el renglón queda en gris, como el de arriba.
+        lblTotalTurnos.setText(textoDif);
+        lblTotalTurnos.setForeground(h.dif.hayDiferencias()
+            ? com.kiosco.util.Theme.BADGE_DANGER_TEXT
+            : com.kiosco.util.Theme.TEXT_SECONDARY);
     }
 
     /** Busca los turnos con el rango de fechas que muestran los selectores de fecha. */
