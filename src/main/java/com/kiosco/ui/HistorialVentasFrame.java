@@ -66,10 +66,8 @@ public class HistorialVentasFrame extends JInternalFrame {
     private javax.swing.JSpinner spnDesde;
     private javax.swing.JSpinner spnHasta;
     private JButton btnBuscar;
-    /** Renglón de contexto: cantidad de ventas y total facturado. */
-    private JLabel lblResumenVentas;
-    /** Renglón de alerta: cantidad de ventas anuladas, que explican diferencias en el total facturado. */
-    private JLabel lblResumen;
+    /** Pie: cantidad de ventas y facturado; etiqueta con las anuladas; botones de acción. */
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     private JButton btnLimpiar;
     private JButton btnAnular;
     private JButton btnDetalle;
@@ -115,10 +113,8 @@ public class HistorialVentasFrame extends JInternalFrame {
         btnLimpiar = new JButton("Limpiar");
         btnAnular = new JButton("Anular");
         btnAnular.setEnabled(false); // se habilita al seleccionar una venta
-        btnAnular.setOpaque(true);
-        btnAnular.setBorderPainted(false);
-        btnAnular.setBackground(com.kiosco.ui.soporte.Theme.BADGE_INFO_BG);
-        btnAnular.setForeground(com.kiosco.ui.soporte.Theme.BADGE_INFO_TEXT);
+        // Anular no se deshace: mismo estilo que "Eliminar" en las demás pantallas.
+        com.kiosco.ui.soporte.Theme.destructive(btnAnular);
         btnDetalle = new JButton("Ver Detalle / Devolver");
         btnTicket = new JButton("Ver Ticket");
         btnTicket.setEnabled(false);
@@ -150,77 +146,38 @@ public class HistorialVentasFrame extends JInternalFrame {
     private void setupLayout() {
         setLayout(new BorderLayout());
 
+        // Una sola fila: búsqueda de texto (ocupa lo que sobra), fechas y Buscar/Limpiar.
+        // Anular, Ver Detalle y Ver Ticket no van acá: actúan sobre la fila elegida y están
+        // en el pie, a la derecha.
         JPanel filtros = new JPanel(new GridBagLayout());
+        filtros.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.insets = new Insets(0, 4, 0, 4);
         gbc.anchor = GridBagConstraints.WEST;
-
-        // Fila 1: búsqueda de texto, ocupando todo el ancho disponible.
-        // Misma distribución que HistorialComprasFrame: "Buscar" y "Limpiar" van
-        // juntos al final de la fila de filtros estructurados (fechas).
-        gbc.gridx = 0; gbc.gridy = 0;
-        filtros.add(new JLabel("Buscar:"), gbc);
-        gbc.gridx = 1; gbc.gridwidth = 5; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
+        gbc.gridy = 0;
+        gbc.gridx = 0; filtros.add(new JLabel("Buscar:"), gbc);
+        gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
         filtros.add(txtBusquedaGeneral, gbc);
-        gbc.gridwidth = 1; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-
-        // Fila 2: fechas y botones Buscar/Limpiar.
-        //
-        // btnAnular, btnDetalle y btnTicket no van acá: son acciones sobre la fila
-        // seleccionada y no controles del filtro, por lo que están en una barra de
-        // acciones propia abajo (resumen a la izquierda, botones a la derecha),
-        // igual que en HistorialComprasFrame.
-        gbc.gridx = 0; gbc.gridy = 1;
-        filtros.add(new JLabel("Desde:"), gbc);
-        gbc.gridx = 1;
-        filtros.add(spnDesde, gbc);
-        gbc.gridx = 2;
-        filtros.add(new JLabel("Hasta:"), gbc);
-        gbc.gridx = 3;
-        filtros.add(spnHasta, gbc);
-        gbc.gridx = 4;
-        filtros.add(btnBuscar, gbc);
-        gbc.gridx = 5;
-        filtros.add(btnLimpiar, gbc);
-
-        filtros.setBorder(BorderFactory.createTitledBorder("Filtros"));
+        gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
+        gbc.gridx = 2; filtros.add(new JLabel("Desde:"), gbc);
+        gbc.gridx = 3; filtros.add(spnDesde, gbc);
+        gbc.gridx = 4; filtros.add(new JLabel("Hasta:"), gbc);
+        gbc.gridx = 5; filtros.add(spnHasta, gbc);
+        gbc.gridx = 6; filtros.add(btnBuscar, gbc);
+        gbc.gridx = 7; filtros.add(btnLimpiar, gbc);
 
         add(filtros, BorderLayout.NORTH);
         add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tblVentas,
             "No hay ventas en este período",
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
 
-        // Resumen en dos renglones, igual que en Historial de Caja: uno de contexto
-        // (cantidad y facturado) y otro en negrita con las anuladas, que pueden
-        // explicar por qué el facturado no es el esperado.
-        lblResumenVentas = new JLabel(" ");
-        lblResumenVentas.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
-        lblResumenVentas.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
-
-        lblResumen = new JLabel(" ");
-        lblResumen.setFont(com.kiosco.ui.soporte.Theme.FONT_RESUMEN);
-        lblResumen.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
-
-        JPanel panelResumen = new JPanel();
-        panelResumen.setLayout(new javax.swing.BoxLayout(panelResumen, javax.swing.BoxLayout.Y_AXIS));
-        panelResumen.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        lblResumenVentas.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        lblResumen.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        panelResumen.add(lblResumenVentas);
-        panelResumen.add(lblResumen);
-
-        // Barra de acciones sobre la fila seleccionada. "Ver Detalle / Devolver"
-        // solo se habilita si el usuario tiene el permiso DEVOLVER_VENTAS.
+        // Pie: resumen a la izquierda y acciones sobre la fila elegida a la derecha.
+        // "Ver Detalle / Devolver" solo se habilita si el usuario tiene el permiso DEVOLVER_VENTAS.
         btnDetalle.setEnabled(usuarioService.hasPermission(usuarioActual, Permisos.DEVOLVER_VENTAS));
-        JPanel pBotones = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT));
-        pBotones.add(btnTicket);
-        pBotones.add(btnDetalle);
-        pBotones.add(btnAnular);
-
-        JPanel pSur = new JPanel(new BorderLayout());
-        pSur.add(panelResumen, BorderLayout.WEST);
-        pSur.add(pBotones, BorderLayout.EAST);
-        add(pSur, BorderLayout.SOUTH);
+        barraResumen.agregarAccion(btnTicket);
+        barraResumen.agregarAccion(btnDetalle);
+        barraResumen.agregarAccion(btnAnular);
+        add(barraResumen, BorderLayout.SOUTH);
     }
 
     /** Conecta los botones y habilita Anular y Ver Ticket solo cuando hay una venta seleccionada. */
@@ -331,7 +288,9 @@ public class HistorialVentasFrame extends JInternalFrame {
                 top = vp;
             }
         }
-        return top.getFormaPago() != null ? top.getFormaPago() : "-";
+        // Texto para el usuario ("Fiado", no el código CUENTA_CORRIENTE que se guarda).
+        return top.getFormaPago() != null
+            ? com.kiosco.constants.FormaPago.etiqueta(top.getFormaPago()) : "-";
     }
 
     /** Oculta una columna del JTable manteniéndola accesible en el modelo. */
@@ -395,19 +354,13 @@ public class HistorialVentasFrame extends JInternalFrame {
             else if (v.getTotalVenta() != null) facturado = facturado.add(v.getTotalVenta());
         }
 
-        // Resumen: cantidad de ventas y total facturado, más cuántas se anularon.
-        lblResumenVentas.setText("Ventas: " + mostradas
-            + "   ·   Facturado: " + com.kiosco.util.Formato.moneda(facturado));
-
-        // El rojo aparece solo cuando hay anuladas. Sin anuladas el renglón lo
-        // aclara en vez de quedar vacío, para que no parezca que algo no cargó.
-        lblResumen.setText(anuladas > 0
-            ? anuladas + (anuladas == 1 ? " venta anulada (no suma al facturado)"
-                                        : " ventas anuladas (no suman al facturado)")
-            : "Sin ventas anuladas");
-        lblResumen.setForeground(anuladas > 0
-            ? com.kiosco.ui.soporte.Theme.TEXT_DANGER
-            : com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
+        // Resumen: cantidad de ventas y facturado. Las anuladas van en una etiqueta aparte,
+        // solo si hay: explican por qué el facturado puede ser menor al esperado.
+        barraResumen.setDatos(mostradas + (mostradas == 1 ? " venta" : " ventas"),
+            "Facturado " + com.kiosco.util.Formato.moneda(facturado));
+        barraResumen.setAlerta(anuladas == 0 ? null
+            : anuladas + (anuladas == 1 ? " anulada (no suma al facturado)"
+                                        : " anuladas (no suman al facturado)"));
     }
 
     /** Lo que trae la búsqueda en segundo plano: las ventas a mostrar y sus pagos. */

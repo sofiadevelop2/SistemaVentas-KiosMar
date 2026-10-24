@@ -52,7 +52,7 @@ public class CategoriasFrame extends JInternalFrame {
     
     private JTable table;
     /** Línea inferior con la cantidad de categorías visibles, activas e inactivas. */
-    private JLabel lblResumen;
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     /** Datos de la tabla (solo lectura); la columna ID va oculta. */
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
@@ -86,7 +86,7 @@ public class CategoriasFrame extends JInternalFrame {
         
         // --- PANEL BÚSQUEDA ---
         JPanel pSearch = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pSearch.setBorder(BorderFactory.createTitledBorder("Búsqueda"));
+        pSearch.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 4)); // sin marco con título, como los demás listados
         pSearch.add(new JLabel("Buscar:"));
         txtBuscar = new JTextField(20);
         pSearch.add(txtBuscar);
@@ -170,9 +170,7 @@ public class CategoriasFrame extends JInternalFrame {
             "No hay categorías para mostrar",
             "Probá limpiar el filtro, o creá una nueva con \"Nueva Categoría\""), BorderLayout.CENTER);
 
-        lblResumen = new JLabel(" ");
-        lblResumen.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        add(lblResumen, BorderLayout.SOUTH);
+        add(barraResumen, BorderLayout.SOUTH);
         
         // EVENTOS
         btnBuscar.addActionListener(e -> loadData());
@@ -234,9 +232,15 @@ public class CategoriasFrame extends JInternalFrame {
                 // coincida con las filas visibles.
                 if (c.isActiva()) activas++; else inactivas++;
             }
-            lblResumen.setText(" Categorías: " + tableModel.getRowCount()
-                + "   |   Activas: " + activas
-                + (inactivas > 0 ? "   ·   Inactivas: " + inactivas : ""));
+            int total = tableModel.getRowCount();
+            if (inactivas > 0) {
+                barraResumen.setDatos(total + (total == 1 ? " categoría" : " categorías"),
+                    activas + (activas == 1 ? " activa" : " activas"),
+                    inactivas + (inactivas == 1 ? " inactiva" : " inactivas"));
+            } else {
+                barraResumen.setDatos(total + (total == 1 ? " categoría" : " categorías"),
+                    activas + (activas == 1 ? " activa" : " activas"));
+            }
         } catch (Exception ex) {
             com.kiosco.ui.soporte.UiErrores.carga(this, "las categorias", ex);
         }

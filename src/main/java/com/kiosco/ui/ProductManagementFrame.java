@@ -14,6 +14,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import javax.swing.Box;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -77,8 +78,8 @@ public class ProductManagementFrame extends JInternalFrame {
     private final Usuario usuarioActual;
 
     private JTable tblProductos;
-    // Línea inferior con el conteo de productos, sin stock, bajo mínimo e inactivos.
-    private JLabel lblResumen;
+    // Pie con el conteo de productos, sin stock, bajo mínimo e inactivos.
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     // Modelo de datos de la tabla: guarda valores tipados (no texto); el formato lo ponen los renderers.
     private DefaultTableModel tableModel;
     private JTextField txtBusqueda;
@@ -105,9 +106,6 @@ public class ProductManagementFrame extends JInternalFrame {
     private boolean filtroStockBajoActivo = false;
     private boolean filtroPorVencerActivo = false;
 
-    // Aviso en rojo sobre la tabla: "N producto(s) para reponer"; oculto si no hay ninguno.
-    private JLabel lblAlertaStock;
-
     /**
      * Crea la pantalla y la deja lista para usar.
      *
@@ -130,32 +128,27 @@ public class ProductManagementFrame extends JInternalFrame {
         
         SwingUtilities.invokeLater(() -> {
             loadProductos();
-            verificarStockBajo();
+            actualizarBotonStockBajo();
         });
     }
     
     /**
-     * Muestra u oculta el aviso rojo "N producto(s) para reponer" que está sobre la tabla.
+     * Pone en el botón de stock bajo cuántos productos hay para reponer ("Stock bajo (2)"). Antes
+     * era un aviso rojo suelto sobre la tabla que repetía el mismo dato.
      *
      * El número sale de {@code ProductoService.resumenStock()}, que mira todos los productos activos
      * (no solo los que hay en pantalla). Si la consulta falla solo se deja un aviso en el log: una
      * alerta informativa no debe trabar la pantalla.
      */
-    private void verificarStockBajo() {
+    private void actualizarBotonStockBajo() {
         try {
             // Se usa el resumen del Service y no obtenerBajoStockMinimo().size(), que incluye a los
             // de stock cero: así la alerta y el contador de abajo comparten una sola definición
             // de "stock bajo".
             ProductoService.ResumenStock r = productoService.resumenStock();
 
-            if (r.totalAReponer() == 0) {
-                lblAlertaStock.setVisible(false);
-                return;
-            }
-
-            lblAlertaStock.setText(com.kiosco.ui.soporte.Theme.AVISO + " " + r.totalAReponer() +
-                " producto(s) para reponer");
-            lblAlertaStock.setVisible(true);
+            btnStockBajo.setText(r.totalAReponer() == 0 ? "Stock bajo"
+                : "Stock bajo (" + r.totalAReponer() + ")");
 
         } catch (SQLException e) {
             // No bloquea la UI si falla la alerta
@@ -208,13 +201,13 @@ public class ProductManagementFrame extends JInternalFrame {
         // Se pintan con los colores de badge de Theme (BADGE_WARNING_* / BADGE_DANGER_*) y sin el
         // tratamiento de "acción" (sin relleno opaco ni borde): son filtros informativos, no
         // acciones graves como "Eliminar" o "Cerrar Caja", y deben leerse como una etiqueta de estado.
-        btnStockBajo = new JButton("Alertas Stock Bajo");
+        btnStockBajo = new JButton("Stock bajo");
         btnStockBajo.setBackground(Theme.BADGE_WARNING_BG);
         btnStockBajo.setForeground(Theme.BADGE_WARNING_TEXT);
         btnStockBajo.setOpaque(true);
         btnStockBajo.setBorderPainted(false);
 
-        btnPorVencer = new JButton("Alertas Por Vencer");
+        btnPorVencer = new JButton("Por vencer");
         btnPorVencer.setBackground(Theme.BADGE_DANGER_BG);
         btnPorVencer.setForeground(Theme.BADGE_DANGER_TEXT);
         btnPorVencer.setOpaque(true);
@@ -317,7 +310,7 @@ public class ProductManagementFrame extends JInternalFrame {
         
         // Panel Búsqueda
         JPanel pSearch = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pSearch.setBorder(BorderFactory.createTitledBorder("Búsqueda"));
+        pSearch.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 4)); // sin marco con título, como los demás listados
         pSearch.add(new JLabel("Buscar:"));
         pSearch.add(txtBusqueda);
         pSearch.add(new JLabel("Categoría:"));
@@ -336,32 +329,23 @@ public class ProductManagementFrame extends JInternalFrame {
         lblHintEditar.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
         pBtns.add(lblHintEditar);
 
-        pBtns.add(new JLabel(" | ")); // Separador
+        pBtns.add(Box.createHorizontalStrut(12)); // separa las acciones de los filtros rápidos
 
         pBtns.add(btnStockBajo);            // Alerta rápida
         pBtns.add(btnPorVencer);            // Alerta rápida
         pBtns.add(btnActualizacionMasiva);  // Actualización masiva de precios
-        
-        // Panel Alerta Stock Bajo
-        lblAlertaStock = new JLabel(" ");
-        lblAlertaStock.setForeground(Color.RED);
-        lblAlertaStock.setVisible(false);
-        JPanel pAlerta = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        pAlerta.add(lblAlertaStock);
-        
+ 
+
         JPanel top = new JPanel(new BorderLayout());
         top.add(pSearch, BorderLayout.NORTH);
         top.add(pBtns, BorderLayout.CENTER);
-        top.add(pAlerta, BorderLayout.SOUTH);
         
         add(top, BorderLayout.NORTH);
         add(Theme.tablaConEstadoVacio(tblProductos,
             "No hay productos para mostrar",
             "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Producto\""), BorderLayout.CENTER);
 
-        lblResumen = new JLabel(" ");
-        lblResumen.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        add(lblResumen, BorderLayout.SOUTH);
+        add(barraResumen, BorderLayout.SOUTH);
     }
     
     /**
@@ -575,11 +559,13 @@ public class ProductManagementFrame extends JInternalFrame {
         int inactivos = 0;
         for (Producto p : lista) if (!p.isActivo()) inactivos++;
 
-        lblResumen.setText(" Productos: " + lista.size()
-            + "   |   Sin stock: " + r.sinStock
-            + "   ·   Bajo mínimo: " + r.bajoMinimo
-            + (r.sinDatos > 0 ? "   ·   Sin datos: " + r.sinDatos : "")
-            + (inactivos > 0 ? "   ·   Inactivos: " + inactivos : ""));
+        java.util.List<String> partes = new java.util.ArrayList<>();
+        partes.add(lista.size() + (lista.size() == 1 ? " producto" : " productos"));
+        partes.add(r.sinStock + " sin stock");
+        partes.add(r.bajoMinimo + " bajo mínimo");
+        if (r.sinDatos > 0) partes.add(r.sinDatos + " sin datos de stock");
+        if (inactivos > 0) partes.add(inactivos + (inactivos == 1 ? " inactivo" : " inactivos"));
+        barraResumen.setDatos(partes.toArray(new String[0]));
     }
     
     /**
@@ -632,7 +618,7 @@ public class ProductManagementFrame extends JInternalFrame {
     // --- Handlers de los filtros de alerta ---
 
     /**
-     * Interruptor del filtro "Alertas Stock Bajo".
+     * Interruptor del filtro "Stock bajo".
      *
      * Si ya estaba activo, lo apaga, devuelve el botón a su color de reposo y recarga la búsqueda normal.
      * Si no, pide al service los productos en o bajo el stock mínimo ({@code obtenerBajoStockMinimo}) y,
@@ -670,7 +656,7 @@ public class ProductManagementFrame extends JInternalFrame {
     }
 
     /**
-     * Interruptor del filtro "Alertas Por Vencer", con la misma mecánica que el de stock bajo.
+     * Interruptor del filtro "Por vencer", con la misma mecánica que el de stock bajo.
      *
      * Al activarlo trae de {@code ProductoService.findPorVencer} los productos próximos a vencer y los
      * muestra en la tabla; al volver a pulsar vuelve a la búsqueda normal. Apaga el filtro de stock bajo

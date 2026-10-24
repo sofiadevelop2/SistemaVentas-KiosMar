@@ -87,10 +87,8 @@ public class HistorialCajaFrame extends JInternalFrame {
     private JSpinner spnHasta;
     /** Filtro en memoria: deja solo los turnos cerrados con diferencia de arqueo distinta de cero. */
     private JCheckBox chkSoloConDiferencia;
-    /** Renglón de contexto: cantidad de turnos y total vendido. */
-    private JLabel lblResumenGeneral;
-    /** Renglón de alerta sobre el arqueo (turnos con diferencia); se pinta en rojo solo si hay algo que revisar. */
-    private JLabel lblTotalTurnos;
+    /** Pie: turnos y ventas; etiqueta con los turnos con diferencia; botón Ver Detalles. */
+    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
 
     /**
      * Construye la pantalla y carga el rango por defecto (último mes).
@@ -181,16 +179,6 @@ public class HistorialCajaFrame extends JInternalFrame {
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
         btnVerDetalles = new JButton("Ver Detalles");
-
-        // Dos renglones: uno de contexto (turnos y ventas) y otro, en negrita, con
-        // las diferencias de arqueo, que es lo que puede requerir una acción.
-        lblResumenGeneral = new JLabel("Total de turnos: 0");
-        lblResumenGeneral.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
-        lblResumenGeneral.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
-
-        lblTotalTurnos = new JLabel("Sin diferencias de arqueo");
-        lblTotalTurnos.setFont(com.kiosco.ui.soporte.Theme.FONT_HEADER);
-        lblTotalTurnos.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
     }
 
     /**
@@ -282,12 +270,15 @@ public class HistorialCajaFrame extends JInternalFrame {
         tblHistorial.getColumnModel().getColumn(0).setPreferredWidth(0);
     }
 
-    /** Ubica filtros y botones arriba, el resumen de turnos debajo y la tabla en el centro. */
+    /**
+     * Filtros arriba, tabla en el centro y, abajo, el pie con el resumen y "Ver Detalles"
+     * (igual que Historial de Ventas: lo que actúa sobre la fila elegida va abajo a la derecha).
+     */
     private void setupLayout() {
         setLayout(new BorderLayout());
 
         JPanel panelFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
-        panelFiltros.setBorder(BorderFactory.createEmptyBorder(8, 10, 0, 10));
+        panelFiltros.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
         panelFiltros.add(new JLabel("Desde:"));
         panelFiltros.add(spnDesde);
         panelFiltros.add(new JLabel("Hasta:"));
@@ -296,32 +287,12 @@ public class HistorialCajaFrame extends JInternalFrame {
         panelFiltros.add(btnLimpiar);
         panelFiltros.add(javax.swing.Box.createHorizontalStrut(16));
         panelFiltros.add(chkSoloConDiferencia);
-        panelFiltros.add(javax.swing.Box.createHorizontalStrut(16));
-        panelFiltros.add(btnVerDetalles);
 
-        JPanel panelResumen = new JPanel();
-        panelResumen.setLayout(new javax.swing.BoxLayout(panelResumen, javax.swing.BoxLayout.Y_AXIS));
-        panelResumen.setBorder(BorderFactory.createEmptyBorder(0, 10, 5, 10));
-        lblResumenGeneral.setAlignmentX(Component.LEFT_ALIGNMENT);
-        lblTotalTurnos.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panelResumen.add(lblResumenGeneral);
-        // Pequeña separación vertical (3 px) para que los dos renglones del resumen
-        // se lean como líneas relacionadas y no superpuestas.
-        panelResumen.add(javax.swing.Box.createVerticalStrut(3));
-        panelResumen.add(lblTotalTurnos);
+        barraResumen.agregarAccion(btnVerDetalles);
 
-        JPanel panelSuperior = new JPanel(new BorderLayout());
-        panelSuperior.add(panelFiltros, BorderLayout.NORTH);
-        panelSuperior.add(panelResumen, BorderLayout.SOUTH);
-
-        JPanel panelCentral = new JPanel(new BorderLayout());
-        panelCentral.setBorder(BorderFactory.createEmptyBorder(0, 10, 10, 10));
-        panelCentral.add(scrollPane, BorderLayout.CENTER);
-
-        // No hay franja de botones abajo: "Ver Detalles" está junto a los filtros.
-        // El margen inferior lo aporta panelCentral.
-        add(panelSuperior, BorderLayout.NORTH);
-        add(panelCentral, BorderLayout.CENTER);
+        add(panelFiltros, BorderLayout.NORTH);
+        add(scrollPane, BorderLayout.CENTER);
+        add(barraResumen, BorderLayout.SOUTH);
     }
 
     /** Conecta botones, el filtro de diferencia y el doble clic en una fila (abre el detalle del turno). */
@@ -441,32 +412,20 @@ public class HistorialCajaFrame extends JInternalFrame {
         return h;
     }
 
-    /** Vuelca el historial en la tabla y arma los dos renglones de resumen (en la pantalla). */
+    /** Vuelca el historial en la tabla y actualiza el pie (resumen y turnos con diferencia). */
     private void mostrarHistorial(Historial h) {
         tableModel.setRowCount(0);
         for (Object[] fila : h.filas) tableModel.addRow(fila);
 
-        // "Ventas totales" suma solo turnos cerrados y solo ventas en efectivo.
-        String textoDif;
-        if (!h.dif.hayDiferencias()) {
-            textoDif = "Sin diferencias de arqueo";
-        } else {
-            textoDif = h.dif.conDiferencia + (h.dif.conDiferencia == 1
-                    ? " turno con diferencia" : " turnos con diferencia")
-                + "   ·   la mayor: " + com.kiosco.util.Formato.moneda(h.dif.peorDiferencia)
-                + " (turno " + h.dif.peorTurnoId + ")";
-        }
-
-        lblResumenGeneral.setText(
-            "Total de turnos: " + h.totalTurnos + " (" + h.turnosCerrados + " cerrados)"
-          + "   ·   Ventas totales: " + com.kiosco.util.Formato.moneda(h.totalVentas));
-
-        // El rojo (color de peligro del Theme) aparece solo cuando hay algo que
-        // revisar; sin diferencias el renglón queda en gris, como el de arriba.
-        lblTotalTurnos.setText(textoDif);
-        lblTotalTurnos.setForeground(h.dif.hayDiferencias()
-            ? com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT
-            : com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
+        // "Ventas" suma solo turnos cerrados y solo ventas en efectivo. Los turnos con
+        // diferencia de arqueo van en una etiqueta aparte, solo si hay: es lo que se revisa.
+        barraResumen.setDatos(
+            h.totalTurnos + (h.totalTurnos == 1 ? " turno" : " turnos")
+                + " (" + h.turnosCerrados + (h.turnosCerrados == 1 ? " cerrado)" : " cerrados)"),
+            "Ventas " + com.kiosco.util.Formato.moneda(h.totalVentas));
+        barraResumen.setAlerta(!h.dif.hayDiferencias() ? null
+            : h.dif.conDiferencia + (h.dif.conDiferencia == 1 ? " turno con diferencia" : " turnos con diferencia")
+                + " · la mayor " + com.kiosco.util.Formato.moneda(h.dif.peorDiferencia));
     }
 
     /** Busca los turnos con el rango de fechas que muestran los selectores de fecha. */
