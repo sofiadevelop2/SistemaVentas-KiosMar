@@ -6,7 +6,7 @@ import javax.swing.JButton;
 
 import static org.junit.Assert.*;
 
-/** Pie común de los listados: datos unidos con "·" y etiqueta de alerta solo cuando hay algo. */
+/** Barra de acciones de los listados: datos unidos con "·", etiqueta de alerta solo cuando hay algo y botones antes de los datos. */
 public class BarraResumenTest {
 
     @Test
@@ -34,5 +34,24 @@ public class BarraResumenTest {
         JButton anular = new JButton("Anular");
         b.agregarAccion(anular);
         assertTrue(javax.swing.SwingUtilities.isDescendingFrom(anular, b));
+    }
+
+    @Test
+    public void botones_vanAntesDeLosDatos_enElOrdenAgregado() {
+        BarraResumen b = new BarraResumen();
+        JButton nuevo = new JButton("Nuevo");
+        JButton reset = new JButton("Reset Pass");
+        b.agregarAccion(nuevo);
+        b.agregarAccion(reset);
+        b.setDatos("5 usuarios");
+        b.setSize(2000, 40);
+        b.doLayout();
+        javax.swing.JLabel datos = null;
+        for (java.awt.Component c : b.getComponents())
+            if (c instanceof javax.swing.JLabel && "5 usuarios".equals(((javax.swing.JLabel) c).getText()))
+                datos = (javax.swing.JLabel) c;
+        assertNotNull(datos);
+        assertTrue(nuevo.getX() < reset.getX());
+        assertTrue("Los datos siguen al último botón", reset.getX() < datos.getX());
     }
 }

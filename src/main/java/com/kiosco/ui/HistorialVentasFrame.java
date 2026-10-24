@@ -4,9 +4,6 @@ import com.kiosco.constants.Permisos;
 import com.kiosco.constants.EstadoVenta;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -103,7 +100,7 @@ public class HistorialVentasFrame extends JInternalFrame {
      * solo lectura, de selección única, con el ID oculto y la columna Estado dibujada como etiqueta de color.
      */
     private void initializeComponents() {
-        txtBusquedaGeneral = new JTextField(30);
+        txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
         txtBusquedaGeneral.setToolTipText("Buscar en todas las columnas (ID, Número Venta, Cliente, Total, Estado, etc.)");
 
         spnDesde = com.kiosco.ui.soporte.Theme.dateSpinner(LocalDate.now().minusMonths(1));
@@ -142,42 +139,37 @@ public class HistorialVentasFrame extends JInternalFrame {
 
     }
 
-    /** Arma la pantalla: filtros arriba, tabla en el centro y resumen con botones de acción abajo. */
+    /**
+     * Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones sobre la venta
+     * elegida seguidas del resumen; el resto es la tabla.
+     */
     private void setupLayout() {
         setLayout(new BorderLayout());
 
-        // Una sola fila: búsqueda de texto (ocupa lo que sobra), fechas y Buscar/Limpiar.
-        // Anular, Ver Detalle y Ver Ticket no van acá: actúan sobre la fila elegida y están
-        // en el pie, a la derecha.
-        JPanel filtros = new JPanel(new GridBagLayout());
-        filtros.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(0, 4, 0, 4);
-        gbc.anchor = GridBagConstraints.WEST;
-        gbc.gridy = 0;
-        gbc.gridx = 0; filtros.add(new JLabel("Buscar:"), gbc);
-        gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
-        filtros.add(txtBusquedaGeneral, gbc);
-        gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-        gbc.gridx = 2; filtros.add(new JLabel("Desde:"), gbc);
-        gbc.gridx = 3; filtros.add(spnDesde, gbc);
-        gbc.gridx = 4; filtros.add(new JLabel("Hasta:"), gbc);
-        gbc.gridx = 5; filtros.add(spnHasta, gbc);
-        gbc.gridx = 6; filtros.add(btnBuscar, gbc);
-        gbc.gridx = 7; filtros.add(btnLimpiar, gbc);
+        JPanel filtros = com.kiosco.ui.soporte.FilaDeControles.panel();
+        filtros.add(new JLabel("Buscar:"));
+        filtros.add(txtBusquedaGeneral);
+        filtros.add(new JLabel("Desde:"));
+        filtros.add(spnDesde);
+        filtros.add(new JLabel("Hasta:"));
+        filtros.add(spnHasta);
+        filtros.add(btnBuscar);
+        filtros.add(btnLimpiar);
 
-        add(filtros, BorderLayout.NORTH);
-        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tblVentas,
-            "No hay ventas en este período",
-            "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
-
-        // Pie: resumen a la izquierda y acciones sobre la fila elegida a la derecha.
         // "Ver Detalle / Devolver" solo se habilita si el usuario tiene el permiso DEVOLVER_VENTAS.
         btnDetalle.setEnabled(usuarioService.hasPermission(usuarioActual, Permisos.DEVOLVER_VENTAS));
         barraResumen.agregarAccion(btnTicket);
         barraResumen.agregarAccion(btnDetalle);
         barraResumen.agregarAccion(btnAnular);
-        add(barraResumen, BorderLayout.SOUTH);
+
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(filtros, BorderLayout.NORTH);
+        arriba.add(barraResumen, BorderLayout.CENTER);
+
+        add(arriba, BorderLayout.NORTH);
+        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tblVentas,
+            "No hay ventas en este período",
+            "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
     }
 
     /** Conecta los botones y habilita Anular y Ver Ticket solo cuando hay una venta seleccionada. */

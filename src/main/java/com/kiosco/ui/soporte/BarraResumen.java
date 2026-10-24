@@ -4,38 +4,35 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * Pie de las pantallas de listado, igual en todas: a la izquierda los datos del listado en gris
- * ("1019 ventas · Facturado $4.659.700,00") y, si hay algo que revisar, una etiqueta con fondo
- * de color ("13 anuladas"); a la derecha los botones que actúan sobre la fila elegida.
+ * Barra de acciones de los listados, igual en todas, justo arriba de la tabla: primero los
+ * botones que actúan sobre la fila elegida (en el orden en que se agregan) y, seguidos, los
+ * datos del listado en gris ("1019 ventas · Facturado $4.659.700,00") y, si hay algo que
+ * revisar, una etiqueta con fondo de color ("13 anuladas"). Así la pantalla queda con todo
+ * arriba y la tabla debajo, sin un pie aparte.
  *
- * <p>Reemplaza los rótulos que cada pantalla armaba a su manera (separadores "|" y "·"
- * mezclados, renglones en rojo y negrita, avisos sueltos sobre la tabla).</p>
+ * <p>Usa {@link FilaDeControles}: los botones tienen el mismo alto que los de la fila de
+ * filtros y, si la pantalla es angosta, la barra baja a un segundo renglón en vez de cortarse.</p>
  */
 public class BarraResumen extends JPanel {
 
     private final JLabel lblDatos = new JLabel(" ");
     private final Etiqueta etiquetaAlerta = new Etiqueta();
-    private final JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+    /** Posición donde va el próximo botón: los botones quedan antes de los datos. */
+    private int proximaAccion = 0;
 
     public BarraResumen() {
-        super(new BorderLayout());
+        super(new FilaDeControles());
         setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.BORDER_LIGHT),
-            BorderFactory.createEmptyBorder(6, 10, 6, 6)));
+            BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER_LIGHT),
+            BorderFactory.createEmptyBorder(2, 6, 6, 6)));
 
         lblDatos.setFont(Theme.FONT_BASE);
         lblDatos.setForeground(Theme.TEXT_SECONDARY);
         etiquetaAlerta.setVisible(false);
 
-        JPanel izquierda = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        izquierda.setOpaque(false);
-        izquierda.add(lblDatos);
-        izquierda.add(Box.createHorizontalStrut(12));
-        izquierda.add(etiquetaAlerta);
-
-        acciones.setOpaque(false);
-        add(izquierda, BorderLayout.WEST);
-        add(acciones, BorderLayout.EAST);
+        add(Box.createHorizontalStrut(10)); // separa los datos del último botón
+        add(lblDatos);
+        add(etiquetaAlerta);
     }
 
     /** Datos del listado, unidos con " · " (ej. "43 productos", "2 bajo mínimo"). */
@@ -60,9 +57,12 @@ public class BarraResumen extends JPanel {
         return etiquetaAlerta.isVisible() ? etiquetaAlerta.getText() : null;
     }
 
-    /** Agrega un botón a la derecha, en el orden en que se llama. */
+    /**
+     * Agrega un botón (o una ayuda de texto) a la barra, en el orden en que se llama y antes
+     * de los datos del listado.
+     */
     public void agregarAccion(JComponent boton) {
-        acciones.add(boton);
+        add(boton, proximaAccion++);
     }
 
     /** Etiqueta con fondo amarillo suave y bordes redondeados (estilo "chip"). */

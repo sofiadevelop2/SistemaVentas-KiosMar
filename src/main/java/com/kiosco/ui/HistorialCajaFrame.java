@@ -8,7 +8,6 @@ import com.kiosco.service.CajaService;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -271,28 +270,30 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /**
-     * Filtros arriba, tabla en el centro y, abajo, el pie con el resumen y "Ver Detalles"
-     * (igual que Historial de Ventas: lo que actúa sobre la fila elegida va abajo a la derecha).
+     * Filtros arriba y, debajo, la barra con "Ver Detalles" seguido del resumen (igual que
+     * Historial de Ventas); el resto es la tabla.
      */
     private void setupLayout() {
         setLayout(new BorderLayout());
 
-        JPanel panelFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
-        panelFiltros.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        JPanel panelFiltros = com.kiosco.ui.soporte.FilaDeControles.panel();
         panelFiltros.add(new JLabel("Desde:"));
         panelFiltros.add(spnDesde);
         panelFiltros.add(new JLabel("Hasta:"));
         panelFiltros.add(spnHasta);
         panelFiltros.add(btnBuscar);
         panelFiltros.add(btnLimpiar);
-        panelFiltros.add(javax.swing.Box.createHorizontalStrut(16));
+        panelFiltros.add(javax.swing.Box.createHorizontalStrut(10));
         panelFiltros.add(chkSoloConDiferencia);
 
         barraResumen.agregarAccion(btnVerDetalles);
 
-        add(panelFiltros, BorderLayout.NORTH);
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(panelFiltros, BorderLayout.NORTH);
+        arriba.add(barraResumen, BorderLayout.CENTER);
+
+        add(arriba, BorderLayout.NORTH);
         add(scrollPane, BorderLayout.CENTER);
-        add(barraResumen, BorderLayout.SOUTH);
     }
 
     /** Conecta botones, el filtro de diferencia y el doble clic en una fila (abre el detalle del turno). */

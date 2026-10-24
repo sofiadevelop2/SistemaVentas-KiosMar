@@ -3,7 +3,6 @@ package com.kiosco.ui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.FlowLayout;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
@@ -148,37 +147,36 @@ public class UsuariosFrame extends JInternalFrame {
         btnResetPassword = new JButton("Reset Pass");
     }
     
-    /** Ubica la búsqueda y los botones arriba, la tabla (con mensaje cuando está vacía) en el centro y el resumen abajo. */
+    /**
+     * Arriba, la fila de búsqueda y debajo la barra con los botones seguidos del resumen
+     * ("5 usuarios · Administrador: 1 ..."); el resto de la pantalla es la tabla (con mensaje
+     * cuando está vacía).
+     */
     private void setupLayout() {
         setLayout(new BorderLayout());
         
-        JPanel pSearch = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pSearch.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 4)); // sin marco con título, como los demás listados
+        JPanel pSearch = com.kiosco.ui.soporte.FilaDeControles.panel();
         pSearch.add(new JLabel("Filtrar:"));
         pSearch.add(txtBuscar);
         pSearch.add(btnBuscar);
         pSearch.add(btnLimpiar);
         pSearch.add(chkMostrarInactivos);
         
-        JPanel pBtns = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pBtns.add(btnNuevo);
-        pBtns.add(btnEliminar);
+        barraResumen.agregarAccion(btnNuevo);
+        barraResumen.agregarAccion(btnEliminar);
         JLabel hintUsr = new JLabel("  (doble clic en una fila para editar)");
         hintUsr.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
-        pBtns.add(hintUsr);
-        pBtns.add(javax.swing.Box.createHorizontalStrut(12));
-        pBtns.add(btnResetPassword);
+        barraResumen.agregarAccion(hintUsr);
+        barraResumen.agregarAccion(btnResetPassword);
         
         JPanel top = new JPanel(new BorderLayout());
         top.add(pSearch, BorderLayout.NORTH);
-        top.add(pBtns, BorderLayout.CENTER);
+        top.add(barraResumen, BorderLayout.CENTER);
         
         add(top, BorderLayout.NORTH);
         add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
             "No hay usuarios para mostrar",
             "Probá limpiar el filtro, o creá uno nuevo con \"Nuevo Usuario\""), BorderLayout.CENTER);
-
-        add(barraResumen, BorderLayout.SOUTH);
     }
     
     /**
