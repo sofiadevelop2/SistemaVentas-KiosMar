@@ -5,6 +5,9 @@ término está explicado con un ejemplo **de este proyecto**, para que puedas ab
 mostrarlo. Leela en orden: primero la arquitectura, después el recorrido de una venta y
 recién después el glosario.
 
+> **Para la defensa, empezá por `docs/GUION-DEFENSA.md`:** ABM, ventas con desactivados y
+> cómo está hecho (conexión, JPA, DAO, MVC) con el código real.
+>
 > ¿Te cuesta leer un archivo entero (los `@`, `throws`, `/** */`, `static final`)? Empezá por
 > `docs/COMO-LEER-EL-CODIGO.md`: explica esas piezas con `BackupService` como ejemplo.
 
@@ -207,7 +210,7 @@ mismas bases que KiosMar:
 |---|---|
 | **Maven** (`pom.xml`) | Descarga las librerías y compila. `mvnw.cmd clean package` arma el `.jar`. |
 | **`.jar`** | El programa empaquetado; `jar-with-dependencies` trae todas las librerías adentro. |
-| **JUnit** | Librería de tests automáticos (`@Test`). Hay 276 tests en `src/test`. |
+| **JUnit** | Librería de tests automáticos (`@Test`). Hay 279 tests en `src/test`. |
 | **Git / rama / commit** | Control de versiones: cada cambio queda registrado con su explicación. |
 | **logback / log** | Registro de errores en archivo (`log.error(...)`), para investigar sin mostrar detalles técnicos al cajero. |
 | **`.env`** | Archivo con usuario y clave de la base, **fuera del proyecto** (`~/.kiosco-sistema/.env`) para que nunca termine en GitHub ni dentro del `.jar`. |
@@ -318,7 +321,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 
 ## 6. Evidencia de calidad (números para citar)
 
-- **276 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
+- **279 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
   compras, permisos, login, fechas y montos.
 - **Reportes validados en MySQL 9.1:** los 5 reportes dan el mismo total ($4.920.850 en
   1060 ventas).
@@ -376,7 +379,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 18. **¿Qué es MVP?** La pantalla de venta (`PointOfSaleFrame`) sólo muestra; la lógica está en
     `VentaPresenter`, que le habla por la interfaz `VentaView`. Así la lógica se testea sin abrir
     ventanas.
-19. **¿Cómo probás que funciona?** 276 tests automáticos (`mvnw.cmd test`), datos de prueba
+19. **¿Cómo probás que funciona?** 279 tests automáticos (`mvnw.cmd test`), datos de prueba
     realistas (`CargarDatosDemo`) y pruebas manuales con checklist en cada cambio.
 20. **¿Cómo trabajaste? ¿Scrum?** Por iteraciones cortas ("tandas") con un backlog priorizado:
     cada tanda tiene un objetivo, se prueba, se registra en `PROGRESO.md` y se integra a `main`
@@ -408,7 +411,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
    agregar uno real: con explicarlo alcanza.
 3. **Base caída:** con la app abierta, detener MySQL desde WampServer y apretar COBRAR → aviso
    inmediato, carrito intacto. Volver a iniciar MySQL y cobrar normal.
-4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 276,
+4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 279,
    Failures: 0".
 5. **Venta completa:** escanear, pagar mitad efectivo y mitad fiado a un cliente, mostrar el
    ticket y después la deuda en Cuentas corrientes y el ingreso en Caja.
