@@ -29,8 +29,8 @@ import com.kiosco.model.Usuario;
  *       guarda la salida en un archivo con fecha y hora, y borra los backups más viejos.</li>
  *   <li>{@link #generarScriptTareaProgramada(File, String, Usuario)} arma un .bat para que el
  *       Programador de Tareas de Windows haga el mismo backup todos los días sin intervención.</li>
- *   <li>Los datos de conexión (host, puerto, base, usuario y contraseña) se leen de
- *       {@code db.properties}, el mismo archivo que usa la aplicación para conectarse.</li>
+ *   <li>Los datos de conexión (host, puerto, base, usuario y contraseña) son los mismos con
+ *       los que se conecta la aplicación ({@code ~/.kiosco-sistema/.env}).</li>
  * </ul>
  * Reglas: toda operación exige el permiso {@code CONFIGURACION_SISTEMA} (se valida con
  * {@code UsuarioService}) y los archivos generados quedan legibles solo para su dueño, porque
@@ -82,8 +82,8 @@ public class BackupService {
      * kiosco_ventas_2026-09-16_143022.sql. Borra los backups más viejos que
      * excedan la retención en esa misma carpeta.
      * <p>
-     * Pasos: 1) verifica el permiso, 2) prepara la carpeta, 3) lee la conexión de
-     * {@code db.properties}, 4) lanza mysqldump con la salida redirigida al archivo,
+     * Pasos: 1) verifica el permiso, 2) prepara la carpeta, 3) lee los datos de conexión
+     * (los del {@code .env}), 4) lanza mysqldump con la salida redirigida al archivo,
      * 5) espera a que termine y revisa el resultado, 6) restringe el archivo a su dueño y
      * aplica la retención. No modifica la base: solo la lee.
      *
@@ -339,11 +339,11 @@ public class BackupService {
     }
 
     /**
-     * Lee {@code db.properties} (el archivo de conexión de la aplicación) y extrae host, puerto,
-     * base, usuario y contraseña. Host, puerto y base salen de la URL {@code db.url};
+     * Toma los datos de conexión de la aplicación (los del {@code .env}, vía
+     * {@code HibernateUtil.propiedadesConexion}) y extrae host, puerto, base, usuario y contraseña. Host, puerto y base salen de la URL {@code db.url};
      * si no hay usuario se asume "root" y si no hay contraseña queda vacía.
      *
-     * @throws BackupException si falta el archivo o la URL no tiene el formato esperado
+     * @throws BackupException si no se pueden leer los datos o la URL no tiene el formato esperado
      */
     private ConexionInfo leerConexion() throws BackupException {
         // Las mismas credenciales con las que se conecta la aplicación (~/.kiosco-sistema/.env).

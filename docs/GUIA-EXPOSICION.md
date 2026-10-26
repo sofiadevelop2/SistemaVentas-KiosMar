@@ -5,6 +5,9 @@ término está explicado con un ejemplo **de este proyecto**, para que puedas ab
 mostrarlo. Leela en orden: primero la arquitectura, después el recorrido de una venta y
 recién después el glosario.
 
+> ¿Te cuesta leer un archivo entero (los `@`, `throws`, `/** */`, `static final`)? Empezá por
+> `docs/COMO-LEER-EL-CODIGO.md`: explica esas piezas con `BackupService` como ejemplo.
+
 ---
 
 ## 1. La arquitectura en un minuto
