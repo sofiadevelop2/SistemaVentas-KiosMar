@@ -586,9 +586,8 @@ public class ProductManagementFrame extends JInternalFrame {
 
         try {
             if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.DESACTIVAR) {
-                Producto p = productoService.findById(id);
-                p.setActivo(false);
-                productoService.save(p, usuarioActual);
+                // cambiarEstado aplica la regla "no se desactiva con stock" y lo audita como baja.
+                productoService.cambiarEstado(id, false, usuarioActual);
                 handleBuscar(null);
             } else if (opcion == com.kiosco.ui.soporte.DialogoBaja.Opcion.ELIMINAR) {
                 productoService.delete(id, usuarioActual);

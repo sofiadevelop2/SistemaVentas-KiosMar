@@ -385,14 +385,19 @@ public class ProductoService {
             //    el commit, y ANTES de guardar (después se releería el recién escrito y no se
             //    generaría el MovimientoStock).
             int stockAnterior = 0;
+            boolean estabaActivo = true; // un alta cuenta como "pasar a inactivo" si nace inactivo
             if (!esNuevo) {
                 Producto anterior = em.find(Producto.class, producto.getId(),
                     javax.persistence.LockModeType.PESSIMISTIC_WRITE);
                 if (anterior == null) throw new IllegalArgumentException("El producto ya no existe.");
                 stockAnterior = anterior.getStockActual() != null ? anterior.getStockActual() : 0;
+                estabaActivo = anterior.isActivo();
                 producto.setStockActual(stockAGuardar(producto, stockAlAbrir, stockAnterior));
             }
             int stockNuevo = producto.getStockActual() != null ? producto.getStockActual() : 0;
+            // Destildar "Activo" en la ficha es desactivar: misma regla que cambiarEstado().
+            if (estabaActivo && !producto.isActivo() && stockNuevo > 0)
+                throw new IllegalArgumentException(NO_DESACTIVAR_CON_STOCK);
 
             resultado = productoDAO.save(producto, em);
 
@@ -484,9 +489,7 @@ public class ProductoService {
             
             // Un producto con stock en existencia no se puede dar de baja.
             if (producto.getStockActual() != null && producto.getStockActual() > 0) {
-                throw new IllegalStateException(
-                    "No se puede desactivar: el producto tiene stock en existencia. " +
-                    "Ajuste el stock a cero antes de desactivar.");
+                throw new IllegalStateException(NO_DESACTIVAR_CON_STOCK);
             }
         }
         
@@ -496,6 +499,15 @@ public class ProductoService {
             "productos", "ProductoId: " + productoId);
     }
     
+    /**
+     * Misma regla al desactivar desde la lista ({@link #cambiarEstado}) y desde la ficha
+     * (destildando "Activo" en {@link #save}): un producto desactivado ya no se vende, así que
+     * sus unidades quedarían "invisibles" en el inventario.
+     */
+    static final String NO_DESACTIVAR_CON_STOCK =
+        "No se puede desactivar: el producto tiene stock en existencia. " +
+        "Ajuste el stock a cero antes de desactivar.";
+
     // --- Borrado físico con validación ---
     /**
      * Elimina definitivamente un producto (borra la fila y su historial de stock). Solo se

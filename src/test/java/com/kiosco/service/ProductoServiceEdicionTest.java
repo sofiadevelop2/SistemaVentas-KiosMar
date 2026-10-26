@@ -116,6 +116,31 @@ public class ProductoServiceEdicionTest {
         }
     }
 
+    /**
+     * Destildar "Activo" en la ficha es desactivar: con stock en existencia se rechaza, igual
+     * que el botón Desactivar (cambiarEstado). Con stock en cero se permite.
+     */
+    @Test
+    public void desactivarDesdeLaFicha_conStock_rechaza_yConStockCero_permite() throws Exception {
+        Usuario admin = crearAdmin();
+        Producto enPantalla = crearProducto(admin, 5);
+
+        enPantalla.setActivo(false);
+        try {
+            productoService.save(enPantalla, 5, admin);
+            fail("Con stock no se puede desactivar");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("stock en existencia"));
+        }
+        assertTrue("Sigue activo en la base", productoService.findById(enPantalla.getId()).isActivo());
+
+        Producto otraVez = productoService.findById(enPantalla.getId());
+        otraVez.setStockActual(0);
+        otraVez.setActivo(false);
+        productoService.save(otraVez, 5, admin);
+        assertFalse("Con stock en cero sí se desactiva", productoService.findById(enPantalla.getId()).isActivo());
+    }
+
     @Test
     public void editarSoloElPrecio_conVentasEnElMedio_noPisaElStock() throws Exception {
         Usuario admin = crearAdmin();
