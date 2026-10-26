@@ -2,14 +2,8 @@
 
 Material de estudio para defender el sistema frente a quien pregunte por el código. Cada
 término está explicado con un ejemplo **de este proyecto**, para que puedas abrir el archivo y
-mostrarlo. Leela en orden: primero la arquitectura, después el recorrido de una venta y
-recién después el glosario.
-
-> **Para la defensa, empezá por `docs/GUION-DEFENSA.md`:** ABM, ventas con desactivados y
-> cómo está hecho (conexión, JPA, DAO, MVC) con el código real.
->
-> ¿Te cuesta leer un archivo entero (los `@`, `throws`, `/** */`, `static final`)? Empezá por
-> `docs/COMO-LEER-EL-CODIGO.md`: explica esas piezas con `BackupService` como ejemplo.
+mostrarlo. Leela en orden: arquitectura, recorrido de una venta, ABM y desactivados, y cómo está hecho
+(conexión, JPA, DAO, MVC). Después, el glosario y las preguntas.
 
 ---
 
@@ -89,7 +83,408 @@ regla de negocio vive en un solo lugar: el service."*
 
 ---
 
-## 3. Glosario (las palabras que te van a preguntar)
+## 3. ABM y desactivados (siempre lo preguntan)
+
+**Frase:** *"Todas las pantallas de ABM funcionan igual: el alta y la modificación validan los
+datos en el service, y la baja ofrece dos caminos: **desactivar**, que es reversible y conserva
+el historial, o **eliminar definitivamente**, que solo se permite si el registro nunca se usó."*
+
+### La baja: desactivar vs. eliminar
+
+Al apretar **Eliminar** en cualquier listado sale el mismo diálogo (`ui/soporte/DialogoBaja`):
+
+```
+[ Desactivar ]  [ Eliminar definitivamente ]  [ Cancelar ]
+```
+
+| | Desactivar (baja lógica) | Eliminar definitivamente (baja física) |
+|---|---|---|
+| Qué hace en la base | `UPDATE ... SET activo = false`: la fila sigue. | `DELETE`: la fila desaparece. |
+| ¿Se puede deshacer? | Sí, con "Mostrar inactivos" y reactivar. | No. |
+| ¿Cuándo se permite? | Casi siempre (ver reglas abajo). | Solo si **nunca** se usó (sin ventas, compras, etc.). |
+| Para qué sirve | Dejar de usar algo sin perder el historial. | Corregir una carga equivocada (un duplicado). |
+
+**¿Por qué no borrar siempre?** Porque una venta vieja apunta a su producto y a su cliente. Si
+se borraran, el ticket y los reportes quedarían con huecos. Además la base no lo permite: las
+claves foráneas (FK) impiden borrar una fila que otra tabla usa.
+
+### Reglas por entidad (todas en el service, no en la pantalla)
+
+| Entidad | Alta / Modificación | Desactivar se rechaza si... | Eliminar se rechaza si... | Archivo |
+|---|---|---|---|---|
+| **Producto** | Nombre y código de barras sin duplicar; precios y stock válidos. Cada cambio de stock deja un movimiento. | Tiene **stock** (hay que dejarlo en 0) | Alguna vez se **vendió o compró** | `ProductoService` |
+| **Categoría** | Nombre sin duplicar. | Tiene **productos activos** | Tiene **productos** (activos o no) | `CategoriaService` |
+| **Proveedor** | CUIT, teléfono y email con formato válido. | Tiene **compras sin pagar** | Tiene **compras o productos** | `ProveedorService` |
+| **Cliente** | Nombre, apellido, DNI de 8 dígitos sin duplicar, y teléfono o email. **Al darlo de alta se le crea su cuenta de fiado.** | Tiene **deuda** | Tiene **ventas o movimientos de fiado** | `ClienteService` |
+| **Usuario** | Usuario único, contraseña con política (se guarda con hash BCrypt). | — | Es **uno mismo**, o tiene **ventas, caja o auditoría** | `UsuarioService` |
+
+Además, en todas:
+- **Permisos:** cada operación exige su permiso (por ejemplo `PRODUCTOS_GESTION`,
+  `CLIENTES_ELIMINAR`). Sin permiso, el service lanza `SinPermisoException`.
+- **Auditoría:** cada alta, modificación, desactivación y borrado queda registrada (pantalla
+  Auditoría / Logs).
+
+### Cómo interactúan las ventas con lo desactivado
+
+**Frase:** *"Desactivar algo lo saca de la operación diaria, pero no del pasado: no se puede
+vender, pero las ventas viejas se siguen viendo completas."*
+
+| Si está desactivado... | En una venta nueva | En las ventas viejas |
+|---|---|---|
+| **Producto** | No aparece en la búsqueda del POS. Si se escanea su código: *"'X' está desactivado: no se puede vender"*. Si lo desactivan mientras se está cobrando, el service rechaza la venta y no se guarda nada. | Se sigue viendo en el historial, el ticket y los reportes. Una devolución le devuelve el stock. |
+| **Cliente** | No aparece en la búsqueda del POS. No se le vende ni se le fía (el service lo rechaza). | La venta guarda el nombre del cliente como texto, así el ticket no cambia. |
+| **Usuario** | No puede entrar. Ve *"Usuario o contraseña incorrectos"*, a propósito: no se le confirma que el usuario existe. | Sus ventas y cierres de caja siguen con su nombre. |
+| **Categoría** | Solo se puede desactivar sin productos activos, así que no afecta las ventas. | — |
+| **Proveedor** | No se le pueden registrar compras (`CompraService`). | Sus compras viejas se siguen viendo. |
+
+**Dónde está el control:** en tres lugares, a propósito.
+1. **La búsqueda del POS** solo trae activos (`ProductoDAO.buscarActivosParaPOS`,
+   `ClienteDAO.buscarActivosParaPOS`).
+2. **El presenter** no agrega al carrito un producto escaneado si está desactivado
+   (`VentaPresenter.agregarProducto`).
+3. **El service**, dentro de la transacción, vuelve a leer producto y cliente y rechaza los
+   desactivados (`VentaService.procesarVentaCompleta`). Es la barrera que no se puede saltear.
+
+**Otras preguntas típicas sobre ventas:**
+- *¿Y si anulo una venta?* `anularVenta` hace el movimiento inverso exacto: devuelve el stock,
+  saca la plata de la caja o baja la deuda del fiado. La venta queda como ANULADA (no se
+  borra).
+- *¿Y si devuelve un solo producto?* `devolverItem`: devuelve ese stock y dice cuánto sale de la
+  caja y cuánto por transferencia.
+- *¿Y si no hay stock?* Un vendedor no puede vender en negativo; un administrador sí (queda
+  avisado).
+- *¿Y si dos cajas venden el último a la vez?* El producto se bloquea durante la venta: la
+  segunda ve que no alcanza y se rechaza.
+
+---
+
+## 4. Cómo está hecho, con el código (conexión, JPA, DAO, MVC)
+
+**Frase:** *"Está en capas: la pantalla le pide al service, el service aplica las reglas y usa
+al DAO, el DAO habla con la base a través de JPA, y JPA usa la conexión que arma HibernateUtil."*
+
+```
+Pantalla (ui)  →  Service (reglas)  →  DAO (consultas)  →  JPA/Hibernate  →  MySQL
+                                                          ↑
+                                         HibernateUtil (conexión, .env, pool)
+```
+
+### 4.1 La conexión — `infra/HibernateUtil.java` + `META-INF/persistence.xml`
+
+**Cómo funciona, en 4 pasos:**
+1. `persistence.xml` declara la **unidad de persistencia** `kioscoPU`: qué clases son tablas y
+   que se usa MySQL con el pool HikariCP. No tiene la clave: va al repositorio.
+2. `HibernateUtil` lee usuario, clave y URL de `~/.kiosco-sistema/.env` (fuera del proyecto) y
+   con eso arma la **fábrica** de conexiones (`EntityManagerFactory`). Se crea **una sola vez**
+   (patrón Singleton), la primera vez que se usa.
+3. Cada operación pide un `EntityManager` (la "conversación" con la base) y lo cierra al
+   terminar.
+4. **HikariCP** mantiene conexiones abiertas listas para reusar, así no se abre una por
+   consulta.
+
+```java
+// infra/HibernateUtil.java
+public static EntityManager getEntityManager() {
+    return obtenerEmf().createEntityManager();   // la fábrica se crea una sola vez
+}
+```
+
+**Para mostrar:** `persistence.xml` (la lista de `<class>`), `.env.example` (las claves que
+pide) y `HibernateUtil.getEntityManager`.
+
+### 4.2 JPA: una clase = una tabla — `model/Cliente.java`
+
+```java
+@Entity                         // esta clase se guarda en la base
+@Table(name = "clientes")       // en la tabla "clientes"
+public class Cliente {
+
+    @Id                                                  // clave primaria
+    @GeneratedValue(strategy = GenerationType.IDENTITY)  // la genera MySQL (AUTO_INCREMENT)
+    @Column(name = "id")
+    private Integer id;
+
+    @Column(name = "nombre", nullable = false, length = 100)
+    private String nombre;
+
+    @Column(name = "documento", unique = true, length = 50)
+    private String documento;
+    ...
+    @Column(name = "activo")
+    private Boolean activo;      // ← la baja lógica es este campo
+```
+
+**Frase:** *"JPA es el estándar de Java para guardar objetos en tablas, y Hibernate es la
+implementación que uso. Con las anotaciones le digo qué tabla y qué columna es cada cosa, y no
+escribo los INSERT ni los UPDATE a mano."*
+
+### 4.3 DAO: las consultas — `dao/ClienteDAO.java`
+
+```java
+public List<Cliente> buscarActivosParaPOS(String texto, int max) throws SQLException {
+    EntityManager em = HibernateUtil.getEntityManager();      // 1. abro la conversación
+    try {
+        return em.createQuery(
+            "SELECT c FROM Cliente c " +                       // 2. JPQL: consulta sobre la CLASE
+            "WHERE c.activo = true AND (" +                    //    solo activos
+            "     c.nombre LIKE :patron " +                    //    :patron es un PARÁMETRO
+            "  OR c.apellido LIKE :patron ...) " +
+            "ORDER BY c.apellido, c.nombre",
+            Cliente.class
+        )
+        .setParameter("patron", "%" + texto.trim() + "%")     // 3. el texto va como parámetro
+        .setMaxResults(max)                                    //    (evita inyección SQL)
+        .getResultList();
+    } catch (Exception e) {
+        throw new SQLException("Error en buscarActivosParaPOS clientes: " + e.getMessage(), e);
+    } finally {
+        em.close();                                            // 4. siempre se cierra
+    }
+}
+```
+
+**Frase:** *"El DAO solo sabe consultar y guardar; no decide nada. Uso JPQL, que se escribe sobre
+las clases y no sobre las tablas, y lo que tipea el usuario siempre va como parámetro, nunca
+pegado en la consulta."*
+
+### 4.4 Service: las reglas — `service/ProductoService.java` (la baja)
+
+```java
+public void cambiarEstado(Integer productoId, boolean activar, Usuario usuario) throws Exception {
+    if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION))      // 1. permiso
+        throw new SinPermisoException(...);
+    if (!activar) {
+        Producto producto = productoDAO.findById(productoId);
+        if (producto.getStockActual() != null && producto.getStockActual() > 0)   // 2. regla
+            throw new IllegalStateException(NO_DESACTIVAR_CON_STOCK);
+    }
+    productoDAO.cambiarEstado(productoId, activar);                              // 3. DAO
+    auditoriaService.registrarAccion(usuario,                                    // 4. auditoría
+        activar ? "ACTIVAR_PRODUCTO" : "DESACTIVAR_PRODUCTO", "productos", "ProductoId: " + productoId);
+}
+```
+
+**Frase:** *"Todos los métodos del service siguen el mismo orden: permiso, regla de negocio,
+DAO y auditoría. Si algo no se cumple, lanzo una excepción con el mensaje para el usuario."*
+
+**Transacciones:** cuando una operación toca varias tablas (una venta guarda la venta, los
+renglones, el stock, la caja y el fiado), el service abre **una transacción**: o se guarda todo
+o nada.
+
+```java
+em.getTransaction().begin();
+...                       // venta, detalles, stock, caja, fiado
+em.getTransaction().commit();
+// si algo falla: rollback() → la base queda como estaba
+```
+
+### 4.5 La pantalla y el MVC — `ui/` y `controller/`
+
+**MVC** separa **M**odelo (los datos), **V**ista (la pantalla) y **C**ontrolador (la lógica que
+une las dos). En KiosMar:
+
+| MVC | En KiosMar |
+|---|---|
+| Modelo | `model/` (las entidades) + `service/` y `dao/` (reglas y datos) |
+| Vista | `ui/` (las pantallas Swing) |
+| Controlador | `controller/VentaPresenter` en el punto de venta; en los ABM, la propia pantalla llama al service |
+
+**El punto de venta usa MVP** (Modelo-Vista-Presentador), una variante de MVC en la que la vista
+es "tonta":
+- `ui/VentaView` es una **interfaz**: la lista de cosas que la pantalla sabe hacer
+  (`mostrarError`, `actualizarCarrito`, `mostrarTicket`...).
+- `ui/PointOfSaleFrame` **implementa** esa interfaz: dibuja y avisa los clics.
+- `controller/VentaPresenter` tiene la lógica y le habla a la pantalla solo por la interfaz.
+  Por eso se puede testear sin abrir ventanas (`VentaPresenterSinConexionTest`).
+
+```java
+// controller/VentaPresenter.java — escanear un producto
+Producto p = productoService.findByCodigoBarras(codigoOrNombre);
+if (!p.isActivo()) {
+    view.mostrarError("'" + p.getNombre() + "' está desactivado: no se puede vender.");
+    return;
+}
+```
+
+**¿Por qué el POS es MVP y los ABM no?** El POS tiene mucha lógica: carrito, pagos, deuda,
+descuentos. Los ABM son "mostrar lista → llamar al service": un presentador por pantalla sería
+código de más (KISS). En los dos casos **las reglas están en el service**, nunca en la pantalla.
+
+### 4.6 Una baja de punta a punta (para recorrer en vivo)
+
+1. **Pantalla** `ui/ProductManagementFrame`: apretás *Eliminar* y sale
+   `DialogoBaja.preguntar(...)`.
+2. Elegís *Desactivar*, y la pantalla llama a `productoService.cambiarEstado(id, false,
+   usuario)`.
+3. **Service**: chequea el permiso y que el stock sea 0; si no se cumple →
+   `IllegalStateException`.
+4. **DAO** `ProductoDAO.cambiarEstado`: `em.find(...)`, `p.setActivo(false)`, `commit()`.
+   Hibernate genera el `UPDATE`.
+5. **Auditoría**: queda "DESACTIVAR_PRODUCTO".
+6. **De vuelta en la pantalla**: si hubo un error de regla se muestra tal cual
+   (`Avisos.advertencia`); si no, se recarga la lista.
+
+---
+
+## 5. Glosario (las palabras que te van a preguntar)
+
+### Cómo leer un archivo (si aprendiste Java básico)
+
+Más de la mitad de las líneas de un archivo de KiosMar son **comentarios**: si los tapás, queda
+código de nivel básico. Lo que asusta es lo que rodea al código; esto lo explica, con
+`service/BackupService.java` como ejemplo.
+
+#### El mapa de cualquier archivo
+
+Todos los archivos de KiosMar siguen el mismo orden. Si sabés en qué parte estás, sabés qué
+estás leyendo.
+
+```
+package com.kiosco.service;          ← 1. En qué carpeta (paquete) vive esta clase
+import java.io.File; ...             ← 2. Qué clases de otros lados usa
+/** Copia de seguridad ... */        ← 3. Comentario que explica la clase (Javadoc)
+public class BackupService {         ← 4. La clase
+    private static final int RETENCION = 30;      ← 5. Constantes (valores fijos)
+    private final UsuarioService usuarioService;  ← 6. Campos (lo que la clase "tiene")
+    public BackupService() { ... }                ← 7. Constructor (se ejecuta con new)
+    public File ejecutarBackup(...) { ... }       ← 8. Métodos públicos (lo que otros usan)
+    private void borrarBackupsViejos(...) { ... } ← 9. Métodos privados (ayudantes internos)
+    private static class ConexionInfo { ... }     ← 10. Clases chiquitas de apoyo
+}
+```
+
+Para entender qué hace una clase, alcanza con leer **3 y 8**: el comentario de arriba y los
+nombres de los métodos públicos. El resto es el "cómo".
+
+#### Los símbolos que no te enseñaron
+
+##### Comentarios
+
+| Lo que ves | Qué es | ¿Lo ejecuta Java? |
+|---|---|---|
+| `// texto` | Comentario de una línea. | No |
+| `/* texto */` | Comentario de varias líneas. | No |
+| `/** texto */` | **Javadoc**: comentario de documentación. Va arriba de una clase o método y explica para qué sirve. | No |
+| `<p>`, `<ul>`, `<li>` dentro de `/** */` | HTML para que la documentación se vea con párrafos y viñetas. | No |
+| `{@code db.url}` dentro de `/** */` | "Esto es código": se muestra en otra letra. | No |
+| `{@link #ejecutarBackup}` dentro de `/** */` | Un link a otro método. | No |
+
+##### Las `@`: hay DOS usos distintos
+
+**a) Dentro de un comentario `/** */` son etiquetas de documentación.** No hacen nada, solo
+ordenan la explicación:
+
+```java
+/**
+ * @param carpetaDestino carpeta donde guardar el .sql     ← qué recibe
+ * @return el archivo de backup creado                     ← qué devuelve
+ * @throws BackupException si mysqldump no se encuentra    ← qué error puede dar
+ */
+```
+
+**b) Fuera de los comentarios son anotaciones:** etiquetas que le dan información a Java o a una
+librería.
+
+| Anotación | Qué le dice a quién | Dónde |
+|---|---|---|
+| `@Override` | A Java: "este método reemplaza uno de la clase padre". Si te equivocás en el nombre, avisa. | Pantallas, renderers |
+| `@Entity`, `@Table`, `@Column` | A Hibernate: "esta clase es una tabla; este campo, una columna". | `model/` |
+| `@Test` | A JUnit: "esto es un test, correlo". | `src/test/` |
+
+##### `throw` y `throws`: lanzar errores
+
+En Java básico, si algo sale mal capaz devolvías `false` o `-1`. En KiosMar se **lanza una
+excepción**: un objeto que representa el error y corta el método.
+
+```java
+// throw (sin s) = LANZAR el error ahora
+throw new BackupException("No hay permiso de escritura en: " + carpeta);
+
+// throws (con s) = AVISAR en la firma que este método puede lanzar ese error
+public File ejecutarBackup(...) throws BackupException {
+```
+
+Quien llama a ese método lo atrapa con `try/catch` y muestra el mensaje:
+
+```java
+try {
+    servicio.ejecutarBackup(carpeta, usuario);   // intento
+} catch (BackupException e) {
+    mostrar(e.getMessage());                      // si falló, muestro por qué
+} finally {
+    // esto corre SIEMPRE, haya fallado o no (por ejemplo, borrar un archivo temporal)
+}
+```
+
+**Analogía:** `throw` es tirar una pelota; `throws` es el cartel en la puerta que dice "acá
+pueden volar pelotas"; `catch` es quien la ataja.
+
+##### Palabras de la declaración
+
+| Lo que ves | Qué significa |
+|---|---|
+| `private static final int RETENCION = 30;` | Una **constante**: `private` (solo esta clase la ve), `static` (es una sola para todos), `final` (no cambia). Se escribe en MAYÚSCULAS. Es "el 30" con nombre, para no tener un número suelto en el medio del código. |
+| `private final UsuarioService usuarioService;` | Un **campo** que se asigna una vez en el constructor y no cambia. |
+| `this.usuarioService = new UsuarioService();` | `this.` = "el campo de este objeto" (para no confundirlo con una variable local). |
+| `public static class BackupException extends Exception` | Una clase **dentro** de otra. Es un tipo de error propio del backup. `extends Exception` = "es un error". |
+
+##### Símbolos de Java moderno
+
+| Lo que ves | Qué es | En palabras |
+|---|---|---|
+| `(dir, nombre) -> nombre.endsWith(".sql")` | **Lambda**: una función corta escrita en el lugar. | "Para cada archivo, quedate con los que terminan en .sql". |
+| `File::lastModified` | **Referencia a método**: igual que la lambda `f -> f.lastModified()`. | "Ordená por fecha de modificación". |
+| `condicion ? a : b` | **Operador ternario**: un `if/else` en una línea. | `password == null ? "" : password` = "si es null, vacío; si no, la contraseña". |
+| `catch (IOException \| InterruptedException e)` | Atrapa **dos** tipos de error con el mismo bloque. | "Si falla por esto o por aquello, hacé lo mismo". |
+| `List<Venta>` | **Genérico**: lista que solo guarda `Venta`. | "Una lista de ventas". |
+
+##### Lo que NO es Java aunque esté adentro de un archivo Java
+
+En `generarScriptTareaProgramada` aparece esto:
+
+```java
+"@echo off\r\n" +
+"for /f \"tokens=1-3 delims=/ \" %%a in ('date /t') do set FECHA=%%c-%%b-%%a\r\n" +
+```
+
+**Eso es un texto (`String`) entre comillas.** Java no lo ejecuta: lo escribe tal cual en un
+archivo `backup_diario.bat`, que después ejecuta Windows. `@echo off`, `for /f`, `%%a` son
+comandos de Windows, no de Java.
+- `\r\n` es "salto de línea" (Enter) dentro de un texto.
+- `\"` es una comilla dentro del texto (si no, Java pensaría que el texto terminó).
+
+Igual con `Pattern.compile("jdbc:mysql://([^:/]+):(\\d+)/([^?]+)")`: lo de adentro es una
+**expresión regular** (un patrón de texto). Se lee: "jdbc:mysql://, después el host, dos
+puntos, el puerto (números), barra, el nombre de la base".
+
+#### Cómo leer los nombres
+
+Los nombres siguen patrones. Si los conocés, el nombre ya te dice qué hace el método:
+
+| Empieza con... | Significa | Ejemplo |
+|---|---|---|
+| `exigir...` | Chequea algo; si no se cumple, lanza error. | `exigirConfiguracionSistema` |
+| `validar...` | Revisa que un dato sea correcto; si no, error. | `validarRutaParaBat` |
+| `leer...`, `get...`, `find...`, `buscar...` | Trae datos, no cambia nada. | `leerConexion`, `findByFecha` |
+| `crear...`, `registrar...`, `guardar...` | Crea o guarda algo. | `crearCarpetaPrivada`, `registrarPagoDeuda` |
+| `ejecutar...`, `procesar...` | Hace una operación completa. | `ejecutarBackup`, `procesarVentaCompleta` |
+| `es...`, `hay...`, `tiene...` | Pregunta sí/no (devuelve `boolean`). | `hayConexion`, `esPagada` |
+| `MAYÚSCULAS` | Constante. | `RETENCION`, `FORMATO_ARCHIVO` |
+
+#### Receta: explicar cualquier método en 3 frases
+
+Cuando te pregunten "¿qué hace este método?", contestá así:
+
+1. **Qué recibe:** mirá los parámetros (o el `@param`).
+   *"Recibe la carpeta donde guardar y el usuario que lo pide."*
+2. **Qué hace:** leé el nombre y los comentarios numerados (`// 1)`, `// 2)`...).
+   *"Chequea el permiso, ejecuta mysqldump y guarda la copia con fecha y hora."*
+3. **Qué devuelve o qué error da:** mirá el tipo antes del nombre y el `throws` (o el `@return`
+   y el `@throws`).
+   *"Devuelve el archivo creado; si algo falla, lanza BackupException con el motivo."*
+
+Con eso alcanza. Nadie espera que expliques cada línea: se espera que sepas **para qué está**
+cada parte y **dónde** buscar el detalle.
 
 ### Java básico
 
@@ -217,7 +612,7 @@ mismas bases que KiosMar:
 
 ---
 
-## 4. Patrones y principios (con dónde mostrarlos)
+## 6. Patrones y principios (con dónde mostrarlos)
 
 | Nombre | Qué significa | Dónde |
 |---|---|---|
@@ -235,7 +630,7 @@ mismas bases que KiosMar:
 
 ---
 
-## 5. Seguridad (pregunta casi segura)
+## 7. Seguridad (pregunta casi segura)
 
 - **Contraseñas:** nunca se guardan en texto; se guarda un hash **BCrypt** (costo 12) con sal
   (`util/PasswordUtils`). Política de claves en `PasswordPolicy`.
@@ -257,7 +652,7 @@ mismas bases que KiosMar:
 - **Usuario de base acotado:** la migración `2026-09-24_usuario_bd_privilegios_acotados.sql`
   crea un usuario MySQL que sólo puede leer y escribir datos (no borrar tablas).
 
-### 5.1 La lista de seguridad web, punto por punto
+### 7.1 La lista de seguridad web, punto por punto
 
 Esa lista es para aplicaciones web (un navegador que habla con un servidor). KiosMar es de
 escritorio: la pantalla y las reglas corren en la misma PC y hablan directo con MySQL. Algunos
@@ -277,7 +672,7 @@ estos son los equivalentes."*
 | 7 | Content Security Policy | **No aplica:** no hay navegador ni JavaScript. El riesgo parecido es que Swing interpreta como HTML un texto que empieza con `<html>`. Los nombres de personas no admiten `<` (validación). Donde se arma HTML con datos, se escapan. | `Formato.htmlSeguro`, `ValidationUtils` |
 | 8 | No guardar datos que no se necesitan | **Casi.** Del cliente se pide DNI y un contacto (teléfono o email) porque hacen falta para cobrar el fiado. La auditoría guarda el id afectado, no los datos personales. Ver mejoras abajo. | `ClienteService`, `AuditoriaService` |
 
-### 5.2 Datos personales (Ley 25.326) y CRM
+### 7.2 Datos personales (Ley 25.326) y CRM
 
 **Qué datos personales guarda KiosMar:**
 - de los **clientes**: nombre, apellido, DNI, teléfono, email, dirección y su deuda;
@@ -305,7 +700,7 @@ estos son los equivalentes."*
 
 No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita (YAGNI).
 
-### 5.3 Mejoras propuestas (no hechas todavía)
+### 7.3 Mejoras propuestas (no hechas todavía)
 
 1. **Anonimizar cliente** (Ley 25.326, supresión): borrar DNI y contacto y dejar ventas y
    deudas pagadas con "Cliente anonimizado".
@@ -319,7 +714,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 
 ---
 
-## 6. Evidencia de calidad (números para citar)
+## 8. Evidencia de calidad (números para citar)
 
 - **279 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
   compras, permisos, login, fechas y montos.
@@ -335,7 +730,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 
 ---
 
-## 7. Preguntas probables y cómo contestarlas
+## 9. Preguntas probables y cómo contestarlas
 
 1. **¿Por qué Java y Swing y no web?** Es un kiosco con una PC: aplicación de escritorio, sin
    servidor web ni internet. Swing viene con Java; FlatLaf le da aspecto moderno.
@@ -401,7 +796,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 
 ---
 
-## 8. Demos en vivo (preparalas antes)
+## 10. Demos en vivo (preparalas antes)
 
 1. **"Es Swing":** abrir `ui/LoginFrame.java`, comentar la línea
    `com.kiosco.ui.soporte.Theme.installLookAndFeel();`, compilar y mostrar el aspecto clásico.
@@ -415,10 +810,16 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
    Failures: 0".
 5. **Venta completa:** escanear, pagar mitad efectivo y mitad fiado a un cliente, mostrar el
    ticket y después la deuda en Cuentas corrientes y el ingreso en Caja.
+6. **ABM y desactivados:** alta de un producto con stock 5 → intentar desactivarlo ("tiene stock
+   en existencia") → stock a 0 → desactivar → en el POS escanear su código ("está desactivado:
+   no se puede vender") → intentar eliminar un producto ya vendido ("Usá Desactivar").
+7. **Código, en este orden:** `persistence.xml` → `HibernateUtil.getEntityManager` → `Cliente`
+   (anotaciones) → `ClienteDAO.buscarActivosParaPOS` → `ProductoService.cambiarEstado` →
+   `VentaView` + `VentaPresenter`.
 
 ---
 
-## 9. Mapa rápido: "¿dónde está...?"
+## 11. Mapa rápido: "¿dónde está...?"
 
 | Busco... | Archivo |
 |---|---|
@@ -441,4 +842,3 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 | Datos de prueba | `herramientas/CargarDatosDemo.java` |
 | Tests | `src/test/java/com/kiosco/...` (mismo paquete que lo que prueban) |
 
-Para el detalle de cada pantalla y regla, ver `docs/GUIA_DEL_SISTEMA.md`.

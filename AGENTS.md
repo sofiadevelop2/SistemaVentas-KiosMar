@@ -20,7 +20,7 @@ REGLAS:
   efectivo esperado de la caja y el saldo del cliente después de la reversa.
 - Usá nombres EXACTOS de clases y métodos. Si algo no existe, avisá antes de inventarlo.
 - Una TANDA por vez (máx. 5 archivos). Tras cada cambio: mvn -q clean compile.
-- Si tocás service o dao: mvn test al cerrar la tanda. La suite (192 tests) corre
+- Si tocás service o dao: mvn test al cerrar la tanda. La suite (279 tests) corre
   contra H2 en memoria (-Dkiosco.env=test) e incluye tests de punta a punta de los
   services. Los tests de ui/ necesitan pantalla: sin entorno gráfico, correr con
   `xvfb-run -a mvn test -Dkiosco.env=test`. Fuera de la suite quedan ReporteDAO,
@@ -32,5 +32,5 @@ REGLAS:
   pushear. NUNCA commitea, pushea, mergea, rebasea ni hace force-push sobre `main` ni
   sobre ramas de Sofia: lo que llega a `main` lo decide y lo une Sofia. Nunca
   "Co-Authored-By" ni mención de IA en mensajes de commit.
-- Al cerrar una tanda: actualizá PROGRESO.md (3 líneas) y dá una CHECKLIST [ ] para
-  que Sofia valide a mano.
+- Al cerrar una tanda: agregá UNA línea en "Últimas tandas" de PROGRESO.md (el detalle va
+  en el commit) y dá una CHECKLIST [ ] para que Sofia valide a mano.
