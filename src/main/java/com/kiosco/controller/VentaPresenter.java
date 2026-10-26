@@ -116,6 +116,11 @@ public class VentaPresenter {
             }
 
             if (p != null) {
+                // Un producto dado de baja no entra al carrito (el service también lo rechaza).
+                if (!p.isActivo()) {
+                    view.mostrarError("'" + p.getNombre() + "' está desactivado: no se puede vender.");
+                    return;
+                }
                 // Boolean.TRUE.equals evita NullPointer si controlaStock viene nulo
                 if (Boolean.TRUE.equals(p.getControlaStock()) && p.getStockActual() <= 0) {
                     view.mostrarError("Sin Stock: " + p.getNombre());

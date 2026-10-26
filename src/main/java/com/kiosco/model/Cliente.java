@@ -29,7 +29,7 @@ public class Cliente {
     @Column(name = "id")
     private Integer id;
 
-    // Único dato obligatorio del cliente.
+    // Obligatorio en la base. ClienteService exige además apellido, DNI y un medio de contacto.
     @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
 

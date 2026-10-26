@@ -344,6 +344,58 @@ public class VentaServiceTest {
         }
     }
 
+    /**
+     * Un producto desactivado no se vende, aunque llegue al carrito (por ejemplo escaneando su
+     * código, o si se desactivó mientras se cobraba). La venta no se guarda y el stock no cambia.
+     */
+    @Test
+    public void procesarVenta_productoDesactivado_rechazaYNoTocaStock() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "adminInact1");
+        Producto producto = crearProducto("Gaseosa discontinuada", new BigDecimal("700.00"), 5);
+        cajaService.abrirCaja(admin, new BigDecimal("1000.00"));
+
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        ejecutarEnOtraVentana("UPDATE productos SET activo = false WHERE id = " + producto.getId());
+        long ventasAntes = contarVentas();
+
+        try {
+            ventaService.procesarVentaCompleta(venta, admin);
+            fail("Un producto desactivado no se puede vender");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("desactivado"));
+        }
+        assertEquals("No se guardó la venta", ventasAntes, contarVentas());
+        assertEquals("El stock queda igual", Integer.valueOf(5), stockActualDe(producto.getId()));
+    }
+
+    /** A un cliente desactivado no se le fía: la venta no se guarda y su deuda no cambia. */
+    @Test
+    public void procesarVenta_fiado_clienteDesactivado_rechaza() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "adminInact2");
+        Producto producto = crearProducto("Yerba", new BigDecimal("1500.00"), 10);
+        Cliente cliente = crearCliente("Ramiro");
+        crearCuentaCorriente(cliente, admin, new BigDecimal("10000.00"), BigDecimal.ZERO);
+        cajaService.abrirCaja(admin, new BigDecimal("1000.00"));
+
+        Venta venta = new Venta();
+        venta.setCliente(cliente);
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.CUENTA_CORRIENTE, venta.getTotalFinal()));
+        ejecutarEnOtraVentana("UPDATE clientes SET activo = false WHERE id = " + cliente.getId());
+
+        try {
+            ventaService.procesarVentaCompleta(venta, admin);
+            fail("A un cliente desactivado no se le vende");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("desactivado"));
+        }
+        CuentaCorriente cc = new com.kiosco.dao.CuentaCorrienteDAO().findByClienteId(cliente.getId());
+        assertEquals("La deuda no cambia", 0, cc.getSaldoDeuda().signum());
+        assertEquals("El stock queda igual", Integer.valueOf(10), stockActualDe(producto.getId()));
+    }
+
     /** Una venta fiada de $1800 suma exactamente $1800 a la deuda (saldo) del cliente. */
     @Test
     public void procesarVenta_fiado_conCuentaCorriente_sumaLaDeuda() throws Exception {

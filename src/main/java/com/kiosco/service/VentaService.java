@@ -413,6 +413,11 @@ public class VentaService {
                     venta.getCliente().getApellido());
                 // Se lee por id (no merge): la ficha del cliente en pantalla puede estar vieja.
                 venta.setCliente(em.find(Cliente.class, venta.getCliente().getId()));
+                // Un cliente dado de baja no compra (ni fiado ni a su nombre); misma regla
+                // que la búsqueda del POS, que solo ofrece clientes activos.
+                if (!venta.getCliente().isActivo())
+                    throw new IllegalStateException("El cliente " + venta.getClienteNombre()
+                        + " está desactivado: no se le puede vender. Quitalo de la venta.");
             } else {
                 venta.setClienteNombre(null);
             }
@@ -434,6 +439,12 @@ public class VentaService {
                 // Se lee por id (no merge): el producto del carrito es como estaba al escanearlo,
                 // y copiarlo pisaría el stock y el precio que cambiaron mientras tanto.
                 d.setProducto(em.find(Producto.class, d.getProducto().getId()));
+                // Un producto dado de baja no se vende, aunque haya llegado al carrito
+                // (escaneando su código o porque lo desactivaron mientras se cobraba).
+                // Misma regla que CompraService para las compras.
+                if (!d.getProducto().isActivo())
+                    throw new IllegalStateException("El producto '" + d.getProducto().getNombre()
+                        + "' está desactivado: no se puede vender. Quitalo de la venta.");
                 // El precio del renglón es el que vio el cliente al escanear. Si en el medio
                 // cambió en la base, cobrarlo así no coincide con el precio vigente: se rechaza
                 // y se pide volver a agregarlo (el POS no tiene edición manual de precio).

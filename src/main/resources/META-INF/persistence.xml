@@ -30,7 +30,7 @@
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
         <properties>
-            <!-- Credenciales: sobreescritas en runtime por HibernateUtil desde db.properties -->
+            <!-- Credenciales: las reemplaza HibernateUtil al arrancar con las de ~/.kiosco-sistema/.env -->
             <!-- No poner credenciales reales acá — este archivo va al repo -->
             <property name="javax.persistence.jdbc.driver"
                       value="com.mysql.cj.jdbc.Driver"/>
