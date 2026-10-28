@@ -44,7 +44,7 @@ import com.kiosco.service.UsuarioService;
  *   <li>Permiso: {@code AUDITORIA_VER}. El menú de {@code MainWindow} solo muestra esta pantalla
  *       a quien lo tiene, y además {@code AuditoriaService} lo vuelve a verificar en cada consulta.</li>
  *   <li>El service devuelve como máximo {@code AuditoriaService.MAX_LOGS} registros (los más
- *       recientes); si se llega a ese tope se muestra un aviso para que el usuario achique el rango.</li>
+ *       recientes); para ver registros más viejos se achica el rango de fechas.</li>
  *   <li>La pantalla es de solo lectura: nunca modifica la auditoría.</li>
  * </ul>
  *
@@ -86,9 +86,6 @@ public class LogsActividadFrame extends JInternalFrame {
     /** Selectores de fecha del rango consultado (ambos días inclusive). */
     private javax.swing.JSpinner spnDesde;
     private javax.swing.JSpinner spnHasta;
-    /** Cantidad de filas que quedaron en la tabla después de todos los filtros. */
-    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
-    /** Aviso de resultado truncado; queda vacío cuando no se llegó al tope de registros. */
     
   /**
    * Construye la pantalla y carga los registros del rango por defecto (últimos 6 meses).
@@ -196,14 +193,8 @@ public class LogsActividadFrame extends JInternalFrame {
         panelFiltros.add(spnHasta);
         
         
-        // Debajo de los filtros, la barra común con el total de registros a la derecha
-        // (y el aviso de truncado como etiqueta amarilla), como en los demás listados.
-        JPanel filasFiltros = new JPanel(new BorderLayout());
-        filasFiltros.add(panelBusqueda, BorderLayout.NORTH);
-        filasFiltros.add(panelFiltros, BorderLayout.CENTER);
-        panelSuperior.add(filasFiltros, BorderLayout.NORTH);
-        panelSuperior.add(barraResumen, BorderLayout.CENTER);
-        barraResumen.setDatos("0 registros");
+        panelSuperior.add(panelBusqueda, BorderLayout.NORTH);
+        panelSuperior.add(panelFiltros, BorderLayout.CENTER);
         
         // Tabla
         tableModel = new DefaultTableModel() {
@@ -338,8 +329,6 @@ public class LogsActividadFrame extends JInternalFrame {
                 usuarioFiltro != null ? usuarioFiltro.getId() : null,
                 usuarioActual);
 
-            boolean truncado = auditorias.size() >= AuditoriaService.MAX_LOGS;
-
             for (Auditoria auditoria : auditorias) {
                 String nombreUsuario = (auditoria.getUsuario() != null)
                     ? auditoria.getUsuario().getNombreCompleto() : "(desconocido)";
@@ -371,14 +360,6 @@ public class LogsActividadFrame extends JInternalFrame {
                 };
                 tableModel.addRow(row);
             }
-
-            int filas = tableModel.getRowCount();
-            barraResumen.setDatos(filas + (filas == 1 ? " registro" : " registros"));
-            // El tope no es una paginación: si el rango tiene más registros, se avisa y el usuario debe achicar el rango.
-            barraResumen.setAlerta(truncado
-                ? "Mostrando los " + AuditoriaService.MAX_LOGS + " más recientes del rango; "
-                  + "puede haber más. Achicá el rango de fechas para verlos."
-                : null);
 
         } catch (IllegalArgumentException ex) {
             // Rango inválido ('hasta' anterior a 'desde'): es una corrección del usuario, no una falla del sistema.

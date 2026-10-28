@@ -232,8 +232,6 @@ public class UsuariosFrame extends JInternalFrame {
             }
             
             tableModel.setRowCount(0);
-            int activos = 0, inactivos = 0;
-            java.util.Map<String, Integer> porRol = new java.util.LinkedHashMap<>();
             for(Usuario u : lista) {
                 tableModel.addRow(new Object[]{
                     u.getId(), u.getUsername(),
@@ -241,22 +239,7 @@ public class UsuariosFrame extends JInternalFrame {
                     u.getNombre() + " " + u.getApellido(),
                     u.getEmail(), u.isActivo()
                 });
-                if (u.isActivo()) activos++; else inactivos++;
-                String rol = u.getRol() != null ? u.getRol().getNombre() : "Sin rol";
-                porRol.merge(rol, 1, Integer::sum);
             }
-
-            // El desglose útil es por rol: saber cuántos administradores hay es lo
-            // que se controla en esta pantalla.
-            int total = tableModel.getRowCount();
-            java.util.List<String> partes = new java.util.ArrayList<>();
-            partes.add(total + (total == 1 ? " usuario" : " usuarios"));
-            for (java.util.Map.Entry<String, Integer> e : porRol.entrySet()) {
-                partes.add(e.getKey().charAt(0) + e.getKey().substring(1).toLowerCase()
-                    + ": " + e.getValue());
-            }
-            if (inactivos > 0) partes.add(inactivos + (inactivos == 1 ? " inactivo" : " inactivos"));
-            barraResumen.setDatos(partes.toArray(new String[0]));
         } catch(SQLException ex) {
             com.kiosco.ui.soporte.UiErrores.carga(this, "los usuarios", ex);
         }

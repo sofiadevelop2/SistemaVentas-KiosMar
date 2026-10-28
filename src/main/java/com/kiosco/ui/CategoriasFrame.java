@@ -213,7 +213,6 @@ public class CategoriasFrame extends JInternalFrame {
             java.util.Map<Integer, int[]> conteos = categoriaService.contarProductosPorCategoria();
 
             tableModel.setRowCount(0);
-            int activas = 0, inactivas = 0;
             for (Categoria c : lista) {
                 // Si el checkbox de inactivos NO está marcado, mostrar solo activas
                 if (!chkMostrarInactivos.isSelected() && !c.isActiva()) {
@@ -224,18 +223,6 @@ public class CategoriasFrame extends JInternalFrame {
                     c.getId(), c.getNombre(), c.getDescripcion(), c.isActiva(),
                     textoProductos(conteos.get(c.getId()))
                 });
-                // Se cuenta lo que se MUESTRA, no la lista entera, para que el resumen
-                // coincida con las filas visibles.
-                if (c.isActiva()) activas++; else inactivas++;
-            }
-            int total = tableModel.getRowCount();
-            if (inactivas > 0) {
-                barraResumen.setDatos(total + (total == 1 ? " categoría" : " categorías"),
-                    activas + (activas == 1 ? " activa" : " activas"),
-                    inactivas + (inactivas == 1 ? " inactiva" : " inactivas"));
-            } else {
-                barraResumen.setDatos(total + (total == 1 ? " categoría" : " categorías"),
-                    activas + (activas == 1 ? " activa" : " activas"));
             }
         } catch (Exception ex) {
             com.kiosco.ui.soporte.UiErrores.carga(this, "las categorias", ex);

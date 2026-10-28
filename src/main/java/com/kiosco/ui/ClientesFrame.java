@@ -201,7 +201,6 @@ public class ClientesFrame extends JInternalFrame {
                     });
                 }
             }
-            barraResumen.setDatos(lista.size() + (lista.size() == 1 ? " cliente" : " clientes"));
 
             ocultarColumnaId();
             if (!mostrarSoloInactivos) {

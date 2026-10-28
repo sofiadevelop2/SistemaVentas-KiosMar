@@ -518,12 +518,8 @@ public class ProductManagementFrame extends JInternalFrame {
     }
 
     /**
-     * Vuelca una lista de productos en la tabla y actualiza el resumen inferior.
-     *
-     * Primero vacía el modelo y agrega una fila por producto (categoría y proveedor aparecen como
-     * texto vacío si el producto no los tiene). Después calcula el resumen: "Sin stock" y "Bajo mínimo"
-     * los cuenta {@code ProductoService.resumirStock} sobre la misma lista mostrada, y los inactivos se
-     * cuentan acá. "Sin datos" aparece solo si hay productos a los que les falta el stock o el mínimo.
+     * Vuelca una lista de productos en la tabla: vacía el modelo y agrega una fila por producto
+     * (categoría y proveedor aparecen como texto vacío si el producto no los tiene).
      */
     private void updateTableData(List<Producto> lista) {
         tableModel.setRowCount(0);
@@ -542,20 +538,6 @@ public class ProductManagementFrame extends JInternalFrame {
             });
         }
 
-        // Desglose por lo que se viene a mirar en esta pantalla: qué falta reponer.
-        // La cuenta la hace el Service sobre ESTA lista (la filtrada), no sobre una consulta nueva:
-        // el contador tiene que reflejar lo que se está viendo.
-        ProductoService.ResumenStock r = productoService.resumirStock(lista);
-        int inactivos = 0;
-        for (Producto p : lista) if (!p.isActivo()) inactivos++;
-
-        java.util.List<String> partes = new java.util.ArrayList<>();
-        partes.add(lista.size() + (lista.size() == 1 ? " producto" : " productos"));
-        partes.add(r.sinStock + " sin stock");
-        partes.add(r.bajoMinimo + " bajo mínimo");
-        if (r.sinDatos > 0) partes.add(r.sinDatos + " sin datos de stock");
-        if (inactivos > 0) partes.add(inactivos + (inactivos == 1 ? " inactivo" : " inactivos"));
-        barraResumen.setDatos(partes.toArray(new String[0]));
     }
     
     /**

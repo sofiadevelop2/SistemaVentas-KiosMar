@@ -80,6 +80,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 76: sin conteo en Usuarios, Clientes, Productos (el número sigue en "Stock bajo (N)") y Categorías; Auditoría / Logs sin la etiqueta amarilla ni el conteo (el tope de 500 sigue: se achica el rango de fechas).
 - 75: documentación ordenada. Una sola guía (`GUIA-EXPOSICION`) con ABM, desactivados, cómo
   está hecho y cómo leer el código. Se borraron las demás guías. PROGRESO resumido.
 - 74: guion de defensa (ya integrado a la guía).
