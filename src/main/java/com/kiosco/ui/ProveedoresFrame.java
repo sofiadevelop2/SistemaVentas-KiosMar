@@ -276,20 +276,12 @@ public class ProveedoresFrame extends JInternalFrame {
             }
             
             tableModel.setRowCount(0);
-            int activos = 0, inactivos = 0;
             for(Proveedor p : lista) {
                 tableModel.addRow(new Object[]{
                     p.getId(), p.getNombre(), p.getCuit(), p.getTelefono(),
                     p.getEmail(), p.getDireccion(), p.isActivo()
                 });
-                if (p.isActivo()) activos++; else inactivos++;
             }
-            int total = tableModel.getRowCount();
-            java.util.List<String> partes = new java.util.ArrayList<>();
-            partes.add(total + (total == 1 ? " proveedor" : " proveedores"));
-            partes.add(activos + (activos == 1 ? " activo" : " activos"));
-            if (inactivos > 0) partes.add(inactivos + (inactivos == 1 ? " inactivo" : " inactivos"));
-            barraResumen.setDatos(partes.toArray(new String[0]));
         } catch(SQLException ex) {
             com.kiosco.ui.soporte.UiErrores.carga(this, "los proveedores", ex);
         }

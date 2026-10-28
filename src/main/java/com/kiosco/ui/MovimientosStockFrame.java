@@ -38,9 +38,9 @@ import com.kiosco.service.ProductoService;
  * menos unidades de las esperadas. Es solo de consulta: no modifica stock.
  *
  * <p>Qué ve el usuario: una tabla con Fecha, Producto, Tipo (ENTRADA en verde, SALIDA en rojo),
- * Cantidad, Stock anterior y nuevo, Motivo, Usuario y Origen (por ejemplo "COMPRA #40"), más un
- * resumen con la cantidad de movimientos, entradas y salidas. Si el movimiento nació de una
- * compra, el botón "Ver Comprobante" (o doble clic en la fila) abre el detalle de esa compra.
+ * Cantidad, Stock anterior y nuevo, Motivo, Usuario y Origen (por ejemplo "COMPRA #40"). Si el
+ * movimiento nació de una compra, el botón "Ver Comprobante" (o doble clic en la fila) abre el
+ * detalle de esa compra.
  *
  * <p>Cómo filtra: el rango de fechas (por defecto, los últimos 6 meses) se aplica en la consulta a
  * la base para no traer todo el historial a memoria; el texto de producto y el tipo se aplican
@@ -76,7 +76,7 @@ public class MovimientosStockFrame extends JInternalFrame {
     private JButton btnLimpiar;
     /** Abre la compra que originó el movimiento; solo se habilita en filas con comprobante. */
     private JButton btnVerComprobante;
-    /** Pie con el total de movimientos, entradas y salidas mostrados, y "Ver Comprobante". */
+    /** Barra de acciones de arriba de la tabla, con "Ver Comprobante". */
     private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
 
     private JTable tabla;
@@ -110,7 +110,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         cargarDatos();
     }
 
-    /** Arma los filtros y la barra de acciones con el resumen arriba, la tabla (con renderers de color y tooltip) y los eventos. */
+    /** Arma los filtros y la barra de acciones arriba, la tabla (con renderers de color y tooltip) y los eventos. */
     private void initComponents() {
         setLayout(new BorderLayout());
 
@@ -259,7 +259,7 @@ public class MovimientosStockFrame extends JInternalFrame {
 
     /**
      * Vuelve a llenar la tabla con los movimientos ya cargados, aplicando el texto de producto y el
-     * tipo, y calcula el resumen de entradas y salidas. No consulta la base: trabaja sobre
+     * tipo. No consulta la base: trabaja sobre
      * {@code movimientos}. Cada fila agregada a la tabla también se agrega a {@code filasVisibles}
      * para poder recuperar el movimiento completo desde la fila elegida.
      */
@@ -271,7 +271,6 @@ public class MovimientosStockFrame extends JInternalFrame {
         String texto = txtProducto.getText().trim().toLowerCase();
         String tipoSel = (String) cmbTipo.getSelectedItem();
 
-        int entradas = 0, salidas = 0;
         for (MovimientoStock m : movimientos) {
             String prodNom = (m.getProducto() != null && m.getProducto().getNombre() != null)
                 ? m.getProducto().getNombre() : "";
@@ -279,8 +278,6 @@ public class MovimientosStockFrame extends JInternalFrame {
 
             if (tipoSel != null && !"Todos".equals(tipoSel) && !tipoSel.equals(m.getTipoMovimiento())) continue;
 
-            if (TipoMovimientoStock.ENTRADA.equals(m.getTipoMovimiento())) entradas++;
-            else if (TipoMovimientoStock.SALIDA.equals(m.getTipoMovimiento())) salidas++;
 
             String usuario = (m.getUsuario() != null)
                 ? (m.getUsuario().getUsername() != null ? m.getUsuario().getUsername() : m.getUsuario().getNombre())
@@ -300,11 +297,6 @@ public class MovimientosStockFrame extends JInternalFrame {
             filasVisibles.add(m);
         }
         actualizarBotonComprobante();
-
-        int total = model.getRowCount();
-        barraResumen.setDatos(total + (total == 1 ? " movimiento" : " movimientos"),
-            entradas + (entradas == 1 ? " entrada" : " entradas"),
-            salidas + (salidas == 1 ? " salida" : " salidas"));
     }
 
     /**
