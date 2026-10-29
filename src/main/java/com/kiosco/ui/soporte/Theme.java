@@ -66,6 +66,9 @@ public final class Theme {
     public static final Color BADGE_NEUTRAL_TEXT  = new Color(0x56627A); // 5,6:1 sobre BADGE_NEUTRAL_BG
     public static final Color BADGE_INFO_BG       = new Color(0xDBEAFE);
     public static final Color BADGE_INFO_TEXT     = new Color(0x1D4ED8);
+    // Lila: botones de acciones delicadas que no borran nada (Reset Pass, Registrar Pago de Deuda).
+    public static final Color BTN_LILA_BG         = new Color(0xEDE9FE);
+    public static final Color BTN_LILA_TEXT       = new Color(0x5B21B6);
 
     // ── Tabla: encabezado, filas alternadas y líneas de grilla ──────────────
     public static final Color TABLE_HEADER_BACK   = Color.WHITE;
@@ -393,6 +396,7 @@ public final class Theme {
             case "positive":    btn.setBackground(BADGE_ACTIVE_BG);  btn.setForeground(BADGE_ACTIVE_TEXT);  break;
             case "warning":     btn.setBackground(BADGE_WARNING_BG); btn.setForeground(BADGE_WARNING_TEXT); break;
             case "info":        btn.setBackground(BADGE_INFO_BG);    btn.setForeground(BADGE_INFO_TEXT);    break;
+            case "lila":        btn.setBackground(BTN_LILA_BG);      btn.setForeground(BTN_LILA_TEXT);      break;
             case "destructive":
                 btn.setBackground(BADGE_DANGER_BG);
                 btn.setForeground(BADGE_DANGER_TEXT);
@@ -447,15 +451,21 @@ public final class Theme {
      * las más específicas van primero.
      *
      * @param text texto visible del botón (puede ser null)
-     * @return {@code destructive}, {@code warning}, {@code positive}, {@code primary}, {@code info} o {@code secondary}
+     * @return {@code destructive}, {@code lila}, {@code warning}, {@code positive}, {@code primary},
+     *         {@code info} o {@code secondary}
      */
     public static String variantForText(String text) {
         String t = text == null ? "" : text.trim().toLowerCase();
         if (t.isEmpty()) return "secondary";
         // Irreversibles: terminan algo, borran algo o lo anulan (rojo en todas las pantallas).
         if (has(t, "cerrar caja", "cerrar turno", "eliminar", "borrar", "anular")) return "destructive";
-        // Cambia la contraseña de otro usuario: no borra nada, pero conviene mirarlo dos veces.
-        if (has(t, "reset")) return "warning";
+        // Lila: acciones delicadas que no borran nada (cambiar la contraseña de otro usuario,
+        // cobrar una deuda de fiado). Va antes del "registrar" genérico.
+        if (has(t, "reset", "pago de deuda")) return "lila";
+        // Oscuro aunque empiecen con "Ver"/sean ediciones: son las acciones principales de su pantalla.
+        if (has(t, "ver ticket", "editar")) return "primary";
+        // Azul suave: acciones de consulta o de ajuste que no cobran ni registran plata.
+        if (has(t, "actualización masiva", "actualizacion masiva", "configurar")) return "info";
         // Sacan plata del cajón, pero son un movimiento más: se corrigen con otro.
         if (has(t, "registrar egreso", "registrar retiro")) return "warning";
         // "Registrar Ingreso" necesita regla propia: sin ella caería en el "registrar"

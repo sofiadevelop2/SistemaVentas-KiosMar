@@ -30,11 +30,22 @@ public class ThemeBotonesTest {
     }
 
     @Test
-    public void resetPass_esAmarillo_yBuscarLimpiarCancelar_quedanBlancos() {
-        assertEquals("warning", Theme.variantForText("Reset Pass"));
+    public void buscarLimpiarCancelar_quedanBlancos() {
         assertEquals("secondary", Theme.variantForText("Buscar"));
         assertEquals("secondary", Theme.variantForText("Limpiar"));
         assertEquals("secondary", Theme.variantForText("Cancelar"));
         assertEquals("secondary", Theme.variantForText("Volver"));
+    }
+
+    @Test
+    public void ajustesDeSofia_lilaOscuroYAzul() {
+        assertEquals("lila", Theme.variantForText("Reset Pass"));
+        assertEquals("lila", Theme.variantForText("Registrar Pago de Deuda"));
+        assertEquals("primary", Theme.variantForText("Ver Ticket"));
+        assertEquals("primary", Theme.variantForText("Editar datos del cliente"));
+        assertEquals("info", Theme.variantForText("Actualización Masiva"));
+        assertEquals("info", Theme.variantForText("Configurar Límite/Estado"));
+        assertEquals("Registrar Pago (proveedores) sigue oscuro", "primary", Theme.variantForText("Registrar Pago"));
+        assertEquals("Retiro de caja sigue amarillo", "warning", Theme.variantForText("Registrar Retiro"));
     }
 }
