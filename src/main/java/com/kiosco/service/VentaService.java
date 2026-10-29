@@ -825,6 +825,8 @@ public class VentaService {
             }
 
             em.getTransaction().commit();
+            // Queda en la auditoría siempre que se anula, desde cualquier pantalla.
+            auditoriaService.registrarAnulacionVenta(usuario, ventaId, motivo);
         } catch (RuntimeException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw new SQLException("Error al anular la venta: " + e.getMessage(), e);

@@ -23,7 +23,6 @@ import javax.swing.table.DefaultTableModel;
 
 import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
-import com.kiosco.service.AuditoriaService;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.service.VentaService;
 
@@ -39,8 +38,8 @@ import com.kiosco.service.VentaService;
  *       {@code DetalleVentaDialog}, donde se devuelven ítems.</li>
  *   <li>"Ver Ticket": muestra el comprobante de la venta en texto.</li>
  * </ul>
- * Colabora con {@code VentaService} (consulta, anulación y ticket), {@code UsuarioService}
- * (permisos) y {@code AuditoriaService} (registro de anulaciones). Los botones sobre una
+ * Colabora con {@code VentaService} (consulta, anulación con su registro en la auditoría, y
+ * ticket) y {@code UsuarioService} (permisos). Los botones sobre una
  * fila se habilitan solo cuando hay una venta seleccionada; el permiso se vuelve a
  * verificar al apretar el botón y también lo exige el service.
  */
@@ -50,8 +49,6 @@ public class HistorialVentasFrame extends JInternalFrame {
     private final Usuario usuarioActual;
     /** Service de usuarios, usado para consultar permisos. */
     private final UsuarioService usuarioService;
-    /** Service de auditoría: deja constancia de las anulaciones de venta. */
-    private final AuditoriaService auditoriaService;
     /** Service de ventas: consulta, anulación, devoluciones y texto del ticket. */
     private final VentaService ventaService;
 
@@ -82,7 +79,6 @@ public class HistorialVentasFrame extends JInternalFrame {
     public HistorialVentasFrame(Usuario usuarioActual) {
         this.usuarioActual = usuarioActual;
         this.usuarioService = new UsuarioService();
-        this.auditoriaService = new AuditoriaService();
         this.ventaService = new VentaService();
 
         // Se arma en pasos: componentes, distribución, eventos y ventana; al final se cargan los datos.
@@ -444,9 +440,8 @@ public class HistorialVentasFrame extends JInternalFrame {
         }
 
         try {
-            // La auditoría se registra solo si anularVenta terminó bien (si lanza error, no se llega a esa línea).
+            // anularVenta deja la constancia en la auditoría (la regla vive en el service).
             ventaService.anularVenta(ventaId, usuarioActual, motivo);
-            auditoriaService.registrarAnulacionVenta(usuarioActual, ventaId, motivo);
             handleBuscar();
             com.kiosco.ui.soporte.Avisos.exito(this, "Venta anulada");
         } catch (com.kiosco.constants.SinPermisoException ex) {

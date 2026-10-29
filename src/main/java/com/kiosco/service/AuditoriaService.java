@@ -145,7 +145,7 @@ public class AuditoriaService {
                 usuario.getId(),
                 "ventas",
                 ventaId,
-                "UPDATE",
+                "ANULAR_VENTA",
                 null,
                 "ANULACION_VENTA: " + detalles,
                 "localhost"

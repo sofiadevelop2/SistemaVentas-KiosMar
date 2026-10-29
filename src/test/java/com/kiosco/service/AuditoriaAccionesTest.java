@@ -5,10 +5,12 @@ import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraDetalle;
 import com.kiosco.model.CompraPago;
+import com.kiosco.model.Pago;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Proveedor;
 import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
+import com.kiosco.model.Venta;
 
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -23,7 +25,8 @@ import static org.junit.Assert.*;
 
 /**
  * Las acciones que antes no quedaban en Auditoría / Logs: desactivar un usuario, ingresos y
- * retiros de caja, cambios de configuración y pagos a proveedor.
+ * retiros de caja, cambios de configuración, pagos a proveedor y la anulación de una venta
+ * (que antes figuraba como un "UPDATE" genérico).
  */
 public class AuditoriaAccionesTest {
 
@@ -176,5 +179,23 @@ public class AuditoriaAccionesTest {
         List<String> a = acciones();
         assertTrue(a.toString(), a.contains("PAGO_PROVEEDOR"));
         assertTrue(a.toString(), a.contains("ANULAR_PAGO_PROVEEDOR"));
+    }
+
+    @Test
+    public void anularVenta_quedaComoAnularVenta() throws Exception {
+        Usuario admin = crearAdmin("admin_aud5");
+        Producto prod = crearProducto(5);
+        new CajaService().abrirCaja(admin, new BigDecimal("1000.00"));
+        VentaService ventas = new VentaService();
+
+        Venta venta = new Venta();
+        venta.agregarDetalle(prod, 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        ventas.procesarVentaCompleta(venta, admin);
+        ventas.anularVenta(venta.getId(), admin, "Prueba");
+
+        List<String> a = acciones();
+        assertTrue(a.toString(), a.contains("ANULAR_VENTA"));
+        assertFalse("Ya no se guarda como un UPDATE genérico", a.contains("UPDATE"));
     }
 }

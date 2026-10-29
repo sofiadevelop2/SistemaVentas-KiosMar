@@ -478,6 +478,18 @@ public class LogsActividadFrame extends JInternalFrame {
             case "CREAR_USUARIO":           return "creó el usuario";
             case "EDITAR_USUARIO":          return "editó el usuario";
             case "ELIMINAR_USUARIO":        return "eliminó el usuario";
+            case "ACTIVAR_PRODUCTO":        return "reactivó el producto";
+            case "DESACTIVAR_PRODUCTO":     return "desactivó el producto";
+            case "ACTIVAR_CLIENTE":         return "reactivó al cliente";
+            case "DESACTIVAR_CLIENTE":      return "desactivó al cliente";
+            case "ACTIVAR_CATEGORIA":       return "reactivó la categoría";
+            case "DESACTIVAR_CATEGORIA":    return "desactivó la categoría";
+            case "ACTIVAR_PROVEEDOR":       return "reactivó el proveedor";
+            case "DESACTIVAR_PROVEEDOR":    return "desactivó el proveedor";
+            case "ACTIVAR_USUARIO":         return "reactivó al usuario";
+            case "DESACTIVAR_USUARIO":      return "desactivó al usuario";
+            case "INICIO_SESION":           return "inició sesión";
+            case "CAMBIO_CONFIGURACION":    return "cambió la configuración";
 
             case "UPDATE_LIMITE_CC":        return "cambió el límite de la cuenta corriente";
             case "ELIMINAR_CC":             return "eliminó la cuenta corriente";
@@ -489,6 +501,11 @@ public class LogsActividadFrame extends JInternalFrame {
             case "DEVOLUCION_ITEM":         return "registró la devolución de un ítem";
             case "REGISTRAR_COMPRA":        return "registró una compra";
             case "CANCELAR_COMPRA":         return "canceló una compra";
+            case "PAGO_PROVEEDOR":          return "registró un pago a proveedor";
+            case "ANULAR_PAGO_PROVEEDOR":   return "anuló un pago a proveedor";
+            case "ANULAR_VENTA":            return "anuló una venta";
+            case "INGRESO_CAJA":            return "registró un ingreso de caja";
+            case "RETIRO_CAJA":             return "registró un retiro de caja";
             case "ERROR_TICKET":            return "no pudo imprimir un ticket";
 
             // Las acciones genéricas del DAO (acceso a datos) no indican sobre qué actuaron, por eso se agrega la tabla.
