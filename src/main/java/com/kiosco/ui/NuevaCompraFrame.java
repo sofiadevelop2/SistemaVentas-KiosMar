@@ -132,6 +132,9 @@ public class NuevaCompraFrame extends JInternalFrame {
 
         cmbProveedor = new JComboBox<>();
         txtFactura = new JTextField(15);
+        // Al tipear se quita la marca de "falta la factura".
+        txtFactura.getDocument().addDocumentListener(onChange(
+            () -> com.kiosco.ui.soporte.Formularios.marcarError(txtFactura, null)));
 
         // Fecha de vencimiento de la deuda con el proveedor. Arranca deshabilitada: solo tiene sentido
         // si queda saldo a deber (ver recomputarPago).
@@ -670,6 +673,24 @@ public class NuevaCompraFrame extends JInternalFrame {
     }
 
     /** Suma los subtotales de los renglones, actualiza los rótulos de subtotal y total, y recalcula el pago. */
+    /**
+     * Deja la pantalla lista para la próxima compra, sin cerrarla: sin productos ni formas de
+     * pago, con la factura y las observaciones vacías. El proveedor queda elegido (suele cargarse
+     * más de una factura del mismo).
+     */
+    private void prepararNuevaCompra() {
+        detallesList.clear();
+        tableModel.setRowCount(0);
+        for (String forma : new ArrayList<>(metodosActivos.keySet())) {
+            togglesPago.get(forma).setSelected(false);
+            toggleMetodo(forma, false);
+        }
+        txtFactura.setText("");
+        txtObservaciones.setText("");
+        calcularTotal();
+        txtFactura.requestFocusInWindow();
+    }
+
     private void calcularTotal() {
         BigDecimal total = BigDecimal.ZERO;
         for (CompraDetalle d : detallesList) total = total.add(d.getSubtotal());
@@ -682,14 +703,15 @@ public class NuevaCompraFrame extends JInternalFrame {
     /**
      * Registra la compra. Pasos:
      * <ul>
-     *   <li>1) Exige al menos un producto.</li>
+     *   <li>1) Exige al menos un producto y el N° de factura.</li>
      *   <li>2) Arma un {@code CompraPago} por cada forma activa; cada monto debe ser mayor a cero.</li>
      *   <li>3) Verifica que lo abonado no supere el total.</li>
      *   <li>4) Completa la compra (proveedor, factura, observaciones, total, detalles).</li>
      *   <li>5) Si queda saldo a deber, exige una fecha de vencimiento no anterior a hoy; si no hay
      *       saldo, la compra no lleva vencimiento.</li>
      *   <li>6) Llama a {@code CompraService.registrarCompra}, que suma el stock y los pagos en una
-     *       sola transacción; si es exitoso, informa y cierra la ventana.</li>
+     *       sola transacción; si es exitoso, informa y deja la pantalla vacía para cargar otra
+     *       compra (no se cierra).</li>
      * </ul>
      * Errores: sin permiso se muestra el aviso correspondiente; cualquier otro fallo (regla de negocio
      * o base de datos) se informa como error de la operación y la ventana queda abierta para corregir.
@@ -697,6 +719,13 @@ public class NuevaCompraFrame extends JInternalFrame {
     private void handleGuardar(ActionEvent e) {
         if (detallesList.isEmpty()) {
             com.kiosco.ui.soporte.Avisos.advertencia(this, "Agregue productos.");
+            return;
+        }
+        // El service también lo exige; acá se marca el campo para que se vea cuál falta.
+        if (txtFactura.getText().trim().isEmpty()) {
+            com.kiosco.ui.soporte.Formularios.marcarError(txtFactura, "Ingresá el número de factura.");
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "Ingresá el número de factura.");
+            txtFactura.requestFocusInWindow();
             return;
         }
 
@@ -751,7 +780,7 @@ public class NuevaCompraFrame extends JInternalFrame {
             compraService.registrarCompra(compra, pagos, usuarioActual);
 
             com.kiosco.ui.soporte.Avisos.exito(this, "Compra registrada exitosamente.");
-            dispose();
+            prepararNuevaCompra();
 
         } catch (com.kiosco.constants.SinPermisoException ex) {
             com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);

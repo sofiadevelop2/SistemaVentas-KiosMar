@@ -156,6 +156,7 @@ public class ProveedorServiceEstadoTest {
         }
         Compra c = new Compra();
         c.setProveedor(p);
+        c.setNumeroFactura("T-ESTADO-1");
         c.setFechaVencimiento(java.time.LocalDate.now().plusDays(30)); // compra a crédito exige vencimiento
         CompraDetalle d = new CompraDetalle();
         d.setProducto(prod);

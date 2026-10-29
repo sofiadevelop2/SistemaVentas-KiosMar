@@ -20,6 +20,29 @@ public class CompraDAO {
     // LECTURAS — traen proveedor y usuario con JOIN FETCH (ambos EAGER)
     // -----------------------------------------------------------------
 
+    /**
+     * Si el proveedor ya tiene una compra (no anulada) con ese número de factura.
+     * Sirve para no cargar dos veces la misma factura.
+     */
+    public boolean existeFactura(Integer proveedorId, String numeroFactura) throws SQLException {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            Long n = em.createQuery(
+                "SELECT COUNT(c) FROM Compra c " +
+                "WHERE c.proveedor.id = :prov AND c.numeroFactura = :factura " +
+                "AND (c.estadoCompra IS NULL OR c.estadoCompra <> :cancelada)", Long.class)
+                .setParameter("prov", proveedorId)
+                .setParameter("factura", numeroFactura)
+                .setParameter("cancelada", com.kiosco.constants.EstadoCompra.CANCELADA)
+                .getSingleResult();
+            return n > 0;
+        } catch (Exception e) {
+            throw new SQLException("Error en existeFactura: " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
+    }
+
     /** Todas las compras, con proveedor y usuario. */
     public List<Compra> findAll() throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();

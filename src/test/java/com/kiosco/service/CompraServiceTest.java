@@ -175,10 +175,14 @@ public class CompraServiceTest {
         }
     }
 
+    /** Numerador de facturas para que cada compra de prueba tenga la suya (es obligatoria). */
+    private static int ultimaFactura = 0;
+
     /** Compra de un solo renglón: cantidad x precio. Total = cantidad * precio. */
     private Compra nuevaCompra(Proveedor proveedor, Producto producto, int cantidad, String precio) {
         Compra c = new Compra();
         c.setProveedor(proveedor);
+        c.setNumeroFactura("T-" + (++ultimaFactura));
         CompraDetalle d = new CompraDetalle();
         d.setProducto(producto);
         d.setCantidad(cantidad);
@@ -249,6 +253,59 @@ public class CompraServiceTest {
         assertEquals("Sin pagos: todo queda como deuda",
             0, new BigDecimal("1500.00").compareTo(guardada.getSaldoPendiente()));
         assertEquals(FormaPago.CREDITO, guardada.getFormaPago());
+    }
+
+    /** Sin número de factura no se registra la compra, y el stock no cambia. */
+    @Test
+    public void registrarCompra_sinFactura_rechaza() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_fact1");
+        Proveedor prov = crearProveedor("Distribuidora Factura Uno");
+        Producto prod = crearProducto("Galletitas", 10);
+
+        Compra compra = nuevaCompra(prov, prod, 5, "300.00");
+        compra.setNumeroFactura("   ");
+        compra.setFechaVencimiento(LocalDate.now().plusDays(30));
+        try {
+            compraService.registrarCompra(compra, new ArrayList<CompraPago>(), admin);
+            fail("Sin factura no se registra");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("número de factura"));
+        }
+        assertEquals("El stock no cambia", Integer.valueOf(10), stockDe(prod.getId()));
+    }
+
+    /**
+     * La misma factura no se carga dos veces para el mismo proveedor (stock y deuda
+     * duplicados), pero otro proveedor sí puede tener ese mismo número.
+     */
+    @Test
+    public void registrarCompra_facturaRepetida_mismoProveedorRechaza_otroProveedorPermite() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_fact2");
+        Proveedor prov = crearProveedor("Distribuidora Factura Dos");
+        Proveedor otro = crearProveedor("Distribuidora Factura Tres");
+        Producto prod = crearProducto("Yerba compra", 10);
+
+        Compra primera = nuevaCompra(prov, prod, 1, "100.00");
+        primera.setNumeroFactura("A-0001-00000123");
+        primera.setFechaVencimiento(LocalDate.now().plusDays(30));
+        compraService.registrarCompra(primera, new ArrayList<CompraPago>(), admin);
+
+        Compra repetida = nuevaCompra(prov, prod, 1, "100.00");
+        repetida.setNumeroFactura("A-0001-00000123");
+        repetida.setFechaVencimiento(LocalDate.now().plusDays(30));
+        try {
+            compraService.registrarCompra(repetida, new ArrayList<CompraPago>(), admin);
+            fail("La misma factura del mismo proveedor no se carga dos veces");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("Ya hay una compra con la factura"));
+        }
+
+        Compra deOtro = nuevaCompra(otro, prod, 1, "100.00");
+        deOtro.setNumeroFactura("A-0001-00000123");
+        deOtro.setFechaVencimiento(LocalDate.now().plusDays(30));
+        compraService.registrarCompra(deOtro, new ArrayList<CompraPago>(), admin);
+
+        assertEquals("Entraron solo las 2 compras válidas", Integer.valueOf(12), stockDe(prod.getId()));
     }
 
     /**

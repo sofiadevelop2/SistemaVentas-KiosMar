@@ -106,6 +106,16 @@ public class CompraService {
             throw new IllegalStateException(
                 "No se puede registrar una compra a un proveedor inactivo.");
 
+        // N° de factura obligatorio y sin repetir para el mismo proveedor: evita cargar
+        // dos veces la misma compra (stock y deuda duplicados). Las anuladas no cuentan.
+        String factura = compra.getNumeroFactura() == null ? "" : compra.getNumeroFactura().trim();
+        if (factura.isEmpty())
+            throw new IllegalArgumentException("Ingresá el número de factura.");
+        compra.setNumeroFactura(factura);
+        if (compraDAO.existeFactura(proveedor.getId(), factura))
+            throw new IllegalArgumentException(
+                "Ya hay una compra con la factura " + factura + " de " + proveedor.getNombre() + ".");
+
         // Fecha obligatoria
         if (compra.getFechaCompra() == null)
             throw new IllegalArgumentException("La fecha de compra es obligatoria.");
@@ -269,49 +279,6 @@ public class CompraService {
     /** @return las líneas (producto, cantidad, precio) de una compra. */
     public List<CompraDetalle> getDetallesDeCompra(Integer compraId) throws SQLException {
         return compraDetalleDAO.findByCompra(compraId);
-    }
-
-    /**
-     * Cuántas compras quedan con saldo y cuánto suman.
-     *
-     * Hay dos formas de obtenerlo pero una sola definición de la cuenta: el contador
-     * del Historial de Compras necesita el resumen de la lista que muestra (con sus
-     * filtros de fecha y estado) y un panel de inicio necesita el global. Si cada uno
-     * hiciera su propia suma habría dos definiciones de "lo que se le debe a los
-     * proveedores" y la misma plata daría distinto según la pantalla.
-     */
-    public static class ResumenSaldos {
-        /** Cantidad de compras con saldo pendiente. */
-        public final int cantidad;
-        /** Suma de esos saldos: lo que se le debe a los proveedores. */
-        public final BigDecimal total;
-
-        ResumenSaldos(int cantidad, BigDecimal total) {
-            this.cantidad = cantidad;
-            this.total = total;
-        }
-    }
-
-    /**
-     * Resume una lista ya cargada: la usa el contador del historial.
-     *
-     * Las CANCELADAS quedan afuera porque cancelarCompra cambia el estado pero NO pone
-     * el saldo en cero: una compra anulada conserva su saldo_pendiente en la base y
-     * {@link Compra#tieneSaldoPendiente()} sigue devolviendo true. Si se las incluyera,
-     * su saldo se sumaría para siempre a la deuda con proveedores y no coincidiría con
-     * el total global, cuya consulta ya filtra estado <> 'CANCELADA'.
-     */
-    public static ResumenSaldos resumirSaldos(List<Compra> compras) {
-        int cantidad = 0;
-        BigDecimal total = BigDecimal.ZERO;
-        for (Compra c : compras) {
-            if (EstadoCompra.CANCELADA.equals(c.getEstadoCompra())) continue;
-            if (c.tieneSaldoPendiente()) {
-                cantidad++;
-                total = total.add(c.getSaldoPendienteOCero());
-            }
-        }
-        return new ResumenSaldos(cantidad, total);
     }
 
     // --- Métodos privados auxiliares ---
