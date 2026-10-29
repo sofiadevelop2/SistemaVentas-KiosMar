@@ -71,7 +71,6 @@ public class ClientesFrame extends JInternalFrame {
     private JButton btnBuscar;
     private JButton btnLimpiar;
     private JButton btnNuevo;
-    private JButton btnEditar;
     /** Botón de baja: dice "Eliminar" con el listado de activos y "Reactivar" con el de inactivos. */
     private JButton btnAccionEstado;
 
@@ -109,8 +108,6 @@ public class ClientesFrame extends JInternalFrame {
         
         btnNuevo = new JButton("Nuevo Cliente");
         barraResumen.agregarAccion(btnNuevo);
-        btnEditar = new JButton("Editar");
-        barraResumen.agregarAccion(btnEditar);
         btnAccionEstado = new JButton("Eliminar");
         barraResumen.agregarAccion(btnAccionEstado);
         JLabel hintCli = new JLabel("  (doble clic en una fila para editar)");
@@ -154,7 +151,6 @@ public class ClientesFrame extends JInternalFrame {
         });
 
         btnNuevo.addActionListener(e -> handleNuevo());
-        btnEditar.addActionListener(e -> handleEditar());
         btnAccionEstado.addActionListener(e -> handleAccionBoton());
         
         table.addMouseListener(new MouseAdapter() {

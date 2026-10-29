@@ -90,7 +90,6 @@ public class ProductManagementFrame extends JInternalFrame {
     
     // Botones CRUD
     private JButton btnNuevo;
-    private JButton btnEditar;
     private JButton btnEliminar;
     
     // Botones de herramientas y alertas
@@ -191,7 +190,6 @@ public class ProductManagementFrame extends JInternalFrame {
         
         // Botones CRUD
         btnNuevo = new JButton("Nuevo Producto");
-        btnEditar = new JButton("Editar");
         btnEliminar = new JButton("Eliminar");
         
         // --- BOTONES DE ALERTA ---
@@ -299,8 +297,8 @@ public class ProductManagementFrame extends JInternalFrame {
      * Acomoda los componentes: arriba la búsqueda y, debajo, la barra con los botones seguidos del
      * resumen de cantidades; el resto es la tabla (con un mensaje cuando no hay filas).
      *
-     * El botón "Editar" existe pero no se agrega al diseño: la edición se abre con doble clic en la fila,
-     * como indica la leyenda junto a los botones.
+     * No hay botón "Editar", igual que en las demás pantallas: la edición se abre con doble clic
+     * en la fila, como indica la leyenda junto a los botones.
      */
     private void setupLayout() {
         setLayout(new BorderLayout());
@@ -317,7 +315,6 @@ public class ProductManagementFrame extends JInternalFrame {
         
         // Barra de acciones: botones y, seguido, el resumen de cantidades
         barraResumen.agregarAccion(btnNuevo);
-        barraResumen.agregarAccion(btnEditar);
         barraResumen.agregarAccion(btnEliminar);
 
         JLabel lblHintEditar = new JLabel("  (doble clic en una fila para editar)  ");
@@ -353,7 +350,6 @@ public class ProductManagementFrame extends JInternalFrame {
         });
         
         btnNuevo.addActionListener(this::handleNuevo);
-        btnEditar.addActionListener(this::handleEditar);
         btnEliminar.addActionListener(this::handleEliminar);
         
         btnStockBajo.addActionListener(this::handleAlertasStock);
@@ -724,10 +720,9 @@ public class ProductManagementFrame extends JInternalFrame {
         for(Categoria c : productoService.findAllCategorias()) cmbCategoria.addItem(c);
     }
     
-    /** Habilita "Editar" y "Eliminar" solo si hay una fila seleccionada. */
+    /** Habilita "Eliminar" solo si hay una fila seleccionada (editar es con doble clic). */
     private void updateButtonStates() {
         boolean sel = tblProductos.getSelectedRow() >= 0;
-        btnEditar.setEnabled(sel);
         btnEliminar.setEnabled(sel);
     }
 }

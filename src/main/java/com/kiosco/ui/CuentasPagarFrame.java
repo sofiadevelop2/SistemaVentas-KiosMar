@@ -77,6 +77,8 @@ public class CuentasPagarFrame extends JInternalFrame {
     private JCheckBox chkVerHistorial;
     /** Filtro de vista: oculta las facturas con saldo cero. */
     private JCheckBox chkSoloConSaldo;
+    private JButton btnBuscar;
+    private JButton btnLimpiar;
     private JTextField txtBuscar;
     /** Pie de la tabla de facturas: cantidad visible y la suma de sus saldos pendientes. */
     private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
@@ -188,19 +190,24 @@ public class CuentasPagarFrame extends JInternalFrame {
         txtBuscar = new JTextField(20); // mismo ancho que en los demás listados
         txtBuscar.setToolTipText("Filtra por proveedor o número de factura");
         chkSoloConSaldo = new JCheckBox("Solo con saldo");
+        // Buscar y Limpiar, como en los demás listados (el texto también filtra al tipear).
+        btnBuscar = new JButton("Buscar");
+        btnLimpiar = new JButton("Limpiar");
     }
 
     /**
-     * Ubica los componentes: arriba los filtros y, debajo, la barra con los botones de pago
-     * seguidos del resumen de facturas; abajo, un divisor entre facturas y pagos.
+     * Ubica los componentes: arriba los filtros y, debajo, la barra con los botones de pago;
+     * abajo, un divisor entre facturas y pagos.
      */
     private void setupLayout() {
         setLayout(new BorderLayout());
 
-        // Panel Superior: filtros y, debajo, acciones + resumen (igual que los demás listados)
+        // Panel Superior: filtros y, debajo, las acciones (igual que los demás listados)
         JPanel filtros = com.kiosco.ui.soporte.FilaDeControles.panel();
         filtros.add(new JLabel("Buscar:"));
         filtros.add(txtBuscar);
+        filtros.add(btnBuscar);
+        filtros.add(btnLimpiar);
         filtros.add(chkSoloConSaldo);
         filtros.add(chkVerHistorial);
 
@@ -227,7 +234,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         // Split Central
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
         split.setResizeWeight(0.60); // 60% para compras, 40% para pagos
-        // Facturas arriba (su resumen está en la barra de arriba, justo sobre la tabla).
+        // Facturas arriba.
         JPanel pnlFacturas = new JPanel(new BorderLayout());
         pnlFacturas.add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tblCompras,
             "No hay facturas para mostrar",
@@ -246,6 +253,18 @@ public class CuentasPagarFrame extends JInternalFrame {
         // Los filtros de la vista NO reconsultan: solo re-filtran lo cargado.
         chkSoloConSaldo.addActionListener(e -> aplicarFiltros());
         txtBuscar.addActionListener(e -> aplicarFiltros());
+        btnBuscar.addActionListener(e -> aplicarFiltros());
+        // Limpiar vuelve a lo que se ve al abrir: sin texto, sin "Solo con saldo" y solo las pendientes.
+        btnLimpiar.addActionListener(e -> {
+            txtBuscar.setText("");
+            chkSoloConSaldo.setSelected(false);
+            if (chkVerHistorial.isSelected()) {
+                chkVerHistorial.setSelected(false);
+                cargarDatos();
+            } else {
+                aplicarFiltros();
+            }
+        });
         txtBuscar.addKeyListener(new java.awt.event.KeyAdapter() {
             @Override public void keyReleased(java.awt.event.KeyEvent ev) { aplicarFiltros(); }
         });
@@ -296,7 +315,7 @@ public class CuentasPagarFrame extends JInternalFrame {
      *   <li>1) Pide la lista al service según el checkbox.</li>
      *   <li>2) Copia cada compra como fila del modelo, guardando los valores tipados (fecha, importe) y
      *       no texto; el formato lo da el renderer. Sin proveedor se muestra "S/P" (sin proveedor).</li>
-     *   <li>3) Reaplica los filtros de vista, que además actualizan el resumen.</li>
+     *   <li>3) Reaplica los filtros de vista.</li>
      *   <li>4) Si hay filas, selecciona la primera; si no, vacía los pagos y deshabilita el botón de pago.</li>
      * </ul>
      * Solo lee de la base.
@@ -384,16 +403,6 @@ public class CuentasPagarFrame extends JInternalFrame {
             });
         }
 
-        BigDecimal totalVisible = BigDecimal.ZERO;
-        for (int fila = 0; fila < tblCompras.getRowCount(); fila++) {
-            Object v = comprasModel.getValueAt(
-                tblCompras.convertRowIndexToModel(fila), COL_SALDO);
-            if (v instanceof BigDecimal) totalVisible = totalVisible.add((BigDecimal) v);
-        }
-
-        int visibles = tblCompras.getRowCount();
-        barraResumen.setDatos(visibles + (visibles == 1 ? " factura" : " facturas"),
-            "Saldo pendiente " + com.kiosco.util.Formato.moneda(totalVisible));
 
         if (tblCompras.getRowCount() > 0) {
             tblCompras.setRowSelectionInterval(0, 0);

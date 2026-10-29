@@ -139,9 +139,16 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         pTop.add(new JLabel("Buscar Cliente:"));
         txtBuscar = new JTextField(20);
         pTop.add(txtBuscar);
-        JButton btnRefrescar = new JButton("Actualizar");
-        btnRefrescar.addActionListener(e -> loadData());
-        pTop.add(btnRefrescar);
+        // Buscar y Limpiar, como en los demás listados.
+        JButton btnBuscar = new JButton("Buscar");
+        btnBuscar.addActionListener(e -> loadData());
+        pTop.add(btnBuscar);
+        JButton btnLimpiar = new JButton("Limpiar");
+        btnLimpiar.addActionListener(e -> {
+            txtBuscar.setText("");
+            loadData();
+        });
+        pTop.add(btnLimpiar);
         txtBuscar.addActionListener(e -> loadData());
 
         JPanel pAcc = com.kiosco.ui.soporte.FilaDeControles.panel();
@@ -204,13 +211,21 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         txtHasta = new JTextField("", 8);
         txtDesde.setToolTipText("Ej. 1/10/2026 (vacío = sin límite inferior)");
         txtHasta.setToolTipText("Ej. 1/10/2026 (vacío = sin límite superior)");
-        JButton btnAplicar = new JButton("Aplicar filtros");
+        JButton btnAplicar = new JButton("Buscar");
         btnAplicar.addActionListener(e -> filtrarMovimientos());
+        JButton btnLimpiarMov = new JButton("Limpiar");
+        btnLimpiarMov.addActionListener(e -> {
+            txtDesde.setText("");
+            txtHasta.setText("");
+            cmbTipo.setSelectedIndex(0); // si ya estaba en "Todos" no dispara el filtro: se llama abajo
+            filtrarMovimientos();
+        });
         cmbTipo.addActionListener(e -> filtrarMovimientos());
         pFiltros.add(new JLabel("Tipo:"));  pFiltros.add(cmbTipo);
         pFiltros.add(new JLabel("Desde:")); pFiltros.add(txtDesde);
         pFiltros.add(new JLabel("Hasta:")); pFiltros.add(txtHasta);
         pFiltros.add(btnAplicar);
+        pFiltros.add(btnLimpiarMov);
 
         modelMov = new DefaultTableModel(
             new String[]{"Fecha", "Tipo", "Monto", "Saldo Ant.", "Saldo Nuevo", "Descripción", "Venta", "Usuario"}, 0) {

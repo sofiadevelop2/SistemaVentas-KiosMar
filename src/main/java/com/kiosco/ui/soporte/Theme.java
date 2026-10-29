@@ -392,6 +392,7 @@ public final class Theme {
             case "primary":     btn.setBackground(BTN_PRIMARY_BG);   btn.setForeground(BTN_PRIMARY_FORE);   break;
             case "positive":    btn.setBackground(BADGE_ACTIVE_BG);  btn.setForeground(BADGE_ACTIVE_TEXT);  break;
             case "warning":     btn.setBackground(BADGE_WARNING_BG); btn.setForeground(BADGE_WARNING_TEXT); break;
+            case "info":        btn.setBackground(BADGE_INFO_BG);    btn.setForeground(BADGE_INFO_TEXT);    break;
             case "destructive":
                 btn.setBackground(BADGE_DANGER_BG);
                 btn.setForeground(BADGE_DANGER_TEXT);
@@ -446,15 +447,15 @@ public final class Theme {
      * las más específicas van primero.
      *
      * @param text texto visible del botón (puede ser null)
-     * @return {@code destructive}, {@code warning}, {@code positive}, {@code primary} o {@code secondary}
+     * @return {@code destructive}, {@code warning}, {@code positive}, {@code primary}, {@code info} o {@code secondary}
      */
     public static String variantForText(String text) {
         String t = text == null ? "" : text.trim().toLowerCase();
         if (t.isEmpty()) return "secondary";
-        // Irreversibles: terminan algo o borran algo.
-        // Los "Anular ..." quedan afuera a propósito: son igual de irreversibles, pero
-        // incluirlos cambiaría el aspecto de los historiales de Compras y de Ventas.
-        if (has(t, "cerrar caja", "cerrar turno", "eliminar", "borrar")) return "destructive";
+        // Irreversibles: terminan algo, borran algo o lo anulan (rojo en todas las pantallas).
+        if (has(t, "cerrar caja", "cerrar turno", "eliminar", "borrar", "anular")) return "destructive";
+        // Cambia la contraseña de otro usuario: no borra nada, pero conviene mirarlo dos veces.
+        if (has(t, "reset")) return "warning";
         // Sacan plata del cajón, pero son un movimiento más: se corrigen con otro.
         if (has(t, "registrar egreso", "registrar retiro")) return "warning";
         // "Registrar Ingreso" necesita regla propia: sin ella caería en el "registrar"
@@ -463,7 +464,12 @@ public final class Theme {
         if (has(t, "registrar ingreso")) return "positive";
         if (has(t, "abrir caja")) return "positive";
         if (has(t, "cobrar", "guardar", "registrar", "confirmar", "aceptar", "finalizar")) return "primary";
-        return "secondary"; // cancelar, cerrar, limpiar, buscar, ver, actualizar, nuevo, alertas, ... → estilo nativo
+        // Dar de alta: "Nuevo Producto", "Nueva Categoría" (igual que Guardar/Registrar).
+        if (t.startsWith("nuevo") || t.startsWith("nueva")) return "primary";
+        // Consultar o sacar datos: "Ver Detalle", "Ver Comprobante", "Exportar CSV", "Imprimir".
+        // "Ver " al principio y con espacio, para que "Volver" no caiga acá.
+        if (t.startsWith("ver ") || has(t, "exportar", "imprimir")) return "info";
+        return "secondary"; // cancelar, cerrar, limpiar, buscar, alertas, ... → estilo nativo
     }
 
     /** true si el texto contiene alguna de las claves. */

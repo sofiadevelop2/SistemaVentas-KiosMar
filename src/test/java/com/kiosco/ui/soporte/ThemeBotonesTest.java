@@ -1,0 +1,40 @@
+package com.kiosco.ui.soporte;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+
+/** Una sola regla de color para los botones de todas las pantallas, según su texto. */
+public class ThemeBotonesTest {
+
+    @Test
+    public void borrarOAnular_esRojo() {
+        assertEquals("destructive", Theme.variantForText("Eliminar"));
+        assertEquals("destructive", Theme.variantForText("Anular Compra"));
+        assertEquals("destructive", Theme.variantForText("Anular Pago Seleccionado"));
+    }
+
+    @Test
+    public void altaYGuardar_esOscuro() {
+        assertEquals("primary", Theme.variantForText("Nuevo Producto"));
+        assertEquals("primary", Theme.variantForText("Nueva Categoría"));
+        assertEquals("primary", Theme.variantForText("Registrar Pago"));
+    }
+
+    @Test
+    public void verExportarEImprimir_esAzul() {
+        assertEquals("info", Theme.variantForText("Ver Comprobante"));
+        assertEquals("info", Theme.variantForText("Ver Detalle / Devolver"));
+        assertEquals("info", Theme.variantForText("Exportar CSV"));
+        assertEquals("info", Theme.variantForText("Imprimir"));
+    }
+
+    @Test
+    public void resetPass_esAmarillo_yBuscarLimpiarCancelar_quedanBlancos() {
+        assertEquals("warning", Theme.variantForText("Reset Pass"));
+        assertEquals("secondary", Theme.variantForText("Buscar"));
+        assertEquals("secondary", Theme.variantForText("Limpiar"));
+        assertEquals("secondary", Theme.variantForText("Cancelar"));
+        assertEquals("secondary", Theme.variantForText("Volver"));
+    }
+}
