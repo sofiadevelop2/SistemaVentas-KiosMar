@@ -36,8 +36,6 @@ import com.kiosco.service.CompraService;
  *   <li>Lista las compras de un rango de fechas (por defecto, los últimos 6 meses).</li>
  *   <li>Permite filtrar por texto (ID, proveedor, factura o estado) y por estado
  *       (logístico: Recibida / Cancelada; o de pago: Pagada / Pago parcial / Sin pagos).</li>
- *   <li>Muestra al pie la cantidad de compras, el total comprado y cuánto se debe aún
- *       a los proveedores (compras con saldo pendiente).</li>
  *   <li>"Ver Detalle" (o doble clic en una fila) abre {@code DetalleCompraDialog}.</li>
  *   <li>"Anular Compra" cancela la compra y descuenta del stock lo que había ingresado.</li>
  * </ul>
@@ -60,7 +58,7 @@ public class HistorialComprasFrame extends JInternalFrame {
 
     private JButton btnBuscar;
     private JButton btnAnular;
-    /** Pie: compras y total; etiqueta con las que tienen saldo; botones de acción. */
+    /** Barra de acciones de arriba de la tabla (Ver Detalle, Anular Compra). */
     private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     private JButton btnLimpiar;
     private JButton btnVerDetalle;
@@ -186,7 +184,7 @@ public class HistorialComprasFrame extends JInternalFrame {
 
     /**
      * Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones sobre la compra
-     * elegida seguidas del resumen; el resto es la tabla.
+     * elegida; el resto es la tabla.
      */
     private void setupLayout() {
         setLayout(new BorderLayout());
@@ -408,24 +406,12 @@ private void cargarDatos() {
     }
 
     /**
-     * Vuelca las compras en la tabla y actualiza el resumen del pie: cantidad de compras,
-     * total comprado, cuántas tienen saldo pendiente (y cuánto suman) y cuántas están anuladas.
-     * El total suma todas las compras mostradas, incluidas las canceladas; el saldo
-     * pendiente excluye las canceladas.
+     * Vuelca las compras en la tabla.
      */
     private void renderTable(List<Compra> list) {
         tableModel.setRowCount(0);
-        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
-        int anuladas = 0;
-
-        // El saldo pendiente NO se calcula acá: lo resume CompraService, para que
-        // todas las pantallas usen el mismo cálculo de lo que se debe a proveedores
-        // y las cifras coincidan.
-        CompraService.ResumenSaldos saldos = CompraService.resumirSaldos(list);
 
         for (Compra c : list) {
-            if (c.getTotalCompra() != null) total = total.add(c.getTotalCompra());
-            if (EstadoCompra.CANCELADA.equals(c.getEstadoCompra())) anuladas++;
             tableModel.addRow(new Object[]{
                 c.getId(),
                 c.getFechaCompra() != null ? c.getFechaCompra().format(DF) : "",
@@ -439,16 +425,5 @@ private void cargarDatos() {
                 c.getEstadoPago()
             });
         }
-
-        // Resumen: cantidad de compras y total comprado. Lo que falta pagar va en la etiqueta,
-        // solo si hay: es lo que requiere acción.
-        java.util.List<String> partes = new java.util.ArrayList<>();
-        partes.add(list.size() + (list.size() == 1 ? " compra" : " compras"));
-        partes.add("Total " + com.kiosco.util.Formato.moneda(total));
-        if (anuladas > 0) partes.add(anuladas + (anuladas == 1 ? " anulada" : " anuladas"));
-        barraResumen.setDatos(partes.toArray(new String[0]));
-        barraResumen.setAlerta(saldos.cantidad == 0 ? null
-            : saldos.cantidad + (saldos.cantidad == 1 ? " con saldo" : " con saldo")
-                + " · se debe " + com.kiosco.util.Formato.moneda(saldos.total));
     }
 }

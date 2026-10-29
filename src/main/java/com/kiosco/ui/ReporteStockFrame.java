@@ -38,7 +38,7 @@ import com.kiosco.util.CsvUtil;
 
 /**
  * Reporte de stock: tabla filtrable por texto, categoría y estado de stock
- * (agotado, bajo, normal, etc.), con estadísticas al pie y exportación a CSV y TXT.
+ * (agotado, bajo, normal, etc.), con exportación a CSV y TXT (el TXT incluye las estadísticas).
  *
  * <ul>
  *   <li>Qué muestra: una fila por producto con código, categoría, stock actual, mínimo y
@@ -417,12 +417,9 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
-    /** Muestra las cifras en la barra y guarda su texto para la exportación TXT. */
+    /** Guarda el texto de las cifras para la exportación TXT (en pantalla no se muestran). */
     private void mostrarEstadisticas(int totalProductos, BigDecimal valorTotal, int alertas) {
         String valor = com.kiosco.util.Formato.moneda(valorTotal);
-        barraResumen.setDatos(totalProductos + (totalProductos == 1 ? " producto" : " productos"),
-            "Valor del stock " + valor,
-            alertas + (alertas == 1 ? " alerta" : " alertas"));
         lineasEstadisticas = new String[]{"Total Productos: " + totalProductos,
             "Valor Total Stock: " + valor, "Alertas: " + alertas};
     }

@@ -523,62 +523,6 @@ public class CajaService {
         return new ResumenTurno(ventas, ingresos, egresos, esperado, diferencia);
     }
 
-    /**
-     * Qué tan sano viene el arqueo, en dos números que se pueden accionar: CUÁNTOS
-     * turnos no cerraron exactos, y CUÁL fue el peor (con su id, para ir a buscarlo).
-     *
-     * NO es la suma de las diferencias: sumar importes con signo a lo largo de muchos
-     * turnos se cancela solo o queda dominado por un único turno con un dato absurdo,
-     * y el número termina ignorándose y tapando los turnos con problemas reales.
-     */
-    public static class ResumenDiferencias {
-        /** Turnos cerrados considerados (los abiertos no tienen arqueo todavía). */
-        public final int turnosCerrados;
-        /** Cuántos de esos cerraron con diferencia distinta de cero (faltante o sobrante). */
-        public final int conDiferencia;
-        /** La diferencia más grande en valor absoluto, con su signo. Null si no hubo ninguna. */
-        public final BigDecimal peorDiferencia;
-        /** El turno de esa diferencia, para poder ir directo. Null si no hubo ninguna. */
-        public final Integer peorTurnoId;
-
-        ResumenDiferencias(int turnosCerrados, int conDiferencia,
-                           BigDecimal peorDiferencia, Integer peorTurnoId) {
-            this.turnosCerrados = turnosCerrados;
-            this.conDiferencia = conDiferencia;
-            this.peorDiferencia = peorDiferencia;
-            this.peorTurnoId = peorTurnoId;
-        }
-
-        /** @return true si al menos un turno cerrado tuvo diferencia. */
-        public boolean hayDiferencias() { return conDiferencia > 0; }
-    }
-
-    /**
-     * Resume una lista de turnos ya cargada: así el contador refleja los filtros
-     * que el usuario tenga puestos, y no el historial entero. Misma forma que
-     * {@code CompraService.resumirSaldos} y {@code ProductoService.resumirStock}.
-     * Recorre los turnos: ignora los abiertos, cuenta los cerrados y, entre los que tienen
-     * diferencia, se queda con la de mayor valor absoluto (con su signo y el id del turno).
-     */
-    public ResumenDiferencias resumirDiferencias(List<CajaTurno> turnos) throws SQLException {
-        int cerrados = 0, con = 0;
-        BigDecimal peor = null;
-        Integer peorId = null;
-
-        for (CajaTurno t : turnos) {
-            BigDecimal dif = resumirTurno(t).diferencia;
-            if (dif == null) continue;      // turno abierto: todavía no hay arqueo
-            cerrados++;
-            if (dif.signum() == 0) continue;
-            con++;
-            if (peor == null || dif.abs().compareTo(peor.abs()) > 0) {
-                peor = dif;
-                peorId = t.getId();
-            }
-        }
-        return new ResumenDiferencias(cerrados, con, peor, peorId);
-    }
-
     // --- Gestión de movimientos ---
 
     /**

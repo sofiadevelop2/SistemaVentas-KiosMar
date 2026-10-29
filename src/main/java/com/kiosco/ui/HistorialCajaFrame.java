@@ -86,7 +86,7 @@ public class HistorialCajaFrame extends JInternalFrame {
     private JSpinner spnHasta;
     /** Filtro en memoria: deja solo los turnos cerrados con diferencia de arqueo distinta de cero. */
     private JCheckBox chkSoloConDiferencia;
-    /** Pie: turnos y ventas; etiqueta con los turnos con diferencia; botón Ver Detalles. */
+    /** Barra de acciones de arriba de la tabla (Ver Detalles). */
     private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
 
     /**
@@ -270,8 +270,8 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /**
-     * Filtros arriba y, debajo, la barra con "Ver Detalles" seguido del resumen (igual que
-     * Historial de Ventas); el resto es la tabla.
+     * Filtros arriba y, debajo, la barra con "Ver Detalles" (igual que Historial de Ventas);
+     * el resto es la tabla.
      */
     private void setupLayout() {
         setLayout(new BorderLayout());
@@ -325,13 +325,11 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /**
-     * Carga la tabla con los turnos del rango de fechas indicado y actualiza los
-     * renglones de resumen. Todas las cargas pasan por acá con un rango explícito,
+     * Carga la tabla con los turnos del rango de fechas indicado. Todas las cargas pasan por acá con un rango explícito,
      * de modo que los spinners y la tabla nunca muestran rangos distintos.
      * <p>Pasos: 1) pedir los turnos al service (valida permiso y que el rango no esté
      * invertido), 2) por cada turno calcular ventas, retiros, esperado y diferencia,
-     * 3) agregar la fila, 4) armar los dos renglones de resumen (turnos y ventas /
-     * diferencias de arqueo). Un rango invertido se informa como advertencia.</p>
+     * 3) agregar la fila. Un rango invertido se informa como advertencia.</p>
      */
     private void cargarHistorial(java.time.LocalDate desde, java.time.LocalDate hasta) {
         // Consulta y cálculo por turno en segundo plano (con un año son cientos de turnos y
@@ -353,10 +351,6 @@ public class HistorialCajaFrame extends JInternalFrame {
     /** Filas y totales del historial, calculados fuera de la pantalla. */
     private static final class Historial {
         final List<Object[]> filas = new java.util.ArrayList<>();
-        int totalTurnos;
-        int turnosCerrados;
-        BigDecimal totalVentas = BigDecimal.ZERO;
-        CajaService.ResumenDiferencias dif;
     }
 
     /** Lee los turnos del rango y arma cada fila (sin tocar componentes: corre en segundo plano). */
@@ -364,7 +358,6 @@ public class HistorialCajaFrame extends JInternalFrame {
         Historial h = new Historial();
         // 1) Consulta (con validación de permiso y de fechas en el service).
         List<CajaTurno> turnos = cajaService.getHistorialTurnos(desde, hasta, usuarioActual);
-        h.totalTurnos = turnos.size();
 
         // 2) Una fila por turno.
         for (CajaTurno turno : turnos) {
@@ -401,32 +394,14 @@ public class HistorialCajaFrame extends JInternalFrame {
                 res.diferencia,                               // null si no hay arqueo
                 turno.getEstado()
             });
-
-            if (!abierto) {
-                h.turnosCerrados++;
-                h.totalVentas = h.totalVentas.add(turno.getMontoVentas());
-            }
         }
-        // Se informa cuántos turnos no cerraron exactos y cuál fue el peor, en
-        // vez de la suma de las diferencias (ver CajaService.ResumenDiferencias).
-        h.dif = cajaService.resumirDiferencias(turnos);
         return h;
     }
 
-    /** Vuelca el historial en la tabla y actualiza el pie (resumen y turnos con diferencia). */
+    /** Vuelca el historial en la tabla. */
     private void mostrarHistorial(Historial h) {
         tableModel.setRowCount(0);
         for (Object[] fila : h.filas) tableModel.addRow(fila);
-
-        // "Ventas" suma solo turnos cerrados y solo ventas en efectivo. Los turnos con
-        // diferencia de arqueo van en una etiqueta aparte, solo si hay: es lo que se revisa.
-        barraResumen.setDatos(
-            h.totalTurnos + (h.totalTurnos == 1 ? " turno" : " turnos")
-                + " (" + h.turnosCerrados + (h.turnosCerrados == 1 ? " cerrado)" : " cerrados)"),
-            "Ventas " + com.kiosco.util.Formato.moneda(h.totalVentas));
-        barraResumen.setAlerta(!h.dif.hayDiferencias() ? null
-            : h.dif.conDiferencia + (h.dif.conDiferencia == 1 ? " turno con diferencia" : " turnos con diferencia")
-                + " · la mayor " + com.kiosco.util.Formato.moneda(h.dif.peorDiferencia));
     }
 
     /** Busca los turnos con el rango de fechas que muestran los selectores de fecha. */

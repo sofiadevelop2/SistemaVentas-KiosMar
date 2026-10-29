@@ -33,8 +33,6 @@ import com.kiosco.service.VentaService;
  * <ul>
  *   <li>Lista las ventas de un rango de fechas (por defecto, el último mes) y
  *       permite buscar por texto en varias columnas.</li>
- *   <li>Al pie muestra cuántas ventas hay, cuánto se facturó y cuántas fueron anuladas.
- *       Las anuladas no suman al facturado.</li>
  *   <li>"Anular" (permiso {@code VENTAS_ANULAR}): pide motivo y confirmación, anula la
  *       venta y deja constancia en la auditoría.</li>
  *   <li>"Ver Detalle / Devolver" (permiso {@code DEVOLVER_VENTAS}): abre
@@ -63,7 +61,7 @@ public class HistorialVentasFrame extends JInternalFrame {
     private javax.swing.JSpinner spnDesde;
     private javax.swing.JSpinner spnHasta;
     private JButton btnBuscar;
-    /** Pie: cantidad de ventas y facturado; etiqueta con las anuladas; botones de acción. */
+    /** Barra de acciones de arriba de la tabla (Ver Ticket, Ver Detalle, Anular). */
     private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     private JButton btnLimpiar;
     private JButton btnAnular;
@@ -292,17 +290,14 @@ public class HistorialVentasFrame extends JInternalFrame {
     }
 
     /**
-     * Vuelca las ventas en la tabla y actualiza el resumen de cantidad, facturado y anuladas.
-     * El facturado suma solo las ventas no anuladas. Los pagos llegan ya leídos (una consulta
-     * por lote, en segundo plano) para mostrar la forma de pago principal.
+     * Vuelca las ventas en la tabla. Los pagos llegan ya leídos (una consulta por lote, en
+     * segundo plano) para mostrar la forma de pago principal.
      */
     private void renderTable(List<Venta> ventas,
                              java.util.Map<Integer, java.util.List<com.kiosco.model.VentaPago>> pagosPorVenta) {
         modelVentas.setRowCount(0);
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-        int mostradas = 0, anuladas = 0;
-        java.math.BigDecimal facturado = java.math.BigDecimal.ZERO;
 
         // Cada dato se valida contra nulos para mostrar un valor por defecto en vez de fallar.
         for (Venta v : ventas) {
@@ -337,22 +332,7 @@ public class HistorialVentasFrame extends JInternalFrame {
                 formaPagoPrincipal(pagosPorVenta.get(v.getId())),
                 usuarioStr
             });
-
-            mostradas++;
-            boolean anulada = com.kiosco.constants.EstadoVenta.ANULADA.equals(v.getEstadoVenta());
-            if (anulada) anuladas++;
-            // Las anuladas no suman al facturado, para que el total del pie
-            // coincida con lo que la caja registró como ingreso.
-            else if (v.getTotalVenta() != null) facturado = facturado.add(v.getTotalVenta());
         }
-
-        // Resumen: cantidad de ventas y facturado. Las anuladas van en una etiqueta aparte,
-        // solo si hay: explican por qué el facturado puede ser menor al esperado.
-        barraResumen.setDatos(mostradas + (mostradas == 1 ? " venta" : " ventas"),
-            "Facturado " + com.kiosco.util.Formato.moneda(facturado));
-        barraResumen.setAlerta(anuladas == 0 ? null
-            : anuladas + (anuladas == 1 ? " anulada (no suma al facturado)"
-                                        : " anuladas (no suman al facturado)"));
     }
 
     /** Lo que trae la búsqueda en segundo plano: las ventas a mostrar y sus pagos. */
