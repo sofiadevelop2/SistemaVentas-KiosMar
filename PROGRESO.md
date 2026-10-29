@@ -80,6 +80,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 81: Auditoría completa: quedan registrados activar/desactivar usuario (con su nombre), el inicio de sesión, los pagos a proveedor y su anulación, los ingresos y retiros manuales de caja y los cambios de Configuración (solo lo que cambió; las rutas sin su valor). 4 tests nuevos.
 - 80: Compras: N° de factura obligatorio y sin repetir para el mismo proveedor (las anuladas no cuentan; CompraDAO.existeFactura). Después de registrar, la pantalla no se cierra: queda vacía para otra compra, con el proveedor elegido. Borrado CompraService.resumirSaldos (sin uso). Probado manejando la pantalla real. 2 tests nuevos (285).
 - 79: sin conteo ni etiqueta amarilla en Ventas, Caja, Compras y Reporte de Stock (el TXT del reporte conserva sus estadísticas). Ningún listado tiene conteo; solo Cuentas Corrientes muestra Saldo · Límite · Disponible del cliente elegido. Borrado CajaService.resumirDiferencias (quedó sin uso).
 - 78: una regla de color para los botones de todas las pantallas (Theme.variantForText): rojo borrar/anular, oscuro Nuevo/Registrar/Guardar, azul Ver/Exportar/Imprimir, amarillo Reset Pass, blanco Buscar/Limpiar/Cancelar. Sin botón Editar en Productos y Clientes (doble clic, como el resto). Buscar y Limpiar en Cuentas Corrientes (antes "Actualizar" y "Aplicar filtros") y en Cuentas a Pagar; Cuentas a Pagar sin conteo. 4 tests nuevos (283).

@@ -34,10 +34,13 @@ public class ConfiguracionService {
     private final ConfiguracionDAO configuracionDAO;
     /** Consulta de permisos del usuario. */
     private final UsuarioService usuarioService;
+    /** Deja constancia de quién cambió cada opción. */
+    private final AuditoriaService auditoriaService;
 
     public ConfiguracionService() {
         this.configuracionDAO = new ConfiguracionDAO();
         this.usuarioService = new UsuarioService();
+        this.auditoriaService = new AuditoriaService();
     }
 
     /** @return toda la configuración como mapa clave a valor (los valores son texto). */
@@ -127,7 +130,8 @@ public class ConfiguracionService {
     /**
      * Escribe un valor de configuración del sistema.
      * Si la clave ya existe se actualiza su valor y, si no, se crea.
-     * Este método no valida el contenido del valor.
+     * Este método no valida el contenido del valor. Si el valor cambió, queda en la auditoría
+     * ({@code CAMBIO_CONFIGURACION}).
      *
      * @param descripcion texto explicativo de la opción que se guarda junto a la clave
      * @throws SinPermisoException si el usuario no tiene el permiso CONFIGURACION_SISTEMA
@@ -138,6 +142,14 @@ public class ConfiguracionService {
             throw new SinPermisoException(Permisos.CONFIGURACION_SISTEMA,
                 "No tiene permiso para cambiar la configuración del sistema.");
         }
+        // Solo se audita lo que cambió (Guardar escribe todas las opciones, cambien o no).
+        String anterior = getString(clave, null);
         configuracionDAO.upsert(clave, valor, descripcion);
+        if (!java.util.Objects.equals(anterior, valor)) {
+            // Las rutas de archivos se nombran sin su valor (llevan el usuario de Windows).
+            boolean esRuta = clave.contains("path") || clave.contains("ruta") || clave.contains("carpeta");
+            auditoriaService.registrarAccion(usuario, "CAMBIO_CONFIGURACION", "configuracion",
+                esRuta ? clave + " (cambiada)" : clave + ": " + anterior + " → " + valor);
+        }
     }
 }

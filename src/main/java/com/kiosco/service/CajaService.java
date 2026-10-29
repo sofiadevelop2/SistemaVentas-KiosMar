@@ -615,6 +615,9 @@ public class CajaService {
             em.getTransaction().begin();
             asentar(tipo, monto, desc, null, null, accion, usr, em);
             em.getTransaction().commit();
+            auditoriaService.registrarAccion(usr,
+                TipoMovimientoCaja.INGRESO.equals(tipo) ? "INGRESO_CAJA" : "RETIRO_CAJA", "caja_movimientos",
+                "Monto: " + com.kiosco.util.Formato.moneda(monto) + " | " + desc);
         } catch (IllegalStateException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw e; // caja cerrada o sin efectivo: es un aviso para el usuario, no una falla

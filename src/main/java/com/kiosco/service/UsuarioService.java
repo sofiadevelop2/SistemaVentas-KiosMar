@@ -162,8 +162,9 @@ public class UsuarioService {
             throw new IllegalArgumentException("Usuario o contraseña incorrectos.");
         }
 
-        // 5) Ingreso correcto: la racha de fallos se pone en cero.
+        // 5) Ingreso correcto: la racha de fallos se pone en cero y queda quién entró y cuándo.
         usuarioDAO.limpiarIntentosFallidos(usuario.getId());
+        auditoriaService.registrarAccion(usuario, "INICIO_SESION", "usuarios", "Usuario: " + usuario.getUsername());
 
         // Hash de costo viejo: se recalcula ahora que se conoce la contraseña en claro. Si falla
         // no se afecta el ingreso (el hash viejo sigue siendo válido). Se conserva la marca de
@@ -461,6 +462,10 @@ public class UsuarioService {
         exigirGestionUsuarios(usuarioActual, "activar o desactivar usuarios");
         usuarioDAO.toggleActivo(id, activo);
         PermissionManager.getInstance().invalidateUserCache(id);
+        Usuario afectado = usuarioDAO.findById(id);
+        auditoriaService.registrarAccion(usuarioActual,
+            activo ? "ACTIVAR_USUARIO" : "DESACTIVAR_USUARIO", "usuarios",
+            afectado != null ? "Usuario: " + afectado.getUsername() : "UsuarioId: " + id);
     }
     
     /**

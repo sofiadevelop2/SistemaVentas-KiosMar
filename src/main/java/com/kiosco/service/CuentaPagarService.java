@@ -51,12 +51,15 @@ public class CuentaPagarService {
     private final CajaService cajaService;
     /** Verifica que el usuario tenga el permiso CUENTAS_PAGAR. */
     private final UsuarioService usuarioService;
+    /** Deja constancia de cada pago a proveedor y de su anulación. */
+    private final AuditoriaService auditoriaService;
 
     public CuentaPagarService() {
         this.compraDAO = new CompraDAO();
         this.compraPagoDAO = new CompraPagoDAO();
         this.cajaService = new CajaService();
         this.usuarioService = new UsuarioService();
+        this.auditoriaService = new AuditoriaService();
     }
 
     /**
@@ -150,6 +153,9 @@ public class CuentaPagarService {
 
             // 6) Confirmar: recién acá se guardan juntos pago, saldo y movimiento de caja.
             em.getTransaction().commit();
+            auditoriaService.registrarAccion(usuario, "PAGO_PROVEEDOR", "compra_pagos",
+                "Factura " + compra.getNumeroFactura() + " | Monto: " + com.kiosco.util.Formato.moneda(monto)
+                + " | Forma: " + com.kiosco.constants.FormaPago.etiqueta(formaPago));
         } catch (Exception e) {
             // Ante cualquier error se deshace todo y se re-lanza para que la pantalla lo muestre.
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
@@ -211,6 +217,9 @@ public class CuentaPagarService {
 
             // 4) Confirmar todo junto; si algo falló antes, el catch deshace los cambios.
             em.getTransaction().commit();
+            auditoriaService.registrarAccion(u, "ANULAR_PAGO_PROVEEDOR", "compra_pagos",
+                "Factura " + compra.getNumeroFactura() + " | Monto: " + com.kiosco.util.Formato.moneda(pago.getMonto())
+                + " | Forma: " + com.kiosco.constants.FormaPago.etiqueta(pago.getFormaPago()));
         } catch (Exception e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw e;
