@@ -102,7 +102,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private JTable tblMov;
     private DefaultTableModel modelMov;
     private JComboBox<String> cmbTipo;
-    private JTextField txtDesde, txtHasta;
+    /** Rango de fechas del historial: selectores de fecha, como en las demás pantallas. */
+    private javax.swing.JSpinner spnDesde, spnHasta;
     /** Pie del historial: saldo, límite y disponible de la cuenta elegida. */
     private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     /** Movimientos de la cuenta seleccionada; sobre esta lista se aplican los filtros sin volver a consultar. */
@@ -212,23 +213,21 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
         JPanel pFiltros = com.kiosco.ui.soporte.FilaDeControles.panel();
         cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoCC.DEUDA, TipoMovimientoCC.PAGO});
-        txtDesde = new JTextField("", 8);
-        txtHasta = new JTextField("", 8);
-        txtDesde.setToolTipText("Ej. 1/10/2026 (vacío = sin límite inferior)");
-        txtHasta.setToolTipText("Ej. 1/10/2026 (vacío = sin límite superior)");
+        // Al elegir una cuenta, el rango se ajusta solo: desde su primer movimiento hasta hoy.
+        spnDesde = com.kiosco.ui.soporte.Theme.dateSpinner(LocalDate.now());
+        spnHasta = com.kiosco.ui.soporte.Theme.dateSpinner(LocalDate.now());
         JButton btnAplicar = new JButton("Buscar");
         btnAplicar.addActionListener(e -> filtrarMovimientos());
         JButton btnLimpiarMov = new JButton("Limpiar");
         btnLimpiarMov.addActionListener(e -> {
-            txtDesde.setText("");
-            txtHasta.setText("");
+            ajustarRangoFechas();
             cmbTipo.setSelectedIndex(0); // si ya estaba en "Todos" no dispara el filtro: se llama abajo
             filtrarMovimientos();
         });
         cmbTipo.addActionListener(e -> filtrarMovimientos());
         pFiltros.add(new JLabel("Tipo:"));  pFiltros.add(cmbTipo);
-        pFiltros.add(new JLabel("Desde:")); pFiltros.add(txtDesde);
-        pFiltros.add(new JLabel("Hasta:")); pFiltros.add(txtHasta);
+        pFiltros.add(new JLabel("Desde:")); pFiltros.add(spnDesde);
+        pFiltros.add(new JLabel("Hasta:")); pFiltros.add(spnHasta);
         pFiltros.add(btnAplicar);
         pFiltros.add(btnLimpiarMov);
 
@@ -344,6 +343,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         } catch (Exception ex) {
             com.kiosco.ui.soporte.UiErrores.carga(this, "los movimientos de la cuenta", ex);
         }
+        ajustarRangoFechas();
 
         // El resumen se arma con los valores de la fila seleccionada.
         BigDecimal limite = (BigDecimal) valorFila(row, COL_LIMITE);
@@ -362,15 +362,19 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     /**
      * Muestra los movimientos ya cargados aplicando los filtros de tipo y rango de fechas (ambos extremos inclusivos).
      * Trabaja sobre la lista en memoria, por lo que cambiar un filtro no vuelve a consultar la base.
-     * Un campo de fecha vacío o con formato inválido no filtra.
+     * Si "Desde" es posterior a "Hasta" se avisa y no se muestra nada.
      */
     private void filtrarMovimientos() {
         modelMov.setRowCount(0);
         if (movimientosCargados == null) return;
 
         String tipo = (String) cmbTipo.getSelectedItem();
-        LocalDate desde = parseFecha(txtDesde.getText());
-        LocalDate hasta = parseFecha(txtHasta.getText());
+        LocalDate desde = com.kiosco.ui.soporte.Theme.spinnerDate(spnDesde);
+        LocalDate hasta = com.kiosco.ui.soporte.Theme.spinnerDate(spnHasta);
+        if (desde != null && hasta != null && desde.isAfter(hasta)) {
+            com.kiosco.ui.soporte.Avisos.advertencia(this, "La fecha \"Desde\" es posterior a \"Hasta\".");
+            return;
+        }
 
         for (CcMovimiento m : movimientosCargados) {
             if (tipo != null && !"Todos".equals(tipo) && !tipo.equals(m.getTipoMovimiento())) continue;
@@ -388,24 +392,30 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
             modelMov.addRow(new Object[]{
                 fechaStr, m.getTipoMovimiento(), m.getMonto(),
-                m.getSaldoAnterior(), m.getSaldoNuevo(),
+                // Saldos con formato de plata, igual que el Monto ("$3.650,00", no "3650.00").
+                m.getSaldoAnterior() != null ? com.kiosco.util.Formato.moneda(m.getSaldoAnterior()) : "",
+                m.getSaldoNuevo() != null ? com.kiosco.util.Formato.moneda(m.getSaldoNuevo()) : "",
                 m.getDescripcion() != null ? m.getDescripcion() : "", ventaNro, usuario
             });
         }
     }
 
     /**
-     * Convierte el texto de un filtro en fecha (acepta 1/10/2026 y 01/10/2026). Vacío = sin
-     * límite. Si no es una fecha válida se avisa y se devuelve null: antes se ignoraba en
-     * silencio y parecía que el filtro estaba aplicado.
+     * Pone el rango de fechas del historial desde el primer movimiento de la cuenta elegida
+     * hasta hoy, así se ve todo de entrada (sin cuenta elegida, hoy a hoy).
      */
-    private LocalDate parseFecha(String s) {
-        if (s == null || s.trim().isEmpty()) return null;
-        try { return com.kiosco.util.Fechas.leerFecha(s); }
-        catch (IllegalArgumentException e) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, e.getMessage() + " Se muestra sin ese filtro.");
-            return null;
+    private void ajustarRangoFechas() {
+        LocalDate hoy = LocalDate.now();
+        LocalDate primero = hoy;
+        if (movimientosCargados != null) {
+            for (CcMovimiento m : movimientosCargados) {
+                if (m.getFechaMovimiento() != null && m.getFechaMovimiento().toLocalDate().isBefore(primero))
+                    primero = m.getFechaMovimiento().toLocalDate();
+            }
         }
+        java.time.ZoneId zona = java.time.ZoneId.systemDefault();
+        spnDesde.setValue(java.util.Date.from(primero.atStartOfDay(zona).toInstant()));
+        spnHasta.setValue(java.util.Date.from(hoy.atStartOfDay(zona).toInstant()));
     }
 
     // ── Acciones ──

@@ -929,13 +929,13 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         lblDatosCliente.setText(texto);
     }
 
-    /** Pregunta si se suma al total la deuda vencida del cliente para cobrarla junto con esta venta. */
+    /** Pregunta si se suma al total la deuda anterior del cliente (vencida o no) para cobrarla junto con esta venta. */
     @Override
     public boolean preguntarPagarDeudaAnterior(BigDecimal deuda) {
         int r = JOptionPane.showConfirmDialog(this,
-            "El cliente tiene una deuda vencida de " + com.kiosco.util.Formato.moneda(deuda)
+            "El cliente tiene una deuda pendiente de " + com.kiosco.util.Formato.moneda(deuda)
           + ".\n¿Desea incluirla en el total a pagar ahora?",
-            "Deuda Detectada", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+            "Deuda pendiente", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
         return r == JOptionPane.YES_OPTION;
     }
 

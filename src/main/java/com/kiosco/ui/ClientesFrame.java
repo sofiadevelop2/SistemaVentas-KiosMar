@@ -202,7 +202,7 @@ public class ClientesFrame extends JInternalFrame {
                     tableModel.addRow(new Object[]{
                         c.getId(), c.getNombre(), c.getApellido(), c.getDocumento(),
                         c.getTelefono(), c.getEmail(), c.getDireccion(),
-                        c.isActivo() ? "ACTIVO" : "INACTIVO"
+                        c.isActivo()   // Boolean: el badge lo muestra como "Activo"/"Inactivo", igual que el resto
                     });
                 }
             }
@@ -349,7 +349,7 @@ public class ClientesFrame extends JInternalFrame {
     /**
      * Pinta con tinte rojizo y texto gris las filas de clientes inactivos, para distinguirlas de un vistazo.
      * Con el listado de inactivos no hay columna "Estado" y todas las filas se pintan así; con el de
-     * activos se mira el texto de la columna "Estado" de cada fila. Las filas seleccionadas conservan
+     * activos se mira el valor (activo sí/no) de la columna "Estado" de cada fila. Las filas seleccionadas conservan
      * el color de selección.
      */
     class ClienteColorRenderer extends DefaultTableCellRenderer {
@@ -361,8 +361,8 @@ public class ClientesFrame extends JInternalFrame {
                 int estadoColumn = chkMostrarInactivos.isSelected() ? -1 : COL_ESTADO;
                 
                 if (estadoColumn >= 0) {
-                    String estado = (String) table.getValueAt(row, estadoColumn); 
-                    if ("INACTIVO".equals(estado)) {
+                    Object estado = table.getValueAt(row, estadoColumn);
+                    if (Boolean.FALSE.equals(estado)) {
                         c.setBackground(com.kiosco.ui.soporte.Theme.FILA_INACTIVA);
                         c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                     } else {

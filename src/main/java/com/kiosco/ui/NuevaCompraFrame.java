@@ -448,6 +448,8 @@ public class NuevaCompraFrame extends JInternalFrame {
         if (abonaDeMas) {
             lblHintPago.setText("La suma supera el total por " + money(abono.subtract(totalActual)));
             lblHintPago.setForeground(ROJO_DEUDA);
+        } else if (totalActual.signum() == 0) {
+            lblHintPago.setText(" "); // compra vacía: todavía no hay nada que pagar ni deber
         } else if (abono.compareTo(BigDecimal.ZERO) <= 0) {
             lblHintPago.setText("Queda todo a deber");
             lblHintPago.setForeground(Theme.TEXT_PRIMARY);

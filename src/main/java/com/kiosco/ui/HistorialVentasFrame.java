@@ -124,7 +124,6 @@ public class HistorialVentasFrame extends JInternalFrame {
         modelVentas.addColumn("Cliente");
         modelVentas.addColumn("Total");
         modelVentas.addColumn("Estado");
-        modelVentas.addColumn("Tipo");
         modelVentas.addColumn("Pago");
         modelVentas.addColumn("Usuario");
 
@@ -328,7 +327,6 @@ public class HistorialVentasFrame extends JInternalFrame {
                 clienteStr,
                 totalStr,
                 v.getEstadoVenta() != null ? v.getEstadoVenta() : "N/A",
-                v.getTipoVenta() != null ? v.getTipoVenta() : "N/A",
                 formaPagoPrincipal(pagosPorVenta.get(v.getId())),
                 usuarioStr
             });
@@ -386,7 +384,6 @@ public class HistorialVentasFrame extends JInternalFrame {
                 (v.getClienteNombre() != null && v.getClienteNombre().toLowerCase().contains(busquedaLower)) ||
                 (v.getTotalVenta() != null && com.kiosco.util.Formato.moneda(v.getTotalVenta()).contains(busquedaLower)) ||
                 (v.getEstadoVenta() != null && v.getEstadoVenta().toLowerCase().contains(busquedaLower)) ||
-                (v.getTipoVenta() != null && v.getTipoVenta().toLowerCase().contains(busquedaLower)) ||
                 (v.getUsuario() != null && v.getUsuario().getNombreCompleto().toLowerCase().contains(busquedaLower))) {
                 filtradas.add(v);
             }
