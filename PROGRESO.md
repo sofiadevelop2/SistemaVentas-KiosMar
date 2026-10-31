@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 101: auditoría por capa, parte 2 (dao e infra): borrado código que nadie llamaba. ClienteDAO.findByNombre, CompraDAO.delete, CuentaCorrienteDAO.findDeudasVigentes con su clase DeudaVigente, MovimientoStockDAO.findAll y PermissionManager.getUserRoles. −200 líneas, sin cambios visibles. Suite 297.
 - 100: auditoría por capa, parte 1. El texto del ticket pasa a `service/TicketTexto` (antes el service importaba `ui.soporte.TicketPrinter`: capa invertida); `TicketPrinter` queda solo para imprimir. VentaService usa `usuario.isAdmin()` en vez de repetir 3 veces la cadena getRol().getNombre(), y pierde `diasPlazoFiado` (copia sin uso). Nombres en castellano y completos. Ticket idéntico antes y después (comparado en MariaDB). Suite 297.
 - 99: el ticket muestra el precio unitario cuando un renglón tiene 2 o más unidades (línea "3 x $1.000,00" debajo del renglón); con 1 unidad queda igual. Test nuevo TicketPrinterTest (2). Probado con un ticket real en MariaDB. Suite 297.
 - 98: las ventas quedan en Movimientos de Stock (antes solo compras y ajustes). Cada renglón vendido es una SALIDA ("Venta V-…", stock antes y después); anular y devolver son ENTRADA ("Anulación venta V-…" / "Devolución venta V-…"). Todo en la misma transacción de VentaService. Las ventas viejas de la base no tienen movimiento (se registra de acá en adelante). Probado en MariaDB: venta de 2 → SALIDA 6 → 4. Suite 295.

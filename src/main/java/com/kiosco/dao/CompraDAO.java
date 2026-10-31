@@ -156,27 +156,4 @@ public class CompraDAO {
         }
     }
 
-    /**
-     * Elimina la compra (cascade ALL borra sus detalles/pagos). Quien llama
-     * (CompraService.delete) ya valida que solo se borren compras PENDIENTE o
-     * CANCELADA (nunca RECIBIDA/PAGADA), porque una compra recibida ya movió stock y deuda.
-     *
-     * @return true si existía y se borró; false si no existía ese id
-     */
-    public boolean delete(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
-            Compra compra = em.find(Compra.class, id);
-            boolean existia = compra != null;
-            if (existia) em.remove(compra);
-            em.getTransaction().commit();
-            return existia;
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al eliminar compra: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
 }

@@ -49,32 +49,13 @@ public class ClienteDAO {
         }
     }
 
-    /** Clientes cuyo nombre, apellido o documento contiene el texto (activos o no). */
-    public List<Cliente> findByNombre(String texto) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            String patron = "%" + texto + "%";
-            return em.createQuery(
-                "SELECT c FROM Cliente c " +
-                "WHERE c.nombre LIKE :p OR c.apellido LIKE :p OR c.documento LIKE :p " +
-                "ORDER BY c.apellido",
-                Cliente.class
-            ).setParameter("p", patron).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByNombre cliente: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
     /**
      * Búsqueda del autocompletado del POS: clientes ACTIVOS por nombre, apellido,
      * nombre completo o documento, ordenados por apellido y acotados a {@code max}
      * filas por la base.
      *
-     * Se diferencia de findByNombre en que filtra solo clientes activos y también
-     * compara contra el nombre completo (buscar "juan perez" encuentra a Juan Pérez,
-     * cosa que findByNombre no hace porque ni nombre ni apellido contienen esa cadena).
+     * También compara contra el nombre completo: buscar "juan perez" encuentra a Juan Pérez,
+     * aunque ni el nombre ni el apellido solos contengan esa cadena.
      *
      * El CONCAT arma "nombre apellido" para comparar contra el nombre completo. No usa
      * LOWER(): la collation utf8mb4_spanish_ci ya hace el LIKE sin distinguir mayúsculas.

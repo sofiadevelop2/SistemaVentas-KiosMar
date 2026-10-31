@@ -31,31 +31,6 @@ import java.util.List;
 public class MovimientoStockDAO {
 
     /**
-     * Todos los movimientos de stock, del más reciente al más antiguo.
-     * Usa LEFT JOIN FETCH para traer producto y usuario en la misma consulta sin descartar
-     * movimientos cuyo dato relacionado falte.
-     *
-     * @throws SQLException si falla la consulta (se envuelve cualquier error de JPA)
-     */
-    public List<MovimientoStock> findAll() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
-                "SELECT ms FROM MovimientoStock ms " +
-                // También la categoría, el proveedor y el rol: son EAGER y, si no vienen en
-                // esta misma consulta, Hibernate hace una consulta extra por cada producto y
-                // usuario distinto (con 242 movimientos eran 32 consultas en vez de 1).
-                "LEFT JOIN FETCH ms.producto p LEFT JOIN FETCH p.categoria LEFT JOIN FETCH p.proveedor " +
-                "LEFT JOIN FETCH ms.usuario u LEFT JOIN FETCH u.rol " +
-                "ORDER BY ms.fechaMovimiento DESC", MovimientoStock.class).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findAll movimientos: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
      * Movimientos de stock dentro del rango de fechas indicado, del más reciente al más
      * antiguo. Filtra en SQL (con {@code BETWEEN}, que incluye ambos extremos) para no
      * cargar todo el historial en memoria.

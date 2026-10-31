@@ -154,25 +154,6 @@ public class PermissionManager {
     }
 
     /**
-     * Obtiene el nombre del rol del usuario.
-     * <p>
-     * Como hay un solo rol por usuario ({@code usuarios.rol_id}), devuelve un Set con un único
-     * elemento. A diferencia de los permisos, este dato no pasa por la caché: se lee de la
-     * base en cada llamada.
-     *
-     * @throws SQLException si falla la lectura en la base
-     */
-    public Set<String> getUserRoles(int userId) throws SQLException {
-        String query =
-            "SELECT r.nombre " +
-            "FROM usuarios u " +
-            "JOIN roles r ON u.rol_id = r.id " +
-            "WHERE u.id = ?";
-
-        return queryNombresUpper(query, userId);
-    }
-
-    /**
      * Borra lo guardado de un usuario para que sus permisos se vuelvan a leer de la base en
      * la próxima consulta. UsuarioService la llama al guardar, activar/desactivar o eliminar
      * un usuario, para que el cambio (por ejemplo de rol) rija de inmediato y no recién al
