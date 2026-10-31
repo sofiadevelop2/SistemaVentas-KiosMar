@@ -122,10 +122,6 @@ public class VentaDetalle {
     public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
 
     public BigDecimal getDescuentoPorcentaje() { return descuentoPorcentaje; }
-    public void setDescuentoPorcentaje(BigDecimal descuentoPorcentaje) {
-        this.descuentoPorcentaje = descuentoPorcentaje;
-        calcularSubtotal();
-    }
 
     public Integer getCantidadDevuelta() { return cantidadDevuelta; }
     /** Guarda las unidades devueltas; quien devuelve (VentaService) valida antes que no exceda lo vendido. */

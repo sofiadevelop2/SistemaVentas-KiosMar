@@ -22,8 +22,7 @@ import org.hibernate.Hibernate;
  *       con {@code CompraDetalleDAO.findByCompra}).</li>
  * </ul>
  *
- * {@code descripcion} no tiene columna en la tabla (es transitoria).
- * {@code productoId} tampoco se persiste (la relación ya lo mapea),
+ * {@code productoId} no se persiste (la relación ya lo mapea),
  * pero {@code setProductoId()} sí guarda el valor: la pantalla Nueva Compra informa solo
  * el id del producto y {@code CompraService} lo usa para buscar el producto y validarlo
  * cuando no hay objeto {@code Producto} en la línea.
@@ -61,9 +60,7 @@ public class CompraDetalle {
     @Column(name = "subtotal", nullable = false, precision = 12, scale = 2)
     private BigDecimal subtotal;
 
-    // Campos transitorios (@Transient: JPA no los guarda): no tienen columna en la tabla o
-    // repiten lo que ya dan las relaciones. descripcion es un dato auxiliar de la pantalla.
-    @Transient private String descripcion;
+    // Id del producto para cuando la pantalla todavía no tiene el objeto (@Transient: no se guarda).
     @Transient private Integer productoId;
 
     /** Línea vacía con valores de partida: 1 unidad, precio y subtotal en cero. */
@@ -112,9 +109,6 @@ public class CompraDetalle {
 
     public BigDecimal getSubtotal() { return subtotal; }
     public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
-
-    public String getDescripcion() { return descripcion; }
-    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
 
     /**
      * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY

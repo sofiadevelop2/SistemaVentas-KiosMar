@@ -60,9 +60,6 @@ public class Rol {
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
 
-    public LocalDateTime getFechaCreacion() { return fechaCreacion; }
-    public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
-
     /** Devuelve el nombre del rol, para que se muestre tal cual en listas y combos de pantalla. */
     @Override
     public String toString() {

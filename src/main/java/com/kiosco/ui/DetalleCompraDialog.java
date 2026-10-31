@@ -147,12 +147,10 @@ public class DetalleCompraDialog extends JDialog {
             
             for (CompraDetalle d : detalles) {
                 // Nombre a mostrar: el del producto; si no está cargado, su id.
-                String nombreProd = (d.getProducto() != null) ? d.getProducto().getNombre() : "ID: " + d.getProductoId();
-                // Si el ítem tiene descripción propia, esta tiene prioridad sobre el nombre.
-                if (d.getDescripcion() != null && !d.getDescripcion().isEmpty()) nombreProd = d.getDescripcion();
+                String nombreProducto = d.getProducto() != null ? d.getProducto().getNombre() : "ID: " + d.getProductoId();
 
                 model.addRow(new Object[]{
-                    nombreProd,
+                    nombreProducto,
                     d.getCantidad(),
                     d.getPrecioUnitario(),
                     d.getSubtotal()

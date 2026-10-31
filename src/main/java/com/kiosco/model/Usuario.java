@@ -129,9 +129,6 @@ public class Usuario {
     public boolean isActivo() { return activo != null && activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
 
-    public LocalDateTime getFechaCreacion() { return fechaCreacion; }
-    public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
-
     /** Nombre y apellido; si no hay apellido, sólo el nombre. */
     public String getNombreCompleto() {
         if (apellido == null || apellido.isEmpty()) return nombre;
