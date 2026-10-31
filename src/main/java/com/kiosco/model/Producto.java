@@ -163,12 +163,6 @@ public class Producto {
     public boolean isActivo() { return activo != null && activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
 
-    public LocalDateTime getFechaCreacion() { return fechaCreacion; }
-    public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
-
-    public LocalDateTime getFechaActualizacion() { return fechaActualizacion; }
-    public void setFechaActualizacion(LocalDateTime fechaActualizacion) { this.fechaActualizacion = fechaActualizacion; }
-
     /**
      * Indica si el stock actual llegó al mínimo o por debajo; sólo aplica si el producto controla stock.
      * Un stock o un mínimo sin cargar se toman como 0 para esta comparación. Es la regla simple

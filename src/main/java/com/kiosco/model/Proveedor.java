@@ -90,9 +90,6 @@ public class Proveedor {
     public boolean isActivo() { return activo != null && activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
 
-    public LocalDateTime getFechaCreacion() { return fechaCreacion; }
-    public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
-
     /** Devuelve el nombre (o texto vacío si no tiene); así se muestra el proveedor en listas y combos. */
     @Override
     public String toString() { return nombre != null ? nombre : ""; }

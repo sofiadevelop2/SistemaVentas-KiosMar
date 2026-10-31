@@ -72,9 +72,6 @@ public class Categoria {
     public boolean isActiva() { return activa != null && activa; }
     public void setActiva(boolean activa) { this.activa = activa; }
 
-    public LocalDateTime getFechaCreacion() { return fechaCreacion; }
-    public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
-
     /** Muestra el nombre; es lo que se ve en combos y listas. Vacío si no tiene nombre. */
     @Override
     public String toString() { return nombre != null ? nombre : ""; }

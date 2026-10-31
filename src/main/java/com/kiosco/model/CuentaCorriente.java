@@ -158,7 +158,6 @@ public class CuentaCorriente {
     public BigDecimal getSaldoDeuda() { return saldoDeuda; }
     public void setSaldoDeuda(BigDecimal saldoDeuda) { this.saldoDeuda = saldoDeuda; }
 
-    public LocalDateTime getFechaUltimaCompra() { return fechaUltimaCompra; }
     public void setFechaUltimaCompra(LocalDateTime fechaUltimaCompra) { this.fechaUltimaCompra = fechaUltimaCompra; }
 
     public LocalDate getFechaVencimiento() { return fechaVencimiento; }
@@ -170,8 +169,6 @@ public class CuentaCorriente {
 
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
-
-    public LocalDateTime getFechaCreacion() { return fechaCreacion; }
 
     /** Nombre completo del cliente, o "Cuenta #id" si todavía no tiene cliente asignado. */
     @Override
