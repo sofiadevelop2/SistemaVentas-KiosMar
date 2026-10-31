@@ -54,7 +54,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - no se vende un producto ni a un cliente desactivado (control en el POS y en el service);
   - un producto con stock no se desactiva;
   - nada con historial se borra: se desactiva.
-- **Tests:** 297, todos en verde.
+- **Tests:** 296, todos en verde.
 - **Documentación:** una sola guía, `docs/GUIA-EXPOSICION.md`, para la defensa.
 
 ## Pendiente
@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 104: auditoría por capa, parte 5 (services con métodos que solo usaban los tests o nadie): CompraService.findAll; CuentaCorrienteService findByCliente, findById, delete y registrarMovimiento (con validarLimiteCredito y 5 métodos de CuentaCorrienteDAO que quedaron sin uso); CajaService.calcularDiferencia; VentaService.findAll. Los tests que los usaban pasan al camino real (aplicarMovimiento, resumirTurno, findByFecha). −306 líneas. Suite 296 (se fue el test de permiso de findAll; findByFecha prueba el mismo permiso).
 - 103: auditoría por capa, parte 4 (búsquedas sin uso): ProductoService y ProductoDAO findByNombre/findByCodigoBarras, ProveedorService findByNombre/buscar con ProveedorDAO.findByName, ClienteService.findByNombre. Comentario de ProductoDAO que nombraba pantallas que ya no existen (ControlStockFrame, QuickSearchFrame). −105 líneas. Suite 297.
 - 102: auditoría por capa, parte 3 (configuración, sesión, controller): borrado ConfiguracionService/ConfiguracionDAO.findAll y findAllAsMap con el modelo ConfiguracionItem (la pantalla de Configuración lee cada opción con getInt/getString), SesionActual.getUsuarioId/getUsername y VentaPresenter.agregarProducto (el POS usa agregarProductoSeleccionado). −177 líneas, sin cambios visibles. Suite 297.
 - 101: auditoría por capa, parte 2 (dao e infra): borrado código que nadie llamaba. ClienteDAO.findByNombre, CompraDAO.delete, CuentaCorrienteDAO.findDeudasVigentes con su clase DeudaVigente, MovimientoStockDAO.findAll y PermissionManager.getUserRoles. −200 líneas, sin cambios visibles. Suite 297.

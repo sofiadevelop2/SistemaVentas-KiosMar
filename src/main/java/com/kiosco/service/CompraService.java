@@ -241,11 +241,6 @@ public class CompraService {
 
     // --- Búsquedas ---
 
-    /** @return todas las compras, sin filtro. */
-    public List<Compra> findAll() throws SQLException {
-        return compraDAO.findAll();
-    }
-
     /**
      * @return la compra, o null si no existe ese id.
      */

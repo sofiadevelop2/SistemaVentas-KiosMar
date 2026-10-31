@@ -105,149 +105,9 @@ public class CuentaCorrienteService {
         return ccDAO.findByClienteId(clienteId);
     }
 
-    /**
-     * Busca cuentas por datos del cliente (el criterio lo define el DAO). Con filtro vacío o
-     * null devuelve todas las cuentas.
-     */
-    public List<CuentaCorriente> findByCliente(String filtro) throws SQLException {
-        if (filtro == null || filtro.trim().isEmpty()) {
-            return findAll();
-        }
-        return ccDAO.findByCliente(filtro);
-    }
-
-    /**
-     * @return la cuenta, o null si no existe ese id.
-     */
-    public CuentaCorriente findById(Integer id) throws SQLException {
-        return ccDAO.findById(id);
-    }
-
     /** @return las cuentas que tienen deuda pendiente. */
     public List<CuentaCorriente> findConDeuda() throws SQLException {
         return ccDAO.findConDeuda();
-    }
-
-    /**
-     * Elimina una cuenta corriente si no tiene saldo pendiente ni historial.
-     * Es un borrado definitivo: se bloquea si hay deuda o si existe cualquier movimiento, para no
-     * perder el registro de lo que el cliente compró o pagó. Queda constancia en la auditoría.
-     *
-     * @throws SinPermisoException si el usuario no tiene el permiso CUENTAS_CORRIENTES_GESTION
-     * @throws IllegalStateException si la cuenta tiene saldo pendiente o historial de movimientos
-     */
-    public void delete(Integer ccId, Usuario usuario) throws Exception {
-        exigirGestionCC(usuario, "eliminar cuentas corrientes");
-        if (ccDAO.tieneSaldoPendiente(ccId))
-            throw new IllegalStateException(
-                "No se puede eliminar: la cuenta tiene saldo pendiente.");
-
-        if (ccDAO.tieneMovimientos(ccId))
-            throw new IllegalStateException(
-                "No se puede eliminar: la cuenta tiene historial de movimientos.");
-
-        ccDAO.delete(ccId);
-
-        auditoriaService.registrarAccion(usuario, "ELIMINAR_CC", "cuentas_corrientes",
-            "CC ID: " + ccId);
-
-    }
-
-    /**
-     * Valida el límite de crédito antes de permitir una deuda.
-     * Un límite vacío o menor o igual a cero significa "sin tope" y siempre se permite. Si no,
-     * se calcula el saldo que quedaría (deuda actual + monto nuevo) y se rechaza si supera el límite;
-     * el mensaje informa cuánto crédito disponible queda y cuánto se pidió.
-     * @throws IllegalStateException si se excedería el límite
-     */
-    private void validarLimiteCredito(CuentaCorriente cc, BigDecimal montoNuevo) {
-        BigDecimal limiteCredito = cc.getLimiteCredito();
-
-        if (limiteCredito == null || limiteCredito.compareTo(BigDecimal.ZERO) <= 0)
-            return;
-
-        BigDecimal saldoProyectado = cc.getSaldoDeuda().add(montoNuevo);
-
-        if (saldoProyectado.compareTo(limiteCredito) > 0) {
-            BigDecimal disponible = limiteCredito.subtract(cc.getSaldoDeuda());
-            throw new IllegalStateException(
-                "Límite de crédito insuficiente. " +
-                "Disponible: $" + com.kiosco.util.Formato.numero(disponible) + " | " +
-                "Solicitado: $" + com.kiosco.util.Formato.numero(montoNuevo));
-        }
-    }
-
-    /**
-     * Registra un movimiento (DEUDA o PAGO) en cuenta corriente.
-     * Actualiza saldo (cuenta + cliente.deuda_total) de forma atómica (JPA).
-     * <p>
-     * DEUDA (y COMPRA, que se trata igual) suma al saldo; PAGO resta. El saldo nunca queda
-     * negativo: si un pago superara la deuda, el saldo se deja en cero. Los datos del movimiento
-     * guardan el saldo anterior y el nuevo. Este método NO toca la caja: para cobrar una deuda
-     * en efectivo se usa {@link #registrarPagoDeuda}.
-     * <p>
-     * Pasos: 1) verificar el permiso, 2) validar fuera de la transacción (la cuenta existe y está
-     * activa, el monto es mayor a cero, el tipo es válido y, si es deuda, no supera el límite),
-     * 3) en una transacción guardar el movimiento y actualizar los saldos, 4) auditar.
-     *
-     * @param ccId           cuenta corriente afectada
-     * @param tipoMovimiento DEUDA, COMPRA o PAGO (constantes de {@code TipoMovimientoCC})
-     * @param ventaId        venta que origina el movimiento, o null si no viene de una venta
-     * @throws SinPermisoException si el usuario no tiene el permiso CUENTAS_CORRIENTES_GESTION
-     * @throws IllegalArgumentException si la cuenta no existe, el monto no es positivo o el tipo es inválido
-     * @throws IllegalStateException si la cuenta está inactiva o la deuda superaría el límite de crédito
-     */
-    public void registrarMovimiento(
-            Integer ccId,
-            BigDecimal monto,
-            String tipoMovimiento,
-            Integer ventaId,
-            String descripcion,
-            Usuario usuario) throws Exception {
-
-        exigirGestionCC(usuario, "registrar movimientos en cuenta corriente");
-
-        // Validación previa, fuera de la transacción
-        CuentaCorriente ccPrevio = ccDAO.findById(ccId);
-        if (ccPrevio == null)
-            throw new IllegalArgumentException("Cuenta corriente no encontrada.");
-        if (!ccPrevio.isActiva())
-            throw new IllegalStateException("La cuenta corriente está inactiva.");
-        if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
-            throw new IllegalArgumentException("El monto debe ser mayor a cero.");
-
-        boolean esDeuda = TipoMovimientoCC.DEUDA.equals(tipoMovimiento)
-                       || TipoMovimientoCC.COMPRA.equals(tipoMovimiento);
-        if (esDeuda)
-            validarLimiteCredito(ccPrevio, monto);
-        else if (!TipoMovimientoCC.PAGO.equals(tipoMovimiento))
-            throw new IllegalArgumentException("Tipo de movimiento inválido: " + tipoMovimiento);
-
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
-
-            // Se vuelve a leer la cuenta dentro de la transacción: el valor de arriba solo servía para validar.
-            // Bloqueada hasta el commit: el saldo se lee, se calcula y se reescribe, y otro cobro
-            // o fiado simultáneo sobre la misma cuenta no puede perderse en el medio.
-            CuentaCorriente cc = em.find(CuentaCorriente.class, ccId, LockModeType.PESSIMISTIC_WRITE);
-            Usuario u = em.find(Usuario.class, usuario.getId());
-
-            aplicarMovimiento(cc, tipoMovimiento, monto,
-                ventaId != null ? em.getReference(Venta.class, ventaId) : null, descripcion, u, em);
-
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw e;
-        } finally {
-            em.close();
-        }
-
-        String accion = esDeuda ? "CC_DEUDA" : "CC_PAGO";
-        auditoriaService.registrarAccion(usuario, accion, "cc_movimientos",
-            "CC #" + ccId + " | Monto: $" + monto);
-
     }
 
     /**
@@ -345,7 +205,7 @@ public class CuentaCorrienteService {
 
     /**
      * Único lugar que cambia el saldo de una cuenta corriente: el fiado y el cobro de deuda
-     * vieja de una venta, sus reversas al anular o devolver, y los cobros y cargos manuales.
+     * vieja de una venta, sus reversas al anular o devolver, y el cobro de deuda desde Cuentas Corrientes.
      * Corre dentro de la transacción de quien llama.
      * <ul>
      *   <li>Bloquea la cuenta hasta el commit y parte de su saldo actual en la base: dos

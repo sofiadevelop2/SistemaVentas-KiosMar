@@ -57,23 +57,6 @@ public class CuentaCorrienteDAO {
     // ── Lecturas (abren su propio EntityManager) ──────────────────────────────
 
     /**
-     * Busca una cuenta por su id propio (no por el del cliente).
-     *
-     * @return la cuenta, o {@code null} si no existe ese id.
-     * @throws SQLException si falla la consulta
-     */
-    public CuentaCorriente findById(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.find(CuentaCorriente.class, id);
-        } catch (Exception e) {
-            throw new SQLException("Error en findById CC: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
      * Cuenta corriente de un cliente. Abre su propio EntityManager y lo cierra al
      * terminar; reutiliza la variante que recibe el EntityManager.
      *
@@ -111,31 +94,6 @@ public class CuentaCorrienteDAO {
     }
 
     /**
-     * Busca cuentas activas por texto libre. Coincide si el filtro aparece en cualquier
-     * parte del nombre, del apellido o del documento del cliente ({@code LIKE %filtro%}).
-     * Las cuentas inactivas (bloqueadas) no se devuelven.
-     *
-     * @param filtro texto a buscar; se pasa como parámetro de la consulta (no se pega al
-     *               SQL), así no se puede inyectar código malicioso
-     * @throws SQLException si falla la consulta
-     */
-    public List<CuentaCorriente> findByCliente(String filtro) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            String patron = "%" + filtro + "%";
-            return em.createQuery(
-                "SELECT cc FROM CuentaCorriente cc JOIN FETCH cc.cliente c " +
-                "WHERE (c.nombre LIKE :p OR c.apellido LIKE :p OR c.documento LIKE :p) " +
-                "AND cc.activa = true",
-                CuentaCorriente.class).setParameter("p", patron).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByCliente CC: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
      * Cuentas activas que hoy deben plata (saldo de deuda mayor a cero), con su cliente.
      * Sirve para los listados de deudores.
      *
@@ -150,46 +108,6 @@ public class CuentaCorrienteDAO {
                 CuentaCorriente.class).getResultList();
         } catch (Exception e) {
             throw new SQLException("Error en findConDeuda CC: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
-     * Indica si la cuenta tiene algún movimiento registrado (fiados, pagos, etc.).
-     * {@code CuentaCorrienteService} lo consulta antes de eliminar una cuenta: con
-     * historial no se borra, para no perder el rastro de lo que pasó.
-     *
-     * @throws SQLException si falla la consulta
-     */
-    public boolean tieneMovimientos(Integer ccId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
-                "SELECT COUNT(m) FROM CcMovimiento m WHERE m.cuentaCorriente.id = :id", Long.class)
-                .setParameter("id", ccId).getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en tieneMovimientos: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
-     * Indica si la cuenta tiene {@code saldo_deuda} mayor a cero, es decir, si el cliente
-     * todavía debe plata. {@code CuentaCorrienteService} lo consulta antes de eliminar una
-     * cuenta: con deuda pendiente no se borra.
-     *
-     * @throws SQLException si falla la consulta
-     */
-    public boolean tieneSaldoPendiente(Integer ccId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
-                "SELECT COUNT(cc) FROM CuentaCorriente cc WHERE cc.id = :id AND cc.saldoDeuda > 0", Long.class)
-                .setParameter("id", ccId).getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en tieneSaldoPendiente: " + e.getMessage(), e);
         } finally {
             em.close();
         }
@@ -222,29 +140,4 @@ public class CuentaCorrienteDAO {
         }
     }
 
-    /**
-     * Elimina físicamente la cuenta (borrado real de la fila, no una baja lógica) en su
-     * propia transacción. Si no existe una cuenta con ese id no hace nada. Este DAO no
-     * verifica que la cuenta esté saldada ni que no tenga historial: esas reglas las aplica
-     * {@code CuentaCorrienteService} usando {@link #tieneSaldoPendiente} y
-     * {@link #tieneMovimientos} antes de llamar acá.
-     *
-     * @param id id de la cuenta
-     * @throws SQLException si falla el borrado; antes se hace rollback (se deshace la
-     *                      transacción)
-     */
-    public void delete(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
-            CuentaCorriente cc = em.find(CuentaCorriente.class, id);
-            if (cc != null) em.remove(cc);
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al eliminar CC: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
 }

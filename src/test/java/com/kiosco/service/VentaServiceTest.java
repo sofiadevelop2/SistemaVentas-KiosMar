@@ -1041,16 +1041,9 @@ public class VentaServiceTest {
         }
     }
 
-    // ── findAll / findByFecha: permiso VENTAS_HISTORIAL (se exige en el service) ─
+    // ── findByFecha: permiso VENTAS_HISTORIAL (se exige en el service) ─
 
-    /** Listar todas las ventas exige {@code VENTAS_HISTORIAL}. */
-    @Test(expected = SinPermisoException.class)
-    public void findAll_sinPermiso_rechaza() throws Exception {
-        Usuario sinPermisos = crearUsuarioSinPermisos("sinpermisos_hist1");
-        ventaService.findAll(sinPermisos);
-    }
-
-    /** La búsqueda por rango de fechas exige el mismo permiso que el listado completo. */
+    /** El historial de ventas (búsqueda por rango de fechas) exige {@code VENTAS_HISTORIAL}. */
     @Test(expected = SinPermisoException.class)
     public void findByFecha_sinPermiso_rechaza() throws Exception {
         Usuario sinPermisos = crearUsuarioSinPermisos("sinpermisos_hist2");
@@ -1058,9 +1051,9 @@ public class VentaServiceTest {
             java.time.LocalDate.now().minusDays(7), java.time.LocalDate.now(), sinPermisos);
     }
 
-    /** Con permiso, el historial (completo y por fechas) incluye la venta registrada. */
+    /** Con permiso, el historial por fechas incluye la venta registrada. */
     @Test
-    public void findAll_conPermiso_devuelveLista() throws Exception {
+    public void findByFecha_conPermiso_incluyeLaVenta() throws Exception {
         Usuario admin = crearUsuario(ROL_ADMIN, "admin_hist1");
         Producto producto = crearProducto("Yerba", new BigDecimal("2000.00"), 10);
         cajaService.abrirCaja(admin, new BigDecimal("1000.00"));
@@ -1083,7 +1076,6 @@ public class VentaServiceTest {
             em.close();
         }
 
-        assertFalse(ventaService.findAll(admin).isEmpty());
         assertFalse(ventaService.findByFecha(
             java.time.LocalDate.now().minusDays(1), java.time.LocalDate.now(), admin).isEmpty());
     }

@@ -73,6 +73,22 @@ public class ClienteServiceEdicionTest {
         }
     }
 
+    /**
+     * Le suma deuda a la cuenta por el mismo camino que una venta fiada:
+     * {@code CuentaCorrienteService.aplicarMovimiento}, dentro de una transacción.
+     */
+    private void fiar(CuentaCorriente cuenta, BigDecimal monto, Usuario usuario) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            CuentaCorriente cuentaEnTransaccion = em.find(CuentaCorriente.class, cuenta.getId());
+            ccService.aplicarMovimiento(cuentaEnTransaccion, TipoMovimientoCC.DEUDA, monto, null, "fiado", usuario, em);
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
+    }
+
     /** Crea un cliente con cuenta corriente y la deuda indicada (registrada como movimiento). */
     private Cliente crearClienteConDeuda(Usuario admin, String deuda) throws Exception {
         Cliente c = new Cliente("Ana", "Martinez");
@@ -82,7 +98,7 @@ public class ClienteServiceEdicionTest {
         clienteService.save(c, admin); // nace con su cuenta para fiar
         CuentaCorriente cc = ccService.findByClienteId(c.getId());
         if (new BigDecimal(deuda).signum() > 0)
-            ccService.registrarMovimiento(cc.getId(), new BigDecimal(deuda), TipoMovimientoCC.DEUDA, null, "fiado", admin);
+            fiar(cc, new BigDecimal(deuda), admin);
         return clienteService.findById(c.getId());
     }
 
@@ -295,7 +311,7 @@ public class ClienteServiceEdicionTest {
         CuentaCorriente cc = ccService.findByClienteId(enPantalla.getId());
 
         // Con la ficha abierta, se le fía $300 desde el punto de venta.
-        ccService.registrarMovimiento(cc.getId(), new BigDecimal("300.00"), TipoMovimientoCC.DEUDA, null, "fiado", admin);
+        fiar(cc, new BigDecimal("300.00"), admin);
 
         enPantalla.setTelefono("3764000000");
         clienteService.save(enPantalla, admin);

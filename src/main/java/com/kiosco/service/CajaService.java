@@ -322,25 +322,6 @@ public class CajaService {
     }
 
     /**
-     * La diferencia de arqueo de un turno, o null si todavía no la tiene.
-     *
-     * FUENTE ÚNICA: se apoya en {@link #calcularEfectivoEsperado}, la misma cuenta que
-     * usa el cierre, de modo que todas las pantallas muestren el mismo número.
-     *
-     * DEVUELVE NULL SEGÚN EL ESTADO del turno, no según monto_cierre: el constructor de
-     * CajaTurno hace {@code montoCierre = BigDecimal.ZERO}, así que <b>esa columna nunca
-     * está en NULL</b>, ni en turnos abiertos ni cerrados. Usarla para decidir si hay
-     * arqueo mostraría, por ejemplo, "Diferencia: $-1.000,00" en un turno recién abierto
-     * con $1.000 que todavía no se contó.
-     *
-     * @return contado menos esperado (negativo = faltante, positivo = sobrante); null si el turno está
-     *         abierto o es null
-     */
-    public BigDecimal calcularDiferencia(CajaTurno turno) throws SQLException {
-        return resumirTurno(turno).diferencia;
-    }
-
-    /**
      * El día del turno más viejo, o hoy si todavía no hay ninguno.
      *
      * Lo usa el botón "Limpiar" del historial para poner el "Desde" en una fecha que
@@ -463,9 +444,8 @@ public class CajaService {
      * Las cinco líneas del arqueo de un turno, calculadas de una sola vez.
      *
      * Se calculan juntas para que la tabla del historial, el cuadro de detalle y el
-     * diálogo de cierre muestren las mismas cifras, y por costo: calcularEfectivoEsperado
-     * y calcularDiferencia hacen dos consultas cada una, y por separado el esperado se
-     * calcularía dos veces por turno.
+     * diálogo de cierre muestren las mismas cifras, y para no repetir las consultas del
+     * efectivo esperado por cada línea.
      * <p>
      * Campos: ventas en efectivo, ingresos manuales, egresos, efectivo esperado y diferencia
      * (esta última solo existe cuando el turno ya está cerrado).

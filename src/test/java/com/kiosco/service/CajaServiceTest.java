@@ -315,16 +315,16 @@ public class CajaServiceTest {
 
         CajaTurno turnoCerrado = cajaService.findById(
             cajaService.getHistorialTurnos(admin).get(0).getId());
-        assertEquals(new BigDecimal("-50.00"), cajaService.calcularDiferencia(turnoCerrado));
+        assertEquals(new BigDecimal("-50.00"), cajaService.resumirTurno(turnoCerrado).diferencia);
     }
 
     /** Un turno abierto no tiene arqueo: la diferencia es {@code null}, no cero (cero significaría "cuadró"). */
     @Test
-    public void calcularDiferencia_turnoAbierto_esNull() throws Exception {
+    public void resumenDeTurnoAbierto_noTieneDiferencia() throws Exception {
         Usuario admin = crearUsuario(ROL_ADMIN, "admin9");
         cajaService.abrirCaja(admin, new BigDecimal("1000.00"));
         CajaTurno turno = cajaService.getTurnoActivo();
-        assertNull("Un turno abierto todavía no tiene arqueo", cajaService.calcularDiferencia(turno));
+        assertNull("Un turno abierto todavía no tiene arqueo", cajaService.resumirTurno(turno).diferencia);
     }
 
     // ── Movimientos manuales: validaciones ───────────────────────────────────

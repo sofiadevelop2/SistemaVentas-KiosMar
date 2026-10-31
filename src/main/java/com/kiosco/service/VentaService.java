@@ -668,20 +668,6 @@ public class VentaService {
     }
 
     /**
-     * Ventas de todo el historial. La autorización se exige en el service y no solo en el
-     * menú de la UI.
-     *
-     * @throws SinPermisoException si el usuario no tiene VENTAS_HISTORIAL.
-     */
-    public List<Venta> findAll(Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.VENTAS_HISTORIAL)) {
-            throw new SinPermisoException(Permisos.VENTAS_HISTORIAL,
-                "No tiene permiso para ver el historial de ventas.");
-        }
-        return ventaDAO.findAll();
-    }
-
-    /**
      * Ventas entre dos fechas (inclusive), para el historial.
      *
      * @throws SinPermisoException si el usuario no tiene VENTAS_HISTORIAL (ver findAll).
