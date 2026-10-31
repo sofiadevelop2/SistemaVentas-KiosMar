@@ -818,7 +818,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     // Cuadros de diálogo estándar: información, error, advertencia y confirmación sí/no.
-    @Override public void mostrarMensaje(String m) { com.kiosco.ui.soporte.Avisos.exito(this, m); }
+    /** Con invokeLater, igual que el ticket: la venta ya terminó y el aviso no frena el botón Cobrar. */
+    @Override public void mostrarMensaje(String m) { SwingUtilities.invokeLater(() -> com.kiosco.ui.soporte.Avisos.exito(this, m)); }
     @Override public void mostrarError(String e) {
         // Si el error llega mientras se cobra, el cursor de espera no tiene que quedar puesto
         // mientras el aviso está abierto.

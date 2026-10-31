@@ -54,7 +54,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - no se vende un producto ni a un cliente desactivado (control en el POS y en el service);
   - un producto con stock no se desactiva;
   - nada con historial se borra: se desactiva.
-- **Tests:** 301, todos en verde.
+- **Tests:** 300, todos en verde.
 - **Documentación:** una sola guía, `docs/GUIA-EXPOSICION.md`, para la defensa.
 
 ## Pendiente
@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 112: el aviso de éxito ("Cambios guardados", "Cliente guardado", etc.) deja de ser el cartel oscuro de abajo que se iba solo y pasa a ventana "Listo" con "Aceptar", como los demás avisos. Un solo archivo (Avisos.exito) cambia los 18 lugares; −30 líneas del cartel. En el punto de venta la ventana del ticket ya confirma la venta, así que el aviso aparte solo sale si no hubo ticket (no se abren dos ventanas por venta). AvisosTest reescrito. Suite 300.
 - 111: auditoría por capa, parte 12 (fin del model): fuera get/setFechaCreacion de Rol y Usuario, VentaDetalle.setDescuentoPorcentaje y CompraDetalle.descripcion (nadie la llenaba, así que la línea de Detalle de compra que la usaba nunca corría). El detector da 0 accesores sin uso en todo el model. Detalle de compra, Exportación y Usuarios comparados en MariaDB con el código viejo: iguales. Suite 301.
 - 110: auditoría por capa, parte 11 (fechas de alta sin uso): fuera get/setFechaCreacion de Categoria, Proveedor, Producto y Cliente, get/setFechaActualizacion de Producto y getFechaCreacion/getFechaUltimaCompra de CuentaCorriente y Cliente. Los campos quedan: son columnas de la tabla. Probado en MariaDB: las 4 ABM abren con sus datos y guardan una edición. −19 líneas. Suite 301.
 - 109: auditoría por capa, parte 10 (model de caja, stock, fiado y auditoría): fuera CajaTurno.usuarioId y CajaMovimiento.usuarioId (@Transient de relleno), los accesores de monto_transferencias (columna que el sistema no usa; se sigue guardando en cero), CcMovimiento.setCcId/setVentaId/setUsuarioId/getCuentaCorriente, los setters de MovimientoStock (se arma completo en el constructor) y 3 accesores de Auditoria. Probado en MariaDB: ingreso, egreso, venta fiada, cierre con diferencia, Movimientos de Stock y Logs. −58 líneas. Suite 301.

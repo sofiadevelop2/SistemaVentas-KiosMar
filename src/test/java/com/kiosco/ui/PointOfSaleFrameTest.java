@@ -216,8 +216,8 @@ public class PointOfSaleFrameTest {
                 carritoTieneUnItem[0]);
 
             // 2. Cobrar sin elegir método de pago (cae a EFECTIVO por el total).
-            //    El aviso de "Venta registrada" es un cartel que no bloquea (Avisos.exito), así
-            //    que el clic vuelve enseguida y no hay diálogo que cerrar.
+            //    El ticket y el aviso de "Venta registrada" se abren con invokeLater, así que el
+            //    clic vuelve enseguida.
             SwingUtilities.invokeAndWait(btnCobrar::doClick);
 
             // 3. Esperar a que la vista se reinicie: es la señal de que la venta terminó.

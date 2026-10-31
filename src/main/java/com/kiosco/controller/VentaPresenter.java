@@ -329,14 +329,17 @@ public class VentaPresenter {
         // 3. El service guarda la venta, mueve stock y caja, y devuelve el texto del ticket
         String textoTicket = ventaService.procesarVentaCompleta(ventaActual, usuarioActual);
 
-        // 4. Éxito. El ticket lo muestra la vista: el service solo devuelve el texto
-        //    (null si la venta se guardó pero falló la generación del ticket).
-        view.mostrarMensaje("Venta registrada con éxito. Ticket N°: " + ventaActual.getNumeroVenta());
+        // 4. Éxito. La ventana del ticket ya confirma la venta (muestra su número); el aviso
+        //    aparte solo va si no hubo ticket (la venta se guardó pero falló el texto).
         if (ventaActual.getAdvertenciaStockNegativo() != null) {
             view.mostrarAdvertencia("La venta se registró, pero dejó stock negativo en:\n\n" +
                 ventaActual.getAdvertenciaStockNegativo());
         }
-        view.mostrarTicket(textoTicket);
+        if (textoTicket != null) {
+            view.mostrarTicket(textoTicket);
+        } else {
+            view.mostrarMensaje("Venta registrada con éxito. Ticket N°: " + ventaActual.getNumeroVenta());
+        }
         
         // 5. Se deja lista una venta nueva
         iniciarNuevaVenta();

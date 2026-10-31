@@ -3,39 +3,52 @@ package com.kiosco.ui.soporte;
 import org.junit.Assume;
 import org.junit.Test;
 
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import java.awt.GraphicsEnvironment;
+import java.awt.Window;
+
+import static org.junit.Assert.*;
 
 /**
- * Prueba que el cartel de éxito de {@code Avisos} se puede mostrar sin errores, tanto sobre
- * una ventana visible como sin padre. Los diálogos modales ({@code info}, {@code advertencia},
- * {@code error}) no se prueban acá porque esperan a que alguien los cierre.
- * Se omite si el entorno no tiene pantalla.
+ * Prueba que el aviso de éxito de {@code Avisos} abre una ventana "Listo" con el mensaje, que
+ * espera a que la cierren. Se omite si el entorno no tiene pantalla.
  */
 public class AvisosTest {
 
-    /** Con una ventana visible el cartel se arma y se ubica sin lanzar excepciones. */
     @Test
-    public void exito_sobreVentanaVisible_noFalla() throws Exception {
+    public void exito_abreUnaVentanaListo() throws Exception {
         Assume.assumeFalse(GraphicsEnvironment.isHeadless());
-        final JFrame[] marco = new JFrame[1];
+        JFrame[] marco = new JFrame[1];
         SwingUtilities.invokeAndWait(() -> {
             marco[0] = new JFrame("prueba");
             marco[0].setSize(400, 300);
             marco[0].setVisible(true);
         });
         try {
-            SwingUtilities.invokeAndWait(() -> Avisos.exito(marco[0].getContentPane(), "Cliente guardado."));
+            // La ventana es modal (espera el "Aceptar"): se abre aparte para no trabar el test.
+            SwingUtilities.invokeLater(() -> Avisos.exito(marco[0].getContentPane(), "Cliente guardado."));
+
+            JDialog ventana = esperarVentana("Listo");
+            assertNotNull("Tiene que aparecer la ventana \"Listo\"", ventana);
+            SwingUtilities.invokeAndWait(ventana::dispose);
         } finally {
             SwingUtilities.invokeAndWait(() -> marco[0].dispose());
         }
     }
 
-    /** Sin padre (o con padre oculto) no hace nada y no falla. */
-    @Test
-    public void exito_sinPadre_noFalla() throws Exception {
-        SwingUtilities.invokeAndWait(() -> Avisos.exito(null, "Listo"));
-        SwingUtilities.invokeAndWait(() -> Avisos.exito(new JFrame(), "Listo"));
+    /** Busca, durante unos segundos, un diálogo visible con ese título. */
+    private static JDialog esperarVentana(String titulo) throws Exception {
+        for (int intento = 0; intento < 50; intento++) {
+            for (Window ventana : Window.getWindows()) {
+                if (ventana instanceof JDialog && ventana.isShowing()
+                        && titulo.equals(((JDialog) ventana).getTitle())) {
+                    return (JDialog) ventana;
+                }
+            }
+            Thread.sleep(100);
+        }
+        return null;
     }
 }
