@@ -128,35 +128,8 @@ public class VentaDAO {
     }
 
     /**
-     * Todas las ventas, de la más reciente a la más antigua.
-     *
-     * El {@code LEFT JOIN FETCH} trae en la misma consulta al usuario y al cliente. El
-     * cliente es LAZY (se carga recién cuando se pide) y la sesión se cierra al salir del
-     * método: sin el FETCH, mostrar su nombre en una tabla fallaría con
-     * {@code LazyInitializationException}. Es LEFT porque una venta puede no tener
-     * cliente (venta de mostrador).
-     *
-     * @throws SQLException si falla la consulta
-     */
-    public List<Venta> findAll() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
-                "SELECT v FROM Venta v " +
-                "LEFT JOIN FETCH v.usuario " +
-                "LEFT JOIN FETCH v.cliente " +
-                "ORDER BY v.fechaVenta DESC",
-                Venta.class).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findAll ventas: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
      * Ventas realizadas entre dos fechas, ambas inclusive, de la más reciente a la más
-     * antigua. Trae también usuario y cliente (ver {@link #findAll()}).
+     * antigua. Trae también usuario y cliente en la misma consulta.
      *
      * El rango se arma como {@code fechaVenta >= desde 00:00} y
      * {@code fechaVenta < (hasta + 1 día) 00:00}. Así entra todo el último día completo

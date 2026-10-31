@@ -12,7 +12,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -29,6 +32,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
+import com.kiosco.model.Producto;
 import com.kiosco.model.ReporteCajaTurnoItem;
 import com.kiosco.model.ReporteMorosoItem;
 import com.kiosco.model.ReporteVentaItem;
@@ -500,62 +504,61 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     /**
-     * Calcula el margen de todos los productos del catálogo.
-     *
-     * <ul>
-     *   <li>Margen $ = precio de venta - precio de costo (precio de compra).</li>
-     *   <li>Margen % = margen / precio de venta (sobre la venta, no sobre el costo), con
-     *       cuatro decimales y redondeo {@code HALF_UP} (el habitual: 0,5 sube) antes de
-     *       pasarlo a porcentaje.</li>
-     *   <li>Si falta el costo o el precio, o alguno es cero o negativo, el margen no
-     *       se puede calcular: se muestra "-" y el producto no entra en el promedio
-     *       de su categoría.</li>
-     *   <li>El promedio por categoría es el promedio simple de los porcentajes de los
-     *       productos (cada producto pesa igual, sin ponderar por ventas ni stock). Los
-     *       productos sin categoría se agrupan como "Sin categoría".</li>
-     * </ul>
-     * Es un cálculo sobre los precios vigentes del catálogo; no mira ventas pasadas.
+     * Muestra el margen de todos los productos del catálogo y el promedio por categoría.
+     * El margen lo calcula cada producto ({@code Producto.getMargen} y
+     * {@code getMargenPorcentaje}); si no se puede calcular se muestra "-" y el producto no
+     * entra en el promedio. El promedio es simple: cada producto pesa igual. Es un cálculo
+     * sobre los precios vigentes; no mira ventas pasadas.
      */
     private void generarRentabilidad() {
         try {
-            java.util.List<com.kiosco.model.Producto> productos = productoService.findAll();
-            modelRentProducto.setRowCount(0);
-            // Acumulador por categoría: nombre -> [suma de porcentajes, cantidad de productos].
-            // LinkedHashMap mantiene el orden en que aparecen las categorías.
-            java.util.Map<String, double[]> porCat = new java.util.LinkedHashMap<>(); // cat -> [sumaPct, count]
+            List<Producto> productos = productoService.findAll();
+            // Porcentajes de margen agrupados por categoría, en el orden en que aparecen.
+            Map<String, List<BigDecimal>> porcentajesPorCategoria = new LinkedHashMap<>();
 
-            for (com.kiosco.model.Producto p : productos) {
-                java.math.BigDecimal costo = p.getPrecioCompra();
-                java.math.BigDecimal venta = p.getPrecioVenta();
-                String cat = p.getCategoria() != null ? p.getCategoria().getNombre() : "Sin categoría";
-                String margenStr = "-", pctStr = "-";
-                if (costo != null && venta != null
-                        && venta.compareTo(java.math.BigDecimal.ZERO) > 0
-                        && costo.compareTo(java.math.BigDecimal.ZERO) > 0) {
-                    java.math.BigDecimal margen = venta.subtract(costo);
-                    double pct = margen.divide(venta, 4, java.math.RoundingMode.HALF_UP).doubleValue() * 100;
-                    margenStr = formatMoney(margen);
-                    pctStr = String.format("%.1f%%", pct);
-                    double[] acc = porCat.computeIfAbsent(cat, k -> new double[2]);
-                    acc[0] += pct; acc[1]++;
+            modelRentProducto.setRowCount(0);
+            for (Producto producto : productos) {
+                BigDecimal margen = producto.getMargen();
+                BigDecimal porcentaje = producto.getMargenPorcentaje();
+                String categoria = producto.getNombreCategoria();
+                if (porcentaje != null) {
+                    porcentajesPorCategoria.computeIfAbsent(categoria, clave -> new ArrayList<>()).add(porcentaje);
                 }
                 modelRentProducto.addRow(new Object[]{
-                    p.getNombre(), cat,
-                    formatMoney(costo != null ? costo : java.math.BigDecimal.ZERO),
-                    formatMoney(venta != null ? venta : java.math.BigDecimal.ZERO),
-                    margenStr, pctStr
+                    producto.getNombre(), categoria,
+                    formatMoney(ceroSiFalta(producto.getPrecioCompra())),
+                    formatMoney(ceroSiFalta(producto.getPrecioVenta())),
+                    margen != null ? formatMoney(margen) : "-",
+                    porcentaje != null ? textoPorcentaje(porcentaje.doubleValue()) : "-"
                 });
             }
 
             modelRentCategoria.setRowCount(0);
-            for (java.util.Map.Entry<String, double[]> e : porCat.entrySet()) {
-                double[] v = e.getValue();
-                double avg = v[1] > 0 ? v[0] / v[1] : 0;
-                modelRentCategoria.addRow(new Object[]{ e.getKey(), (int) v[1], String.format("%.1f%%", avg) });
+            for (Map.Entry<String, List<BigDecimal>> categoria : porcentajesPorCategoria.entrySet()) {
+                List<BigDecimal> porcentajes = categoria.getValue();
+                modelRentCategoria.addRow(new Object[]{
+                    categoria.getKey(), porcentajes.size(), textoPorcentaje(promedio(porcentajes))
+                });
             }
         } catch (Exception ex) {
             com.kiosco.ui.soporte.UiErrores.operacion(this, "calcular la rentabilidad", ex);
         }
+    }
+
+    private static double promedio(List<BigDecimal> valores) {
+        double suma = 0;
+        for (BigDecimal valor : valores) {
+            suma += valor.doubleValue();
+        }
+        return suma / valores.size();
+    }
+
+    private static String textoPorcentaje(double porcentaje) {
+        return String.format("%.1f%%", porcentaje);
+    }
+
+    private static BigDecimal ceroSiFalta(BigDecimal valor) {
+        return valor != null ? valor : BigDecimal.ZERO;
     }
 
     /**

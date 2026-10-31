@@ -2,6 +2,7 @@ package com.kiosco.model;
 
 import javax.persistence.*;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import org.hibernate.Hibernate;
@@ -198,10 +199,56 @@ public class Producto {
         return fechaVencimiento.isBefore(LocalDate.now().plusDays(7));
     }
 
-    /** Días que faltan para el vencimiento (negativo si ya venció); -1 si no controla vencimiento o no tiene fecha. */
-    public long getDiasParaVencer() {
-        if (!controlaVencimiento || fechaVencimiento == null) return -1;
-        return java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), fechaVencimiento);
+    /** Nombre de la categoría, o "Sin categoría" si no tiene una asignada. */
+    public String getNombreCategoria() {
+        return categoria != null ? categoria.getNombre() : "Sin categoría";
+    }
+
+    /** Nombre del proveedor, o "Sin proveedor" si no tiene uno asignado. */
+    public String getNombreProveedor() {
+        return proveedor != null ? proveedor.getNombre() : "Sin proveedor";
+    }
+
+    /**
+     * Ganancia por unidad: precio de venta menos costo. Es null si falta el costo o el precio,
+     * o si alguno no es mayor a cero (sin esos dos datos la ganancia no se puede saber).
+     */
+    public BigDecimal getMargen() {
+        if (!tieneCostoYPrecio()) return null;
+        return precioVenta.subtract(precioCompra);
+    }
+
+    /**
+     * Ganancia como porcentaje del precio de venta (por ejemplo, costo $80 y precio $100 da 20).
+     * Es null en los mismos casos que {@link #getMargen()}.
+     */
+    public BigDecimal getMargenPorcentaje() {
+        if (!tieneCostoYPrecio()) return null;
+        BigDecimal parteDelPrecio = getMargen().divide(precioVenta, 4, RoundingMode.HALF_UP);
+        return parteDelPrecio.multiply(new BigDecimal("100"));
+    }
+
+    private boolean tieneCostoYPrecio() {
+        return precioCompra != null && precioCompra.compareTo(BigDecimal.ZERO) > 0
+            && precioVenta != null && precioVenta.compareTo(BigDecimal.ZERO) > 0;
+    }
+
+    /** Cuánto vale lo que hay en el depósito, a precio de venta (precio × stock actual). */
+    public BigDecimal getValorEnStock() {
+        if (precioVenta == null || stockActual == null) return BigDecimal.ZERO;
+        return precioVenta.multiply(new BigDecimal(stockActual));
+    }
+
+    /**
+     * Estado del producto para los reportes. Gana el primero que se cumple, así un producto
+     * agotado figura como SIN STOCK aunque además esté vencido.
+     */
+    public String getEstado() {
+        if (stockActual == null || stockActual <= 0) return "SIN STOCK";
+        if (isVencido()) return "VENCIDO";
+        if (isPorVencer()) return "POR VENCER";
+        if (isStockBajo()) return "STOCK BAJO";
+        return "NORMAL";
     }
 
     /** Nombre del producto seguido del código de barras entre paréntesis, si lo tiene. */

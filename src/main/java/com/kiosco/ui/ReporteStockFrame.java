@@ -320,12 +320,12 @@ public class ReporteStockFrame extends JInternalFrame {
             
             for (Producto producto : productos) {
                 if (cumpleFiltros(producto)) {
-                    String categoria = producto.getCategoria() != null ? producto.getCategoria().getNombre() : "";
+                    String categoria = producto.getNombreCategoria();
                     String fechaVencimiento = producto.getFechaVencimiento() != null ? 
                         producto.getFechaVencimiento().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "";
-                    String estado = getEstadoProducto(producto);
+                    String estado = producto.getEstado();
                     
-                    BigDecimal valorTotal = producto.getPrecioVenta().multiply(new BigDecimal(producto.getStockActual()));
+                    BigDecimal valorTotal = producto.getValorEnStock();
                     
                     Object[] row = {
                         producto.getId(),
@@ -396,25 +396,6 @@ public class ReporteStockFrame extends JInternalFrame {
         }
         
         return true;
-    }
-    
-    /**
-     * Calcula el texto de estado que se ve en la última columna. Se evalúa en orden y
-     * gana el primero que se cumple, de modo que un producto agotado figura como SIN STOCK
-     * aunque además esté vencido. Las alertas del pie cuentan todo lo que no sea NORMAL.
-     */
-    private String getEstadoProducto(Producto producto) {
-        if (producto.getStockActual() == 0) {
-            return "SIN STOCK";
-        } else if (producto.isVencido()) {
-            return "VENCIDO";
-        } else if (producto.isPorVencer()) {
-            return "POR VENCER";
-        } else if (producto.isStockBajo()) {
-            return "STOCK BAJO";
-        } else {
-            return "NORMAL";
-        }
     }
     
     /** Guarda el texto de las cifras para la exportación TXT (en pantalla no se muestran). */

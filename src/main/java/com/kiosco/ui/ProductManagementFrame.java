@@ -121,8 +121,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     /** El modelo guarda VALORES (BigDecimal, LocalDate); el formato lo ponen los renderers. */
     @Override protected Object[] fila(Producto p) {
         return new Object[]{p.getCodigoBarras(), p.getNombre(),
-            p.getCategoria() != null ? p.getCategoria().getNombre() : "",
-            p.getProveedor() != null ? p.getProveedor().getNombre() : "",
+            p.getNombreCategoria(), p.getNombreProveedor(),
             p.getPrecioVenta(), p.getStockActual(), p.getStockMinimo(), p.getFechaVencimiento(), p.isActivo()};
     }
 
