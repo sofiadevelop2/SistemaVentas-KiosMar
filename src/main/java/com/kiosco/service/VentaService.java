@@ -12,6 +12,8 @@ import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.TipoMovimientoCC;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
+import com.kiosco.model.MovimientoStock;
+import com.kiosco.constants.TipoMovimientoStock;
 import com.kiosco.constants.SinPermisoException;
 
 import javax.persistence.EntityManager;
@@ -456,6 +458,8 @@ public class VentaService {
                         + com.kiosco.util.Formato.numero(precioVigente)
                         + ". Quitalo de la venta y volvé a agregarlo.");
                 ventaDetalleDAO.insert(d, em);
+                // Stock antes de descontar, para dejar el movimiento SALIDA con anterior y nuevo.
+                int stockAntesDeVender = productoDAO.getStockActual(d.getProducto().getId(), em);
 
                 if (esAdmin) {
                     productoDAO.restarStock(d.getProducto().getId(), d.getCantidad(), em);
@@ -482,6 +486,9 @@ public class VentaService {
                             "': se vendió en otra operación mientras se procesaba esta venta.");
                     }
                 }
+                registrarMovimientoStock(d.getProducto().getId(), TipoMovimientoStock.SALIDA, d.getCantidad(),
+                    stockAntesDeVender, "Venta " + venta.getNumeroVenta(), venta.getId(),
+                    ReferenciaTipo.VENTA, usuario, em);
             }
 
             // 4. Cuenta corriente del cliente (si hay cliente): se lee dentro de la transacción
@@ -639,6 +646,20 @@ public class VentaService {
      * movimiento de cuenta corriente tipo DEUDA con el saldo antes y después (para poder
      * reconstruir la historia de la cuenta). Se hace dentro de la transacción del llamador.
      */
+    /**
+     * Deja el cambio de stock en Movimientos de Stock, dentro de la transacción de la venta,
+     * anulación o devolución (si esa operación se deshace, el movimiento también). Mismo
+     * criterio que las compras: tipo, cantidad, stock anterior y nuevo, motivo y referencia.
+     */
+    private void registrarMovimientoStock(Integer productoId, String tipo, int cantidad, int stockAnterior,
+                                          String motivo, Integer ventaId, String referenciaTipo,
+                                          Usuario usuario, EntityManager em) {
+        int stockNuevo = TipoMovimientoStock.SALIDA.equals(tipo) ? stockAnterior - cantidad : stockAnterior + cantidad;
+        em.persist(new MovimientoStock(em.getReference(Producto.class, productoId), tipo, cantidad,
+            stockAnterior, stockNuevo, motivo, em.getReference(Usuario.class, usuario.getId()),
+            ventaId, referenciaTipo));
+    }
+
     private void registrarMovimientoFiado(Venta v, BigDecimal monto,
                                           CuentaCorriente cc, Usuario u,
                                           EntityManager em) {
@@ -820,7 +841,11 @@ public class VentaService {
                 int yaDevuelto = d.getCantidadDevuelta() != null ? d.getCantidadDevuelta() : 0;
                 int aRevertir = d.getCantidad() - yaDevuelto;
                 if (aRevertir > 0) {
+                    int stockAntes = productoDAO.getStockActual(d.getProducto().getId(), em);
                     productoDAO.sumarStock(d.getProducto().getId(), aRevertir, em);
+                    registrarMovimientoStock(d.getProducto().getId(), TipoMovimientoStock.ENTRADA, aRevertir,
+                        stockAntes, "Anulación venta " + venta.getNumeroVenta(), venta.getId(),
+                        ReferenciaTipo.ANULACION, usuario, em);
                 }
             }
 
@@ -948,8 +973,12 @@ public class VentaService {
             int yaDevuelto = detalle.getCantidadDevuelta() != null ? detalle.getCantidadDevuelta() : 0;
             detalle.setCantidadDevuelta(yaDevuelto + cantidadADevolver);
 
-            // 3) Reponer el stock
+            // 3) Reponer el stock (y dejarlo en Movimientos de Stock)
+            int stockAntes = productoDAO.getStockActual(detalle.getProducto().getId(), em);
             productoDAO.sumarStock(detalle.getProducto().getId(), cantidadADevolver, em);
+            registrarMovimientoStock(detalle.getProducto().getId(), TipoMovimientoStock.ENTRADA, cantidadADevolver,
+                stockAntes, "Devolución venta " + ventaDelDetalle.getNumeroVenta(), ventaId,
+                ReferenciaTipo.DEVOLUCION, usuario, em);
 
             // 4) Recalcular total_venta = Σ(importe neto de lo que queda) × factor de descuento
             //    + deudaPrevia (clamp ≥ 0). El importe neto de cada línea ya tiene su

@@ -78,6 +78,7 @@ public class VentaServiceDevolucionTest {
             em.createNativeQuery("DELETE FROM venta_pagos").executeUpdate();
             em.createNativeQuery("DELETE FROM cc_movimientos").executeUpdate();
             em.createNativeQuery("DELETE FROM venta_detalles").executeUpdate();
+            em.createNativeQuery("DELETE FROM movimientos_stock").executeUpdate();
             em.createNativeQuery("DELETE FROM ventas").executeUpdate();
             em.createNativeQuery("DELETE FROM caja_movimientos").executeUpdate();
             em.createNativeQuery("DELETE FROM caja_turnos").executeUpdate();

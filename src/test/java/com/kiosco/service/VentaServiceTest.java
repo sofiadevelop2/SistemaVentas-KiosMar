@@ -8,6 +8,7 @@ import com.kiosco.constants.SinPermisoException;
 import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.model.CajaTurno;
 import com.kiosco.model.Cliente;
+import com.kiosco.model.MovimientoStock;
 import com.kiosco.model.CuentaCorriente;
 import com.kiosco.model.Pago;
 import com.kiosco.model.Producto;
@@ -23,6 +24,7 @@ import org.junit.Test;
 import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.util.List;
 
 import static org.junit.Assert.*;
 
@@ -91,6 +93,7 @@ public class VentaServiceTest {
             em.createNativeQuery("DELETE FROM venta_pagos").executeUpdate();
             em.createNativeQuery("DELETE FROM cc_movimientos").executeUpdate();
             em.createNativeQuery("DELETE FROM venta_detalles").executeUpdate();
+            em.createNativeQuery("DELETE FROM movimientos_stock").executeUpdate();
             em.createNativeQuery("DELETE FROM ventas").executeUpdate();
             em.createNativeQuery("DELETE FROM caja_movimientos").executeUpdate();
             em.createNativeQuery("DELETE FROM caja_turnos").executeUpdate();
@@ -1215,5 +1218,57 @@ public class VentaServiceTest {
         }
         assertEquals(0L, contarVentas());
         assertEquals(Integer.valueOf(10), stockActualDe(p.getId()));
+    }
+
+    // ── Movimientos de stock ─────────────────────────────────────────────────
+
+    /** Movimientos de stock del producto, del más viejo al más nuevo. */
+    private List<MovimientoStock> movimientosDe(Integer productoId) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return em.createQuery("SELECT m FROM MovimientoStock m WHERE m.producto.id = :id ORDER BY m.id",
+                    MovimientoStock.class).setParameter("id", productoId).getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Vender, devolver y anular quedan en Movimientos de Stock: la venta es una SALIDA y lo que
+     * vuelve al stock (devolución y anulación) es una ENTRADA, cada una con el stock de antes y
+     * de después y la venta como referencia.
+     */
+    @Test
+    public void venderDevolverYAnular_quedanEnMovimientosDeStock() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "adminMov");
+        Producto producto = crearProducto("Alfajor", new BigDecimal("500.00"), 10);
+        cajaService.abrirCaja(admin, new BigDecimal("5000.00"));
+
+        Integer anulada = registrarVentaEfectivoSimple(admin, producto, 3);          // 10 -> 7
+        ventaService.anularVenta(anulada, admin, "error");                             // 7 -> 10
+        // Una venta con ítems devueltos ya no se anula: la devolución va en otra venta.
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 2);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, admin);                              // 10 -> 8
+        ventaService.devolverItem(venta.getId(), venta.getDetalles().get(0).getId(), 1, admin); // 8 -> 9
+
+        List<MovimientoStock> movs = movimientosDe(producto.getId());
+        assertEquals(4, movs.size());
+        verificarMovimiento(movs.get(0), "SALIDA", 3, 10, 7, "VENTA", anulada);
+        verificarMovimiento(movs.get(1), "ENTRADA", 3, 7, 10, "ANULACION", anulada);
+        verificarMovimiento(movs.get(2), "SALIDA", 2, 10, 8, "VENTA", venta.getId());
+        verificarMovimiento(movs.get(3), "ENTRADA", 1, 8, 9, "DEVOLUCION", venta.getId());
+        assertEquals(Integer.valueOf(9), stockActualDe(producto.getId()));
+    }
+
+    private void verificarMovimiento(MovimientoStock m, String tipo, int cantidad, int antes, int despues,
+                                     String referenciaTipo, Integer ventaId) {
+        assertEquals(tipo, m.getTipoMovimiento());
+        assertEquals(Integer.valueOf(cantidad), m.getCantidad());
+        assertEquals(Integer.valueOf(antes), m.getStockAnterior());
+        assertEquals(Integer.valueOf(despues), m.getStockNuevo());
+        assertEquals(referenciaTipo, m.getReferenciaTipo());
+        assertEquals(ventaId, m.getReferenciaId());
     }
 }
