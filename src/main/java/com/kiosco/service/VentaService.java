@@ -12,7 +12,6 @@ import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.TipoMovimientoCC;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
-import com.kiosco.model.MovimientoStock;
 import com.kiosco.constants.TipoMovimientoStock;
 import com.kiosco.constants.SinPermisoException;
 
@@ -642,11 +641,6 @@ public class VentaService {
     }
 
     /**
-     * Registra la parte fiada de una venta: suma el monto a la deuda del cliente y deja un
-     * movimiento de cuenta corriente tipo DEUDA con el saldo antes y después (para poder
-     * reconstruir la historia de la cuenta). Se hace dentro de la transacción del llamador.
-     */
-    /**
      * Deja el cambio de stock en Movimientos de Stock, dentro de la transacción de la venta,
      * anulación o devolución (si esa operación se deshace, el movimiento también). Mismo
      * criterio que las compras: tipo, cantidad, stock anterior y nuevo, motivo y referencia.
@@ -660,6 +654,11 @@ public class VentaService {
             ventaId, referenciaTipo));
     }
 
+    /**
+     * Registra la parte fiada de una venta: suma el monto a la deuda del cliente y deja un
+     * movimiento de cuenta corriente tipo DEUDA con el saldo antes y después (para poder
+     * reconstruir la historia de la cuenta). Se hace dentro de la transacción del llamador.
+     */
     private void registrarMovimientoFiado(Venta v, BigDecimal monto,
                                           CuentaCorriente cc, Usuario u,
                                           EntityManager em) {
