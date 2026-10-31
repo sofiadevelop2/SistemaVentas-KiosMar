@@ -190,7 +190,7 @@ public class MovimientoManualDialog extends JDialog {
             ? "<html><i>Registre el ingreso de efectivo a la caja.</i></html>"
             : "<html><i>Registre el retiro de efectivo de la caja.</i></html>";
         JLabel lblInstrucciones = new JLabel(instruccion);
-        lblInstrucciones.setForeground(java.awt.Color.GRAY);
+        lblInstrucciones.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
         lblInstrucciones.setFont(com.kiosco.ui.soporte.Theme.FONT_AYUDA);
         panelPrincipal.add(lblInstrucciones, gbc);
         
@@ -210,7 +210,7 @@ public class MovimientoManualDialog extends JDialog {
             pAviso.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
             JLabel lblAviso = new JLabel("¿Vas a pagarle a un proveedor?");
             lblAviso.setFont(com.kiosco.ui.soporte.Theme.FONT_AYUDA);
-            lblAviso.setForeground(java.awt.Color.GRAY);
+            lblAviso.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
             btnIrCuentasPagar = new JButton("Ir a Cuentas a Pagar");
             btnIrCuentasPagar.setFont(com.kiosco.ui.soporte.Theme.FONT_CHICA);
             btnIrCuentasPagar.setToolTipText(

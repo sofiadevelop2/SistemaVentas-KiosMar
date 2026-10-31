@@ -1,6 +1,5 @@
 package com.kiosco.ui.soporte;
 
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
@@ -80,7 +79,7 @@ public final class Avisos {
         JWindow cartel = new JWindow(raiz);
         cartel.setFocusableWindowState(false); // no le roba el foco al formulario
         JLabel texto = new JLabel(Theme.OK + "  " + mensaje);
-        texto.setForeground(Color.WHITE);
+        texto.setForeground(Theme.TEXTO_SOBRE_OSCURO);
         texto.setFont(Theme.FONT_HEADER);
         JPanel caja = new JPanel(new java.awt.BorderLayout());
         caja.setBackground(Theme.BTN_PRIMARY_BG);

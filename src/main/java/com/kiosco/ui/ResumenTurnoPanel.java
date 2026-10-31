@@ -131,7 +131,7 @@ public class ResumenTurnoPanel extends JPanel {
             color = com.kiosco.ui.soporte.Theme.TEXT_DANGER;
         } else {
             etiqueta = "Diferencia";
-            color = Color.BLACK;
+            color = com.kiosco.ui.soporte.Theme.TEXT_PRIMARY;
         }
 
         // Se muestra el valor absoluto: el signo ya lo expresa la palabra
@@ -166,8 +166,8 @@ public class ResumenTurnoPanel extends JPanel {
         lblConcepto.setFont(base);
         lblImporte.setFont(base);
         if (atenuado) {
-            lblConcepto.setForeground(Color.DARK_GRAY);
-            lblImporte.setForeground(Color.DARK_GRAY);
+            lblConcepto.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
+            lblImporte.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
         }
 
         g.gridx = 0; g.weightx = 1.0; g.anchor = GridBagConstraints.WEST;
