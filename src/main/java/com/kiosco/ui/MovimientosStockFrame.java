@@ -2,7 +2,6 @@ package com.kiosco.ui;
 
 import com.kiosco.constants.TipoMovimientoStock;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -337,7 +336,7 @@ public class MovimientosStockFrame extends JInternalFrame {
                 String tipo = String.valueOf(value);
                 if (TipoMovimientoStock.ENTRADA.equals(tipo)) c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_OK);
                 else if (TipoMovimientoStock.SALIDA.equals(tipo)) c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
-                else c.setForeground(Color.BLACK);
+                else c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
             }
             return c;
         }

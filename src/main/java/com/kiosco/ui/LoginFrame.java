@@ -136,7 +136,7 @@ public class LoginFrame extends JFrame {
             BorderFactory.createLineBorder(Theme.BORDER_INPUT, 1, true), // Borde redondeado
             BorderFactory.createEmptyBorder(5, 10, 5, 10)
         ));
-        txtUser.setBackground(Color.WHITE);
+        txtUser.setBackground(Theme.CARD_WHITE);
         lblUser.setLabelFor(txtUser);
         lblUser.setDisplayedMnemonic(java.awt.event.KeyEvent.VK_U);
         txtUser.getAccessibleContext().setAccessibleName("Usuario");
@@ -153,7 +153,7 @@ public class LoginFrame extends JFrame {
             BorderFactory.createLineBorder(Theme.BORDER_INPUT, 1, true),
             BorderFactory.createEmptyBorder(5, 10, 5, 10)
         ));
-        txtPass.setBackground(Color.WHITE);
+        txtPass.setBackground(Theme.CARD_WHITE);
         lblPass.setLabelFor(txtPass);
         lblPass.setDisplayedMnemonic(java.awt.event.KeyEvent.VK_C);
         txtPass.getAccessibleContext().setAccessibleName("Contraseña");
@@ -177,7 +177,7 @@ public class LoginFrame extends JFrame {
         btnLogin.getAccessibleContext().setAccessibleDescription("Ingresar al sistema con el usuario y la contraseña indicados");
         btnLogin.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnLogin.setBackground(Theme.BTN_PRIMARY_BG);
-        btnLogin.setForeground(Color.WHITE);
+        btnLogin.setForeground(Theme.TEXTO_SOBRE_OSCURO);
         btnLogin.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btnLogin.setFocusPainted(false);
         btnLogin.setBorderPainted(false);

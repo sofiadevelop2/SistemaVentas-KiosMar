@@ -108,8 +108,8 @@ public class ProveedorHistorialDialog extends JDialog {
                         BigDecimal sal = (sv instanceof BigDecimal) ? (BigDecimal) sv : new BigDecimal(sv.toString());
                         conSaldo = sal.compareTo(BigDecimal.ZERO) > 0;
                     } catch (Exception e) { conSaldo = false; }
-                    c.setBackground(conSaldo ? com.kiosco.ui.soporte.Theme.BADGE_DANGER_BG : Color.WHITE);
-                    c.setForeground(conSaldo ? com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT : Color.GRAY);
+                    c.setBackground(conSaldo ? com.kiosco.ui.soporte.Theme.BADGE_DANGER_BG : Theme.ROW_BACKGROUND);
+                    c.setForeground(conSaldo ? com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT : Theme.TEXT_SECONDARY);
                 }
                 return c;
             }

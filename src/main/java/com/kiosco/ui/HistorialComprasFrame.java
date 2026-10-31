@@ -2,7 +2,6 @@ package com.kiosco.ui;
 
 import com.kiosco.constants.EstadoCompra;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
@@ -172,8 +171,8 @@ public class HistorialComprasFrame extends JInternalFrame {
                         c.setBackground(com.kiosco.ui.soporte.Theme.FILA_PELIGRO); // deuda pendiente
                         c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
                     } else {
-                        c.setBackground(Color.WHITE);
-                        c.setForeground(Color.BLACK);
+                        c.setBackground(com.kiosco.ui.soporte.Theme.ROW_BACKGROUND);
+                        c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
                     }
                 }
                 return c;

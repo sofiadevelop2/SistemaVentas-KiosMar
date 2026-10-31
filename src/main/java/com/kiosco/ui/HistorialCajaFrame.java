@@ -607,7 +607,7 @@ public class HistorialCajaFrame extends JInternalFrame {
                         int signo = diferencia.signum();
                         label.setForeground(signo > 0 ? new java.awt.Color(0, 128, 0)
                                           : signo < 0 ? new java.awt.Color(200, 0, 0)
-                                                      : java.awt.Color.BLACK);
+                                                      : com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
                     }
                 }
             }
@@ -645,8 +645,8 @@ public class HistorialCajaFrame extends JInternalFrame {
                     label.setBackground(com.kiosco.ui.soporte.Theme.BADGE_NEUTRAL_BG);
                     label.setForeground(com.kiosco.ui.soporte.Theme.BADGE_NEUTRAL_TEXT);
                 } else {
-                    label.setBackground(java.awt.Color.WHITE);
-                    label.setForeground(java.awt.Color.BLACK);
+                    label.setBackground(com.kiosco.ui.soporte.Theme.ROW_BACKGROUND);
+                    label.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
                 }
 
                 label.setOpaque(true);
