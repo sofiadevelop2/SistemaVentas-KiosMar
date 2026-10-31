@@ -98,8 +98,15 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     protected void filtrosExtra(JPanel filtros) { }
     /** Para agregar botones propios con {@link #accionDeFila} o {@link #accionDePantalla}. */
     protected void accionesExtra() { }
-    /** Para ajustar la tabla (anchos, renderers de columnas). Índices sin contar el id oculto. */
+    /** Para ajustar la tabla (anchos, renderers de columnas). En la tabla, el índice 0 es el id oculto. */
     protected void configurarTabla(JTable tabla) { }
+    /**
+     * Tipo real de una columna visible (índice de {@link #columnas()}), para que se ordene bien:
+     * BigDecimal en la plata, Integer en cantidades, LocalDate en fechas. Por defecto, Object.
+     */
+    protected Class<?> claseDeColumna(int columnaVisible) { return Object.class; }
+    /** Fondo de la fila de un registro activo (por ejemplo, alertas de stock). Por defecto, blanco. */
+    protected Color fondoDeFila(T item) { return Theme.ROW_BACKGROUND; }
 
     // ── Armado ───────────────────────────────────────────────────────────────
 
@@ -150,7 +157,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
             @Override public boolean isCellEditable(int r, int c) { return false; }
             @Override public Class<?> getColumnClass(int c) {
                 if (c == 0) return Integer.class;
-                return c == colEstado ? Boolean.class : Object.class;
+                return c == colEstado ? Boolean.class : claseDeColumna(c - 1);
             }
         };
         tabla = new JTable(modelo);
@@ -251,6 +258,11 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         return modelRow < filas.size() ? filas.get(modelRow) : null;
     }
 
+    /** Lo que muestra una fila del modelo (índice del modelo, no de la vista), o null. */
+    protected final T itemDeFila(int filaModelo) {
+        return filaModelo >= 0 && filaModelo < filas.size() ? filas.get(filaModelo) : null;
+    }
+
     /** Botones de fila habilitados solo con una fila elegida; Eliminar pasa a Reactivar si está inactiva. */
     private void actualizarBotones() {
         T item = seleccionado();
@@ -299,15 +311,16 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         }
     }
 
-    /** Filas inactivas con tinte rojizo y texto gris; el resto, blanco. */
+    /** Filas inactivas con tinte rojizo y texto gris; las activas, con el fondo que diga la pantalla. */
     private final class RendererDeFila extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable t, Object value, boolean sel, boolean foco, int row, int col) {
             Component c = super.getTableCellRendererComponent(t, value, sel, foco, row, col);
             if (!sel) {
                 int modelRow = t.convertRowIndexToModel(row);
-                boolean activo = modelRow >= filas.size() || estaActivo(filas.get(modelRow));
-                c.setBackground(activo ? Theme.ROW_BACKGROUND : Theme.FILA_INACTIVA);
+                T item = modelRow < filas.size() ? filas.get(modelRow) : null;
+                boolean activo = item == null || estaActivo(item);
+                c.setBackground(activo ? (item != null ? fondoDeFila(item) : Theme.ROW_BACKGROUND) : Theme.FILA_INACTIVA);
                 c.setForeground(activo ? Theme.TEXT_PRIMARY : Theme.TEXT_INACTIVE);
             }
             return c;

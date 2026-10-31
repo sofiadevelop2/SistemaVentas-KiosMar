@@ -54,7 +54,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - no se vende un producto ni a un cliente desactivado (control en el POS y en el service);
   - un producto con stock no se desactiva;
   - nada con historial se borra: se desactiva.
-- **Tests:** 279, todos en verde.
+- **Tests:** 294, todos en verde.
 - **Documentación:** una sola guía, `docs/GUIA-EXPOSICION.md`, para la defensa.
 
 ## Pendiente
@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 97: Productos pasa al molde ListadoAbm (combo Categoría como filtro extra; Stock bajo, Por vencer y Actualización Masiva como acciones de pantalla; colores de alerta por fila con el gancho fondoDeFila; columnas tipadas para ordenar). Los 5 ABM quedan sobre un solo molde: de 2.293 a 1.046 líneas, sin DialogoBaja, doble clic ni Buscar/Limpiar repetidos. Guía: Template Method agregado. Suite 294.
 - 96: Clientes pasa al molde ListadoAbm (de 378 a ~85 líneas). "Mostrar Inactivos" ahora suma los inactivos a la lista, como en el resto (antes mostraba solo los inactivos y sin columna Estado). Probado en pantalla: desactivar y reactivar un cliente.
 - 95: Proveedores (Ver Historial = acción de fila) y Usuarios (Reset Pass = acción de fila) pasan al molde ListadoAbm; ganan Reactivar. Limpiar del molde también destilda "Mostrar Inactivos". Usuarios decía "Filtrar:"; ahora "Buscar:" como el resto. Probado en pantalla: reactivar un usuario desde la tabla.
 - 94: nuevo molde común de los ABM, `ui/soporte/ListadoAbm` (patrón Template Method): filtros (Buscar, Limpiar, Mostrar Inactivos), botonera (Nuevo, Eliminar/Reactivar, ayuda de doble clic, acciones de fila y de pantalla), tabla (id oculto, etiqueta de estado, filas inactivas con tinte, botones grises hasta elegir), doble clic para editar, baja con DialogoBaja y el mismo manejo de errores. Cambiar algo de los ABM es tocar un archivo. Categorías ya usa el molde (de 349 a ~110 líneas) y suma Reactivar. Probado en la pantalla real (reactivar una categoría de prueba). 3 tests nuevos (294).

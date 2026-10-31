@@ -539,7 +539,7 @@ y sirven para mostrar que se usan todas las de uso común.
 | Modificadores | `public` / `private` / `protected` | Quién puede usarlo. | Los campos son `private`; los métodos del service, `public`; `protected void paintComponent(...)` |
 | Modificadores | `static` | Es de la clase, no de un objeto. | `Formato.moneda(...)`, `HibernateUtil.getEntityManager()` |
 | Modificadores | `final` | No cambia / no se hereda. | `private final String codigo;` |
-| Modificadores | `abstract` | Clase o método incompleto que otra clase termina. | **No se usa:** se prefirieron interfaces (`VentaView`). |
+| Modificadores | `abstract` | Clase o método incompleto que otra clase termina. | `public abstract class ListadoAbm<T>`: el molde de los ABM; cada pantalla completa sus métodos `abstract`. |
 | Modificadores | `synchronized` | Un solo hilo a la vez. | `HibernateUtil` (crear la conexión una sola vez). |
 | Excepciones | `try` / `catch` / `finally` | Intentar / atrapar el error / hacer siempre. | En cada service: `finally { em.close(); }` (la conexión se cierra pase lo que pase) |
 | Excepciones | `throw` / `throws` | Lanzar un error / avisar que un método puede lanzarlo. | `throw new SinPermisoException(...)` · `... throws SQLException` |
@@ -548,7 +548,7 @@ y sirven para mostrar que se usan todas las de uso común.
 | Avanzadas | `var` | El compilador deduce el tipo. | 9 usos, en DAOs: `var q = em.createQuery(...)`. |
 | Avanzadas | `module` / `exports` | Módulos de Java 9+. | **No se usan:** el proyecto no es modular, lo arma Maven. |
 
-**Si te preguntan por qué no usaste `abstract`, `do-while` o `module`:** no hicieron falta. Usar
+**Si te preguntan por qué no usaste `do-while` o `module`:** no hicieron falta. Usar
 algo solo para que aparezca va contra KISS/YAGNI.
 
 ### De tu código de la facultad a KiosMar
@@ -605,7 +605,7 @@ mismas bases que KiosMar:
 |---|---|
 | **Maven** (`pom.xml`) | Descarga las librerías y compila. `mvnw.cmd clean package` arma el `.jar`. |
 | **`.jar`** | El programa empaquetado; `jar-with-dependencies` trae todas las librerías adentro. |
-| **JUnit** | Librería de tests automáticos (`@Test`). Hay 279 tests en `src/test`. |
+| **JUnit** | Librería de tests automáticos (`@Test`). Hay 294 tests en `src/test`. |
 | **Git / rama / commit** | Control de versiones: cada cambio queda registrado con su explicación. |
 | **logback / log** | Registro de errores en archivo (`log.error(...)`), para investigar sin mostrar detalles técnicos al cajero. |
 | **`.env`** | Archivo con usuario y clave de la base, **fuera del proyecto** (`~/.kiosco-sistema/.env`) para que nunca termine en GitHub ni dentro del `.jar`. |
@@ -621,6 +621,7 @@ mismas bases que KiosMar:
 | **DAO** (Data Access Object) | Una clase por tabla que sabe consultar/guardar. | `dao/ProductoDAO`, `dao/VentaDAO`... |
 | **Strategy / enum con comportamiento** | Cada medio de pago sabe cómo se comporta; nadie hace `if (forma.equals("EFECTIVO"))`. | `MedioPago`: `afectaCaja()`, `generaDeuda()`, `requiereCliente()`. |
 | **Singleton** | Una sola instancia para toda la app. | `PermissionManager.getInstance()` (con caché de permisos). |
+| **Template Method** | Una clase base arma todo lo común y deja "huecos" (métodos abstractos) que cada subclase completa. | `ui/soporte/ListadoAbm`: filtros, botonera, tabla, baja y errores de los 5 ABM. Cada pantalla (`CategoriasFrame`, `ClientesFrame`…) solo dice sus columnas, cómo busca y qué service llama. Cambiar algo de todos los ABM es tocar un archivo. |
 | **Inyección por constructor** | Una clase recibe lo que necesita en vez de crearlo adentro: se puede testear con otra cosa. | `new LoginFrame(usuarioService)`, `VentaPresenter(view, ...)`. |
 | **SRP** (una responsabilidad) | Un solo dueño por tarea. | Plata en caja: sólo `CajaService.asentar`. Deuda de cliente: sólo `CuentaCorrienteService.aplicarMovimiento`. |
 | **DRY** (no repetir) | Lo mismo no se escribe dos veces. | Antes cada operación armaba su movimiento de caja; ahora todas usan `asentar`. |
@@ -716,7 +717,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 
 ## 8. Evidencia de calidad (números para citar)
 
-- **279 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
+- **294 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
   compras, permisos, login, fechas y montos.
 - **Reportes validados en MySQL 9.1:** los 5 reportes dan el mismo total ($4.920.850 en
   1060 ventas).
@@ -774,7 +775,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 18. **¿Qué es MVP?** La pantalla de venta (`PointOfSaleFrame`) sólo muestra; la lógica está en
     `VentaPresenter`, que le habla por la interfaz `VentaView`. Así la lógica se testea sin abrir
     ventanas.
-19. **¿Cómo probás que funciona?** 279 tests automáticos (`mvnw.cmd test`), datos de prueba
+19. **¿Cómo probás que funciona?** 294 tests automáticos (`mvnw.cmd test`), datos de prueba
     realistas (`CargarDatosDemo`) y pruebas manuales con checklist en cada cambio.
 20. **¿Cómo trabajaste? ¿Scrum?** Por iteraciones cortas ("tandas") con un backlog priorizado:
     cada tanda tiene un objetivo, se prueba, se registra en `PROGRESO.md` y se integra a `main`
@@ -791,8 +792,8 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
     consentimiento (está en mejoras propuestas).
 25. **¿Es un CRM?** Un CRM básico: ficha del cliente, historial de compras, cuenta corriente con
     límite y morosos. Sin marketing, porque un kiosco no lo necesita.
-26. **¿Por qué no usaste `abstract` o `do-while`?** No hicieron falta; usar algo solo para que
-    aparezca va contra KISS/YAGNI. Para el contrato de la pantalla se usó una interfaz.
+26. **¿Por qué no usaste `abstract` o `do-while`?** Sí uso `abstract`: `ListadoAbm` es una clase abstracta (patrón Template Method) que
+    comparten los 5 ABM. `do-while` no hizo falta.
 
 ---
 
@@ -806,7 +807,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
    agregar uno real: con explicarlo alcanza.
 3. **Base caída:** con la app abierta, detener MySQL desde WampServer y apretar COBRAR → aviso
    inmediato, carrito intacto. Volver a iniciar MySQL y cobrar normal.
-4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 279,
+4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 294,
    Failures: 0".
 5. **Venta completa:** escanear, pagar mitad efectivo y mitad fiado a un cliente, mostrar el
    ticket y después la deuda en Cuentas corrientes y el ingreso en Caja.
