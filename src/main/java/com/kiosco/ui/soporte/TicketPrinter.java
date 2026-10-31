@@ -86,12 +86,18 @@ public final class TicketPrinter {
         }
         sb.append(sep()).append('\n');
 
-        // 3) Ítems: cantidad, descripción (truncada) y subtotal alineado a la derecha
+        // 3) Ítems: cantidad, descripción (truncada) y subtotal alineado a la derecha;
+        //    con más de una unidad, una línea más con el precio unitario
         sb.append(String.format("%-3s %-25s %12s", "Cnt", "Descripcion", "Subtotal")).append('\n');
         for (VentaDetalle d : venta.getDetalles()) {
             String nom = (d.getProducto() != null) ? nz(d.getProducto().getNombre()) : "Producto";
             sb.append(String.format("%-3d %-25s %12s",
                     d.getCantidad(), trunc(nom, 25), money(moneda, d.getSubtotal()))).append('\n');
+            // Con 2 o más unidades, abajo va el precio de cada una ("2 x $500,00").
+            if (d.getCantidad() > 1 && d.getPrecioUnitario() != null) {
+                sb.append("    ").append(d.getCantidad()).append(" x ")
+                  .append(money(moneda, d.getPrecioUnitario())).append('\n');
+            }
         }
         sb.append(sep()).append('\n');
 

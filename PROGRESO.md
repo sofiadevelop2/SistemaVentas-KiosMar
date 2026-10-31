@@ -54,7 +54,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - no se vende un producto ni a un cliente desactivado (control en el POS y en el service);
   - un producto con stock no se desactiva;
   - nada con historial se borra: se desactiva.
-- **Tests:** 295, todos en verde.
+- **Tests:** 297, todos en verde.
 - **Documentación:** una sola guía, `docs/GUIA-EXPOSICION.md`, para la defensa.
 
 ## Pendiente
@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 99: el ticket muestra el precio unitario cuando un renglón tiene 2 o más unidades (línea "3 x $1.000,00" debajo del renglón); con 1 unidad queda igual. Test nuevo TicketPrinterTest (2). Probado con un ticket real en MariaDB. Suite 297.
 - 98: las ventas quedan en Movimientos de Stock (antes solo compras y ajustes). Cada renglón vendido es una SALIDA ("Venta V-…", stock antes y después); anular y devolver son ENTRADA ("Anulación venta V-…" / "Devolución venta V-…"). Todo en la misma transacción de VentaService. Las ventas viejas de la base no tienen movimiento (se registra de acá en adelante). Probado en MariaDB: venta de 2 → SALIDA 6 → 4. Suite 295.
 - 97: Productos pasa al molde ListadoAbm (combo Categoría como filtro extra; Stock bajo, Por vencer y Actualización Masiva como acciones de pantalla; colores de alerta por fila con el gancho fondoDeFila; columnas tipadas para ordenar). Los 5 ABM quedan sobre un solo molde: de 2.293 a 1.046 líneas, sin DialogoBaja, doble clic ni Buscar/Limpiar repetidos. Guía: Template Method agregado. Suite 294.
 - 96: Clientes pasa al molde ListadoAbm (de 378 a ~85 líneas). "Mostrar Inactivos" ahora suma los inactivos a la lista, como en el resto (antes mostraba solo los inactivos y sin columna Estado). Probado en pantalla: desactivar y reactivar un cliente.
