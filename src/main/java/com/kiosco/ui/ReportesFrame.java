@@ -235,7 +235,7 @@ public class ReportesFrame extends JInternalFrame {
         tblCaja = new JTable(modelCaja);
 
         txtFiadoTop = new JTextField(5);
-        btnFiadoRefrescar = new JButton("Refrescar");
+        btnFiadoRefrescar = new JButton("Buscar"); // mismo nombre que en las demás pantallas
 
         modelFiadoMorosos = new DefaultTableModel(new Object[]{"Cuenta", "Cliente", "Saldo", "Vencimiento", "Días venc."}, 0) {
             @Override

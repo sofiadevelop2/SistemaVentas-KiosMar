@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 93: Reportes → Fiado: "Refrescar" pasa a "Buscar" como en el resto. Borrado CuentaCorrienteService.ResumenVencidas (no lo usaba nadie). La columna auditoria.ip_address queda (ya estaba oculta en Logs; sacarla de la base no aporta).
 - 92: colores sueltos a Theme en Usuarios, Resumen de turno, Movimiento manual de caja, Avisos y Proveedores. Ya no queda ningún Color.X ni new Color( fuera de Theme (verificado con grep): todos los colores se cambian en un solo archivo.
 - 91: colores sueltos a Theme en Categorías, Clientes, Control de Caja, Apertura de Caja y Cuentas a Pagar.
 - 90: colores sueltos a Theme en Historial de Caja, Historial del proveedor, Movimientos, Historial de Compras y Login.

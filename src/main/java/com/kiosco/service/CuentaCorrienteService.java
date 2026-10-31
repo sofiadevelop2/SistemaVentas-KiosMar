@@ -129,38 +129,6 @@ public class CuentaCorrienteService {
     }
 
     /**
-     * Cuánta plata por cobrar está vencida, y cuánta no se puede clasificar.
-     *
-     * Tres números y no dos, a propósito. Una cuenta con saldo pero sin fecha de
-     * origen (ver {@link CuentaCorrienteDAO#findDeudasVigentes()}) no es "vencida"
-     * ni "al día", y meterla a la fuerza en cualquiera de las dos daría una cifra
-     * que no coincide con lo que la cuenta corriente dice que se debe. Queda
-     * afuera de {@code cantidad} y de {@code total}, pero contada en
-     * {@code sinOrigen} —y logueada— para que la diferencia sea visible en vez de
-     * silenciosa.
-     * <p>
-     * Esta clase solo agrupa los cuatro valores del resumen; en esta clase de servicio no hay un
-     * método que la construya.
-     */
-    public static class ResumenVencidas {
-        /** Cuentas cuya deuda superó el plazo. */
-        public final int cantidad;
-        /** Suma de esas deudas. */
-        public final BigDecimal total;
-        /** Cuentas con saldo que no se pudieron clasificar: NO están en las de arriba. */
-        public final int sinOrigen;
-        /** El plazo con el que se calculó, para poder mostrarlo ("vencidas +30 días"). */
-        public final int diasPlazo;
-
-        ResumenVencidas(int cantidad, BigDecimal total, int sinOrigen, int diasPlazo) {
-            this.cantidad = cantidad;
-            this.total = total;
-            this.sinOrigen = sinOrigen;
-            this.diasPlazo = diasPlazo;
-        }
-    }
-
-    /**
      * Elimina una cuenta corriente si no tiene saldo pendiente ni historial.
      * Es un borrado definitivo: se bloquea si hay deuda o si existe cualquier movimiento, para no
      * perder el registro de lo que el cliente compró o pagó. Queda constancia en la auditoría.
