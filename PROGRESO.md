@@ -58,10 +58,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 - **Documentación:** una sola guía, `docs/GUIA-EXPOSICION.md`, para la defensa.
 
 ## Pendiente
-- **Antes de instalar desde cero:** `database/schema.sql` no tiene la tabla `venta_secuencia`
-  (migración `2026-09-21_secuencia_numero_venta.sql`). Con solo `schema.sql`, la primera venta
-  falla. Hay que correr las migraciones de `database/migrations/` contra la base real y
-  regenerar `schema.sql` desde ahí (`mysqldump --no-data --routines --triggers`).
+- **Antes de instalar desde cero:** seguir el README (schema.sql + migración de la secuencia de ventas + usuario `kiosmar_app`). Pendiente de fondo: regenerar `schema.sql` desde la base real para que ya traiga `venta_secuencia`.
 - **Producción:** usar el usuario `kiosmar_app` (migración `2026-09-24_...`) en vez de root, y
   dejar MySQL escuchando solo en la PC (localhost).
 - **dependency-check:** correrlo de punta a punta con una `NVD_API_KEY` y revisar todo lo que
@@ -80,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 88: instalación desde cero probada en MariaDB: con solo schema.sql la primera venta fallaba ("venta_secuencia doesn't exist"); es la única migración que falta en el esquema. README corregido: el paso de la migración de la secuencia va en toda instalación nueva (decía que no iba ninguna). Probado: schema + migración → venta V-00000001 OK; sin la migración → el error.
 - 87: cosas que no cerraban: el POS decía "deuda vencida" ante cualquier deuda (ahora "deuda pendiente"); Cuentas Corrientes muestra Saldo Ant./Nuevo con formato de plata y filtra con selector de fecha (rango automático desde el primer movimiento); Ventas sin la columna Tipo (siempre VENTA/N/A); Clientes muestra "Activo" como el resto; Nueva Compra vacía ya no dice "Queda todo a deber".
 - 86: los botones rojos (Eliminar, Anular) se veían cuadrados porque usaban un borde propio de Swing; ahora el marco rojo lo dibuja FlatLaf (FlatLaf.style) y tienen las mismas esquinas redondeadas y el mismo alto que los demás.
 - 85: Usuarios, Proveedores, Categorías y Productos: los botones de fila ya se desactivaban al soltar la fila, pero arrancaban activos; ahora arrancan grises. Con esto la regla es la misma en todas las pantallas. Verificado con capturas sin fila y con fila elegida en las 9 pantallas.

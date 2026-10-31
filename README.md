@@ -155,6 +155,9 @@ CREATE DATABASE kiosco_ventas
 
 ```bash
 mysql -u root kiosco_ventas < database/schema.sql
+# Numeración de ventas (V-00000001, ...): schema.sql todavía no trae esta tabla.
+# Sin este paso, la primera venta falla con "Table 'venta_secuencia' doesn't exist".
+mysql -u root kiosco_ventas < database/migrations/2026-09-21_secuencia_numero_venta.sql
 mysql -u root kiosco_ventas < database/seed.sql    # opcional: datos de ejemplo
 
 # Usuario con privilegios acotados para que use la app en tiempo de ejecucion
@@ -167,9 +170,11 @@ iniciales): es un usuario administrativo que vos usas una vez, nunca el que
 la app guarda en su configuracion. La app en si corre con `kiosmar_app`,
 creado por la migracion de arriba.
 
-**Las migraciones NO van en una instalacion nueva.** `schema.sql` se regenera
-desde la base real, asi que ya las tiene incorporadas; correrlas encima falla
-(`Duplicate foreign key constraint name`). `database/migrations/` sirve para
+**En una instalacion nueva van solo las dos migraciones de arriba**: la de la
+secuencia de ventas (es lo unico que `schema.sql` todavia no trae, verificado
+instalando desde cero en MariaDB) y la del usuario `kiosmar_app`. El resto ya
+esta incorporado en `schema.sql`; alguna incluso falla si se corre encima
+(`fk_auditoria_usuario`: `Duplicate key`). `database/migrations/` sirve para
 poner al dia una base que ya esta en uso: se aplican, en orden de fecha, solo
 las posteriores a la fecha del esquema.
 
