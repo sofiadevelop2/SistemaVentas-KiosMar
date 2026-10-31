@@ -118,13 +118,8 @@ public class MovimientoStock {
     public void setCantidad(Integer cantidad) { this.cantidad = cantidad; }
 
     public Integer getStockAnterior() { return stockAnterior; }
-    public void setStockAnterior(Integer stockAnterior) { this.stockAnterior = stockAnterior; }
-
     public Integer getStockNuevo() { return stockNuevo; }
-    public void setStockNuevo(Integer stockNuevo) { this.stockNuevo = stockNuevo; }
-
     public String getMotivo() { return motivo; }
-    public void setMotivo(String motivo) { this.motivo = motivo; }
 
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }

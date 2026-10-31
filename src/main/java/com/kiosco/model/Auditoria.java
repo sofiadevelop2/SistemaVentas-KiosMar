@@ -100,20 +100,17 @@ public class Auditoria {
     public String getTablaAfectada() { return tablaAfectada; }
     public void setTablaAfectada(String tablaAfectada) { this.tablaAfectada = tablaAfectada; }
 
-    public Integer getRegistroId() { return registroId; }
     public void setRegistroId(Integer registroId) { this.registroId = registroId; }
 
     public String getAccion() { return accion; }
     public void setAccion(String accion) { this.accion = accion; }
 
-    public String getValoresAnteriores() { return valoresAnteriores; }
     public void setValoresAnteriores(String valoresAnteriores) { this.valoresAnteriores = valoresAnteriores; }
 
     public String getValoresNuevos() { return valoresNuevos; }
     public void setValoresNuevos(String valoresNuevos) { this.valoresNuevos = valoresNuevos; }
 
     public LocalDateTime getFechaAccion() { return fechaAccion; }
-    public void setFechaAccion(LocalDateTime fechaAccion) { this.fechaAccion = fechaAccion; }
 
     public String getIpAddress() { return ipAddress; }
     public void setIpAddress(String ipAddress) { this.ipAddress = ipAddress; }

@@ -16,8 +16,7 @@ import org.hibernate.Hibernate;
  *   <li>El estado es 'ABIERTO' o 'CERRADO' (ver {@code EstadoCaja}). Hay como máximo un
  *   turno abierto a la vez; lo abre y lo cierra {@code CajaService}.</li>
  *   <li>El usuario se carga EAGER (junto con el turno) porque las pantallas muestran
- *   quién tiene la caja. {@code usuarioId} es transitorio (no se persiste) y sirve a
- *   quien sólo conoce el id.</li>
+ *   quién tiene la caja.</li>
  *   <li>Los montos son {@code BigDecimal} con 2 decimales: con dinero se evita
  *   {@code double} porque acumula errores de redondeo.</li>
  * </ul>
@@ -37,9 +36,6 @@ public class CajaTurno {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
-
-    @Transient
-    private Integer usuarioId; // Sólo conveniencia: no se persiste
 
     // Momento en que se abrió el turno.
     @Column(name = "fecha_apertura")
@@ -65,7 +61,7 @@ public class CajaTurno {
     @Column(name = "monto_retiros", precision = 12, scale = 2)
     private BigDecimal montoRetiros;
 
-    // Columna mapeada para transferencias; el resto del código Java no la lee ni la escribe, queda en cero.
+    // Columna de la tabla que el sistema no usa: se guarda siempre en cero.
     @Column(name = "monto_transferencias", precision = 12, scale = 2)
     private BigDecimal montoTransferencias;
 
@@ -91,13 +87,7 @@ public class CajaTurno {
     public void setId(Integer id) { this.id = id; }
 
     public Usuario getUsuario() { return usuario; }
-    public void setUsuario(Usuario usuario) {
-        this.usuario = usuario;
-        if (usuario != null) this.usuarioId = usuario.getId();
-    }
-
-    public Integer getUsuarioId() { return usuarioId; }
-    public void setUsuarioId(Integer usuarioId) { this.usuarioId = usuarioId; }
+    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
     public LocalDateTime getFechaApertura() { return fechaApertura; }
     public void setFechaApertura(LocalDateTime fechaApertura) { this.fechaApertura = fechaApertura; }
@@ -117,8 +107,6 @@ public class CajaTurno {
     public BigDecimal getMontoRetiros() { return montoRetiros; }
     public void setMontoRetiros(BigDecimal montoRetiros) { this.montoRetiros = montoRetiros; }
 
-    public BigDecimal getMontoTransferencias() { return montoTransferencias; }
-    public void setMontoTransferencias(BigDecimal montoTransferencias) { this.montoTransferencias = montoTransferencias; }
 
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }

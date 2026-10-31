@@ -62,10 +62,6 @@ public class CajaMovimiento {
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
-    // Id del usuario para quien no tiene el objeto completo (no se persiste).
-    @Transient
-    private Integer usuarioId;
-
     // Documento que originó el movimiento (id y tipo, ej. una venta o una compra).
     @Column(name = "referencia_id")
     private Integer referenciaId;
@@ -115,13 +111,7 @@ public class CajaMovimiento {
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
 
     public Usuario getUsuario() { return usuario; }
-    public void setUsuario(Usuario usuario) {
-        this.usuario = usuario;
-        if (usuario != null) this.usuarioId = usuario.getId();
-    }
-
-    public Integer getUsuarioId() { return usuarioId; }
-    public void setUsuarioId(Integer usuarioId) { this.usuarioId = usuarioId; }
+    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
     public Integer getReferenciaId() { return referenciaId; }
     public void setReferenciaId(Integer referenciaId) { this.referenciaId = referenciaId; }

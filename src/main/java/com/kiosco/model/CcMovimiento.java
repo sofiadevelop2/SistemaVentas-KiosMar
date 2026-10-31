@@ -85,37 +85,13 @@ public class CcMovimiento {
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
 
-    public CuentaCorriente getCuentaCorriente() { return cuentaCorriente; }
     public void setCuentaCorriente(CuentaCorriente cuentaCorriente) { this.cuentaCorriente = cuentaCorriente; }
-
-    /**
-     * Asigna la cuenta corriente sólo por id (lo usa el DAO, objeto de acceso a datos).
-     * Crea una {@code CuentaCorriente} vacía con ese id: alcanza para que JPA escriba la
-     * clave foránea {@code cc_id}, sin leer la cuenta completa.
-     */
-    public void setCcId(Integer id) {
-        if (this.cuentaCorriente == null) this.cuentaCorriente = new CuentaCorriente();
-        this.cuentaCorriente.setId(id);
-    }
 
     public Venta getVenta() { return venta; }
     public void setVenta(Venta venta) { this.venta = venta; }
 
-    /** Asigna la venta sólo por id; con null no hace nada porque la venta es opcional. */
-    public void setVentaId(Integer id) {
-        if (id == null) return;
-        if (this.venta == null) this.venta = new Venta();
-        this.venta.setId(id);
-    }
-
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
-
-    /** Asigna el usuario sólo por id (lo usa el DAO), con un {@code Usuario} vacío que lleva solo el id para la clave foránea. */
-    public void setUsuarioId(Integer id) {
-        if (this.usuario == null) this.usuario = new Usuario();
-        this.usuario.setId(id);
-    }
 
     public String getTipoMovimiento() { return tipoMovimiento; }
     public void setTipoMovimiento(String tipoMovimiento) { this.tipoMovimiento = tipoMovimiento; }
