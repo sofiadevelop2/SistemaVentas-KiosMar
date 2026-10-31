@@ -80,6 +80,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 86: los botones rojos (Eliminar, Anular) se veían cuadrados porque usaban un borde propio de Swing; ahora el marco rojo lo dibuja FlatLaf (FlatLaf.style) y tienen las mismas esquinas redondeadas y el mismo alto que los demás.
 - 85: Usuarios, Proveedores, Categorías y Productos: los botones de fila ya se desactivaban al soltar la fila, pero arrancaban activos; ahora arrancan grises. Con esto la regla es la misma en todas las pantallas. Verificado con capturas sin fila y con fila elegida en las 9 pantallas.
 - 84: botones de fila grises hasta elegir una fila también en Clientes (Eliminar/Reactivar), Historial de Caja (Ver Detalles), Historial de Compras (Ver Detalle, Anular Compra), Cuentas Corrientes (Configurar Límite, Registrar Pago de Deuda) y Ventas (Ver Detalle / Devolver, además con permiso). Antes estaban siempre activos y avisaban al apretar.
 - 83: ajuste de colores pedido por Sofia: nuevo lila para Reset Pass y Registrar Pago de Deuda; oscuro para Ver Ticket y Editar datos del cliente; azul para Actualización Masiva y Configurar Límite/Estado. Retiro de caja sigue amarillo. 1 test nuevo (291).

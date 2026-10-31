@@ -403,10 +403,12 @@ public final class Theme {
                 // Lo irreversible además va enmarcado: el color solo no alcanza para
                 // distinguirlo de "warning" (ambos son fondos pastel y suelen estar en la
                 // misma barra); el borde le da un peso visible antes de leer el texto.
+                // El marco lo dibuja FlatLaf (no un borde propio de Swing), así conserva las
+                // mismas esquinas redondeadas y el mismo alto que el resto de los botones.
                 btn.setBorderPainted(true);
-                btn.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(BADGE_DANGER_TEXT, 1, true),
-                    BorderFactory.createEmptyBorder(4, 12, 4, 12)));
+                String rojo = String.format("#%06X", BADGE_DANGER_TEXT.getRGB() & 0xFFFFFF);
+                btn.putClientProperty("FlatLaf.style",
+                    "borderColor: " + rojo + "; focusedBorderColor: " + rojo + "; borderWidth: 1");
                 break;
             default: break;
         }
