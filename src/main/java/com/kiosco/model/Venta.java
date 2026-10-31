@@ -206,19 +206,6 @@ public class Venta {
     }
 
     /**
-     * Vacía el carrito y los pagos para empezar una venta nueva: quita detalles, pagos y
-     * cliente, y pone en cero la deuda previa y el total. No cambia el descuento.
-     */
-    public void limpiar() {
-        detalles.clear();
-        pagos.clear();
-        cliente       = null;
-        clienteNombre = null;
-        deudaPreviaAgregada = BigDecimal.ZERO;
-        totalVenta    = BigDecimal.ZERO;
-    }
-
-    /**
      * Indica si lo pagado coincide con el total final, con tolerancia de un centavo.
      * Compara con valor absoluto, así que tanto un pago de menos como uno de más
      * (más de un centavo de diferencia) dan false. La tolerancia evita rechazos por

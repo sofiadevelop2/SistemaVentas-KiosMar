@@ -170,8 +170,7 @@ public class ExportacionFrame extends JInternalFrame {
             for (Producto p : lista) {
                 modelProductos.addRow(new Object[]{
                     p.getId(), p.getCodigoBarras(), p.getNombre(),
-                    p.getCategoria() != null ? p.getCategoria().getNombre() : "",
-                    p.getProveedor() != null ? p.getProveedor().getNombre() : "",
+                    p.getNombreCategoria(), p.getNombreProveedor(),
                     p.getPrecioVenta(), p.getStockActual(), p.isActivo() ? "SÍ" : "NO"
                 });
             }

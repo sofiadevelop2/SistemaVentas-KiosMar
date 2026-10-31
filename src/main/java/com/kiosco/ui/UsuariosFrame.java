@@ -50,7 +50,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     @Override protected boolean estaActivo(Usuario u) { return u.isActivo(); }
     @Override protected Object[] fila(Usuario u) {
         return new Object[]{u.getUsername(), u.getRol() != null ? u.getRol().getNombre() : "-",
-            u.getNombre() + " " + u.getApellido(), u.getEmail(), u.isActivo()};
+            u.getNombreCompleto(), u.getEmail(), u.isActivo()};
     }
 
     @Override
