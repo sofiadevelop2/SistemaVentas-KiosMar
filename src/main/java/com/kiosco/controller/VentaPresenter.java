@@ -93,64 +93,6 @@ public class VentaPresenter {
     }
 
     // --- PRODUCTOS ---
-    /**
-     * Agrega al carrito el producto buscado por código de barras o, si no hay coincidencia,
-     * por nombre (toma el primero). Si ya está en el carrito suma una unidad; si controla
-     * stock y no hay existencias, lo rechaza.
-     *
-     * Se prueba primero el código de barras exacto y recién después el nombre, así un código
-     * escaneado nunca se confunde con una búsqueda por texto. La comprobación
-     * de stock acá solo mira que quede al menos una unidad: la validación final contra el
-     * stock real la hace {@code VentaService} al cobrar.
-     *
-     * @param codigoOrNombre texto escrito o escaneado; si es nulo o vacío no hace nada
-     */
-    public void agregarProducto(String codigoOrNombre) {
-        if (codigoOrNombre == null || codigoOrNombre.isEmpty()) return;
-        try {
-            Producto p = productoService.findByCodigoBarras(codigoOrNombre);
-            
-            if (p == null) {
-                var list = productoService.findByNombre(codigoOrNombre);
-                if(!list.isEmpty()) p = list.get(0);
-            }
-
-            if (p != null) {
-                // Un producto dado de baja no entra al carrito (el service también lo rechaza).
-                if (!p.isActivo()) {
-                    view.mostrarError("'" + p.getNombre() + "' está desactivado: no se puede vender.");
-                    return;
-                }
-                // Boolean.TRUE.equals evita NullPointer si controlaStock viene nulo
-                if (Boolean.TRUE.equals(p.getControlaStock()) && p.getStockActual() <= 0) {
-                    view.mostrarError("Sin Stock: " + p.getNombre());
-                    return;
-                }
-                
-                // Si el producto ya está en el carrito se suma una unidad a esa línea
-                // (una sola línea por producto) en lugar de crear una línea repetida.
-                boolean existe = false;
-                for(VentaDetalle d : ventaActual.getDetalles()) {
-                    if(d.getProducto().getId().equals(p.getId())) {
-                        d.setCantidad(d.getCantidad() + 1);
-                        existe = true;
-                        break;
-                    }
-                }
-                
-                if(!existe) {
-                    ventaActual.agregarDetalle(p, 1);
-                }
-                
-                actualizarVista();
-                view.enfocarBusquedaProducto();
-            } else {
-                view.mostrarError("Producto no encontrado");
-            }
-        } catch (SQLException e) {
-            mostrarErrorDeBase("No se pudo buscar el producto: ", e, false);
-        }
-    }
     
     /**
      * Agrega una unidad del producto sin validar stock (el llamador ya lo eligió).
@@ -177,9 +119,8 @@ public class VentaPresenter {
     }
 
     /**
-     * Agrega un producto ya elegido en el popup de coincidencias, con la misma validación de
-     * stock y la misma regla de suma que {@link #agregarProducto(String)}, pero sin buscar
-     * en la base porque el producto ya viene resuelto.
+     * Agrega un producto elegido en el popup de coincidencias (que solo muestra productos
+     * activos). Sin stock no entra; si ya está en el carrito suma una unidad a esa línea.
      */
     public void agregarProductoSeleccionado(Producto p) {
         if (p == null) return;

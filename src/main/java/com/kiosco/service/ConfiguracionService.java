@@ -4,10 +4,7 @@ import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import com.kiosco.dao.ConfiguracionDAO;
 import com.kiosco.model.Usuario;
-import com.kiosco.model.ConfiguracionItem;
 import java.sql.SQLException;
-import java.util.List;
-import java.util.Map;
 
 /**
  * Lectura y escritura de los parámetros de configuración del sistema (tabla de pares
@@ -41,16 +38,6 @@ public class ConfiguracionService {
         this.configuracionDAO = new ConfiguracionDAO();
         this.usuarioService = new UsuarioService();
         this.auditoriaService = new AuditoriaService();
-    }
-
-    /** @return toda la configuración como mapa clave a valor (los valores son texto). */
-    public Map<String, String> findAllAsMap() throws SQLException {
-        return configuracionDAO.findAllAsMap();
-    }
-
-    /** @return todas las filas de configuración, con clave, valor y descripción. */
-    public List<ConfiguracionItem> findAll() throws SQLException {
-        return configuracionDAO.findAll();
     }
 
     /**

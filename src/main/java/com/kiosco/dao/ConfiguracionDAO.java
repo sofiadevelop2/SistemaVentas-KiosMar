@@ -4,24 +4,19 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 import javax.persistence.EntityManager;
 
 import org.hibernate.JDBCException;
 import org.hibernate.Session;
 
-import com.kiosco.model.ConfiguracionItem;
 import com.kiosco.infra.HibernateUtil;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de la configuración del
  * sistema. Las opciones (por ejemplo, días de plazo del fiado o minutos de bloqueo por
  * inactividad) se guardan como pares clave-valor en la tabla {@code configuracion}, con
- * una descripción legible para mostrar en la pantalla de Configuración.
+ * una descripción legible.
  *
  * <ul>
  *   <li>Usa SQL nativo (escrito a mano con JDBC) y no JPA, porque la tabla no está
@@ -62,47 +57,6 @@ public class ConfiguracionDAO {
         } finally {
             em.close();
         }
-    }
-
-    /**
-     * Todas las opciones de configuración (clave, valor, descripción), ordenadas por clave.
-     * Es lo que muestra la pantalla de Configuración para que se puedan editar.
-     */
-    public List<ConfiguracionItem> findAll() throws SQLException {
-        String sql = "SELECT clave, valor, descripcion FROM configuracion ORDER BY clave";
-        return conEm(conn -> {
-            List<ConfiguracionItem> list = new ArrayList<>();
-            try (PreparedStatement pstmt = conn.prepareStatement(sql);
-                 ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    ConfiguracionItem it = new ConfiguracionItem();
-                    it.setClave(rs.getString("clave"));
-                    it.setValor(rs.getString("valor"));
-                    it.setDescripcion(rs.getString("descripcion"));
-                    list.add(it);
-                }
-            }
-            return list;
-        });
-    }
-
-    /**
-     * Todas las opciones como mapa clave-valor (sin descripción), conservando el orden por
-     * clave. Se usa un {@code LinkedHashMap} justamente para que el orden del
-     * {@code ORDER BY} no se pierda al pasar a mapa.
-     */
-    public Map<String, String> findAllAsMap() throws SQLException {
-        String sql = "SELECT clave, valor FROM configuracion ORDER BY clave";
-        return conEm(conn -> {
-            Map<String, String> map = new LinkedHashMap<>();
-            try (PreparedStatement pstmt = conn.prepareStatement(sql);
-                 ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    map.put(rs.getString("clave"), rs.getString("valor"));
-                }
-            }
-            return map;
-        });
     }
 
     /**

@@ -65,22 +65,4 @@ public final class SesionActual {
         return usuario != null;
     }
 
-    /**
-     * Obtiene el ID del usuario actual.
-     * @return ID del usuario
-     * @throws IllegalStateException si no hay sesión activa
-     */
-    public static Integer getUsuarioId() {
-        return getUsuario().getId();
-    }
-
-    /**
-     * Obtiene el nombre de usuario actual.
-     * @return username
-     * @throws IllegalStateException si no hay sesión activa
-     */
-    public static String getUsername() {
-        return getUsuario().getUsername();
-    }
-
 }
