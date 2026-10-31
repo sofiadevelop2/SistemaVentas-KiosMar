@@ -143,11 +143,25 @@ public class AuditoriaAccionesTest {
         Usuario admin = crearAdmin("admin_aud3");
         ConfiguracionService cfg = new ConfiguracionService();
 
-        cfg.set(ConfiguracionService.DIAS_PLAZO_FIADO, "15", "Plazo", admin);
-        cfg.set(ConfiguracionService.DIAS_PLAZO_FIADO, "15", "Plazo", admin); // mismo valor
+        try {
+            cfg.set(ConfiguracionService.DIAS_PLAZO_FIADO, "15", "Plazo", admin);
+            cfg.set(ConfiguracionService.DIAS_PLAZO_FIADO, "15", "Plazo", admin); // mismo valor
 
-        long cambios = acciones().stream().filter("CAMBIO_CONFIGURACION"::equals).count();
-        assertEquals("Una sola fila: el segundo guardado no cambió nada", 1, cambios);
+            long cambios = acciones().stream().filter("CAMBIO_CONFIGURACION"::equals).count();
+            assertEquals("Una sola fila: el segundo guardado no cambió nada", 1, cambios);
+        } finally {
+            // La base H2 la comparten todos los tests: sin borrar la fila, los tests de fiado que
+            // corran después leerían plazo 15 en vez del de por defecto (30).
+            EntityManager em = HibernateUtil.getEntityManager();
+            try {
+                em.getTransaction().begin();
+                em.createNativeQuery("DELETE FROM configuracion WHERE clave = :c")
+                    .setParameter("c", ConfiguracionService.DIAS_PLAZO_FIADO).executeUpdate();
+                em.getTransaction().commit();
+            } finally {
+                em.close();
+            }
+        }
     }
 
     @Test
