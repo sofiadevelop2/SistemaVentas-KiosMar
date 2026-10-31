@@ -166,7 +166,13 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         // Eventos
         btnBuscar.addActionListener(e -> recargar());
         txtBuscar.addActionListener(e -> recargar());
-        btnLimpiar.addActionListener(e -> { txtBuscar.setText(""); limpiarFiltrosExtra(); recargar(); });
+        // Limpiar deja todo como al abrir: sin texto, sin inactivos y sin los filtros propios.
+        btnLimpiar.addActionListener(e -> {
+            txtBuscar.setText("");
+            chkMostrarInactivos.setSelected(false);
+            limpiarFiltrosExtra();
+            recargar();
+        });
         chkMostrarInactivos.addActionListener(e -> recargar());
         tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotones());
         tabla.addMouseListener(new MouseAdapter() {
