@@ -33,7 +33,7 @@ import org.hibernate.Hibernate;
  *
  * La columna se llama {@code estado} pero el atributo y el getter usan "estadoCompra".
  * {@code fecha_compra} es DATE en la base (sin hora): internamente es {@code LocalDate}, y
- * {@code getFechaCompra()}/{@code setFechaCompra()} la exponen como {@code LocalDateTime}
+ * {@code getFechaCompra()} la expone como {@code LocalDateTime}
  * (a las 00:00) para quienes la piden con hora.
  */
 @Entity
@@ -115,7 +115,6 @@ public class Compra {
 
     // Ids de conveniencia para quien no tiene el objeto completo (no se persisten).
     @Transient private Integer proveedorId;
-    @Transient private Integer usuarioId;
 
     /**
      * Crea una compra vacía con valores de partida: fecha de hoy, estado PENDIENTE y
@@ -134,11 +133,6 @@ public class Compra {
      */
     public LocalDateTime getFechaCompra() {
         return fechaCompraDate != null ? fechaCompraDate.atStartOfDay() : null;
-    }
-
-    /** Guarda solo el día de la fecha recibida (se descarta la hora, porque la columna es DATE). */
-    public void setFechaCompra(LocalDateTime fechaCompra) {
-        this.fechaCompraDate = fechaCompra != null ? fechaCompra.toLocalDate() : null;
     }
 
     // ── Getters y Setters ────────────────────────────────────────────────────
@@ -214,13 +208,7 @@ public class Compra {
     public void setObservaciones(String observaciones) { this.observaciones = observaciones; }
 
     public Usuario getUsuario() { return usuario; }
-    public void setUsuario(Usuario usuario) {
-        this.usuario   = usuario;
-        this.usuarioId = usuario != null ? usuario.getId() : null;
-    }
-
-    public Integer getUsuarioId() { return usuario != null ? usuario.getId() : usuarioId; }
-    public void setUsuarioId(Integer usuarioId) { this.usuarioId = usuarioId; }
+    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
     public BigDecimal getSaldoPendiente() { return saldoPendiente; }
     public void setSaldoPendiente(BigDecimal saldoPendiente) { this.saldoPendiente = saldoPendiente; }
@@ -236,8 +224,6 @@ public class Compra {
 
     public List<CompraPago> getPagos() { return pagos; }
     public void setPagos(List<CompraPago> pagos) { this.pagos = pagos; }
-
-    public LocalDateTime getFechaCreacion() { return fechaCreacion; }
 
     /** Texto corto para listas y logs: factura (o "N° id" si no tiene), estado y total formateado. */
     @Override

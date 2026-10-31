@@ -62,21 +62,9 @@ public class CompraPago {
     @Column(name = "fecha_pago", insertable = false, updatable = false)
     private LocalDateTime fechaPago;
 
-    // Ids de conveniencia para quien no tiene el objeto completo (no se persisten).
-    @Transient private Integer compraId;
-    @Transient private Integer usuarioId;
-
     /** Pago vacío; la fecha local solo sirve para mostrarlo antes de guardar, la real la pone la base. */
     public CompraPago() {
         this.fechaPago = LocalDateTime.now();
-    }
-
-    /** Pago con los datos mínimos (compra por id, forma de pago y monto); usuario y referencia se completan después. */
-    public CompraPago(Integer compraId, String formaPago, BigDecimal monto) {
-        this();
-        this.compraId  = compraId;
-        this.formaPago = formaPago;
-        this.monto     = monto;
     }
 
     // ── Getters y Setters ────────────────────────────────────────────────────
@@ -85,13 +73,7 @@ public class CompraPago {
     public void setId(Integer id) { this.id = id; }
 
     public Compra getCompra() { return compra; }
-    public void setCompra(Compra compra) {
-        this.compra   = compra;
-        this.compraId = compra != null ? compra.getId() : null;
-    }
-
-    public Integer getCompraId() { return compra != null ? compra.getId() : compraId; }
-    public void setCompraId(Integer compraId) { this.compraId = compraId; }
+    public void setCompra(Compra compra) { this.compra = compra; }
 
     public String getFormaPago() { return formaPago; }
     public void setFormaPago(String formaPago) { this.formaPago = formaPago; }
@@ -103,16 +85,9 @@ public class CompraPago {
     public void setReferencia(String referencia) { this.referencia = referencia; }
 
     public Usuario getUsuario() { return usuario; }
-    public void setUsuario(Usuario usuario) {
-        this.usuario   = usuario;
-        this.usuarioId = usuario != null ? usuario.getId() : null;
-    }
-
-    public Integer getUsuarioId() { return usuario != null ? usuario.getId() : usuarioId; }
-    public void setUsuarioId(Integer usuarioId) { this.usuarioId = usuarioId; }
+    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
     public LocalDateTime getFechaPago() { return fechaPago; }
-    public void setFechaPago(LocalDateTime fechaPago) { this.fechaPago = fechaPago; }
 
     /** Texto corto para listas: forma de pago, monto formateado y fecha (dd/MM/yyyy HH:mm, o "-" si no tiene). */
     @Override

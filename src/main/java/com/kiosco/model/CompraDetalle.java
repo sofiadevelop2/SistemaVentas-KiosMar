@@ -22,8 +22,8 @@ import org.hibernate.Hibernate;
  *       con {@code CompraDetalleDAO.findByCompra}).</li>
  * </ul>
  *
- * {@code descripcion} y {@code precioCosto} no tienen columna en la tabla (son transitorios).
- * {@code compraId} y {@code productoId} tampoco se persisten (la relación ya los mapea),
+ * {@code descripcion} no tiene columna en la tabla (es transitoria).
+ * {@code productoId} tampoco se persiste (la relación ya lo mapea),
  * pero {@code setProductoId()} sí guarda el valor: la pantalla Nueva Compra informa solo
  * el id del producto y {@code CompraService} lo usa para buscar el producto y validarlo
  * cuando no hay objeto {@code Producto} en la línea.
@@ -62,10 +62,8 @@ public class CompraDetalle {
     private BigDecimal subtotal;
 
     // Campos transitorios (@Transient: JPA no los guarda): no tienen columna en la tabla o
-    // repiten lo que ya dan las relaciones. descripcion y precioCosto son datos auxiliares de la pantalla.
+    // repiten lo que ya dan las relaciones. descripcion es un dato auxiliar de la pantalla.
     @Transient private String descripcion;
-    @Transient private BigDecimal precioCosto;
-    @Transient private Integer compraId;
     @Transient private Integer productoId;
 
     /** Línea vacía con valores de partida: 1 unidad, precio y subtotal en cero. */
@@ -92,13 +90,7 @@ public class CompraDetalle {
     public void setId(Integer id) { this.id = id; }
 
     public Compra getCompra() { return compra; }
-    public void setCompra(Compra compra) {
-        this.compra   = compra;
-        this.compraId = compra != null ? compra.getId() : null;
-    }
-
-    public Integer getCompraId() { return compra != null ? compra.getId() : compraId; }
-    public void setCompraId(Integer compraId) { this.compraId = compraId; }
+    public void setCompra(Compra compra) { this.compra = compra; }
 
     public Producto getProducto() { return producto; }
     public void setProducto(Producto producto) { this.producto = producto; }
@@ -123,9 +115,6 @@ public class CompraDetalle {
 
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
-
-    public BigDecimal getPrecioCosto() { return precioCosto; }
-    public void setPrecioCosto(BigDecimal precioCosto) { this.precioCosto = precioCosto; }
 
     /**
      * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY

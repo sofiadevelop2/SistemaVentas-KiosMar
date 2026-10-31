@@ -33,10 +33,9 @@ import org.hibernate.Hibernate;
  * <ul>
  *   <li>{@code estadoVenta} y {@code tipoVenta} se guardan como texto (no con
  *       {@code @Enumerated}). Los valores de estado están en {@code EstadoVenta}.</li>
- *   <li>{@code deudaPreviaAgregada}, {@code usuarioId}, {@code cajaTurnoId},
- *       {@code advertenciaStockNegativo} y {@code pagos} son {@code @Transient} (no se
- *       guardan): los dos ids repiten lo que ya dicen las relaciones, y los otros son
- *       datos de pantalla.</li>
+ *   <li>{@code deudaPreviaAgregada}, {@code cajaTurnoId}, {@code advertenciaStockNegativo}
+ *       y {@code pagos} son {@code @Transient} (no se guardan): el id repite lo que ya dice
+ *       la relación, y los otros son datos de pantalla.</li>
  *   <li>{@code pagos} (lista de {@code Pago}) es el objeto liviano de pantalla;
  *       {@code ventaPagos} (lista de {@code VentaPago}) es la relación que sí se guarda.</li>
  *   <li>Los importes son {@code BigDecimal}, no {@code double}, para que las sumas de
@@ -133,10 +132,7 @@ public class Venta {
     @Transient
     private String advertenciaStockNegativo;
 
-    // Id del vendedor y del turno de caja, copiados por los setters de la relación.
-    @Transient
-    private Integer usuarioId;
-
+    // Id del turno de caja, copiado por el setter de la relación.
     @Transient
     private Integer cajaTurnoId;
 
@@ -241,18 +237,10 @@ public class Venta {
     public String getMotivoAnulacion() { return motivoAnulacion; }
     public void setMotivoAnulacion(String motivoAnulacion) { this.motivoAnulacion = motivoAnulacion; }
 
-    public Usuario getUsuarioAnulacion() { return usuarioAnulacion; }
     public void setUsuarioAnulacion(Usuario usuarioAnulacion) { this.usuarioAnulacion = usuarioAnulacion; }
 
     public Usuario getUsuario() { return usuario; }
-    /** Asigna el vendedor y copia su id a {@code usuarioId}. */
-    public void setUsuario(Usuario u) {
-        this.usuario   = u;
-        this.usuarioId = u != null ? u.getId() : null;
-    }
-
-    public Integer getUsuarioId() { return usuarioId; }
-    public void setUsuarioId(Integer usuarioId) { this.usuarioId = usuarioId; }
+    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
     public CajaTurno getCajaTurno() { return cajaTurno; }
     /** Asigna el turno de caja y copia su id a {@code cajaTurnoId}. */
@@ -291,7 +279,6 @@ public class Venta {
     public void setPagos(List<Pago> pagos) { this.pagos = pagos; }
 
     public List<VentaPago> getVentaPagos() { return ventaPagos; }
-    public void setVentaPagos(List<VentaPago> ventaPagos) { this.ventaPagos = ventaPagos; }
 
     /**
      * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY

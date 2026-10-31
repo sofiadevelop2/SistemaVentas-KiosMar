@@ -20,10 +20,7 @@ import org.hibernate.Hibernate;
  * esta clase es la versión persistida (ver {@link #desdePago}). Colabora con Venta y
  * Usuario. CUIT es la clave tributaria argentina de 11 dígitos; CBU es el número de
  * 22 dígitos que identifica una cuenta bancaria.
- *
- * <p>La relación real con Venta es 'venta' (columna venta_id); ventaId es un valor
- * transitorio para quien sólo conoce el id, y getVentaId() devuelve el de la
- * relación o, si no está seteada, ese valor.
+
  */
 @Entity
 @Table(name = "venta_pagos")
@@ -79,19 +76,8 @@ public class VentaPago {
     @Column(name = "fecha_pago", insertable = false, updatable = false)
     private LocalDateTime fechaPago;
 
-    // Id de la venta para quien no tiene el objeto; no se persiste (la relación 'venta' mapea venta_id).
-    @Transient
-    private Integer ventaId;
-
     /** Constructor vacío que JPA necesita para crear instancias al leer filas de la base. */
     public VentaPago() {}
-
-    /** Crea un pago mínimo (forma y monto) para quien conoce sólo el id de la venta; ese id no se guarda por sí solo. */
-    public VentaPago(Integer ventaId, String formaPago, BigDecimal monto) {
-        this.ventaId   = ventaId;
-        this.formaPago = formaPago;
-        this.monto     = monto;
-    }
 
     /**
      * Crea el pago persistible a partir del objeto de pantalla, copiando forma, monto y datos del medio.
@@ -152,11 +138,6 @@ public class VentaPago {
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
     public LocalDateTime getFechaPago() { return fechaPago; }
-    public void setFechaPago(LocalDateTime fechaPago) { this.fechaPago = fechaPago; }
-
-    // venta_id: la fuente es la relación 'venta'; ventaId (transitorio) se usa sólo si no hay objeto.
-    public Integer getVentaId() { return venta != null ? venta.getId() : ventaId; }
-    public void setVentaId(Integer ventaId) { this.ventaId = ventaId; }
 
     /** Texto corto para mostrar el pago (forma, monto y, si existen, tarjeta, referencia, cuotas y CBU). */
     @Override
