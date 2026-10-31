@@ -158,6 +158,15 @@ public class ClientesFrame extends JInternalFrame {
                 if(e.getClickCount() == 2) handleEditar();
             }
         });
+
+        // Eliminar/Reactivar actúa sobre la fila elegida: gris hasta que haya una (igual en todas las pantallas).
+        table.getSelectionModel().addListSelectionListener(e -> actualizarBotones());
+        actualizarBotones();
+    }
+
+    /** Los botones que actúan sobre una fila solo se habilitan con una fila elegida. */
+    private void actualizarBotones() {
+        btnAccionEstado.setEnabled(table.getSelectedRow() >= 0);
     }
 
     /**

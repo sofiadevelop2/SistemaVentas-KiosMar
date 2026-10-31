@@ -80,6 +80,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 84: botones de fila grises hasta elegir una fila también en Clientes (Eliminar/Reactivar), Historial de Caja (Ver Detalles), Historial de Compras (Ver Detalle, Anular Compra), Cuentas Corrientes (Configurar Límite, Registrar Pago de Deuda) y Ventas (Ver Detalle / Devolver, además con permiso). Antes estaban siempre activos y avisaban al apretar.
 - 83: ajuste de colores pedido por Sofia: nuevo lila para Reset Pass y Registrar Pago de Deuda; oscuro para Ver Ticket y Editar datos del cliente; azul para Actualización Masiva y Configurar Límite/Estado. Retiro de caja sigue amarillo. 1 test nuevo (291).
 - 82: anular una venta no quedaba en la auditoría (el registro lo hacía la pantalla y no siempre). Ahora lo hace VentaService.anularVenta después del commit, con la acción ANULAR_VENTA (antes "UPDATE"). Logs muestra una frase para cada acción (también activar/desactivar de productos, clientes, categorías y proveedores, que salían como código). 1 test nuevo (290).
 - 81: Auditoría completa: quedan registrados activar/desactivar usuario (con su nombre), el inicio de sesión, los pagos a proveedor y su anulación, los ingresos y retiros manuales de caja y los cambios de Configuración (solo lo que cambió; las rutas sin su valor). 4 tests nuevos.

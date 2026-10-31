@@ -94,6 +94,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private JTable table;
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
+    private JButton btnConfig;
+    private JButton btnPago;
     private JButton btnEditarCliente;
 
     // Movimientos (historial del cliente seleccionado)
@@ -153,8 +155,11 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
         JPanel pAcc = com.kiosco.ui.soporte.FilaDeControles.panel();
         pAcc.setBorder(BorderFactory.createEmptyBorder(2, 6, 6, 6)); // mismo espacio que la barra de acciones de los otros listados
-        JButton btnConfig = new JButton("Configurar Límite/Estado");
-        JButton btnPago = new JButton("Registrar Pago de Deuda");
+        // Los tres actúan sobre la cuenta elegida: grises hasta que haya una (ver onSeleccionarCuenta).
+        btnConfig = new JButton("Configurar Límite/Estado");
+        btnConfig.setEnabled(false);
+        btnPago = new JButton("Registrar Pago de Deuda");
+        btnPago.setEnabled(false);
         btnConfig.addActionListener(e -> abrirConfiguracion());
         btnPago.addActionListener(e -> abrirDialogoPago());
         pAcc.add(btnConfig);
@@ -318,12 +323,15 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     }
 
     /**
-     * Al elegir una cuenta: habilita "Editar datos del cliente", carga sus movimientos y muestra
+     * Al elegir una cuenta: habilita los botones de la cuenta (Configurar, Registrar Pago de
+     * Deuda, Editar datos del cliente), carga sus movimientos y muestra
      * el resumen de saldo, límite y disponible. Si ya no hay fila elegida, vacía el historial.
      */
     private void onSeleccionarCuenta() {
         int row = table.getSelectedRow();
         btnEditarCliente.setEnabled(row >= 0);
+        btnConfig.setEnabled(row >= 0);
+        btnPago.setEnabled(row >= 0);
         if (row < 0) {
             movimientosCargados = null;
             modelMov.setRowCount(0);

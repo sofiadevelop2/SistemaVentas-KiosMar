@@ -58,6 +58,8 @@ public class HistorialVentasFrame extends JInternalFrame {
     private javax.swing.JSpinner spnDesde;
     private javax.swing.JSpinner spnHasta;
     private JButton btnBuscar;
+    /** Si el usuario tiene DEVOLVER_VENTAS (habilita "Ver Detalle / Devolver" junto con la fila elegida). */
+    private boolean puedeDevolver;
     /** Barra de acciones de arriba de la tabla (Ver Ticket, Ver Detalle, Anular). */
     private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
     private JButton btnLimpiar;
@@ -150,8 +152,9 @@ public class HistorialVentasFrame extends JInternalFrame {
         filtros.add(btnBuscar);
         filtros.add(btnLimpiar);
 
-        // "Ver Detalle / Devolver" solo se habilita si el usuario tiene el permiso DEVOLVER_VENTAS.
-        btnDetalle.setEnabled(usuarioService.hasPermission(usuarioActual, Permisos.DEVOLVER_VENTAS));
+        // "Ver Detalle / Devolver" pide además el permiso DEVOLVER_VENTAS (se consulta una vez).
+        puedeDevolver = usuarioService.hasPermission(usuarioActual, Permisos.DEVOLVER_VENTAS);
+        btnDetalle.setEnabled(false); // como los demás botones de fila: gris hasta elegir una venta
         barraResumen.agregarAccion(btnTicket);
         barraResumen.agregarAccion(btnDetalle);
         barraResumen.agregarAccion(btnAnular);
@@ -178,6 +181,7 @@ public class HistorialVentasFrame extends JInternalFrame {
                 boolean haySeleccion = tblVentas.getSelectedRow() >= 0;
                 btnAnular.setEnabled(haySeleccion);
                 btnTicket.setEnabled(haySeleccion);
+                btnDetalle.setEnabled(haySeleccion && puedeDevolver);
             }
         });
     }

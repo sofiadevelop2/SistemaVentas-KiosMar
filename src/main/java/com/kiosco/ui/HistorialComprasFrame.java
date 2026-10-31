@@ -231,6 +231,17 @@ public class HistorialComprasFrame extends JInternalFrame {
                 if (e.getClickCount() == 2) handleVerDetalle(null);
             }
         });
+
+        // Ver Detalle y Anular Compra actúan sobre la compra elegida: grises hasta que haya una.
+        tbl.getSelectionModel().addListSelectionListener(e -> actualizarBotones());
+        actualizarBotones();
+    }
+
+    /** Los botones que actúan sobre una fila solo se habilitan con una fila elegida. */
+    private void actualizarBotones() {
+        boolean haySeleccion = tbl.getSelectedRow() >= 0;
+        btnVerDetalle.setEnabled(haySeleccion);
+        btnAnular.setEnabled(haySeleccion);
     }
 
 /**

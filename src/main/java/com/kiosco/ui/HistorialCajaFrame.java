@@ -311,6 +311,15 @@ public class HistorialCajaFrame extends JInternalFrame {
                 }
             }
         });
+
+        // Ver Detalles actúa sobre el turno elegido: gris hasta que haya uno.
+        tblHistorial.getSelectionModel().addListSelectionListener(e -> actualizarBotones());
+        actualizarBotones();
+    }
+
+    /** Los botones que actúan sobre una fila solo se habilitan con una fila elegida. */
+    private void actualizarBotones() {
+        btnVerDetalles.setEnabled(tblHistorial.getSelectedRow() >= 0);
     }
 
     /** Configura el tamaño y las opciones de la ventana interna. */
