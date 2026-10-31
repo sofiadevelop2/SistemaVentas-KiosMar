@@ -178,10 +178,9 @@ public class CategoriasFrame extends JInternalFrame {
         btnEliminar.addActionListener(this::handleEliminar); // elimina o desactiva según lo que elija el usuario
 
         // Habilitar/Deshabilitar botones según selección
-        table.getSelectionModel().addListSelectionListener(e -> {
-            boolean rowSelected = table.getSelectedRow() >= 0;
-            btnEliminar.setEnabled(rowSelected);
-        });
+        // Eliminar actúa sobre la fila elegida: gris hasta que haya una (también al abrir).
+        table.getSelectionModel().addListSelectionListener(e -> btnEliminar.setEnabled(table.getSelectedRow() >= 0));
+        btnEliminar.setEnabled(false);
         
         table.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {

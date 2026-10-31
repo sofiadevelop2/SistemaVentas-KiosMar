@@ -360,6 +360,7 @@ public class ProductManagementFrame extends JInternalFrame {
         txtBusqueda.addActionListener(this::handleBuscar);
         
         tblProductos.getSelectionModel().addListSelectionListener(e -> updateButtonStates());
+        updateButtonStates(); // al abrir no hay fila elegida: Eliminar arranca gris
         tblProductos.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
                 if(e.getClickCount()==2) handleEditar(null);

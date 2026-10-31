@@ -199,6 +199,7 @@ public class UsuariosFrame extends JInternalFrame {
         btnResetPassword.addActionListener(this::handleResetPassword);
         
         table.getSelectionModel().addListSelectionListener(e -> updateButtons());
+        updateButtons(); // al abrir no hay fila elegida: Eliminar y Reset Pass arrancan grises
         table.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
                 if(e.getClickCount() == 2) handleEditar(null);

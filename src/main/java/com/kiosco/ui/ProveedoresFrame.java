@@ -246,6 +246,7 @@ public class ProveedoresFrame extends JInternalFrame {
         chkMostrarInactivos.addActionListener(e -> loadProveedores());
         
         table.getSelectionModel().addListSelectionListener(e -> updateButtons());
+        updateButtons(); // al abrir no hay fila elegida: Eliminar y Ver Historial arrancan grises
         table.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
                 if(e.getClickCount() == 2) handleEditar(null);
