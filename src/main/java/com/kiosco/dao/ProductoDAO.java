@@ -4,7 +4,6 @@ import com.kiosco.model.Producto;
 import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
-import javax.persistence.NoResultException;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
@@ -170,74 +169,11 @@ public class ProductoDAO {
     }
 
     /**
-     * Busca un producto por código de barras exacto. Es la búsqueda que dispara el lector
-     * de código de barras en el punto de venta (POS).
-     *
-     * <p>{@code getSingleResult} lanza {@code NoResultException} cuando no hay coincidencia;
-     * acá se captura y se devuelve {@code null}, porque "código no cargado" es un caso
-     * normal del negocio y no un error.</p>
-     *
-     * @param codigo código de barras exacto
-     * @return el producto con ese código de barras, o null si no hay ninguno. No lanza si no encuentra.
-     * @throws SQLException si falla la consulta
-     */
-    public Producto findByCodigoBarras(String codigo) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
-                "SELECT p FROM Producto p " +
-                "LEFT JOIN FETCH p.categoria " +
-                "LEFT JOIN FETCH p.proveedor " +
-                "WHERE p.codigoBarras = :codigo",
-                Producto.class
-            ).setParameter("codigo", codigo).getSingleResult();
-        } catch (NoResultException e) {
-            return null;
-        } catch (Exception e) {
-            throw new SQLException("Error en findByCodigoBarras: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
-     * Productos cuyo nombre contiene el texto, sin distinguir mayúsculas, o cuyo código de
-     * barras contiene el texto. Incluye activos e inactivos y no limita la cantidad de filas.
-     *
-     * @param busqueda texto a buscar en cualquier parte del nombre o del código
-     * @throws SQLException si falla la consulta
-     */
-    public List<Producto> findByNombre(String busqueda) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            // Comodines % a ambos lados: "contiene". El nombre se compara en minúsculas;
-            // el código de barras se compara tal cual, sin pasar a minúsculas.
-            String patron = "%" + busqueda.toLowerCase() + "%";
-            return em.createQuery(
-                "SELECT p FROM Producto p " +
-                "LEFT JOIN FETCH p.categoria " +
-                "LEFT JOIN FETCH p.proveedor " +
-                "WHERE LOWER(p.nombre) LIKE :patron OR p.codigoBarras LIKE :patronCodigo",
-                Producto.class
-            )
-            .setParameter("patron", patron)
-            .setParameter("patronCodigo", "%" + busqueda + "%")
-            .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByNombre: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
      * Búsqueda del autocompletado del POS: productos ACTIVOS por nombre o código de
      * barras, ordenados por nombre y acotados a {@code max} filas por la base.
      *
-     * Se diferencia de findByNombre, que devuelve también los inactivos y sin límite, y
-     * en el que se apoyan otras pantallas (VentaPresenter, ControlStockFrame,
-     * QuickSearchFrame). Filtrar y limitar en la base evita traer la tabla entera y
-     * filtrarla en memoria con cada tecla tipeada.
+     * Filtrar y limitar en la base evita traer la tabla entera y filtrarla en memoria con
+     * cada tecla tipeada.
      *
      * Sin LOWER() sobre las columnas: la collation es utf8mb4_spanish_ci, o sea el LIKE
      * ya ignora mayúsculas, y envolver la columna en una función solo agrega trabajo.

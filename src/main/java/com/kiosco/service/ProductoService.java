@@ -77,10 +77,6 @@ public class ProductoService {
      * @return el producto, o null si no existe ese id.
      */
     public Producto findById(Integer id) throws SQLException { return productoDAO.findById(id); }
-    /** Busca por código de barras exacto (lo que lee el escáner). Devuelve null si no hay ninguno. */
-    public Producto findByCodigoBarras(String codigo) throws SQLException { return productoDAO.findByCodigoBarras(codigo); }
-    /** Productos cuyo nombre o código de barras contiene el texto, activos e inactivos. */
-    public List<Producto> findByNombre(String nombre) throws SQLException { return productoDAO.findByNombre(nombre); }
 
     /** Cuántas coincidencias muestra el autocompletado del POS. */
     private static final int MAX_SUGERENCIAS_POS = 8;

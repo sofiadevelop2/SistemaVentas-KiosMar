@@ -250,25 +250,6 @@ public class ClienteService {
         return cliente;
     }
     /**
-     * Busca clientes (activos o no) cuyo nombre coincida parcialmente con el texto provisto,
-     * sin distinguir mayúsculas. Con texto vacío devuelve una lista vacía.
-     * @param nombre Texto a buscar en el campo nombre.
-     * @return Lista de clientes que coinciden con el criterio.
-     * @throws SQLException Si ocurre un error en la base de datos.
-     */
-    public List<Cliente> findByNombre(String nombre) throws SQLException {
-        if (nombre == null || nombre.trim().isEmpty()) {
-            return List.of();
-        }
-
-        String lower = nombre.toLowerCase().trim();
-        
-        return clienteDAO.findAll().stream()
-                .filter(c -> c.getNombre() != null && 
-                            c.getNombre().toLowerCase().contains(lower))
-                .collect(Collectors.toList());
-    }
-    /**
      * @return el cliente, o null si no existe ese id.
      */
     public Cliente findById(Integer id) throws SQLException { return clienteDAO.findById(id); }

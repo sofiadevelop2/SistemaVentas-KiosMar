@@ -147,14 +147,6 @@ public class ProveedorDAO {
         }
     }
 
-    /**
-     * Busca proveedores por texto; equivale a {@link #findByFiltro(String)}: delega en él y
-     * busca también en CUIT, teléfono, email y dirección.
-     */
-    public List<Proveedor> findByName(String nombre) throws SQLException {
-        return findByFiltro(nombre);
-    }
-
     // -----------------------------------------------------------------
     // VALIDACIÓN Y VERIFICACIÓN
     // -----------------------------------------------------------------

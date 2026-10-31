@@ -198,13 +198,5 @@ public class ProveedorService {
             "proveedores", "ProveedorId: " + proveedorId);
     }
     
-    /** Búsqueda por texto; equivale a {@link #findByFiltro(String)} (también mira CUIT, teléfono, email y dirección). */
-    public List<Proveedor> findByNombre(String nombre) throws SQLException {
-        return proveedorDAO.findByName(nombre);
-    }
     
-    /** Igual que {@link #findByNombre(String)}: búsqueda por texto libre sobre los datos del proveedor. */
-    public List<Proveedor> buscar(String termino) throws SQLException {
-        return proveedorDAO.findByName(termino);
-    }
 }
