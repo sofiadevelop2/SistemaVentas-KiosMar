@@ -66,9 +66,23 @@ public final class Theme {
     public static final Color BADGE_NEUTRAL_TEXT  = new Color(0x56627A); // 5,6:1 sobre BADGE_NEUTRAL_BG
     public static final Color BADGE_INFO_BG       = new Color(0xDBEAFE);
     public static final Color BADGE_INFO_TEXT     = new Color(0x1D4ED8);
+    // ── Botones: un par de colores por variante (ver applyButtonStyle) ──
+    // Son propios de los botones aunque hoy repitan los tonos de las etiquetas: cambiar,
+    // por ejemplo, el rojo de todos los "Eliminar" es tocar BTN_PELIGRO_* y nada más
+    // (las etiquetas "VENCIDA", los importes en rojo, etc. no cambian).
+    public static final Color BTN_PELIGRO_BG      = new Color(0xFEE2E2);   // Eliminar, Anular
+    public static final Color BTN_PELIGRO_TEXT    = new Color(0x991B1B);
+    public static final Color BTN_INFO_BG         = new Color(0xDBEAFE);   // Ver..., Exportar, Configurar
+    public static final Color BTN_INFO_TEXT       = new Color(0x1D4ED8);
+    public static final Color BTN_AVISO_BG        = new Color(0xFEF9C3);   // Registrar Retiro/Egreso
+    public static final Color BTN_AVISO_TEXT      = new Color(0x854D0E);
+    public static final Color BTN_POSITIVO_BG     = new Color(0xDCFCE7);   // Abrir Caja, Registrar Ingreso
+    public static final Color BTN_POSITIVO_TEXT   = new Color(0x166534);
     // Lila: botones de acciones delicadas que no borran nada (Reset Pass, Registrar Pago de Deuda).
     public static final Color BTN_LILA_BG         = new Color(0xEDE9FE);
     public static final Color BTN_LILA_TEXT       = new Color(0x5B21B6);
+    /** Texto sobre un fondo oscuro (botón principal, aviso flotante, fila bloqueada). */
+    public static final Color TEXTO_SOBRE_OSCURO  = Color.WHITE;
 
     // ── Tabla: encabezado, filas alternadas y líneas de grilla ──────────────
     public static final Color TABLE_HEADER_BACK   = Color.WHITE;
@@ -393,20 +407,20 @@ public final class Theme {
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         switch (variant) {
             case "primary":     btn.setBackground(BTN_PRIMARY_BG);   btn.setForeground(BTN_PRIMARY_FORE);   break;
-            case "positive":    btn.setBackground(BADGE_ACTIVE_BG);  btn.setForeground(BADGE_ACTIVE_TEXT);  break;
-            case "warning":     btn.setBackground(BADGE_WARNING_BG); btn.setForeground(BADGE_WARNING_TEXT); break;
-            case "info":        btn.setBackground(BADGE_INFO_BG);    btn.setForeground(BADGE_INFO_TEXT);    break;
+            case "positive":    btn.setBackground(BTN_POSITIVO_BG);  btn.setForeground(BTN_POSITIVO_TEXT);  break;
+            case "warning":     btn.setBackground(BTN_AVISO_BG);     btn.setForeground(BTN_AVISO_TEXT);     break;
+            case "info":        btn.setBackground(BTN_INFO_BG);      btn.setForeground(BTN_INFO_TEXT);      break;
             case "lila":        btn.setBackground(BTN_LILA_BG);      btn.setForeground(BTN_LILA_TEXT);      break;
             case "destructive":
-                btn.setBackground(BADGE_DANGER_BG);
-                btn.setForeground(BADGE_DANGER_TEXT);
+                btn.setBackground(BTN_PELIGRO_BG);
+                btn.setForeground(BTN_PELIGRO_TEXT);
                 // Lo irreversible además va enmarcado: el color solo no alcanza para
                 // distinguirlo de "warning" (ambos son fondos pastel y suelen estar en la
                 // misma barra); el borde le da un peso visible antes de leer el texto.
                 // El marco lo dibuja FlatLaf (no un borde propio de Swing), así conserva las
                 // mismas esquinas redondeadas y el mismo alto que el resto de los botones.
                 btn.setBorderPainted(true);
-                String rojo = String.format("#%06X", BADGE_DANGER_TEXT.getRGB() & 0xFFFFFF);
+                String rojo = String.format("#%06X", BTN_PELIGRO_TEXT.getRGB() & 0xFFFFFF);
                 btn.putClientProperty("FlatLaf.style",
                     "borderColor: " + rojo + "; focusedBorderColor: " + rojo + "; borderWidth: 1");
                 break;

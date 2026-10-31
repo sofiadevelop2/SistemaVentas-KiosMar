@@ -5,7 +5,6 @@ import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.TipoMovimientoCC;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
 import java.math.BigDecimal;
@@ -634,13 +633,13 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                 String estado = (String) valorFila(row, COL_ESTADO);
                 if ("BLOQUEADA".equals(estado)) {
                     c.setBackground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
-                    c.setForeground(Color.WHITE);
+                    c.setForeground(com.kiosco.ui.soporte.Theme.TEXTO_SOBRE_OSCURO);
                 } else if (deuda != null && deuda.compareTo(BigDecimal.ZERO) > 0) {
                     c.setBackground(com.kiosco.ui.soporte.Theme.FILA_PELIGRO);
                     c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
                 } else {
-                    c.setBackground(Color.WHITE);
-                    c.setForeground(Color.BLACK);
+                    c.setBackground(com.kiosco.ui.soporte.Theme.ROW_BACKGROUND);
+                    c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
                 }
             }
             return c;
@@ -687,7 +686,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                     modelMov.getValueAt(table.convertRowIndexToModel(row), COL_MOV_TIPO));
                 if (TipoMovimientoCC.DEUDA.equals(tipo)) c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
                 else if (TipoMovimientoCC.PAGO.equals(tipo)) c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_OK);
-                else c.setForeground(Color.BLACK);
+                else c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
             }
             return c;
         }

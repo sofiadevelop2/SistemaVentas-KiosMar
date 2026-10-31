@@ -214,7 +214,7 @@ public class CierreCajaDialog extends JDialog {
             String montoStr = txtMontoFisico.getText().trim();
             if (montoStr.isEmpty()) {
                 txtDiferencia.setText("");
-                txtDiferencia.setBackground(Color.WHITE);
+                txtDiferencia.setBackground(com.kiosco.ui.soporte.Theme.CARD_WHITE);
                 return;
             }
             
@@ -231,8 +231,8 @@ public class CierreCajaDialog extends JDialog {
                 txtDiferencia.setBackground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_BG); // faltante
                 txtDiferencia.setForeground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
             } else {
-                txtDiferencia.setBackground(Color.WHITE);
-                txtDiferencia.setForeground(Color.BLACK);
+                txtDiferencia.setBackground(com.kiosco.ui.soporte.Theme.CARD_WHITE);
+                txtDiferencia.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
             }
             
         } catch (NumberFormatException ex) {
@@ -240,8 +240,8 @@ public class CierreCajaDialog extends JDialog {
             // cada tecla, por lo que no se informa como error; se deja el recuadro neutro.
             // Cerrar el turno con un monto inválido se avisa en handleCerrarTurno().
             txtDiferencia.setText("");
-            txtDiferencia.setBackground(Color.WHITE);
-            txtDiferencia.setForeground(Color.BLACK);
+            txtDiferencia.setBackground(com.kiosco.ui.soporte.Theme.CARD_WHITE);
+            txtDiferencia.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
         }
     }
     

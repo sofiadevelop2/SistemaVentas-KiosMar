@@ -265,21 +265,21 @@ public class ProductManagementFrame extends JInternalFrame {
                             // cambio de formato de fecha no deja la fila sin colorear.
                             LocalDate venc = (LocalDate) tableModel.getValueAt(modelRow, COL_VENCIMIENTO);
 
-                            Color fondo = Color.WHITE;
+                            Color fondo = Theme.ROW_BACKGROUND;
 
                             if (venc != null) {
                                 if (venc.isBefore(LocalDate.now())) fondo = com.kiosco.ui.soporte.Theme.FILA_VENCIDA;
                                 else if (venc.isBefore(LocalDate.now().plusDays(7))) fondo = com.kiosco.ui.soporte.Theme.FILA_POR_VENCER;
                             }
 
-                            if (fondo.equals(Color.WHITE) && stockActual <= stockMinimo) {
+                            if (fondo.equals(Theme.ROW_BACKGROUND) && stockActual <= stockMinimo) {
                                 fondo = com.kiosco.ui.soporte.Theme.FILA_STOCK_BAJO;
                             }
                             
                             c.setBackground(fondo);
-                            c.setForeground(Color.BLACK);
+                            c.setForeground(Theme.TEXT_PRIMARY);
                         }
-                    } catch (Exception e) { c.setBackground(Color.WHITE); }
+                    } catch (Exception e) { c.setBackground(Theme.ROW_BACKGROUND); }
                 }
                 return c;
             }
@@ -480,8 +480,8 @@ public class ProductManagementFrame extends JInternalFrame {
             // DefaultTableCellRenderer reusa el MISMO componente para pintar todas las filas de la
             // columna, una tras otra. Sin este reset, la primera fila con alerta dejaría su color
             // puesto en todas las siguientes que no tienen alerta.
-            comp.setBackground(Color.WHITE);
-            comp.setForeground(Color.BLACK);
+            comp.setBackground(Theme.ROW_BACKGROUND);
+            comp.setForeground(Theme.TEXT_PRIMARY);
             try {
                 int modelRow = tblProductos.convertRowIndexToModel(r);
                 Integer stock  = (Integer) tableModel.getValueAt(modelRow, COL_STOCK);
@@ -611,7 +611,7 @@ public class ProductManagementFrame extends JInternalFrame {
             filtroStockBajoActivo = true;
             // "Filtro activo" usa el mismo color de warning pero más oscuro (el del texto del badge).
             btnStockBajo.setBackground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_TEXT);
-            btnStockBajo.setForeground(Color.WHITE);
+            btnStockBajo.setForeground(Theme.TEXTO_SOBRE_OSCURO);
             updateTableData(lista);
             if (filtroPorVencerActivo) {
                 filtroPorVencerActivo = false;
@@ -647,7 +647,7 @@ public class ProductManagementFrame extends JInternalFrame {
             filtroPorVencerActivo = true;
             // "Filtro activo" usa el color de peligro del badge (el del texto).
             btnPorVencer.setBackground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
-            btnPorVencer.setForeground(Color.WHITE);
+            btnPorVencer.setForeground(Theme.TEXTO_SOBRE_OSCURO);
             updateTableData(lista);
             if (filtroStockBajoActivo) {
                 filtroStockBajoActivo = false;

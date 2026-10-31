@@ -81,7 +81,9 @@ public class ThemeContrasteTest {
         Color[][] pares = {
             {Theme.BADGE_ACTIVE_TEXT, Theme.BADGE_ACTIVE_BG}, {Theme.BADGE_DANGER_TEXT, Theme.BADGE_DANGER_BG},
             {Theme.BADGE_WARNING_TEXT, Theme.BADGE_WARNING_BG}, {Theme.BADGE_NEUTRAL_TEXT, Theme.BADGE_NEUTRAL_BG},
-            {Theme.BADGE_INFO_TEXT, Theme.BADGE_INFO_BG}, {Theme.BTN_LILA_TEXT, Theme.BTN_LILA_BG}
+            {Theme.BADGE_INFO_TEXT, Theme.BADGE_INFO_BG}, {Theme.BTN_LILA_TEXT, Theme.BTN_LILA_BG},
+            {Theme.BTN_PELIGRO_TEXT, Theme.BTN_PELIGRO_BG}, {Theme.BTN_INFO_TEXT, Theme.BTN_INFO_BG},
+            {Theme.BTN_AVISO_TEXT, Theme.BTN_AVISO_BG}, {Theme.BTN_POSITIVO_TEXT, Theme.BTN_POSITIVO_BG}
         };
         for (Color[] p : pares) assertTrue(Integer.toHexString(p[0].getRGB()), ratio(p[0], p[1]) >= 4.5);
     }

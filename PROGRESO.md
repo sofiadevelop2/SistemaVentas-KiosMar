@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 89: colores de botón propios en Theme (BTN_PELIGRO_*, BTN_INFO_*, BTN_AVISO_*, BTN_POSITIVO_*, BTN_LILA_*): cambiar el rojo de todos los Eliminar es tocar una línea sin afectar las etiquetas rojas. Colores sueltos (Color.WHITE/BLACK/GRAY/RED) reemplazados por los de Theme en Productos, POS, Cierre de Caja y Cuentas Corrientes.
 - 88: instalación desde cero probada en MariaDB: con solo schema.sql la primera venta fallaba ("venta_secuencia doesn't exist"); es la única migración que falta en el esquema. README corregido: el paso de la migración de la secuencia va en toda instalación nueva (decía que no iba ninguna). Probado: schema + migración → venta V-00000001 OK; sin la migración → el error.
 - 87: cosas que no cerraban: el POS decía "deuda vencida" ante cualquier deuda (ahora "deuda pendiente"); Cuentas Corrientes muestra Saldo Ant./Nuevo con formato de plata y filtra con selector de fecha (rango automático desde el primer movimiento); Ventas sin la columna Tipo (siempre VENTA/N/A); Clientes muestra "Activo" como el resto; Nueva Compra vacía ya no dice "Queda todo a deber".
 - 86: los botones rojos (Eliminar, Anular) se veían cuadrados porque usaban un borde propio de Swing; ahora el marco rojo lo dibuja FlatLaf (FlatLaf.style) y tienen las mismas esquinas redondeadas y el mismo alto que los demás.

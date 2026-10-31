@@ -247,7 +247,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         // el ancho. Dentro de un BoxLayout el botón quedaba alineado distinto que los paneles y
         // se dibujaba desde la mitad, cortando el total ("COBRAR · $...").
         JPanel derecha = new JPanel(new BorderLayout());
-        derecha.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, Color.GRAY));
+        derecha.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, com.kiosco.ui.soporte.Theme.BORDER_INPUT));
         JPanel p = new JPanel();
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
 
@@ -309,7 +309,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         // quedaría como un botón más al lado, no debajo.
         JLabel lblAvisoCombinar = new JLabel("Podés combinar varios medios de pago");
         lblAvisoCombinar.setFont(com.kiosco.ui.soporte.Theme.FONT_AYUDA);
-        lblAvisoCombinar.setForeground(Color.GRAY);
+        lblAvisoCombinar.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
         lblAvisoCombinar.setBorder(BorderFactory.createEmptyBorder(3, 2, 0, 0));
 
         JPanel pTogglesCont = new JPanel(new BorderLayout());
@@ -676,7 +676,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         boolean carritoVacio = carritoActual.isEmpty();
         if (metodosActivos.isEmpty()) {
             lblEstadoPago.setText("Se cobrará " + com.kiosco.util.Formato.moneda(total) + " en Efectivo");
-            lblEstadoPago.setForeground(Color.DARK_GRAY);
+            lblEstadoPago.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
         } else {
             BigDecimal suma = sumaMetodos();
             int cmp = suma.compareTo(total);
@@ -790,7 +790,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         if (lblContadorItems != null) lblContadorItems.setText("Items: 0");
 
         lblDatosCliente.setText("Consumidor Final");
-        lblDatosCliente.setForeground(Color.BLACK);
+        lblDatosCliente.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
         clienteSeleccionado = false;
         if (txtBuscarCli != null) { suprimirBusquedaCliente = true; txtBuscarCli.setText(""); suprimirBusquedaCliente = false; }
         if (txtBuscarProd != null) txtBuscarProd.setText("");
@@ -921,10 +921,10 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         sincronizarBotonFiado();
         String texto = nombre;
         if (deudaActual != null && deudaActual.compareTo(BigDecimal.ZERO) > 0) {
-            lblDatosCliente.setForeground(Color.RED);
+            lblDatosCliente.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
             texto += "  [DEUDA: " + com.kiosco.util.Formato.moneda(deudaActual) + "]";
         } else {
-            lblDatosCliente.setForeground(Color.BLACK);
+            lblDatosCliente.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
         }
         lblDatosCliente.setText(texto);
     }
