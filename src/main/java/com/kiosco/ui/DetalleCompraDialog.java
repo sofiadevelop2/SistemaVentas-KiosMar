@@ -86,7 +86,7 @@ public class DetalleCompraDialog extends JDialog {
         // Los valores van en JLabel y no en JTextField deshabilitado: el cuadro es
         // de solo lectura y una caja de texto invitaría a intentar editarla.
         pHeader.add(new JLabel("Proveedor:"));
-        pHeader.add(valor(compra.getProveedor() != null ? compra.getProveedor().getNombre() : "-"));
+        pHeader.add(valor(compra.getNombreProveedor()));
 
         pHeader.add(new JLabel("N° Factura:"));
         pHeader.add(valor(compra.getNumeroFactura()));

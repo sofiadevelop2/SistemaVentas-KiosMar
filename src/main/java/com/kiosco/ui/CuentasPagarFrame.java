@@ -314,7 +314,7 @@ public class CuentasPagarFrame extends JInternalFrame {
      * <ul>
      *   <li>1) Pide la lista al service según el checkbox.</li>
      *   <li>2) Copia cada compra como fila del modelo, guardando los valores tipados (fecha, importe) y
-     *       no texto; el formato lo da el renderer. Sin proveedor se muestra "S/P" (sin proveedor).</li>
+     *       no texto; el formato lo da el renderer. Sin proveedor se muestra "Sin proveedor".</li>
      *   <li>3) Reaplica los filtros de vista.</li>
      *   <li>4) Si hay filas, selecciona la primera; si no, vacía los pagos y deshabilita el botón de pago.</li>
      * </ul>
@@ -337,7 +337,7 @@ public class CuentasPagarFrame extends JInternalFrame {
                 comprasModel.addRow(new Object[]{
                     c.getId(),
                     c.getFechaCompra() != null ? c.getFechaCompra().toLocalDate() : null,
-                    c.getProveedor() != null ? c.getProveedor().getNombre() : "S/P",
+                    c.getNombreProveedor(),
                     c.getNumeroFactura(),
                     c.getTotalCompra(),
                     saldo,

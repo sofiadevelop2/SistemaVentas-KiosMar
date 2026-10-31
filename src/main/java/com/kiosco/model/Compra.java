@@ -147,6 +147,12 @@ public class Compra {
     public void setId(Integer id) { this.id = id; }
 
     public Proveedor getProveedor() { return proveedor; }
+
+    /** Nombre del proveedor, o "Sin proveedor" si la compra no tiene uno asignado. */
+    public String getNombreProveedor() {
+        return proveedor != null ? proveedor.getNombre() : "Sin proveedor";
+    }
+
     public void setProveedor(Proveedor proveedor) {
         this.proveedor   = proveedor;
         this.proveedorId = proveedor != null ? proveedor.getId() : null;

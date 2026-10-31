@@ -511,8 +511,7 @@ public class CompraService {
                 if (MedioPago.afectaCaja(p.getFormaPago())) {
                     registrarMovimientoCajaCompra(
                         compra, p.getMonto(), TipoMovimientoCaja.EGRESO,
-                        "Compra #" + compra.getId() + " - Prov: " +
-                        (compra.getProveedor() != null ? compra.getProveedor().getNombre() : "S/P"),
+                        "Compra #" + compra.getId() + " - Prov: " + compra.getNombreProveedor(),
                         usuarioGestionado, em);
                 }
             }

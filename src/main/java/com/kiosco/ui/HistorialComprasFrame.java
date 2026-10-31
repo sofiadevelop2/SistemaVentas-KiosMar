@@ -425,7 +425,7 @@ private void cargarDatos() {
             tableModel.addRow(new Object[]{
                 c.getId(),
                 c.getFechaCompra() != null ? c.getFechaCompra().format(DF) : "",
-                c.getProveedor() != null ? c.getProveedor().getNombre() : "Sin Prov.",
+                c.getNombreProveedor(),
                 c.getNumeroFactura(),
                 // Texto para el usuario ("Transferencia / QR"), no el código guardado.
                 c.getFormaPago() != null ? com.kiosco.constants.FormaPago.etiqueta(c.getFormaPago()) : "",
