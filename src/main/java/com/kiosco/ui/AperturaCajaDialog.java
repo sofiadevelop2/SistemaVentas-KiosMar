@@ -1,7 +1,6 @@
 package com.kiosco.ui;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -108,7 +107,7 @@ public class AperturaCajaDialog extends JDialog {
         com.kiosco.ui.soporte.Theme.applyButtonStyle(btnCancelar, "secondary");
         
         lblEstado = new JLabel(" ");
-        lblEstado.setForeground(Color.BLUE);
+        lblEstado.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INFO);
     }
     
     /** Ubica los componentes con GridBagLayout: fecha, monto, estado y botones. */
@@ -211,7 +210,7 @@ public class AperturaCajaDialog extends JDialog {
             }
         } catch (SQLException ex) {
             lblEstado.setText("Error al verificar estado de caja: " + ex.getMessage());
-            lblEstado.setForeground(Color.RED);
+            lblEstado.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
         }
     }
     

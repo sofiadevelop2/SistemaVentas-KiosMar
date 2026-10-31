@@ -93,7 +93,7 @@ public class ControlCajaPanel extends JPanel {
         pTop.setPreferredSize(new Dimension(0, 80));
 
         lblEstado = crearLabelInfo("ESTADO", EstadoCaja.CERRADO, com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
-        lblMontoInicial = crearLabelInfo("Inicio", com.kiosco.util.Formato.moneda(java.math.BigDecimal.ZERO), Color.BLACK);
+        lblMontoInicial = crearLabelInfo("Inicio", com.kiosco.util.Formato.moneda(java.math.BigDecimal.ZERO), com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
         lblTotalVentas = crearLabelInfo("Ventas del turno", "0", com.kiosco.ui.soporte.Theme.TEXT_OK);
         lblSaldoTeorico = crearLabelInfo("En Caja", com.kiosco.util.Formato.moneda(java.math.BigDecimal.ZERO), com.kiosco.ui.soporte.Theme.TEXT_INFO);
 
@@ -329,7 +329,7 @@ public class ControlCajaPanel extends JPanel {
             if(value instanceof BigDecimal) {
                 setText(com.kiosco.util.Formato.moneda((BigDecimal)value));
                 setHorizontalAlignment(RIGHT);
-                setForeground(isSelected ? Color.WHITE : com.kiosco.ui.soporte.Theme.TEXT_OK);
+                setForeground(isSelected ? com.kiosco.ui.soporte.Theme.TEXTO_SOBRE_OSCURO : com.kiosco.ui.soporte.Theme.TEXT_OK);
             }
             return c;
         }

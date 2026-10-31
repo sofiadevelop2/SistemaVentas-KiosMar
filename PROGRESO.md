@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 91: colores sueltos a Theme en Categorías, Clientes, Control de Caja, Apertura de Caja y Cuentas a Pagar.
 - 90: colores sueltos a Theme en Historial de Caja, Historial del proveedor, Movimientos, Historial de Compras y Login.
 - 89: colores de botón propios en Theme (BTN_PELIGRO_*, BTN_INFO_*, BTN_AVISO_*, BTN_POSITIVO_*, BTN_LILA_*): cambiar el rojo de todos los Eliminar es tocar una línea sin afectar las etiquetas rojas. Colores sueltos (Color.WHITE/BLACK/GRAY/RED) reemplazados por los de Theme en Productos, POS, Cierre de Caja y Cuentas Corrientes.
 - 88: instalación desde cero probada en MariaDB: con solo schema.sql la primera venta fallaba ("venta_secuencia doesn't exist"); es la única migración que falta en el esquema. README corregido: el paso de la migración de la secuencia va en toda instalación nueva (decía que no iba ninguna). Probado: schema + migración → venta V-00000001 OK; sin la migración → el error.

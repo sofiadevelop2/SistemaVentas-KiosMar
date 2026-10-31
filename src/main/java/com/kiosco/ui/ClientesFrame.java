@@ -1,7 +1,6 @@
 package com.kiosco.ui;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -366,8 +365,8 @@ public class ClientesFrame extends JInternalFrame {
                         c.setBackground(com.kiosco.ui.soporte.Theme.FILA_INACTIVA);
                         c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                     } else {
-                        c.setBackground(Color.WHITE);
-                        c.setForeground(Color.BLACK);
+                        c.setBackground(com.kiosco.ui.soporte.Theme.ROW_BACKGROUND);
+                        c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
                     }
                 } else {
                     c.setBackground(com.kiosco.ui.soporte.Theme.FILA_INACTIVA);

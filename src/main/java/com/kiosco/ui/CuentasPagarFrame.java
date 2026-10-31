@@ -687,8 +687,8 @@ public class CuentasPagarFrame extends JInternalFrame {
                     LocalDate hoy = LocalDate.now();
 
                     if (!conSaldo) {
-                        c.setBackground(Color.WHITE);
-                        c.setForeground(Color.GRAY);                // saldada
+                        c.setBackground(Theme.ROW_BACKGROUND);
+                        c.setForeground(Theme.TEXT_SECONDARY);                // saldada
                     } else if (venc != null && venc.isBefore(hoy)) {
                         c.setBackground(Theme.BADGE_DANGER_BG);     // vencida
                         c.setForeground(Theme.BADGE_DANGER_TEXT);

@@ -139,11 +139,11 @@ public class CategoriasFrame extends JInternalFrame {
                             c.setBackground(com.kiosco.ui.soporte.Theme.FILA_INACTIVA);
                             c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
                         } else {
-                            c.setBackground(Color.WHITE);
-                            c.setForeground(Color.BLACK);
+                            c.setBackground(com.kiosco.ui.soporte.Theme.ROW_BACKGROUND);
+                            c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
                         }
                     } catch (Exception e) {
-                        c.setBackground(Color.WHITE);
+                        c.setBackground(com.kiosco.ui.soporte.Theme.ROW_BACKGROUND);
                     }
                 }
                 return c;
