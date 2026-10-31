@@ -12,7 +12,7 @@ import java.awt.*;
  *
  * <ul>
  *   <li>Recibe el ticket ya armado como texto plano (lo construye
- *       {@code TicketPrinter.buildTicket}); el diálogo no calcula ni consulta nada.</li>
+ *       {@code TicketTexto.armar}); el diálogo no calcula ni consulta nada.</li>
  *   <li>Lo abren la pantalla de venta ({@code PointOfSaleFrame}) al terminar una venta y
  *       el historial de ventas ({@code HistorialVentasFrame}) para volver a ver un ticket.</li>
  *   <li>El texto se muestra en una fuente de ancho fijo ("Monospaced") para que las

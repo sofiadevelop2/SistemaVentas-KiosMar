@@ -75,8 +75,9 @@ Es lo más probable que te pidan. Seguilo con los archivos abiertos.
    - registra los pagos: el efectivo entra a la caja con `CajaService.asentar(...)`, el fiado
      suma deuda con `CuentaCorrienteService.aplicarMovimiento(...)`;
    - `commit()`. Si algo falla, `rollback()`: **o se guarda todo, o nada**.
-8. **Ticket** — el service devuelve el texto; la pantalla lo muestra
-   (`TicketPreviewDialog`) y se puede imprimir (`TicketPrinter`).
+8. **Ticket** — el service arma el texto (`TicketTexto`); la pantalla lo muestra
+   (`TicketPreviewDialog`) y se puede imprimir (`TicketPrinter`). Ninguna capa de abajo
+   conoce a la UI.
 
 Frase para cerrar: *"La pantalla no sabe de base de datos y la base no sabe de pantallas; la
 regla de negocio vive en un solo lugar: el service."*

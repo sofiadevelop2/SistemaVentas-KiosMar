@@ -17,7 +17,7 @@ CREATE TABLE permisos (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, nombre VARCHA
 
 CREATE TABLE roles_permisos (rol_id INT NOT NULL, permiso_id INT NOT NULL, PRIMARY KEY (rol_id, permiso_id));
 
--- Tampoco es @Entity. Vacía a propósito: TicketPrinter.buildTicket() la
+-- Tampoco es @Entity. Vacía a propósito: TicketTexto.armar() la
 -- consulta (SELECT valor FROM configuracion WHERE clave = ?) al armar el
 -- texto del ticket después de cada venta. Sin esta tabla, esa consulta
 -- rompía con "Table CONFIGURACION not found" en cada test que llama

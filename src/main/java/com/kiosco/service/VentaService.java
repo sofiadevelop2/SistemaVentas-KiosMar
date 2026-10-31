@@ -3,7 +3,6 @@ package com.kiosco.service;
 import com.kiosco.dao.*;
 import com.kiosco.model.*;
 import com.kiosco.infra.HibernateUtil;
-import com.kiosco.util.Roles;
 import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.EstadoVenta;
@@ -91,15 +90,6 @@ public class VentaService {
         this.usuarioService = new UsuarioService();
     }
 
-    /**
-     * Días de plazo de fiado vigentes (configuración). Con ellos la cuenta corriente fija el
-     * vencimiento de una deuda nueva. Es {@code protected} para poder fijarlo en pruebas.
-     */
-    protected int diasPlazoFiado() {
-        return Math.max(0, new ConfiguracionService().getInt(
-            ConfiguracionService.DIAS_PLAZO_FIADO, ConfiguracionService.DIAS_PLAZO_FIADO_DEFAULT));
-    }
-
     // === VALIDACIONES PREVIAS A LA TRANSACCIÓN ===
     /**
      * Tope de descuento (% del subtotal) vigente, leído de la configuración y acotado entre
@@ -121,8 +111,7 @@ public class VentaService {
      * El administrador queda exento: puede dar descuentos sin tope.
      */
     public BigDecimal descuentoMaximoPermitido(Usuario usuario, BigDecimal subtotal) {
-        boolean esAdmin = usuario != null && usuario.getRol() != null &&
-            Roles.esAdministrador(usuario.getRol().getNombre());
+        boolean esAdmin = usuario != null && usuario.isAdmin();
         int pct = porcentajeDescuentoMaximo();
         if (esAdmin || pct >= 100) return null;
         return subtotal.multiply(BigDecimal.valueOf(pct))
@@ -272,8 +261,7 @@ public class VentaService {
         int stockResultante = producto.getStockActual() - detalle.getCantidad();
         
         if (stockResultante < 0) {
-            boolean esAdmin = usuario != null && usuario.getRol() != null &&
-                Roles.esAdministrador(usuario.getRol().getNombre());
+            boolean esAdmin = usuario != null && usuario.isAdmin();
             
             if (!esAdmin)
                 throw new IllegalStateException(
@@ -372,8 +360,7 @@ public class VentaService {
         // restarStockSiAlcanza (con guarda) en el punto 3: la validación previa ya chequeó
         // el stock, pero entre esa lectura y el commit puede haberse vendido el mismo
         // producto en otra operación, y la guarda es la que realmente protege.
-        boolean esAdmin = usuario != null && usuario.getRol() != null &&
-            Roles.esAdministrador(usuario.getRol().getNombre());
+        boolean esAdmin = usuario != null && usuario.isAdmin();
 
         CajaTurno turnoActual = cajaService.getTurnoActivo();
 
@@ -564,7 +551,7 @@ public class VentaService {
      */
     private String construirTextoTicket(Integer ventaId, Venta venta, Usuario usuario) {
         try {
-            return com.kiosco.ui.soporte.TicketPrinter.buildTicket(venta, usuario);
+            return TicketTexto.armar(venta, usuario);
         } catch (Exception e) {
             auditoriaService.registrarAccion(usuario, "ERROR_TICKET",
                 "ventas", "No se pudo generar ticket para venta #" + ventaId + ": " + e.getMessage());
@@ -630,7 +617,7 @@ public class VentaService {
             venta.setPagos(pagosTicket);
 
             Usuario usuarioTicket = venta.getUsuario() != null ? venta.getUsuario() : usuario;
-            return com.kiosco.ui.soporte.TicketPrinter.buildTicket(venta, usuarioTicket);
+            return TicketTexto.armar(venta, usuarioTicket);
         } catch (javax.persistence.NoResultException e) {
             throw new SQLException("Venta no encontrada: " + ventaId, e);
         } catch (RuntimeException e) {

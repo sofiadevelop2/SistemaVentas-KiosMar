@@ -223,7 +223,7 @@ public class PointOfSaleFrameTest {
             // 3. Esperar a que la vista se reinicie: es la señal de que la venta terminó.
             esperar(() -> find(frame, JLabel.class).stream().anyMatch(l -> "Items: 0".equals(l.getText())), 5000);
 
-            // 4. No se espera TicketPreviewDialog: TicketPrinter.buildTicket() lee
+            // 4. No se espera TicketPreviewDialog: TicketTexto.armar() lee
             //    la configuración del negocio vía ConfiguracionDAO (DAO = clase de
             //    acceso a datos), que usa SQL nativo de MySQL (ON DUPLICATE KEY
             //    UPDATE) no soportado por H2. VentaService.construirTextoTicket
