@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 94: nuevo molde común de los ABM, `ui/soporte/ListadoAbm` (patrón Template Method): filtros (Buscar, Limpiar, Mostrar Inactivos), botonera (Nuevo, Eliminar/Reactivar, ayuda de doble clic, acciones de fila y de pantalla), tabla (id oculto, etiqueta de estado, filas inactivas con tinte, botones grises hasta elegir), doble clic para editar, baja con DialogoBaja y el mismo manejo de errores. Cambiar algo de los ABM es tocar un archivo. Categorías ya usa el molde (de 349 a ~110 líneas) y suma Reactivar. Probado en la pantalla real (reactivar una categoría de prueba). 3 tests nuevos (294).
 - 93: Reportes → Fiado: "Refrescar" pasa a "Buscar" como en el resto. Borrado CuentaCorrienteService.ResumenVencidas (no lo usaba nadie). La columna auditoria.ip_address queda (ya estaba oculta en Logs; sacarla de la base no aporta).
 - 92: colores sueltos a Theme en Usuarios, Resumen de turno, Movimiento manual de caja, Avisos y Proveedores. Ya no queda ningún Color.X ni new Color( fuera de Theme (verificado con grep): todos los colores se cambian en un solo archivo.
 - 91: colores sueltos a Theme en Categorías, Clientes, Control de Caja, Apertura de Caja y Cuentas a Pagar.
