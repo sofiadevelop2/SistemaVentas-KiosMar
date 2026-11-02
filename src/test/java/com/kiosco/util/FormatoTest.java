@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import org.junit.Test;
 
 /**
- * Pruebas de {@code Formato.parsearImporte}: lectura de importes escritos a mano, con coma o
+ * Pruebas de {@code Formato.parsearImporte} e {@code importeOCero}: lectura de importes escritos a mano, con coma o
  * punto decimal y con punto de miles. No necesita base de datos.
  */
 public class FormatoTest {
@@ -33,5 +33,18 @@ public class FormatoTest {
                 // correcto
             }
         }
+    }
+
+    /**
+     * Mientras se tipea un monto: el formato argentino con punto de miles se lee bien, y lo
+     * vacío o inválido cuenta como cero. Antes las pantallas de cobro leían "1.500,50" como 0.
+     */
+    @Test
+    public void importeOCero_leeMilesYDaCeroSiNoEsNumero() {
+        assertEquals(new BigDecimal("1500.50"), Formato.importeOCero("1.500,50"));
+        assertEquals(new BigDecimal("200"), Formato.importeOCero("200"));
+        assertEquals(BigDecimal.ZERO, Formato.importeOCero(""));
+        assertEquals(BigDecimal.ZERO, Formato.importeOCero("abc"));
+        assertEquals(BigDecimal.ZERO, Formato.importeOCero(null));
     }
 }

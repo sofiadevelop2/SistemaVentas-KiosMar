@@ -1,16 +1,31 @@
 package com.kiosco.ui;
 
-import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
+import com.kiosco.constants.SinPermisoException;
 import com.kiosco.constants.TipoMovimientoCC;
+import com.kiosco.model.CcMovimiento;
+import com.kiosco.model.Cliente;
+import com.kiosco.model.CuentaCorriente;
+import com.kiosco.model.Usuario;
+import com.kiosco.service.ClienteService;
+import com.kiosco.service.CuentaCorrienteService;
+import com.kiosco.ui.soporte.Accesibilidad;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.BarraResumen;
+import com.kiosco.ui.soporte.FilaDeControles;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.Formato;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.Font;
+import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Date;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -21,21 +36,17 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.SwingUtilities;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
 
-import com.kiosco.model.CcMovimiento;
-import com.kiosco.model.Cliente;
-import com.kiosco.model.CuentaCorriente;
-import com.kiosco.model.Usuario;
-import com.kiosco.service.ClienteService;
-import com.kiosco.service.CuentaCorrienteService;
 
 /**
  * Pantalla de cuentas corrientes (CC) y fiados. El fiado es la venta a crédito: el cliente se
@@ -102,9 +113,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private DefaultTableModel modelMov;
     private JComboBox<String> cmbTipo;
     /** Rango de fechas del historial: selectores de fecha, como en las demás pantallas. */
-    private javax.swing.JSpinner spnDesde, spnHasta;
+    private JSpinner spnDesde, spnHasta;
     /** Pie del historial: saldo, límite y disponible de la cuenta elegida. */
-    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
+    private final BarraResumen barraResumen = new BarraResumen();
     /** Movimientos de la cuenta seleccionada; sobre esta lista se aplican los filtros sin volver a consultar. */
     private List<CcMovimiento> movimientosCargados;
 
@@ -119,9 +130,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         this.ccService = new CuentaCorrienteService();
         this.clienteService = new ClienteService();
 
-        initComponents();
+        construirPantalla();
         setSize(1100, 720);
-        loadData();
+        cargarDatos();
     }
 
     /**
@@ -130,29 +141,36 @@ public class CuentasCorrientesFrame extends JInternalFrame {
      * movimientos.
      * Ambas partes van en un divisor ajustable. Los clics sobre la tabla de cuentas cargan el historial.
      */
-    private void initComponents() {
+    private void construirPantalla() {
         setLayout(new BorderLayout());
+        add(armarBusquedaYAcciones(), BorderLayout.NORTH);
 
-        // ===== ARRIBA: cuentas + acciones =====
-        JPanel pTop = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, armarTablaDeCuentas(), armarHistorial());
+        split.setResizeWeight(0.45);
+        add(split, BorderLayout.CENTER);
+    }
+
+    /** Arriba: búsqueda de cliente y los botones que actúan sobre la cuenta elegida. */
+    private JPanel armarBusquedaYAcciones() {
+        JPanel pTop = FilaDeControles.panel();
         pTop.add(new JLabel("Buscar Cliente:"));
         txtBuscar = new JTextField(20);
         pTop.add(txtBuscar);
         // Buscar y Limpiar, como en los demás listados.
         JButton btnBuscar = new JButton("Buscar");
-        btnBuscar.addActionListener(e -> loadData());
+        btnBuscar.addActionListener(e -> cargarDatos());
         pTop.add(btnBuscar);
         JButton btnLimpiar = new JButton("Limpiar");
         btnLimpiar.addActionListener(e -> {
             txtBuscar.setText("");
-            loadData();
+            cargarDatos();
         });
         pTop.add(btnLimpiar);
-        txtBuscar.addActionListener(e -> loadData());
+        txtBuscar.addActionListener(e -> cargarDatos());
 
-        JPanel pAcc = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JPanel pAcc = FilaDeControles.panel();
         pAcc.setBorder(BorderFactory.createEmptyBorder(2, 6, 6, 6)); // mismo espacio que la barra de acciones de los otros listados
-        // Los tres actúan sobre la cuenta elegida: grises hasta que haya una (ver onSeleccionarCuenta).
+        // Los tres actúan sobre la cuenta elegida: grises hasta que haya una (ver alSeleccionarCuenta).
         btnConfig = new JButton("Configurar Límite/Estado");
         btnConfig.setEnabled(false);
         btnPago = new JButton("Registrar Pago de Deuda");
@@ -170,11 +188,15 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         btnEditarCliente.addActionListener(e -> editarCliente());
         pAcc.add(btnEditarCliente);
 
+
         JPanel pNorth = new JPanel(new BorderLayout());
         pNorth.add(pTop, BorderLayout.NORTH);
         pNorth.add(pAcc, BorderLayout.CENTER);
-        add(pNorth, BorderLayout.NORTH);
+        return pNorth;
+    }
 
+    /** Tabla de cuentas: un renglón por cliente con su límite, deuda y disponible. */
+    private JPanel armarTablaDeCuentas() {
         // Tabla de cuentas.
         // "ID Cliente" va al final y oculta: como el nombre se guarda como texto,
         // hace falta el id para identificar al cliente y abrir su ficha.
@@ -187,31 +209,34 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         table.setDefaultRenderer(Object.class, new EstadoDeudaRenderer());
         ocultarColumna(COL_ID);
         ocultarColumna(COL_ID_CLIENTE);
-        table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(com.kiosco.ui.soporte.Theme.badgeRenderer());
+        table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(Theme.badgeRenderer());
         // Las columnas de importes se muestran con el formato de moneda del sistema
         // y no con el toString del BigDecimal ("1500.00").
         for (int col : new int[]{COL_LIMITE, COL_DEUDA, COL_DISPONIBLE}) {
             table.getColumnModel().getColumn(col).setCellRenderer(new MonedaRenderer());
         }
         table.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) onSeleccionarCuenta();
+            if (!e.getValueIsAdjusting()) alSeleccionarCuenta();
         });
 
         JPanel pCuentas = new JPanel(new BorderLayout());
         pCuentas.setBorder(BorderFactory.createTitledBorder("Cuentas"));
-        pCuentas.add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
+        pCuentas.add(Theme.tablaConEstadoVacio(table,
             "No hay cuentas corrientes para mostrar",
             "Probá limpiar el filtro de búsqueda"), BorderLayout.CENTER);
+        return pCuentas;
+    }
 
-        // ===== ABAJO: historial de movimientos =====
+    /** Abajo: filtros, resumen de la cuenta y la tabla de movimientos del cliente elegido. */
+    private JPanel armarHistorial() {
         JPanel pMov = new JPanel(new BorderLayout(5, 5));
         pMov.setBorder(BorderFactory.createTitledBorder("Historial de movimientos del cliente seleccionado"));
 
-        JPanel pFiltros = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JPanel pFiltros = FilaDeControles.panel();
         cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoCC.DEUDA, TipoMovimientoCC.PAGO});
         // Al elegir una cuenta, el rango se ajusta solo: desde su primer movimiento hasta hoy.
-        spnDesde = com.kiosco.ui.soporte.Theme.dateSpinner(LocalDate.now());
-        spnHasta = com.kiosco.ui.soporte.Theme.dateSpinner(LocalDate.now());
+        spnDesde = Theme.dateSpinner(LocalDate.now());
+        spnHasta = Theme.dateSpinner(LocalDate.now());
         JButton btnAplicar = new JButton("Buscar");
         btnAplicar.addActionListener(e -> filtrarMovimientos());
         JButton btnLimpiarMov = new JButton("Limpiar");
@@ -241,10 +266,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         pMovArriba.add(barraResumen, BorderLayout.CENTER);
         pMov.add(pMovArriba, BorderLayout.NORTH);
         pMov.add(new JScrollPane(tblMov), BorderLayout.CENTER);
-
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pCuentas, pMov);
-        split.setResizeWeight(0.45);
-        add(split, BorderLayout.CENTER);
+        return pMov;
     }
 
     /**
@@ -267,7 +289,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
     /** Deja la columna en el modelo pero fuera de la vista: el usuario no la ve, pero el código puede leer su valor (ids internos). */
     private void ocultarColumna(int col) {
-        javax.swing.table.TableColumn c = table.getColumnModel().getColumn(col);
+        TableColumn c = table.getColumnModel().getColumn(col);
         c.setMinWidth(0); c.setMaxWidth(0); c.setPreferredWidth(0); c.setWidth(0);
     }
 
@@ -277,7 +299,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
      * Trae todas las cuentas del service y descarta en pantalla las que no contienen el texto
      * buscado (sin distinguir mayúsculas). Solo lee; no modifica la base.
      */
-    private void loadData() {
+    private void cargarDatos() {
         try {
             List<CuentaCorriente> lista = ccService.findAll();
             tableModel.setRowCount(0);
@@ -300,7 +322,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                 });
             }
         } catch (SQLException e) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "los datos de cuentas corrientes", e);
+            UiErrores.carga(this, "los datos de cuentas corrientes", e);
         }
 
         // Al recargar se vacía el historial, porque la selección se pierde.
@@ -322,7 +344,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
      * Deuda, Editar datos del cliente), carga sus movimientos y muestra
      * el resumen de saldo, límite y disponible. Si ya no hay fila elegida, vacía el historial.
      */
-    private void onSeleccionarCuenta() {
+    private void alSeleccionarCuenta() {
         int row = table.getSelectedRow();
         btnEditarCliente.setEnabled(row >= 0);
         btnConfig.setEnabled(row >= 0);
@@ -337,7 +359,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         try {
             movimientosCargados = ccService.getMovimientos(id);
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "los movimientos de la cuenta", ex);
+            UiErrores.carga(this, "los movimientos de la cuenta", ex);
         }
         ajustarRangoFechas();
 
@@ -345,9 +367,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         BigDecimal limite = (BigDecimal) valorFila(row, COL_LIMITE);
         BigDecimal deuda  = (BigDecimal) valorFila(row, COL_DEUDA);
         BigDecimal disp   = (BigDecimal) valorFila(row, COL_DISPONIBLE);
-        barraResumen.setDatos("Saldo " + com.kiosco.util.Formato.moneda(deuda),
-            "Límite " + com.kiosco.util.Formato.moneda(limite),
-            "Disponible " + com.kiosco.util.Formato.moneda(disp));
+        barraResumen.setDatos("Saldo " + Formato.moneda(deuda),
+            "Límite " + Formato.moneda(limite),
+            "Disponible " + Formato.moneda(disp));
         // Etiqueta solo si ya no le queda crédito: es lo que hay que mirar antes de fiarle.
         boolean sinCredito = limite != null && limite.signum() > 0 && disp != null && disp.signum() <= 0;
         barraResumen.setAlerta(sinCredito ? "Llegó al límite de fiado" : null);
@@ -365,10 +387,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         if (movimientosCargados == null) return;
 
         String tipo = (String) cmbTipo.getSelectedItem();
-        LocalDate desde = com.kiosco.ui.soporte.Theme.spinnerDate(spnDesde);
-        LocalDate hasta = com.kiosco.ui.soporte.Theme.spinnerDate(spnHasta);
+        LocalDate desde = Theme.spinnerDate(spnDesde);
+        LocalDate hasta = Theme.spinnerDate(spnHasta);
         if (desde != null && hasta != null && desde.isAfter(hasta)) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "La fecha \"Desde\" es posterior a \"Hasta\".");
+            Avisos.advertencia(this, "La fecha \"Desde\" es posterior a \"Hasta\".");
             return;
         }
 
@@ -389,8 +411,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             modelMov.addRow(new Object[]{
                 fechaStr, m.getTipoMovimiento(), m.getMonto(),
                 // Saldos con formato de plata, igual que el Monto ("$3.650,00", no "3650.00").
-                m.getSaldoAnterior() != null ? com.kiosco.util.Formato.moneda(m.getSaldoAnterior()) : "",
-                m.getSaldoNuevo() != null ? com.kiosco.util.Formato.moneda(m.getSaldoNuevo()) : "",
+                m.getSaldoAnterior() != null ? Formato.moneda(m.getSaldoAnterior()) : "",
+                m.getSaldoNuevo() != null ? Formato.moneda(m.getSaldoNuevo()) : "",
                 m.getDescripcion() != null ? m.getDescripcion() : "", ventaNro, usuario
             });
         }
@@ -409,9 +431,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                     primero = m.getFechaMovimiento().toLocalDate();
             }
         }
-        java.time.ZoneId zona = java.time.ZoneId.systemDefault();
-        spnDesde.setValue(java.util.Date.from(primero.atStartOfDay(zona).toInstant()));
-        spnHasta.setValue(java.util.Date.from(hoy.atStartOfDay(zona).toInstant()));
+        ZoneId zona = ZoneId.systemDefault();
+        spnDesde.setValue(Date.from(primero.atStartOfDay(zona).toInstant()));
+        spnHasta.setValue(Date.from(hoy.atStartOfDay(zona).toInstant()));
     }
 
     // ── Acciones ──
@@ -432,7 +454,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private void abrirDialogoPago() {
         int row = table.getSelectedRow();
         if (row < 0) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione una cuenta para cobrar.");
+            Avisos.advertencia(this, "Seleccione una cuenta para cobrar.");
             return;
         }
 
@@ -441,44 +463,44 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         BigDecimal deuda = (BigDecimal) valorFila(row, COL_DEUDA);
 
         if (deuda.compareTo(BigDecimal.ZERO) <= 0) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Este cliente no tiene deuda.");
+            Avisos.advertencia(this, "Este cliente no tiene deuda.");
             return;
         }
 
         String input = JOptionPane.showInputDialog(this,
             "Cliente: " + cliente
-          + "\nDeuda total: " + com.kiosco.util.Formato.moneda(deuda)
+          + "\nDeuda total: " + Formato.moneda(deuda)
           + "\n\nIngrese monto a cobrar:", deuda);
         if (input != null && !input.isEmpty()) {
             try {
-                BigDecimal monto = com.kiosco.util.Formato.parsearImporte(input);
+                BigDecimal monto = Formato.parsearImporte(input);
                 if (monto.compareTo(BigDecimal.ZERO) <= 0) throw new NumberFormatException();
                 if (monto.compareTo(deuda) > 0) {
-                    com.kiosco.ui.soporte.Avisos.advertencia(this, "El monto no puede superar la deuda.");
+                    Avisos.advertencia(this, "El monto no puede superar la deuda.");
                     return;
                 }
 
                 // Confirmación y medio en un solo paso: un botón por cada medio con el que se
                 // puede pagar una deuda (Efectivo entra a la caja; Transferencia / QR no).
-                java.util.List<MedioPago> medios = MedioPago.paraCobrarDeuda();
+                List<MedioPago> medios = MedioPago.paraCobrarDeuda();
                 Object[] opciones = new Object[medios.size() + 1];
                 for (int i = 0; i < medios.size(); i++) opciones[i] = medios.get(i).getEtiqueta();
                 opciones[medios.size()] = "Cancelar";
                 int opt = JOptionPane.showOptionDialog(this,
-                    "Cobrar " + com.kiosco.util.Formato.moneda(monto) + " a " + cliente + ".\n¿Cómo paga?",
+                    "Cobrar " + Formato.moneda(monto) + " a " + cliente + ".\n¿Cómo paga?",
                     "Confirmar cobro", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
                     null, opciones, opciones[0]);
                 if (opt >= 0 && opt < medios.size()) {
                     ccService.registrarPagoDeuda(id, monto, medios.get(opt).getCodigo(), usuarioActual);
-                    loadData();
-                    com.kiosco.ui.soporte.Avisos.exito(this, "Pago registrado correctamente.");
+                    cargarDatos();
+                    Avisos.exito(this, "Pago registrado correctamente.");
                 }
             } catch (NumberFormatException e) {
-                com.kiosco.ui.soporte.Avisos.advertencia(this, "Monto inválido.");
-            } catch (com.kiosco.constants.SinPermisoException e) {
-                com.kiosco.ui.soporte.UiErrores.sinPermiso(this, e);
+                Avisos.advertencia(this, "Monto inválido.");
+            } catch (SinPermisoException e) {
+                UiErrores.sinPermiso(this, e);
             } catch (Exception e) {
-                com.kiosco.ui.soporte.UiErrores.operacion(this, "registrar el pago", e);
+                UiErrores.operacion(this, "registrar el pago", e);
             }
         }
     }
@@ -502,7 +524,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         try {
             Cliente cliente = clienteService.findById(idCliente);
             if (cliente == null) {
-                com.kiosco.ui.soporte.Avisos.advertencia(this, "No se encontró el cliente.");
+                Avisos.advertencia(this, "No se encontró el cliente.");
                 return;
             }
 
@@ -512,19 +534,19 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             if (!dlg.isConfirmed()) return;
 
             clienteService.save(dlg.getCliente(), usuarioActual);
-            loadData();
+            cargarDatos();
             volverASeleccionar(idCliente);
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar el cliente", ex);
+            UiErrores.operacion(this, "guardar el cliente", ex);
         }
     }
 
     /**
      * Vuelve a seleccionar al cliente recién editado.
      *
-     * loadData() limpia la tabla y con ella la selección y el historial; esta
+     * cargarDatos() limpia la tabla y con ella la selección y el historial; esta
      * reselección evita que el usuario tenga que buscar de nuevo al cliente.
      *
      * Si la fila ya no entra en el filtro de búsqueda (por ejemplo, cambió el
@@ -553,7 +575,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private void abrirConfiguracion() {
         int row = table.getSelectedRow();
         if (row < 0) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione una cuenta para configurar su límite.");
+            Avisos.advertencia(this, "Seleccione una cuenta para configurar su límite.");
             return;
         }
 
@@ -565,28 +587,28 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         if (deudaActual == null) deudaActual = BigDecimal.ZERO;
 
         JTextField txtNuevoLimite = new JTextField(limiteActual.toPlainString());
-        JPanel panel = new JPanel(new java.awt.GridLayout(0, 1, 4, 4));
+        JPanel panel = new JPanel(new GridLayout(0, 1, 4, 4));
         panel.add(new JLabel("Cliente: " + cliente));
         panel.add(new JLabel("Límite actual: $" + limiteActual));
         panel.add(new JLabel("Deuda actual: $" + deudaActual));
         panel.add(new JLabel("Nuevo límite de crédito (0 = sin límite):"));
         panel.add(txtNuevoLimite);
 
-        com.kiosco.ui.soporte.Accesibilidad.asociarEtiquetas(panel);
+        Accesibilidad.asociarEtiquetas(panel);
         int opt = JOptionPane.showConfirmDialog(this, panel, "Configurar Límite de Crédito - " + cliente,
             JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (opt != JOptionPane.OK_OPTION) return;
 
         BigDecimal nuevoLimite;
         try {
-            nuevoLimite = com.kiosco.util.Formato.parsearImporte(txtNuevoLimite.getText());
+            nuevoLimite = Formato.parsearImporte(txtNuevoLimite.getText());
         } catch (NumberFormatException ex) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "El límite debe ser un número válido.");
+            Avisos.advertencia(this, "El límite debe ser un número válido.");
             return;
         }
 
         if (nuevoLimite.compareTo(BigDecimal.ZERO) < 0) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "El límite no puede ser negativo.");
+            Avisos.advertencia(this, "El límite no puede ser negativo.");
             return;
         }
 
@@ -603,14 +625,14 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
         try {
             ccService.actualizarConfiguracion(idCC, nuevoLimite, usuarioActual);
-            loadData();
-            com.kiosco.ui.soporte.Avisos.exito(this, "Límite de crédito actualizado a $" + nuevoLimite + ".");
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+            cargarDatos();
+            Avisos.exito(this, "Límite de crédito actualizado a $" + nuevoLimite + ".");
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         } catch (IllegalArgumentException ex) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
+            Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar el limite de credito", ex);
+            UiErrores.operacion(this, "guardar el limite de credito", ex);
         }
     }
 
@@ -629,14 +651,14 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                 BigDecimal deuda = (BigDecimal) valorFila(row, COL_DEUDA);
                 String estado = (String) valorFila(row, COL_ESTADO);
                 if ("BLOQUEADA".equals(estado)) {
-                    c.setBackground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
-                    c.setForeground(com.kiosco.ui.soporte.Theme.TEXTO_SOBRE_OSCURO);
+                    c.setBackground(Theme.TEXT_INACTIVE);
+                    c.setForeground(Theme.TEXTO_SOBRE_OSCURO);
                 } else if (deuda != null && deuda.compareTo(BigDecimal.ZERO) > 0) {
-                    c.setBackground(com.kiosco.ui.soporte.Theme.FILA_PELIGRO);
-                    c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
+                    c.setBackground(Theme.FILA_PELIGRO);
+                    c.setForeground(Theme.TEXT_DANGER);
                 } else {
-                    c.setBackground(com.kiosco.ui.soporte.Theme.ROW_BACKGROUND);
-                    c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
+                    c.setBackground(Theme.ROW_BACKGROUND);
+                    c.setForeground(Theme.TEXT_PRIMARY);
                 }
             }
             return c;
@@ -658,8 +680,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                 boolean isSelected, boolean hasFocus, int row, int column) {
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             setHorizontalAlignment(SwingConstants.RIGHT);
-            if (value instanceof java.math.BigDecimal) {
-                setText(com.kiosco.util.Formato.moneda((java.math.BigDecimal) value));
+            if (value instanceof BigDecimal) {
+                setText(Formato.moneda((BigDecimal) value));
             }
             return c;
         }
@@ -674,16 +696,16 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             setHorizontalAlignment(SwingConstants.RIGHT);
-            if (value instanceof java.math.BigDecimal) {
-                setText(com.kiosco.util.Formato.moneda((java.math.BigDecimal) value));
+            if (value instanceof BigDecimal) {
+                setText(Formato.moneda((BigDecimal) value));
             }
             if (!isSelected) {
                 // Se lee contra el modelo, igual que valorFila() en la tabla de arriba.
                 String tipo = String.valueOf(
                     modelMov.getValueAt(table.convertRowIndexToModel(row), COL_MOV_TIPO));
-                if (TipoMovimientoCC.DEUDA.equals(tipo)) c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
-                else if (TipoMovimientoCC.PAGO.equals(tipo)) c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_OK);
-                else c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
+                if (TipoMovimientoCC.DEUDA.equals(tipo)) c.setForeground(Theme.TEXT_DANGER);
+                else if (TipoMovimientoCC.PAGO.equals(tipo)) c.setForeground(Theme.TEXT_OK);
+                else c.setForeground(Theme.TEXT_PRIMARY);
             }
             return c;
         }

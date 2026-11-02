@@ -63,6 +63,18 @@ public final class Formato {
         return new BigDecimal(t);
     }
 
+    /**
+     * Igual que {@link #parsearImporte}, pero un texto vacío o que no es un número da cero.
+     * Lo usan las pantallas de cobro para recalcular los totales mientras se tipea.
+     */
+    public static BigDecimal importeOCero(String texto) {
+        try {
+            return parsearImporte(texto);
+        } catch (NumberFormatException e) {
+            return BigDecimal.ZERO;
+        }
+    }
+
     /** Sólo el número, sin símbolo: para cuando el "$" ya está puesto aparte. */
     public static String numero(BigDecimal valor) {
         return MONEDA.format(valor == null ? BigDecimal.ZERO : valor);
