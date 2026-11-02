@@ -108,9 +108,6 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     /** Movimientos de la cuenta seleccionada; sobre esta lista se aplican los filtros sin volver a consultar. */
     private List<CcMovimiento> movimientosCargados;
 
-    /** Formato día/mes/año de los filtros de fecha del historial. */
-    private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
     /**
      * Crea la ventana y carga la lista de cuentas.
      *

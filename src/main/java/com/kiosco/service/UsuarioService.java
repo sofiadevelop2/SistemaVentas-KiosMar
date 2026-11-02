@@ -470,8 +470,8 @@ public class UsuarioService {
     
     /**
      * Elimina definitivamente un usuario. Reglas: nadie puede eliminarse a sí mismo (el
-     * sistema quedaría sin quien lo administre) y no se elimina a quien tiene historial
-     * de ventas, movimientos de caja o auditoría, porque se perdería quién hizo cada
+     * sistema quedaría sin quien lo administre) y no se elimina a quien tiene operaciones
+     * registradas (ventas, compras, caja, stock, fiado o auditoría), porque se perdería quién hizo cada
      * operación; en ese caso corresponde desactivarlo con {@link #toggleActivo}.
      * Se audita como {@code ELIMINAR_USUARIO}.
      *
@@ -487,8 +487,8 @@ public class UsuarioService {
         // Un usuario con historial no se borra: se desactiva.
         if (usuarioDAO.tieneHistorial(usuarioId))
             throw new IllegalStateException(
-                "No se puede eliminar: el usuario tiene historial de ventas, " +
-                "movimientos de caja o registros de auditoría.");
+                "No se puede eliminar: el usuario tiene operaciones registradas " +
+                "(ventas, compras, caja, stock, fiado o auditoría). Desactivalo.");
         
         usuarioDAO.delete(usuarioId);
         PermissionManager.getInstance().invalidateUserCache(usuarioId);

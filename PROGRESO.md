@@ -54,7 +54,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - no se vende un producto ni a un cliente desactivado (control en el POS y en el service);
   - un producto con stock no se desactiva;
   - nada con historial se borra: se desactiva.
-- **Tests:** 300, todos en verde.
+- **Tests:** 302, todos en verde.
 - **Documentación:** una sola guía, `docs/GUIA-EXPOSICION.md`, para la defensa.
 
 ## Pendiente
@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 113: arreglos del diagnóstico final. Borrar un usuario revisaba solo ventas, auditoría y turnos de caja; ahora revisa las 11 referencias a usuarios (compras, pagos, caja, fiado, stock…), así un usuario que solo tiene, por ejemplo, un movimiento de stock da el mensaje "Desactivalo" en vez de un error de la base (reproducido con un test que fallaba con el código viejo). La guía de exposición nombraba presenter.agregarProducto, borrado en la 102: ahora dice buscarProductos/agregarProductoSeleccionado. Fuera una constante sin uso en Cuentas Corrientes y una línea redundante repetida en CompraService. UsuarioServiceBorradoTest (2). Suite 302.
 - 112: el aviso de éxito ("Cambios guardados", "Cliente guardado", etc.) deja de ser el cartel oscuro de abajo que se iba solo y pasa a ventana "Listo" con "Aceptar", como los demás avisos. Un solo archivo (Avisos.exito) cambia los 18 lugares; −30 líneas del cartel. En el punto de venta la ventana del ticket ya confirma la venta, así que el aviso aparte solo sale si no hubo ticket (no se abren dos ventanas por venta). AvisosTest reescrito. Suite 300.
 - 111: auditoría por capa, parte 12 (fin del model): fuera get/setFechaCreacion de Rol y Usuario, VentaDetalle.setDescuentoPorcentaje y CompraDetalle.descripcion (nadie la llenaba, así que la línea de Detalle de compra que la usaba nunca corría). El detector da 0 accesores sin uso en todo el model. Detalle de compra, Exportación y Usuarios comparados en MariaDB con el código viejo: iguales. Suite 301.
 - 110: auditoría por capa, parte 11 (fechas de alta sin uso): fuera get/setFechaCreacion de Categoria, Proveedor, Producto y Cliente, get/setFechaActualizacion de Producto y getFechaCreacion/getFechaUltimaCompra de CuentaCorriente y Cliente. Los campos quedan: son columnas de la tabla. Probado en MariaDB: las 4 ABM abren con sus datos y guardan una edición. −19 líneas. Suite 301.

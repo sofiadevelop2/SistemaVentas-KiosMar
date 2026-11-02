@@ -296,7 +296,7 @@ public class CompraService {
             // Se bloquea la fila hasta el commit: el stock se lee y se reescribe, y una venta
             // simultánea del mismo producto no puede colarse en el medio.
             Producto producto = em.find(Producto.class,
-                d.getProducto() != null ? d.getProducto().getId() : d.getProductoId(),
+                d.getProductoId(),
                 LockModeType.PESSIMISTIC_WRITE);
             if (producto == null) continue;
 
@@ -335,7 +335,7 @@ public class CompraService {
             // Se bloquea la fila hasta el commit: el stock se lee y se reescribe, y una venta
             // simultánea del mismo producto no puede colarse en el medio.
             Producto producto = em.find(Producto.class,
-                d.getProducto() != null ? d.getProducto().getId() : d.getProductoId(),
+                d.getProductoId(),
                 LockModeType.PESSIMISTIC_WRITE);
             if (producto == null) continue;
 

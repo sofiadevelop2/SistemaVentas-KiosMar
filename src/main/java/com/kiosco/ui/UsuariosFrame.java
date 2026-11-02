@@ -33,7 +33,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     @Override protected String entidadConArticulo() { return "el usuario"; }
     @Override protected String entidadPlural() { return "usuarios"; }
     @Override protected String aclaracionAlEliminar() {
-        return "Solo se puede eliminar si no registró ventas, movimientos de caja ni auditoría.";
+        return "Solo se puede eliminar si no registró ninguna operación (ventas, compras, caja, stock, fiado o auditoría).";
     }
 
     @Override protected String[] columnas() { return new String[]{"Usuario", "Rol", "Nombre", "Email", "Estado"}; }
