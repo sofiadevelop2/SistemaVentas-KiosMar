@@ -285,7 +285,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         right.setLayout(new BoxLayout(right, BoxLayout.Y_AXIS));
         right.setPreferredSize(new Dimension(340, 10));
 
-        lblSubtotal = etiquetaDeValor("$0.00", 13, Theme.TEXT_PRIMARY);
+        lblSubtotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
         agregarFila(right, filaEtiquetaValor(tituloDeSeccion("Subtotal:"), lblSubtotal));
         right.add(Box.createVerticalStrut(10));
         agregarFila(right, separador());
@@ -294,7 +294,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         JLabel capTotal = tituloDeSeccion("TOTAL:");
         capTotal.setFont(Theme.FONT_RESUMEN);
         capTotal.setForeground(Theme.TEXT_PRIMARY);
-        lblTotal = etiquetaDeValor("$0.00", 24, Theme.TEXT_PRIMARY);
+        lblTotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 24, Theme.TEXT_PRIMARY);
         agregarFila(right, filaEtiquetaValor(capTotal, lblTotal));
         right.add(Box.createVerticalStrut(16));
 
@@ -310,11 +310,11 @@ public class NuevaCompraFrame extends JInternalFrame {
         agregarFila(right, pMetodosContainer);
         right.add(Box.createVerticalStrut(10));
 
-        lblAbonado = etiquetaDeValor("$0.00", 13, Theme.TEXT_PRIMARY);
+        lblAbonado = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
         agregarFila(right, filaEtiquetaValor(tituloDeSeccion("ABONADO:"), lblAbonado));
         right.add(Box.createVerticalStrut(6));
 
-        lblSaldo = etiquetaDeValor("$0.00", 22, VERDE_OK);
+        lblSaldo = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 22, VERDE_OK);
         agregarFila(right, filaEtiquetaValor(tituloDeSeccion("SALDO (DEUDA)"), lblSaldo));
         right.add(Box.createVerticalStrut(8));
 
@@ -324,7 +324,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         agregarFila(right, alinearIzquierda(lblHintPago));
         right.add(Box.createVerticalStrut(18));
 
-        btnGuardar = new JButton("Registrar compra · $0.00");
+        btnGuardar = new JButton("Registrar compra · " + Formato.moneda(BigDecimal.ZERO));
         btnGuardar.setFont(Theme.FONT_DESTACADO);
         Theme.primary(btnGuardar);
         btnGuardar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));

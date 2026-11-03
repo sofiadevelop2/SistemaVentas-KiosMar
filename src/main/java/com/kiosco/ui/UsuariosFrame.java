@@ -2,13 +2,18 @@ package com.kiosco.ui;
 
 import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
+import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.ListadoAbm;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.util.Formato;
 
-import javax.swing.*;
 import java.awt.BorderLayout;
 import java.awt.Window;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import javax.swing.*;
+
 
 /**
  * ABM de usuarios del sistema. La pantalla la arma {@link ListadoAbm}; acá va lo propio: columnas
@@ -49,7 +54,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     @Override protected String nombre(Usuario u) { return u.getUsername(); }
     @Override protected boolean estaActivo(Usuario u) { return u.isActivo(); }
     @Override protected Object[] fila(Usuario u) {
-        return new Object[]{u.getUsername(), u.getRol() != null ? u.getRol().getNombre() : "-",
+        return new Object[]{u.getUsername(), u.getRol().getNombre(),
             u.getNombreCompleto(), u.getEmail(), u.isActivo()};
     }
 
@@ -71,7 +76,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
         dialog.setVisible(true);
         if (dialog.isConfirmed()) {
             usuarioService.save(dialog.getUsuario(), dialog.getPasswordIngresado(), usuarioActual);
-            com.kiosco.ui.soporte.Avisos.exito(this, "Usuario creado exitosamente.");
+            Avisos.exito(this, "Usuario creado exitosamente.");
         }
     }
 
@@ -109,12 +114,12 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     private void mostrarPasswordTemporal(String username, String temporal) {
         JTextField campo = new JTextField(temporal);
         campo.setEditable(false);
-        campo.setFont(com.kiosco.ui.soporte.Theme.FONT_MONO_GRANDE);
+        campo.setFont(Theme.FONT_MONO_GRANDE);
         campo.setHorizontalAlignment(JTextField.CENTER);
 
         JPanel panel = new JPanel(new BorderLayout(0, 8));
         panel.add(new JLabel("<html>Contraseña temporal para <b>"
-                + com.kiosco.util.Formato.htmlSeguro(username) + "</b>:</html>"),
+                + Formato.htmlSeguro(username) + "</b>:</html>"),
                   BorderLayout.NORTH);
         panel.add(campo, BorderLayout.CENTER);
         panel.add(new JLabel("<html><i>Anotala o copiala ahora: no se vuelve a mostrar.<br>"

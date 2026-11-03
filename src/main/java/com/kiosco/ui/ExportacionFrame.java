@@ -1,16 +1,19 @@
 package com.kiosco.ui;
 
-import com.kiosco.service.CuentaCorrienteService;
-import com.kiosco.service.ProductoService;
-import com.kiosco.service.VentaService;
+import com.kiosco.constants.Permisos;
+import com.kiosco.constants.SinPermisoException;
+import com.kiosco.model.Cliente;
 import com.kiosco.model.CuentaCorriente;
 import com.kiosco.model.Producto;
-import com.kiosco.model.Venta;
-import com.kiosco.model.Cliente;
 import com.kiosco.model.Usuario;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
+import com.kiosco.model.Venta;
+import com.kiosco.service.CuentaCorrienteService;
+import com.kiosco.service.ProductoService;
+import com.kiosco.service.UsuarioService;
+import com.kiosco.service.VentaService;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.CsvUtil;
 
 import java.awt.*;
 import java.awt.event.ActionListener;
@@ -20,6 +23,10 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+
 
 /**
  * Pantalla de exportación / backup de datos. Sirve para sacar información del sistema
@@ -74,37 +81,37 @@ public class ExportacionFrame extends JInternalFrame {
         this.cuentaCorrienteService = new CuentaCorrienteService();
 
         // Se arma en tres pasos: componentes, distribución en pantalla y eventos.
-        initializeComponents();
-        setupLayout();
-        setupEvents();
+        construirPantalla();
+        ubicarComponentes();
+        conectarEventos();
         
         setSize(1100, 700);
     }
 
     /** Crea las tablas, los campos de fecha y los botones de cada pestaña (sin ubicarlos todavía). */
-    private void initializeComponents() {
+    private void construirPantalla() {
         tabs = new JTabbedPane();
         btnExportar = new JButton("Exportar Tabla Actual (CSV)");
 
         // Configuración Tabla Productos
-        modelProductos = createModel(new Object[]{"ID", "Código", "Nombre", "Categoría", "Proveedor", "Precio", "Stock", "Activo"});
+        modelProductos = crearModelo(new Object[]{"ID", "Código", "Nombre", "Categoría", "Proveedor", "Precio", "Stock", "Activo"});
         tblProductos = new JTable(modelProductos);
 
         // Configuración Tabla Ventas
         txtVentasDesde = new JTextField(LocalDate.now().format(DF), 10);
         txtVentasHasta = new JTextField(LocalDate.now().format(DF), 10);
         btnVentasCargar = new JButton("Cargar Ventas");
-        modelVentas = createModel(new Object[]{"ID", "Nro", "Fecha", "Cliente", "Total", "Estado", "Tipo", "Usuario"});
+        modelVentas = crearModelo(new Object[]{"ID", "Nro", "Fecha", "Cliente", "Total", "Estado", "Tipo", "Usuario"});
         tblVentas = new JTable(modelVentas);
 
         // Configuración Tabla Fiados (Cuentas Corrientes)
         btnFiadosCargar = new JButton("Cargar Cuentas con Deuda");
-        modelFiados = createModel(new Object[]{"ID", "Cliente", "Teléfono", "Límite", "Deuda", "Vencimiento", "Estado"});
+        modelFiados = crearModelo(new Object[]{"ID", "Cliente", "Teléfono", "Límite", "Deuda", "Vencimiento", "Estado"});
         tblFiados = new JTable(modelFiados);
     }
 
     /** Crea un modelo de tabla de solo lectura con las columnas indicadas. */
-    private DefaultTableModel createModel(Object[] columns) {
+    private DefaultTableModel crearModelo(Object[] columns) {
         return new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int col) { return false; }
@@ -112,21 +119,21 @@ public class ExportacionFrame extends JInternalFrame {
     }
 
     /** Ubica el botón Exportar arriba y las tres pestañas en el centro. */
-    private void setupLayout() {
+    private void ubicarComponentes() {
         setLayout(new BorderLayout());
         JPanel top = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         top.add(btnExportar);
 
-        tabs.addTab("Productos", buildPanel(new JButton("Cargar Todos"), tblProductos, e -> cargarProductos()));
-        tabs.addTab("Ventas", buildVentasPanel());
-        tabs.addTab("Fiados / Cuentas", buildPanel(btnFiadosCargar, tblFiados, null));
+        tabs.addTab("Productos", armarPanel(new JButton("Cargar Todos"), tblProductos, e -> cargarProductos()));
+        tabs.addTab("Ventas", armarPanelVentas());
+        tabs.addTab("Fiados / Cuentas", armarPanel(btnFiadosCargar, tblFiados, null));
 
         add(top, BorderLayout.NORTH);
         add(tabs, BorderLayout.CENTER);
     }
 
     /** Arma una pestaña genérica: barra con el botón de carga arriba y la tabla debajo. */
-    private JPanel buildPanel(JButton btn, JTable table, ActionListener loader) {
+    private JPanel armarPanel(JButton btn, JTable table, ActionListener loader) {
         JPanel p = new JPanel(new BorderLayout());
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
         if (loader != null) btn.addActionListener(loader);
@@ -137,7 +144,7 @@ public class ExportacionFrame extends JInternalFrame {
     }
 
     /** Arma la pestaña de ventas, con los campos de fecha Desde/Hasta y el botón de carga. */
-    private JPanel buildVentasPanel() {
+    private JPanel armarPanelVentas() {
         JPanel p = new JPanel(new BorderLayout());
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
         bar.add(new JLabel("Desde:")); bar.add(txtVentasDesde);
@@ -150,9 +157,9 @@ public class ExportacionFrame extends JInternalFrame {
 
     /**
      * Conecta los botones de carga de Ventas y Fiados y el de exportar. La pestaña
-     * Productos conecta su botón en {@code buildPanel}, al armarse.
+     * Productos conecta su botón en {@code armarPanel}, al armarse.
      */
-    private void setupEvents() {
+    private void conectarEventos() {
         btnVentasCargar.addActionListener(e -> cargarVentas());
         btnFiadosCargar.addActionListener(e -> cargarFiados());
         btnExportar.addActionListener(e -> exportarTablaActual());
@@ -193,13 +200,13 @@ public class ExportacionFrame extends JInternalFrame {
                 modelVentas.addRow(new Object[]{
                     v.getId(), v.getNumeroVenta(), v.getFechaVenta(), v.getClienteNombre(),
                     v.getTotalVenta(), v.getEstadoVenta(), v.getTipoVenta(),
-                    v.getUsuario() != null ? v.getUsuario().getUsername() : ""
+                    v.getUsuario().getUsername()
                 });
             }
         } catch (DateTimeParseException ex) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Formato de fecha incorrecto (dd/MM/yyyy)");
+            Avisos.advertencia(this, "Formato de fecha incorrecto (dd/MM/yyyy)");
         } catch (SQLException ex) { error("cargar las ventas", ex); }
-        catch (com.kiosco.constants.SinPermisoException ex) { com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex); }
+        catch (SinPermisoException ex) { UiErrores.sinPermiso(this, ex); }
     }
 
     /**
@@ -236,10 +243,10 @@ public class ExportacionFrame extends JInternalFrame {
      */
     private void exportarTablaActual() {
         // Exportar saca datos del sistema: exige REPORTES_EXPORTAR.
-        if (!new com.kiosco.service.UsuarioService().hasPermission(usuarioActual,
-                com.kiosco.constants.Permisos.REPORTES_EXPORTAR)) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, new com.kiosco.constants.SinPermisoException(
-                com.kiosco.constants.Permisos.REPORTES_EXPORTAR, "No tiene permiso para exportar reportes."));
+        if (!new UsuarioService().hasPermission(usuarioActual,
+                Permisos.REPORTES_EXPORTAR)) {
+            UiErrores.sinPermiso(this, new SinPermisoException(
+                Permisos.REPORTES_EXPORTAR, "No tiene permiso para exportar reportes."));
             return;
         }
         // 1) La pestaña activa define qué tabla se exporta.
@@ -247,7 +254,7 @@ public class ExportacionFrame extends JInternalFrame {
                        (tabs.getSelectedIndex() == 1) ? tblVentas : tblFiados;
         
         if (table.getRowCount() == 0) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "No hay datos para exportar en la tabla seleccionada.");
+            Avisos.advertencia(this, "No hay datos para exportar en la tabla seleccionada.");
             return;
         }
 
@@ -262,25 +269,25 @@ public class ExportacionFrame extends JInternalFrame {
                 // Se usa getValueAt de la vista, así sale lo que el usuario ve en pantalla.
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < table.getColumnCount(); i++) {
-                    sb.append(com.kiosco.util.CsvUtil.celda(table.getColumnName(i))).append(i == table.getColumnCount()-1 ? "" : String.valueOf(com.kiosco.util.CsvUtil.SEPARADOR));
+                    sb.append(CsvUtil.celda(table.getColumnName(i))).append(i == table.getColumnCount()-1 ? "" : String.valueOf(CsvUtil.SEPARADOR));
                 }
                 sb.append("\n");
                 for (int r = 0; r < table.getRowCount(); r++) {
                     for (int c = 0; c < table.getColumnCount(); c++) {
                         Object val = table.getValueAt(r, c);
-                        sb.append(com.kiosco.util.CsvUtil.celda(val)).append(c == table.getColumnCount()-1 ? "" : String.valueOf(com.kiosco.util.CsvUtil.SEPARADOR));
+                        sb.append(CsvUtil.celda(val)).append(c == table.getColumnCount()-1 ? "" : String.valueOf(CsvUtil.SEPARADOR));
                     }
                     sb.append("\n");
                 }
                 // 5) Se escribe en UTF-8 con BOM para que Excel respete las tildes.
-                com.kiosco.util.CsvUtil.escribir(path, sb.toString());
-                com.kiosco.ui.soporte.Avisos.info(this, "Exportación exitosa en: " + path);
+                CsvUtil.escribir(path, sb.toString());
+                Avisos.info(this, "Exportación exitosa en: " + path);
             } catch (Exception ex) { error("exportar el archivo", ex); }
         }
     }
 
     /** Informa un error de operación delegando en UiErrores, para que mensaje y registro (log) sean iguales en todo el sistema. */
     private void error(String m, Exception e) {
-        com.kiosco.ui.soporte.UiErrores.operacion(this, m, e);
+        UiErrores.operacion(this, m, e);
     }
 }

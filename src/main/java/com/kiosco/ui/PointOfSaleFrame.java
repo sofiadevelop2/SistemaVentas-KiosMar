@@ -294,10 +294,10 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         JPanel pRes = new JPanel(new GridLayout(4, 2, 5, 4));
         pRes.setBorder(new TitledBorder("Resumen"));
         pRes.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
-        lblSubtotal = etiquetaDerecha("$0.00");
-        lblDescMonto = etiquetaDerecha("-$0.00"); lblDescMonto.setForeground(Theme.TEXT_OK);
-        lblDeudaMonto = etiquetaDerecha("+$0.00"); lblDeudaMonto.setForeground(Theme.TEXT_DANGER);
-        lblTotal = etiquetaDerecha("$0.00"); lblTotal.setFont(Theme.FONT_TOTAL);
+        lblSubtotal = etiquetaDerecha(Formato.moneda(BigDecimal.ZERO));
+        lblDescMonto = etiquetaDerecha("-" + Formato.moneda(BigDecimal.ZERO)); lblDescMonto.setForeground(Theme.TEXT_OK);
+        lblDeudaMonto = etiquetaDerecha("+" + Formato.moneda(BigDecimal.ZERO)); lblDeudaMonto.setForeground(Theme.TEXT_DANGER);
+        lblTotal = etiquetaDerecha(Formato.moneda(BigDecimal.ZERO)); lblTotal.setFont(Theme.FONT_TOTAL);
         lblDescRowLabel = new JLabel("Descuento:");
         lblDeudaRowLabel = new JLabel("Pago de Deuda:");
         pRes.add(new JLabel("Subtotal:")); pRes.add(lblSubtotal);
@@ -661,7 +661,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         // Lo que pide cada medio sale de lo que declara en MedioPago, no de su nombre.
         if (medio.afectaCaja()) {
             // El que paga con billetes puede entregar de más: se muestra el vuelto.
-            m.lblVuelto = new JLabel("Vuelto: $0.00");
+            m.lblVuelto = new JLabel("Vuelto: " + Formato.moneda(BigDecimal.ZERO));
             m.lblVuelto.setForeground(Theme.TEXT_OK);
             m.lblVuelto.setAlignmentX(Component.LEFT_ALIGNMENT);
             panel.add(m.lblVuelto);
@@ -829,7 +829,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         if (txtBuscarCli != null) { suprimirBusquedaCliente = true; txtBuscarCli.setText(""); suprimirBusquedaCliente = false; }
         if (txtBuscarProd != null) txtBuscarProd.setText("");
 
-        lblSubtotal.setText("$0.00"); lblTotal.setText("$0.00");
+        lblSubtotal.setText(Formato.moneda(BigDecimal.ZERO)); lblTotal.setText(Formato.moneda(BigDecimal.ZERO));
         subtotalActual = BigDecimal.ZERO; totalActual = BigDecimal.ZERO; descuentoActual = BigDecimal.ZERO;
         if (txtDescPorcentaje != null) txtDescPorcentaje.setText("");
         if (txtDescMonto != null) txtDescMonto.setText("");
