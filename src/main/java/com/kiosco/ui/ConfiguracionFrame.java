@@ -1,6 +1,18 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.SinPermisoException;
+import com.kiosco.model.Usuario;
+import com.kiosco.service.BackupService;
+import com.kiosco.service.ConfiguracionService;
+import com.kiosco.ui.soporte.Accesibilidad;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+
 import java.awt.BorderLayout;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -19,14 +31,12 @@ import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JScrollPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-import com.kiosco.service.ConfiguracionService;
-import com.kiosco.service.BackupService;
 
 /**
  * Ventana interna (JInternalFrame: una ventana hija dentro de la ventana
@@ -74,7 +84,7 @@ public class ConfiguracionFrame extends JInternalFrame {
      * Usuario con la sesión abierta; se pasa a los services para que verifiquen su
      * permiso y dejen constancia de quién cambió cada opción.
      */
-    private final com.kiosco.model.Usuario usuarioActual;
+    private final Usuario usuarioActual;
 
     // Un campo de texto por opción; se llenan en cargar() y se leen en guardar().
     private JTextField txtNombre, txtDireccion, txtTelefono;
@@ -99,17 +109,17 @@ public class ConfiguracionFrame extends JInternalFrame {
      * @param usuarioActual usuario logueado; los services usan su permiso para
      *                      aceptar o rechazar los cambios
      */
-    public ConfiguracionFrame(com.kiosco.model.Usuario usuarioActual) {
+    public ConfiguracionFrame(Usuario usuarioActual) {
         super("Configuración del Sistema", true, true, true, true);
         this.usuarioActual = usuarioActual;
         this.cfg = new ConfiguracionService();
         this.backupService = new BackupService();
-        initUI();
+        construirPantalla();
         cargar();
         // pack() ajusta la ventana al alto real del formulario (incluida la sección de
         // Respaldo); un tamaño fijo cortaría el contenido.
         pack();
-        setMinimumSize(new java.awt.Dimension(640, 560));
+        setMinimumSize(new Dimension(640, 560));
     }
 
     /**
@@ -119,7 +129,7 @@ public class ConfiguracionFrame extends JInternalFrame {
      * valores
      * se cargan después en {@code cargar()}.
      */
-    private void initUI() {
+    private void construirPantalla() {
         setLayout(new BorderLayout());
 
         JPanel form = new JPanel(new GridBagLayout());
@@ -130,6 +140,21 @@ public class ConfiguracionFrame extends JInternalFrame {
         g.fill = GridBagConstraints.HORIZONTAL;
 
         int y = 0;
+        y = agregarDatosGenerales(form, g, y);
+        y = agregarLogo(form, g, y);
+        agregarRespaldo(form, g, y);
+
+        JScrollPane scrollForm = new JScrollPane(form,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollForm.setBorder(null);
+        scrollForm.getVerticalScrollBar().setUnitIncrement(16);
+        add(scrollForm, BorderLayout.CENTER);
+
+        add(armarBotonGuardar(), BorderLayout.SOUTH);
+    }
+
+    /** Local, transferencia, fiado, stock, ventas, seguridad y pie del ticket. Devuelve la fila siguiente. */
+    private int agregarDatosGenerales(JPanel form, GridBagConstraints g, int y) {
         y = seccion(form, g, y, "DATOS DEL LOCAL");
         txtNombre = campo(form, g, y++, "Nombre del local:");
         txtDireccion = campo(form, g, y++, "Dirección:");
@@ -156,15 +181,18 @@ public class ConfiguracionFrame extends JInternalFrame {
 
         y = seccion(form, g, y, "TICKET / LOGIN");
         txtPie = campo(form, g, y++, "Pie del ticket:");
+        return y;
+    }
 
-        // Logo: campo con la ruta del archivo más un botón para elegirlo en disco.
+    /** Logo del login: la ruta del archivo y un botón para elegirlo en disco. Devuelve la fila siguiente. */
+    private int agregarLogo(JPanel form, GridBagConstraints g, int y) {
         g.gridx = 0;
         g.gridy = y;
         g.weightx = 0;
         form.add(new JLabel("Logo (login):"), g);
         txtLogo = new JTextField(22);
         JButton btnExaminar = new JButton("Examinar...");
-        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnExaminar, "Examinar logo del login");
+        Accesibilidad.nombreExplicito(btnExaminar, "Examinar logo del login");
         btnExaminar.addActionListener(e -> elegirLogo());
         JPanel pLogo = new JPanel(new BorderLayout(6, 0));
         pLogo.add(txtLogo, BorderLayout.CENTER);
@@ -173,9 +201,11 @@ public class ConfiguracionFrame extends JInternalFrame {
         g.gridy = y++;
         g.weightx = 1.0;
         form.add(pLogo, g);
+        return y;
+    }
 
-        // Respaldo: carpeta de destino y dos acciones (respaldar ahora / generar script
-        // diario).
+    /** Respaldo: carpeta de destino y dos acciones (respaldar ahora / generar script diario). Devuelve la fila siguiente. */
+    private int agregarRespaldo(JPanel form, GridBagConstraints g, int y) {
         y = seccion(form, g, y, "RESPALDO DE LA BASE DE DATOS");
         g.gridx = 0;
         g.gridy = y;
@@ -183,7 +213,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         form.add(new JLabel("Carpeta de destino:"), g);
         txtCarpetaBackup = new JTextField(22);
         JButton btnElegirCarpeta = new JButton("Examinar...");
-        com.kiosco.ui.soporte.Accesibilidad.nombreExplicito(btnElegirCarpeta, "Examinar carpeta de destino del respaldo");
+        Accesibilidad.nombreExplicito(btnElegirCarpeta, "Examinar carpeta de destino del respaldo");
         btnElegirCarpeta.addActionListener(e -> elegirCarpetaBackup());
         JPanel pCarpeta = new JPanel(new BorderLayout(6, 0));
         pCarpeta.add(txtCarpetaBackup, BorderLayout.CENTER);
@@ -202,26 +232,23 @@ public class ConfiguracionFrame extends JInternalFrame {
         btnRespaldarAhora.addActionListener(e -> respaldarAhora());
         JButton btnGenerarScript = new JButton("Generar Script para Tarea Programada");
         btnGenerarScript.addActionListener(e -> generarScriptProgramado());
-        JPanel pBotonesBackup = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        JPanel pBotonesBackup = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         pBotonesBackup.add(btnRespaldarAhora);
         pBotonesBackup.add(btnGenerarScript);
         form.add(pBotonesBackup, g);
         g.gridwidth = 1;
         g.fill = GridBagConstraints.HORIZONTAL;
         y++;
+        return y;
+    }
 
-        JScrollPane scrollForm = new JScrollPane(form,
-                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollForm.setBorder(null);
-        scrollForm.getVerticalScrollBar().setUnitIncrement(16);
-        add(scrollForm, BorderLayout.CENTER);
-
+    private JPanel armarBotonGuardar() {
         JButton btnGuardar = new JButton("Guardar");
         btnGuardar.addActionListener(e -> guardar());
-        JPanel pBot = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT));
+        JPanel pBot = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pBot.setBorder(BorderFactory.createEmptyBorder(0, 8, 8, 8));
         pBot.add(btnGuardar);
-        add(pBot, BorderLayout.SOUTH);
+        return pBot;
     }
 
     /**
@@ -231,8 +258,8 @@ public class ConfiguracionFrame extends JInternalFrame {
      */
     private int seccion(JPanel form, GridBagConstraints g, int y, String titulo) {
         JLabel l = new JLabel(titulo);
-        l.setFont(com.kiosco.ui.soporte.Theme.FONT_HEADER);
-        l.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
+        l.setFont(Theme.FONT_HEADER);
+        l.setForeground(Theme.TEXT_SECONDARY);
         g.gridx = 0;
         g.gridy = y;
         g.gridwidth = 2;
@@ -310,28 +337,28 @@ public class ConfiguracionFrame extends JInternalFrame {
     private void respaldarAhora() {
         String carpetaTexto = txtCarpetaBackup.getText().trim();
         if (carpetaTexto.isEmpty()) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Elegí primero una carpeta de destino.");
+            Avisos.advertencia(this, "Elegí primero una carpeta de destino.");
             return;
         }
         File carpeta = new File(carpetaTexto);
 
-        setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         new Thread(() -> {
             try {
                 File resultado = backupService.ejecutarBackup(carpeta, usuarioActual);
-                javax.swing.SwingUtilities.invokeLater(() -> {
-                    setCursor(java.awt.Cursor.getDefaultCursor());
-                    com.kiosco.ui.soporte.Avisos.info(this, "Backup creado:\n" + resultado.getAbsolutePath());
+                SwingUtilities.invokeLater(() -> {
+                    setCursor(Cursor.getDefaultCursor());
+                    Avisos.info(this, "Backup creado:\n" + resultado.getAbsolutePath());
                 });
             } catch (BackupService.BackupException ex) {
-                javax.swing.SwingUtilities.invokeLater(() -> {
-                    setCursor(java.awt.Cursor.getDefaultCursor());
-                    com.kiosco.ui.soporte.Avisos.error(this, ex.getMessage());
+                SwingUtilities.invokeLater(() -> {
+                    setCursor(Cursor.getDefaultCursor());
+                    Avisos.error(this, ex.getMessage());
                 });
-            } catch (com.kiosco.constants.SinPermisoException ex) {
-                javax.swing.SwingUtilities.invokeLater(() -> {
-                    setCursor(java.awt.Cursor.getDefaultCursor());
-                    com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+            } catch (SinPermisoException ex) {
+                SwingUtilities.invokeLater(() -> {
+                    setCursor(Cursor.getDefaultCursor());
+                    UiErrores.sinPermiso(this, ex);
                 });
             }
         }, "backup-manual").start();
@@ -353,14 +380,14 @@ public class ConfiguracionFrame extends JInternalFrame {
     private void generarScriptProgramado() {
         String carpetaTexto = txtCarpetaBackup.getText().trim();
         if (carpetaTexto.isEmpty()) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Elegí primero una carpeta de destino.");
+            Avisos.advertencia(this, "Elegí primero una carpeta de destino.");
             return;
         }
         try {
             String rutaMysqldump = cfg.getString(BackupService.CLAVE_RUTA_MYSQLDUMP, "mysqldump");
             File script = backupService.generarScriptTareaProgramada(
                     new File(carpetaTexto), rutaMysqldump, usuarioActual);
-            com.kiosco.ui.soporte.Avisos.info(this, "Script generado en:\n" + script.getAbsolutePath() +
+            Avisos.info(this, "Script generado en:\n" + script.getAbsolutePath() +
                     "\n\nJunto a él se generó \"backup_credenciales.cnf\", con los datos de acceso " +
                     "a la base. El script lo necesita al lado para funcionar — no lo borres ni lo " +
                     "muevas a otro lado por separado del .bat.\n\n" +
@@ -371,9 +398,9 @@ public class ConfiguracionFrame extends JInternalFrame {
                     "3. En \"Acción\", elegir \"Iniciar un programa\" y seleccionar este archivo .bat.\n" +
                     "4. Guardar. De ahí en adelante, el backup se hace solo, sin que nadie tenga que acordarse.");
         } catch (BackupService.BackupException ex) {
-            com.kiosco.ui.soporte.Avisos.error(this, ex.getMessage());
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+            Avisos.error(this, ex.getMessage());
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         }
     }
 
@@ -425,12 +452,12 @@ public class ConfiguracionFrame extends JInternalFrame {
         try {
             valor = Integer.parseInt(campo.getText().trim());
         } catch (NumberFormatException ex) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, queEs + " tiene que ser un número entero.");
+            Avisos.advertencia(this, queEs + " tiene que ser un número entero.");
             campo.requestFocus();
             return null;
         }
         if (valor < minimo) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, queEs + " no puede ser menor que " + minimo + ".");
+            Avisos.advertencia(this, queEs + " no puede ser menor que " + minimo + ".");
             campo.requestFocus();
             return null;
         }
@@ -479,7 +506,7 @@ public class ConfiguracionFrame extends JInternalFrame {
             if (bloqueoMinutos == null)
                 return;
             if (descuentoMaximo > 100) {
-                com.kiosco.ui.soporte.Avisos.advertencia(this, "El descuento máximo no puede superar 100 %.");
+                Avisos.advertencia(this, "El descuento máximo no puede superar 100 %.");
                 txtDescuentoMaximo.requestFocus();
                 return;
             }
@@ -510,14 +537,14 @@ public class ConfiguracionFrame extends JInternalFrame {
             // Muestra la ruta definitiva del logo (la copia), no la que se eligió en disco.
             txtLogo.setText(logoPath);
 
-            com.kiosco.ui.soporte.Avisos.info(this,
+            Avisos.info(this,
                     "Configuración guardada.\nEl nombre y el logo se verán al volver a iniciar sesión.");
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar la configuracion", ex);
+            UiErrores.operacion(this, "guardar la configuracion", ex);
         } catch (IOException | IllegalArgumentException ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "guardar el logo", ex);
+            UiErrores.operacion(this, "guardar el logo", ex);
         }
     }
 

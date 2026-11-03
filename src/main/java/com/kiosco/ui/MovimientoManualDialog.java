@@ -1,11 +1,26 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.SinPermisoException;
+import com.kiosco.model.Usuario;
+import com.kiosco.service.CajaService;
+import com.kiosco.ui.soporte.Accesibilidad;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.Formato;
+
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 
@@ -19,8 +34,6 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
-import com.kiosco.model.Usuario;
-import com.kiosco.service.CajaService;
 
 /**
  * Diálogo para registrar un movimiento manual de caja: ingreso (entra efectivo al cajón) o egreso
@@ -79,25 +92,25 @@ public class MovimientoManualDialog extends JDialog {
      * @param esIngreso true para ingreso de efectivo, false para egreso
      * @param usuario   operador que registra el movimiento
      */
-    public MovimientoManualDialog(java.awt.Frame parent, String titulo, boolean esIngreso, Usuario usuario) {
+    public MovimientoManualDialog(Frame parent, String titulo, boolean esIngreso, Usuario usuario) {
         super(parent, titulo, true);
         this.cajaService = new CajaService();
         this.usuarioActual = usuario;
         this.esIngreso = esIngreso;
         
-        initializeComponents();
-        setupLayout();
-        setupEvents();
-        setupDialog();
+        construirPantalla();
+        ubicarComponentes();
+        conectarEventos();
+        configurarVentana();
     }
     
     /**
      * Crea los campos y botones. Los motivos disponibles dependen del tipo de movimiento. El combo es
      * editable, así que el usuario también puede escribir un motivo propio.
      */
-    private void initializeComponents() {
+    private void construirPantalla() {
         txtMonto = new JTextField(15);
-        txtMonto.setFont(com.kiosco.ui.soporte.Theme.FONT_ENTRADA);
+        txtMonto.setFont(Theme.FONT_ENTRADA);
         
         cmbMotivo = new JComboBox<>();
         if (esIngreso) {
@@ -116,21 +129,25 @@ public class MovimientoManualDialog extends JDialog {
             cmbMotivo.addItem("Otro egreso");
         }
         cmbMotivo.setEditable(true);
-        cmbMotivo.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
+        cmbMotivo.setFont(Theme.FONT_BASE);
         
         txtDescripcion = new JTextField(30);
-        txtDescripcion.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
+        txtDescripcion.setFont(Theme.FONT_BASE);
         btnAceptar = new JButton(esIngreso ? "Registrar Ingreso" : "Registrar Egreso");
-        btnAceptar.setMnemonic(java.awt.event.KeyEvent.VK_R);
+        btnAceptar.setMnemonic(KeyEvent.VK_R);
         btnCancelar = new JButton("Cancelar");
-        btnCancelar.setMnemonic(java.awt.event.KeyEvent.VK_C);
+        btnCancelar.setMnemonic(KeyEvent.VK_C);
     }
     
     /** Acomoda los componentes en una grilla (GridBagLayout); el egreso suma el aviso hacia Cuentas a Pagar. */
-    private void setupLayout() {
+    private void ubicarComponentes() {
         setLayout(new BorderLayout());
-        
-        // Panel principal
+        add(armarFormulario(), BorderLayout.CENTER);
+        add(armarBotones(), BorderLayout.SOUTH);
+    }
+
+    /** Título, operador, monto, motivo, descripción y la instrucción de abajo. */
+    private JPanel armarFormulario() {
         JPanel panelPrincipal = new JPanel(new GridBagLayout());
         panelPrincipal.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         
@@ -142,7 +159,7 @@ public class MovimientoManualDialog extends JDialog {
         // Título
         gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
         JLabel lblTitulo = new JLabel(esIngreso ? "Ingreso de Efectivo" : "Egreso de Efectivo");
-        lblTitulo.setFont(com.kiosco.ui.soporte.Theme.FONT_TITULO);
+        lblTitulo.setFont(Theme.FONT_TITULO);
         panelPrincipal.add(lblTitulo, gbc);
         
         // Espacio
@@ -153,33 +170,33 @@ public class MovimientoManualDialog extends JDialog {
         gbc.gridy = 2; gbc.gridwidth = 1;
         gbc.gridx = 0;
         JLabel lblUsuario = new JLabel("Operador:");
-        lblUsuario.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
+        lblUsuario.setFont(Theme.FONT_BASE);
         panelPrincipal.add(lblUsuario, gbc);
         gbc.gridx = 1;
         JLabel lblUsuarioValor = new JLabel(usuarioActual.getNombreCompleto());
-        lblUsuarioValor.setFont(com.kiosco.ui.soporte.Theme.FONT_HEADER);
+        lblUsuarioValor.setFont(Theme.FONT_HEADER);
         panelPrincipal.add(lblUsuarioValor, gbc);
         
         // Monto
         gbc.gridx = 0; gbc.gridy = 3;
-        JLabel lblMonto = com.kiosco.ui.soporte.Accesibilidad.etiqueta("Monto ($):", txtMonto, java.awt.event.KeyEvent.VK_M);
-        lblMonto.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
+        JLabel lblMonto = Accesibilidad.etiqueta("Monto ($):", txtMonto, KeyEvent.VK_M);
+        lblMonto.setFont(Theme.FONT_BASE);
         panelPrincipal.add(lblMonto, gbc);
         gbc.gridx = 1;
         panelPrincipal.add(txtMonto, gbc);
         
         // Motivo
         gbc.gridx = 0; gbc.gridy = 4;
-        JLabel lblMotivo = com.kiosco.ui.soporte.Accesibilidad.etiqueta("Motivo:", cmbMotivo, java.awt.event.KeyEvent.VK_O);
-        lblMotivo.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
+        JLabel lblMotivo = Accesibilidad.etiqueta("Motivo:", cmbMotivo, KeyEvent.VK_O);
+        lblMotivo.setFont(Theme.FONT_BASE);
         panelPrincipal.add(lblMotivo, gbc);
         gbc.gridx = 1;
         panelPrincipal.add(cmbMotivo, gbc);
         
         // Descripción
         gbc.gridx = 0; gbc.gridy = 5;
-        JLabel lblDescripcion = com.kiosco.ui.soporte.Accesibilidad.etiqueta("Descripción:", txtDescripcion, java.awt.event.KeyEvent.VK_D);
-        lblDescripcion.setFont(com.kiosco.ui.soporte.Theme.FONT_BASE);
+        JLabel lblDescripcion = Accesibilidad.etiqueta("Descripción:", txtDescripcion, KeyEvent.VK_D);
+        lblDescripcion.setFont(Theme.FONT_BASE);
         panelPrincipal.add(lblDescripcion, gbc);
         gbc.gridx = 1;
         panelPrincipal.add(txtDescripcion, gbc);
@@ -190,11 +207,14 @@ public class MovimientoManualDialog extends JDialog {
             ? "<html><i>Registre el ingreso de efectivo a la caja.</i></html>"
             : "<html><i>Registre el retiro de efectivo de la caja.</i></html>";
         JLabel lblInstrucciones = new JLabel(instruccion);
-        lblInstrucciones.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
-        lblInstrucciones.setFont(com.kiosco.ui.soporte.Theme.FONT_AYUDA);
+        lblInstrucciones.setForeground(Theme.TEXT_SECONDARY);
+        lblInstrucciones.setFont(Theme.FONT_AYUDA);
         panelPrincipal.add(lblInstrucciones, gbc);
-        
-        // Panel de botones
+        return panelPrincipal;
+    }
+
+    /** Aceptar y Cancelar; en un retiro, además, el atajo a Cuentas a Pagar. */
+    private JPanel armarBotones() {
         JPanel panelBotones = new JPanel(new FlowLayout());
         panelBotones.setBorder(BorderFactory.createEmptyBorder(15, 0, 0, 0));
         panelBotones.add(btnAceptar);
@@ -209,44 +229,42 @@ public class MovimientoManualDialog extends JDialog {
             JPanel pAviso = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
             pAviso.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
             JLabel lblAviso = new JLabel("¿Vas a pagarle a un proveedor?");
-            lblAviso.setFont(com.kiosco.ui.soporte.Theme.FONT_AYUDA);
-            lblAviso.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
+            lblAviso.setFont(Theme.FONT_AYUDA);
+            lblAviso.setForeground(Theme.TEXT_SECONDARY);
             btnIrCuentasPagar = new JButton("Ir a Cuentas a Pagar");
-            btnIrCuentasPagar.setFont(com.kiosco.ui.soporte.Theme.FONT_CHICA);
+            btnIrCuentasPagar.setFont(Theme.FONT_CHICA);
             btnIrCuentasPagar.setToolTipText(
                 "Registra el pago contra la factura y el egreso de caja, todo junto.");
             pAviso.add(lblAviso);
             pAviso.add(btnIrCuentasPagar);
             panelSur.add(pAviso, BorderLayout.NORTH);
         }
-
-        add(panelPrincipal, BorderLayout.CENTER);
-        add(panelSur, BorderLayout.SOUTH);
+        return panelSur;
     }
     
     /**
      * Conecta los eventos: aceptar, cancelar, ir a Cuentas a Pagar (solo en egreso), Enter en los
      * campos de texto, autocompletado de la descripción con el motivo y selección automática del monto.
      */
-    private void setupEvents() {
-        btnAceptar.addActionListener(this::handleAceptar);
-        btnCancelar.addActionListener(this::handleCancelar);
+    private void conectarEventos() {
+        btnAceptar.addActionListener(this::aceptarMovimiento);
+        btnCancelar.addActionListener(this::cancelarMovimiento);
 
         if (btnIrCuentasPagar != null) {
             btnIrCuentasPagar.addActionListener(e -> {
-                java.awt.Window w = getOwner();
+                Window w = getOwner();
                 dispose();   // se cierra primero: abrir la otra pantalla cierra la de atrás
                 if (w instanceof MainWindow) {
                     ((MainWindow) w).abrirCuentasAPagar();
                 } else {
-                    com.kiosco.ui.soporte.Avisos.info(this, "Buscá Compras → Cuentas a Pagar en el menú.");
+                    Avisos.info(this, "Buscá Compras → Cuentas a Pagar en el menú.");
                 }
             });
         }
         
         // Enter key para aceptar
-        txtMonto.addActionListener(this::handleAceptar);
-        txtDescripcion.addActionListener(this::handleAceptar);
+        txtMonto.addActionListener(this::aceptarMovimiento);
+        txtDescripcion.addActionListener(this::aceptarMovimiento);
         
         // Al elegir un motivo, si la descripción está vacía se completa con ese motivo
         // (después se puede editar). Si ya había texto escrito, no se pisa.
@@ -257,20 +275,20 @@ public class MovimientoManualDialog extends JDialog {
         });
         
         // Seleccionar todo el texto al enfocar
-        txtMonto.addFocusListener(new java.awt.event.FocusAdapter() {
+        txtMonto.addFocusListener(new FocusAdapter() {
             @Override
-            public void focusGained(java.awt.event.FocusEvent e) {
+            public void focusGained(FocusEvent e) {
                 SwingUtilities.invokeLater(() -> txtMonto.selectAll());
             }
         });
     }
     
     /** Ajustes finales de la ventana: tamaño, posición, cierre y color del botón de aceptar. */
-    private void setupDialog() {
+    private void configurarVentana() {
         // pack() calcula el alto según el caso: el "Egreso" tiene una fila extra
         // ("¿Vas a pagarle a un proveedor?") que el "Ingreso" no tiene.
         pack();
-        setMinimumSize(new java.awt.Dimension(460, 300));
+        setMinimumSize(new Dimension(460, 300));
         setLocationRelativeTo(getParent());
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(false);
@@ -279,9 +297,9 @@ public class MovimientoManualDialog extends JDialog {
         // se corrige registrando el ingreso inverso, no es irreversible como Eliminar o Cerrar Caja
         // (ver Theme.variantForText()).
         if (esIngreso) {
-            com.kiosco.ui.soporte.Theme.positive(btnAceptar);
+            Theme.positive(btnAceptar);
         } else {
-            com.kiosco.ui.soporte.Theme.warning(btnAceptar);
+            Theme.warning(btnAceptar);
         }
         btnCancelar.setBorderPainted(false);
         btnCancelar.setFocusPainted(false);
@@ -301,27 +319,27 @@ public class MovimientoManualDialog extends JDialog {
      * Un monto con más de 2 decimales o demasiado grande lo rechaza el service con
      * {@code IllegalArgumentException}, que este método no captura.
      */
-    private void handleAceptar(ActionEvent e) {
+    private void aceptarMovimiento(ActionEvent e) {
         try {
             String montoStr = txtMonto.getText().trim();
             
             if (montoStr.isEmpty()) {
-                com.kiosco.ui.soporte.Avisos.error(this, "Debe ingresar el monto");
+                Avisos.error(this, "Debe ingresar el monto");
                 txtMonto.requestFocus();
                 return;
             }
             
             BigDecimal monto;
             try {
-                monto = com.kiosco.util.Formato.parsearImporte(montoStr);
+                monto = Formato.parsearImporte(montoStr);
             } catch (NumberFormatException ex) {
-                com.kiosco.ui.soporte.Avisos.error(this, "El monto ingresado no es válido");
+                Avisos.error(this, "El monto ingresado no es válido");
                 txtMonto.requestFocus();
                 return;
             }
             
             if (monto.compareTo(BigDecimal.ZERO) <= 0) {
-                com.kiosco.ui.soporte.Avisos.error(this, "El monto debe ser mayor a cero");
+                Avisos.error(this, "El monto debe ser mayor a cero");
                 txtMonto.requestFocus();
                 return;
             }
@@ -337,7 +355,7 @@ public class MovimientoManualDialog extends JDialog {
             String tipoOperacion = esIngreso ? "ingreso" : "egreso";
             int option = JOptionPane.showConfirmDialog(
                 this,
-                "¿Confirma registrar el " + tipoOperacion + " de $" + com.kiosco.util.Formato.numero(monto) + "?\n" +
+                "¿Confirma registrar el " + tipoOperacion + " de $" + Formato.numero(monto) + "?\n" +
                 "Motivo: " + motivo,
                 "Confirmar " + (esIngreso ? "Ingreso" : "Egreso"),
                 JOptionPane.YES_NO_OPTION,
@@ -352,23 +370,23 @@ public class MovimientoManualDialog extends JDialog {
                     cajaService.registrarEgreso(monto, descripcion, usuarioActual);
                 }
                 
-                com.kiosco.ui.soporte.Avisos.exito(this, (esIngreso ? "Ingreso" : "Egreso") + " registrado correctamente");
+                Avisos.exito(this, (esIngreso ? "Ingreso" : "Egreso") + " registrado correctamente");
                 
                 aceptado = true;
                 dispose();
             }
             
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "registrar el movimiento de caja", ex);
+            UiErrores.operacion(this, "registrar el movimiento de caja", ex);
         } catch (IllegalStateException ex) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
+            Avisos.advertencia(this, ex.getMessage());
         }
     }
     
     /** Cierra el diálogo sin registrar nada. */
-    private void handleCancelar(ActionEvent e) {
+    private void cancelarMovimiento(ActionEvent e) {
         aceptado = false;
         dispose();
     }

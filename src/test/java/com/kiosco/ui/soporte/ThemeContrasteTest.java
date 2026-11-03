@@ -47,10 +47,10 @@ public class ThemeContrasteTest {
         return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
     }
 
-    /** Todos los fondos sobre los que la aplicación puede dibujar texto (pantalla, tarjetas, campos, filas alternas). */
+    /** Todos los fondos sobre los que la aplicación puede dibujar texto (pantalla, tarjetas, campos). */
     private static final Color[] FONDOS = {
         Color.WHITE, Theme.PAGE_BACKGROUND, Theme.CARD_BACKGROUND, Theme.INPUT_FILL,
-        Theme.COOL_CREAM, Theme.ROW_ALT_BACKGROUND
+        Theme.COOL_CREAM
     };
 
     /**

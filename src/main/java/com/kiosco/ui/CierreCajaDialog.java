@@ -1,16 +1,25 @@
 package com.kiosco.ui;
 
-import com.kiosco.model.Usuario;
+import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.CajaTurno;
+import com.kiosco.model.Usuario;
 import com.kiosco.service.CajaService;
+import com.kiosco.ui.soporte.Accesibilidad;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.Formato;
+
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+import java.math.BigDecimal;
+import java.sql.SQLException;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.math.BigDecimal;
-import java.sql.SQLException;
+
 
 /**
  * Diálogo modal de cierre de caja con arqueo. El arqueo es el control de fin de turno: se cuenta
@@ -76,25 +85,25 @@ public class CierreCajaDialog extends JDialog {
             CajaTurno activo = cajaService.getTurnoActivo();
             if (activo != null) esperado = cajaService.resumirTurno(activo).esperado;
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "el resumen del turno", ex);
+            UiErrores.carga(this, "el resumen del turno", ex);
         }
         this.montoEsperado = esperado;
 
-        initializeComponents();
-        setupLayout();
-        setupEvents();
-        setupWindow();
+        construirPantalla();
+        ubicarComponentes();
+        conectarEventos();
+        configurarVentana();
         calcularDiferencia();
     }
     
     /** Crea los campos, botones y el panel de resumen. */
-    private void initializeComponents() {
+    private void construirPantalla() {
         txtMontoFisico = new JTextField(15);
-        txtMontoFisico.setFont(com.kiosco.ui.soporte.Theme.FONT_TITULO);
+        txtMontoFisico.setFont(Theme.FONT_TITULO);
         txtMontoFisico.setHorizontalAlignment(JTextField.RIGHT);
         
         txtDiferencia = new JTextField(15);
-        txtDiferencia.setFont(com.kiosco.ui.soporte.Theme.FONT_TITULO);
+        txtDiferencia.setFont(Theme.FONT_TITULO);
         txtDiferencia.setHorizontalAlignment(JTextField.RIGHT);
         txtDiferencia.setEditable(false);
         txtDiferencia.setFocusable(false);
@@ -104,12 +113,12 @@ public class CierreCajaDialog extends JDialog {
         txtObservaciones.setWrapStyleWord(true);
         
         btnCerrarTurno = new JButton("Cerrar Turno");
-        btnCerrarTurno.setMnemonic(java.awt.event.KeyEvent.VK_T);
-        com.kiosco.ui.soporte.Theme.applyButtonStyle(btnCerrarTurno, "destructive");
+        btnCerrarTurno.setMnemonic(KeyEvent.VK_T);
+        Theme.applyButtonStyle(btnCerrarTurno, "destructive");
 
         btnCancelar = new JButton("Cancelar");
-        btnCancelar.setMnemonic(java.awt.event.KeyEvent.VK_C);
-        com.kiosco.ui.soporte.Theme.applyButtonStyle(btnCancelar, "secondary");
+        btnCancelar.setMnemonic(KeyEvent.VK_C);
+        Theme.applyButtonStyle(btnCancelar, "secondary");
         
         // Resumen del turno: componente compartido con "Ver Detalles" del Historial de Caja
         // (ResumenTurnoPanel), para que ambas pantallas muestren lo mismo.
@@ -118,7 +127,7 @@ public class CierreCajaDialog extends JDialog {
     }
     
     /** Ubica los componentes con GridBagLayout: resumen, monto físico, diferencia, observaciones y botones. */
-    private void setupLayout() {
+    private void ubicarComponentes() {
         setLayout(new BorderLayout());
         
         // Panel principal
@@ -138,14 +147,14 @@ public class CierreCajaDialog extends JDialog {
         
         // Monto físico
         gbc.gridx = 0; gbc.gridy = 1;
-        mainPanel.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Monto físico en caja:", txtMontoFisico, java.awt.event.KeyEvent.VK_M), gbc);
+        mainPanel.add(Accesibilidad.etiqueta("Monto físico en caja:", txtMontoFisico, KeyEvent.VK_M), gbc);
         
         gbc.gridx = 1; gbc.gridy = 1;
         mainPanel.add(txtMontoFisico, gbc);
         
         // Diferencia
         gbc.gridx = 0; gbc.gridy = 2;
-        mainPanel.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Diferencia:", txtDiferencia, 0), gbc);
+        mainPanel.add(Accesibilidad.etiqueta("Diferencia:", txtDiferencia, 0), gbc);
         
         gbc.gridx = 1; gbc.gridy = 2;
         mainPanel.add(txtDiferencia, gbc);
@@ -153,7 +162,7 @@ public class CierreCajaDialog extends JDialog {
         // Observaciones
         gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2; gbc.fill = GridBagConstraints.BOTH;
         gbc.weightx = 1.0; gbc.weighty = 1.0;
-        mainPanel.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Observaciones:", txtObservaciones, java.awt.event.KeyEvent.VK_O), gbc);
+        mainPanel.add(Accesibilidad.etiqueta("Observaciones:", txtObservaciones, KeyEvent.VK_O), gbc);
         
         gbc.gridy = 4;
         JScrollPane scrollObservaciones = new JScrollPane(txtObservaciones);
@@ -174,7 +183,7 @@ public class CierreCajaDialog extends JDialog {
     }
     
     /** Conecta el cálculo en vivo de la diferencia y las acciones de los botones. */
-    private void setupEvents() {
+    private void conectarEventos() {
         txtMontoFisico.addActionListener(e -> calcularDiferencia());
 
         // La diferencia se recalcula con cada tecla (no sólo al apretar Enter), para ver
@@ -187,21 +196,26 @@ public class CierreCajaDialog extends JDialog {
             @Override public void changedUpdate(DocumentEvent e) { calcularDiferencia(); }
         });
         
-        btnCerrarTurno.addActionListener(this::handleCerrarTurno);
+        btnCerrarTurno.addActionListener(this::cerrarTurno);
         btnCancelar.addActionListener(e -> dispose());
         
         // Enter en el monto físico intenta cerrar el turno
-        txtMontoFisico.addActionListener(e -> handleCerrarTurno(null));
+        txtMontoFisico.addActionListener(e -> cerrarTurno(null));
     }
     
     /** Define tamaño fijo, posición y comportamiento de cierre de la ventana. */
-    private void setupWindow() {
+    private void configurarVentana() {
         setSize(500, 400);
         setLocationRelativeTo(getParent());
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(false);
     }
     
+    /** Contado menos esperado: positiva es sobrante y negativa es faltante. */
+    private BigDecimal diferenciaCon(BigDecimal montoFisico) {
+        return montoFisico.subtract(montoEsperado);
+    }
+
     /**
      * Calcula y muestra la diferencia entre lo contado y lo esperado.
      * <p>
@@ -214,34 +228,34 @@ public class CierreCajaDialog extends JDialog {
             String montoStr = txtMontoFisico.getText().trim();
             if (montoStr.isEmpty()) {
                 txtDiferencia.setText("");
-                txtDiferencia.setBackground(com.kiosco.ui.soporte.Theme.CARD_WHITE);
+                txtDiferencia.setBackground(Theme.CARD_WHITE);
                 return;
             }
             
-            BigDecimal montoFisico = com.kiosco.util.Formato.parsearImporte(montoStr);
-            BigDecimal diferencia = montoFisico.subtract(montoEsperado);
+            BigDecimal montoFisico = Formato.parsearImporte(montoStr);
+            BigDecimal diferencia = diferenciaCon(montoFisico);
             
-            txtDiferencia.setText(com.kiosco.util.Formato.moneda(diferencia));
+            txtDiferencia.setText(Formato.moneda(diferencia));
             
             // Se colorea según el signo de la diferencia: verde si sobra, rojo si falta, neutro si cuadra
             if (diferencia.compareTo(BigDecimal.ZERO) > 0) {
-                txtDiferencia.setBackground(com.kiosco.ui.soporte.Theme.BADGE_ACTIVE_BG); // sobrante
-                txtDiferencia.setForeground(com.kiosco.ui.soporte.Theme.BADGE_ACTIVE_TEXT);
+                txtDiferencia.setBackground(Theme.BADGE_ACTIVE_BG); // sobrante
+                txtDiferencia.setForeground(Theme.BADGE_ACTIVE_TEXT);
             } else if (diferencia.compareTo(BigDecimal.ZERO) < 0) {
-                txtDiferencia.setBackground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_BG); // faltante
-                txtDiferencia.setForeground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
+                txtDiferencia.setBackground(Theme.BADGE_DANGER_BG); // faltante
+                txtDiferencia.setForeground(Theme.BADGE_DANGER_TEXT);
             } else {
-                txtDiferencia.setBackground(com.kiosco.ui.soporte.Theme.CARD_WHITE);
-                txtDiferencia.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
+                txtDiferencia.setBackground(Theme.CARD_WHITE);
+                txtDiferencia.setForeground(Theme.TEXT_PRIMARY);
             }
             
         } catch (NumberFormatException ex) {
             // Número a medio escribir ("1.", "-"): con el listener de texto ocurre en casi
             // cada tecla, por lo que no se informa como error; se deja el recuadro neutro.
-            // Cerrar el turno con un monto inválido se avisa en handleCerrarTurno().
+            // Cerrar el turno con un monto inválido se avisa en cerrarTurno().
             txtDiferencia.setText("");
-            txtDiferencia.setBackground(com.kiosco.ui.soporte.Theme.CARD_WHITE);
-            txtDiferencia.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
+            txtDiferencia.setBackground(Theme.CARD_WHITE);
+            txtDiferencia.setForeground(Theme.TEXT_PRIMARY);
         }
     }
     
@@ -275,34 +289,34 @@ public class CierreCajaDialog extends JDialog {
      * Sin permiso se informa como tal (no como falla del sistema); si falla la base, el service ya
      * deshizo todo (rollback) y se muestra el error.
      */
-    private void handleCerrarTurno(ActionEvent e) {
+    private void cerrarTurno(ActionEvent e) {
         String montoStr = txtMontoFisico.getText().trim();
         
         if (montoStr.isEmpty()) {
-            com.kiosco.ui.soporte.Avisos.error(this, "Debe ingresar el monto físico en caja");
+            Avisos.error(this, "Debe ingresar el monto físico en caja");
             txtMontoFisico.requestFocus();
             return;
         }
         
         try {
-            BigDecimal montoFisico = com.kiosco.util.Formato.parsearImporte(montoStr);
+            BigDecimal montoFisico = Formato.parsearImporte(montoStr);
             if (montoFisico.compareTo(BigDecimal.ZERO) < 0) {
-                com.kiosco.ui.soporte.Avisos.error(this, "El monto físico no puede ser negativo");
+                Avisos.error(this, "El monto físico no puede ser negativo");
                 txtMontoFisico.requestFocus();
                 return;
             }
             String observaciones = txtObservaciones.getText().trim();
 
             // Confirmación: se avisa el sobrante o faltante antes de cerrar definitivamente el turno
-            BigDecimal diferencia = montoFisico.subtract(montoEsperado);
+            BigDecimal diferencia = diferenciaCon(montoFisico);
             String mensajeConfirmacion;
             if (diferencia.compareTo(BigDecimal.ZERO) > 0) {
                 mensajeConfirmacion = "Hay un SOBRANTE de "
-                    + com.kiosco.util.Formato.moneda(diferencia.abs())
+                    + Formato.moneda(diferencia.abs())
                     + "\n\n¿Confirma el cierre del turno?";
             } else if (diferencia.compareTo(BigDecimal.ZERO) < 0) {
                 mensajeConfirmacion = "Hay un FALTANTE de "
-                    + com.kiosco.util.Formato.moneda(diferencia.abs())
+                    + Formato.moneda(diferencia.abs())
                     + "\n\n¿Confirma el cierre del turno?";
             } else {
                 mensajeConfirmacion = "La caja cuadra exacto\n\n¿Confirma el cierre del turno?";
@@ -321,21 +335,21 @@ public class CierreCajaDialog extends JDialog {
                 
                 turnoCerrado = true;
                 
-                com.kiosco.ui.soporte.Avisos.info(this, "Turno cerrado exitosamente\n" +
-                    "Diferencia: $" + com.kiosco.util.Formato.numero(diferencia));
+                Avisos.info(this, "Turno cerrado exitosamente\n" +
+                    "Diferencia: $" + Formato.numero(diferencia));
                 
                 dispose();
             }
             
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         } catch (NumberFormatException ex) {
-            com.kiosco.ui.soporte.Avisos.error(this, "Monto inválido");
+            Avisos.error(this, "Monto inválido");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             // Reglas de negocio de cerrarCaja (más de 2 decimales, monto excesivo, no hay caja abierta).
-            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
+            Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "cerrar la caja", ex);
+            UiErrores.operacion(this, "cerrar la caja", ex);
         }
     }
     

@@ -84,11 +84,10 @@ public final class Theme {
     /** Texto sobre un fondo oscuro (botón principal, aviso flotante, fila bloqueada). */
     public static final Color TEXTO_SOBRE_OSCURO  = Color.WHITE;
 
-    // ── Tabla: encabezado, filas alternadas y líneas de grilla ──────────────
+    // ── Tabla: encabezado, filas y líneas de grilla ─────────────────────────
     public static final Color TABLE_HEADER_BACK   = Color.WHITE;
     public static final Color TABLE_HEADER_FORE   = new Color(0x5A6375);
     public static final Color ROW_BACKGROUND      = Color.WHITE;
-    public static final Color ROW_ALT_BACKGROUND  = new Color(0xFAF9F6);
     public static final Color GRID_LINE           = new Color(0xE4E1DA);
 
     // ── Colores con significado (textos y fondos de fila) ───────────────────
@@ -98,8 +97,6 @@ public final class Theme {
     public static final Color TEXT_OK      = BADGE_ACTIVE_TEXT;
     /** Texto de algo malo o en contra (deuda, saldo negativo, anulación). */
     public static final Color TEXT_DANGER  = BADGE_DANGER_TEXT;
-    /** Texto de aviso que no es error (datos truncados, atención). */
-    public static final Color TEXT_WARNING = BADGE_WARNING_TEXT;
     /** Texto informativo o de acción neutra (cuotas, saldo positivo de referencia). */
     public static final Color TEXT_INFO    = BADGE_INFO_TEXT;
 

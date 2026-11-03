@@ -1,13 +1,29 @@
 package com.kiosco.ui;
 
+import com.kiosco.model.Categoria;
+import com.kiosco.model.Producto;
+import com.kiosco.model.Usuario;
+import com.kiosco.service.AuditoriaService;
+import com.kiosco.service.CategoriaService;
+import com.kiosco.service.ProductoService;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.BarraResumen;
+import com.kiosco.ui.soporte.FilaDeControles;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.CsvUtil;
+import com.kiosco.util.Formato;
+
 import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.event.ActionEvent;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -16,25 +32,17 @@ import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-import com.kiosco.model.Categoria;
-import com.kiosco.model.Producto;
-import com.kiosco.model.Usuario;
-import com.kiosco.service.AuditoriaService;
-import com.kiosco.service.CategoriaService;
-import com.kiosco.service.ProductoService;
-import com.kiosco.util.CsvUtil;
 
 /**
  * Reporte de stock: tabla filtrable por texto, categoría y estado de stock
@@ -92,10 +100,10 @@ public class ReporteStockFrame extends JInternalFrame {
     private JButton btnLimpiar;
     private JButton btnExportarCSV;
     private JButton btnExportarTXT;
-    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
+    private final BarraResumen barraResumen = new BarraResumen();
     /** Las tres cifras del resumen, con el texto que va en la exportación TXT. */
     private String[] lineasEstadisticas = {"Total Productos: 0",
-        "Valor Total Stock: " + com.kiosco.util.Formato.moneda(BigDecimal.ZERO), "Alertas: 0"};
+        "Valor Total Stock: " + Formato.moneda(BigDecimal.ZERO), "Alertas: 0"};
     
     /**
      * Arma la pantalla, carga la tabla con todos los productos y calcula las estadísticas.
@@ -108,7 +116,7 @@ public class ReporteStockFrame extends JInternalFrame {
         this.categoriaService = new CategoriaService();
         this.auditoriaService = new AuditoriaService();
 
-        initComponents();
+        construirPantalla();
         cargarDatos();
         actualizarEstadisticas();
     }
@@ -118,7 +126,24 @@ public class ReporteStockFrame extends JInternalFrame {
      * exportación y las estadísticas a la derecha; la tabla ocupa el resto. Después conecta los eventos. Cualquier cambio en un filtro vuelve a cargar la
      * tabla, y Enter en el cuadro de búsqueda hace lo mismo.
      */
-    private void initComponents() {
+    private void construirPantalla() {
+        configurarVentana();
+
+        JPanel panelPrincipal = new JPanel(new BorderLayout());
+        // Estadísticas en la barra de arriba, a la derecha (como en los demás listados)
+        mostrarEstadisticas(0, BigDecimal.ZERO, 0);
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(armarFiltros(), BorderLayout.NORTH);
+        arriba.add(barraResumen, BorderLayout.CENTER);
+        panelPrincipal.add(arriba, BorderLayout.NORTH);
+        panelPrincipal.add(armarTabla(), BorderLayout.CENTER);
+        add(panelPrincipal);
+
+        conectarEventos();
+    }
+
+    /** Título, tamaño y posición fija dentro de la ventana principal. */
+    private void configurarVentana() {
         setTitle("Reporte de Stock");
         setSize(1200, 800);
         setClosable(false);
@@ -126,15 +151,15 @@ public class ReporteStockFrame extends JInternalFrame {
         setIconifiable(false);
         setResizable(false);
         setLocation(0, 0);
-        
-        JPanel panelPrincipal = new JPanel(new BorderLayout());
-        
-        // Panel superior de filtros
+    }
+
+    /** Arriba: búsqueda, categoría, filtros de estado y botones de buscar y exportar. */
+    private JPanel armarFiltros() {
         JPanel panelFiltros = new JPanel(new BorderLayout());
         // Sin marco con título, como los demás listados.
         
         // Panel de filtros de búsqueda
-        JPanel panelBusqueda = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JPanel panelBusqueda = FilaDeControles.panel();
         panelBusqueda.add(new JLabel("Buscar:"));
         txtBuscar = new JTextField(20);
         panelBusqueda.add(txtBuscar);
@@ -160,7 +185,7 @@ public class ReporteStockFrame extends JInternalFrame {
         panelBusqueda.add(cmbCategoria);
         
         // Panel de filtros de estado
-        JPanel panelEstado = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JPanel panelEstado = FilaDeControles.panel();
         chkStockBajo = new JCheckBox("Stock Bajo");
         chkSinStock = new JCheckBox("Sin Stock");
         chkVencidos = new JCheckBox("Vencidos");
@@ -172,7 +197,7 @@ public class ReporteStockFrame extends JInternalFrame {
         panelEstado.add(chkPorVencer);
         
         // Panel de botones
-        JPanel panelBotones = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JPanel panelBotones = FilaDeControles.panel();
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
         btnExportarCSV = new JButton("Exportar CSV");
@@ -189,8 +214,11 @@ public class ReporteStockFrame extends JInternalFrame {
         
         panelFiltros.add(filtrosSuperior, BorderLayout.NORTH);
         panelFiltros.add(panelBotones, BorderLayout.CENTER);
-        
-        // Panel central con tabla
+        return panelFiltros;
+    }
+
+    /** La tabla de productos con su estado como etiqueta de color y los importes como moneda. */
+    private JPanel armarTabla() {
         JPanel panelTabla = new JPanel(new BorderLayout());
         
         // Tabla: solo lectura (ninguna celda se edita).
@@ -244,58 +272,49 @@ public class ReporteStockFrame extends JInternalFrame {
         tableModel.addColumn("Estado");
         
         // Render personalizado para estado: etiqueta de color según el texto del estado
-        table.getColumnModel().getColumn(10).setCellRenderer(com.kiosco.ui.soporte.Theme.badgeRenderer());
+        table.getColumnModel().getColumn(10).setCellRenderer(Theme.badgeRenderer());
 
         // Las columnas de dinero se muestran con Formato.moneda, el mismo formato
         // del resto del sistema. Es sólo presentación: las exportaciones leen del
         // modelo, que guarda el BigDecimal sin formatear.
-        javax.swing.table.DefaultTableCellRenderer moneda =
-            new javax.swing.table.DefaultTableCellRenderer() {
+        DefaultTableCellRenderer moneda =
+            new DefaultTableCellRenderer() {
                 @Override
                 protected void setValue(Object value) {
                     setHorizontalAlignment(RIGHT);
                     setText(value instanceof BigDecimal
-                        ? com.kiosco.util.Formato.moneda((BigDecimal) value) : "");
+                        ? Formato.moneda((BigDecimal) value) : "");
                 }
             };
         table.getColumnModel().getColumn(7).setCellRenderer(moneda);
         table.getColumnModel().getColumn(8).setCellRenderer(moneda);
         
         // Scroll para la tabla
-        javax.swing.JComponent scrollPane = com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
+        JComponent scrollPane = Theme.tablaConEstadoVacio(table,
             "No hay productos para mostrar",
             "Probá cambiar o limpiar los filtros");
         scrollPane.setPreferredSize(new Dimension(1150, 500));
         
         panelTabla.add(scrollPane, BorderLayout.CENTER);
-        
-        // Estadísticas en la barra de arriba, a la derecha (como en los demás listados)
-        mostrarEstadisticas(0, BigDecimal.ZERO, 0);
-        JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(panelFiltros, BorderLayout.NORTH);
-        arriba.add(barraResumen, BorderLayout.CENTER);
-        
-        // Agregar componentes al frame
-        panelPrincipal.add(arriba, BorderLayout.NORTH);
-        panelPrincipal.add(panelTabla, BorderLayout.CENTER);
-        
-        add(panelPrincipal);
-        
-        // Eventos
-        btnBuscar.addActionListener(this::btnBuscarActionPerformed);
-        btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
-        btnExportarCSV.addActionListener(this::btnExportarCSVActionPerformed);
-        btnExportarTXT.addActionListener(this::btnExportarTXTActionPerformed);
+        return panelTabla;
+    }
+
+    /** Buscar, limpiar, exportar; Enter y cualquier cambio de filtro vuelven a buscar. */
+    private void conectarEventos() {
+        btnBuscar.addActionListener(this::buscarProductos);
+        btnLimpiar.addActionListener(this::limpiarFiltros);
+        btnExportarCSV.addActionListener(this::alExportarCsv);
+        btnExportarTXT.addActionListener(this::alExportarTxt);
         
         // Enter para buscar
-        txtBuscar.addActionListener(this::btnBuscarActionPerformed);
+        txtBuscar.addActionListener(this::buscarProductos);
         
         // Actualizar al cambiar filtros
-        cmbCategoria.addActionListener(this::btnBuscarActionPerformed);
-        chkStockBajo.addActionListener(this::btnBuscarActionPerformed);
-        chkSinStock.addActionListener(this::btnBuscarActionPerformed);
-        chkVencidos.addActionListener(this::btnBuscarActionPerformed);
-        chkPorVencer.addActionListener(this::btnBuscarActionPerformed);
+        cmbCategoria.addActionListener(this::buscarProductos);
+        chkStockBajo.addActionListener(this::buscarProductos);
+        chkSinStock.addActionListener(this::buscarProductos);
+        chkVencidos.addActionListener(this::buscarProductos);
+        chkPorVencer.addActionListener(this::buscarProductos);
     }
     
     /**
@@ -345,7 +364,7 @@ public class ReporteStockFrame extends JInternalFrame {
             }
             
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "los productos del reporte", ex);
+            UiErrores.carga(this, "los productos del reporte", ex);
         }
     }
     
@@ -400,7 +419,7 @@ public class ReporteStockFrame extends JInternalFrame {
     
     /** Guarda el texto de las cifras para la exportación TXT (en pantalla no se muestran). */
     private void mostrarEstadisticas(int totalProductos, BigDecimal valorTotal, int alertas) {
-        String valor = com.kiosco.util.Formato.moneda(valorTotal);
+        String valor = Formato.moneda(valorTotal);
         lineasEstadisticas = new String[]{"Total Productos: " + totalProductos,
             "Valor Total Stock: " + valor, "Alertas: " + alertas};
     }
@@ -435,13 +454,13 @@ public class ReporteStockFrame extends JInternalFrame {
     }
     
     /** Aplica los filtros: recarga la tabla y las estadísticas. */
-    private void btnBuscarActionPerformed(ActionEvent e) {
+    private void buscarProductos(ActionEvent e) {
         cargarDatos();
         actualizarEstadisticas();
     }
     
     /** Deja todos los filtros en su valor inicial y recarga la tabla con todos los productos. */
-    private void btnLimpiarActionPerformed(ActionEvent e) {
+    private void limpiarFiltros(ActionEvent e) {
         txtBuscar.setText("");
         cmbCategoria.setSelectedIndex(0);
         chkStockBajo.setSelected(false);
@@ -452,11 +471,11 @@ public class ReporteStockFrame extends JInternalFrame {
         actualizarEstadisticas();
     }
     
-    private void btnExportarCSVActionPerformed(ActionEvent e) {
+    private void alExportarCsv(ActionEvent e) {
         exportarCSV();
     }
     
-    private void btnExportarTXTActionPerformed(ActionEvent e) {
+    private void alExportarTxt(ActionEvent e) {
         exportarTXT();
     }
     
@@ -474,7 +493,7 @@ public class ReporteStockFrame extends JInternalFrame {
     private void exportarCSV() {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setDialogTitle("Exportar Reporte de Stock - CSV");
-        fileChooser.setSelectedFile(new java.io.File("reporte_stock_" + 
+        fileChooser.setSelectedFile(new File("reporte_stock_" + 
             LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".csv"));
         
         if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
@@ -502,10 +521,10 @@ public class ReporteStockFrame extends JInternalFrame {
                     "Exportación de reporte de stock a CSV"
                 );
                 
-                com.kiosco.ui.soporte.Avisos.exito(this, "Reporte exportado exitosamente");
+                Avisos.exito(this, "Reporte exportado exitosamente");
                     
             } catch (IOException ex) {
-                com.kiosco.ui.soporte.UiErrores.operacion(this, "exportar el reporte a CSV", ex);
+                UiErrores.operacion(this, "exportar el reporte a CSV", ex);
             }
         }
     }
@@ -522,16 +541,16 @@ public class ReporteStockFrame extends JInternalFrame {
     private void exportarTXT() {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setDialogTitle("Exportar Reporte de Stock - TXT");
-        fileChooser.setSelectedFile(new java.io.File("reporte_stock_" + 
+        fileChooser.setSelectedFile(new File("reporte_stock_" + 
             LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".txt"));
         
         if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-            try (java.io.Writer writer = new java.io.OutputStreamWriter(
-                    new java.io.FileOutputStream(fileChooser.getSelectedFile()), java.nio.charset.StandardCharsets.UTF_8)) {
+            try (Writer writer = new OutputStreamWriter(
+                    new FileOutputStream(fileChooser.getSelectedFile()), StandardCharsets.UTF_8)) {
                 // Escribir encabezado
                 writer.write("REPORTE DE STOCK\n");
                 writer.write("Fecha: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")) + "\n");
-                writer.write("Filtros aplicados: " + getFiltrosAplicados() + "\n");
+                writer.write("Filtros aplicados: " + describirFiltros() + "\n");
                 writer.write("\n");
                 
                 // Escribir estadísticas
@@ -570,10 +589,10 @@ public class ReporteStockFrame extends JInternalFrame {
                     "Archivo: " + fileChooser.getSelectedFile().getName()
                 );
                 
-                com.kiosco.ui.soporte.Avisos.exito(this, "Reporte exportado exitosamente");
+                Avisos.exito(this, "Reporte exportado exitosamente");
                     
             } catch (IOException ex) {
-                com.kiosco.ui.soporte.UiErrores.operacion(this, "exportar el reporte a TXT", ex);
+                UiErrores.operacion(this, "exportar el reporte a TXT", ex);
             }
         }
     }
@@ -583,7 +602,7 @@ public class ReporteStockFrame extends JInternalFrame {
      * Devuelve "Ninguno" si no hay ninguno. La categoría siempre aparece cuando hay un
      * ítem seleccionado, incluso si es "Todas".
      */
-    private String getFiltrosAplicados() {
+    private String describirFiltros() {
         StringBuilder filtros = new StringBuilder();
         
         if (!txtBuscar.getText().trim().isEmpty()) {
