@@ -1,32 +1,49 @@
 package com.kiosco.ui;
 
 import com.kiosco.constants.EstadoCompra;
+import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.SinPermisoException;
+import com.kiosco.model.Compra;
+import com.kiosco.model.Usuario;
+import com.kiosco.service.CompraService;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.BarraResumen;
+import com.kiosco.ui.soporte.FilaDeControles;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.Formato;
+
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
 
-import com.kiosco.model.Compra;
-import com.kiosco.model.Usuario;
-import com.kiosco.service.CompraService;
 
 /**
  * Pantalla de historial de compras a proveedores (las compras de mercadería que hace
@@ -52,17 +69,17 @@ public class HistorialComprasFrame extends JInternalFrame {
     /** Texto libre para buscar por ID, proveedor, factura o estado. */
     private JTextField txtBusquedaGeneral;
     /** Fecha inicial y final del rango consultado (selectores de fecha). */
-    private javax.swing.JSpinner txtDesde;
-    private javax.swing.JSpinner txtHasta;
+    private JSpinner txtDesde;
+    private JSpinner txtHasta;
 
     private JButton btnBuscar;
     private JButton btnAnular;
     /** Barra de acciones de arriba de la tabla (Ver Detalle, Anular Compra). */
-    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
+    private final BarraResumen barraResumen = new BarraResumen();
     private JButton btnLimpiar;
     private JButton btnVerDetalle;
     /** Filtro por estado logístico o de pago. */
-    private javax.swing.JComboBox<String> cmbEstadoFiltro;
+    private JComboBox<String> cmbEstadoFiltro;
     /** Tabla visual de compras; sus datos viven en {@code tableModel}. */
     private JTable tbl;
     /** Datos de la tabla, uno por compra mostrada. La columna ID (0) está oculta pero se usa para identificar la selección. */
@@ -85,9 +102,9 @@ public class HistorialComprasFrame extends JInternalFrame {
         this.compraService = new CompraService();
         this.compras = new ArrayList<>();
 
-        initializeComponents();
-        setupLayout();
-        setupEvents();
+        construirPantalla();
+        ubicarComponentes();
+        conectarEventos();
         // Carga inicial de datos.
         cargarDatos();
     }
@@ -96,16 +113,22 @@ public class HistorialComprasFrame extends JInternalFrame {
      * Crea los filtros, los botones y la tabla (con colores según el estado de cada fila).
      * La tabla no es editable: el historial solo se consulta.
      */
-    private void initializeComponents() {
+    private void construirPantalla() {
+        crearControles();
+        crearTabla();
+    }
+
+    /** Búsqueda, rango de fechas, filtro de estado y botones. */
+    private void crearControles() {
         txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
         txtBusquedaGeneral.setToolTipText("Buscar por ID, Proveedor, Factura, etc.");
 
-        txtDesde = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(6));
-        txtHasta = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now());
+        txtDesde = Theme.dateSpinner(LocalDate.now().minusMonths(6));
+        txtHasta = Theme.dateSpinner(LocalDate.now());
 
         btnBuscar = new JButton("Buscar");
         btnAnular = new JButton("Anular Compra");
-        com.kiosco.ui.soporte.Theme.destructive(btnAnular); // no se deshace: mismo estilo que Eliminar
+        Theme.destructive(btnAnular); // no se deshace: mismo estilo que Eliminar
         btnAnular.setToolTipText("Revierte el stock que ingresó con esta compra");
         btnLimpiar = new JButton("Limpiar");
         btnVerDetalle = new JButton("Ver Detalle");
@@ -113,10 +136,13 @@ public class HistorialComprasFrame extends JInternalFrame {
         // derivados del saldo (columna Estado Pago). No incluye PENDIENTE porque
         // toda compra se registra directamente como RECIBIDA, así que ese filtro
         // nunca devolvería resultados.
-        cmbEstadoFiltro = new javax.swing.JComboBox<>(new String[]{
+        cmbEstadoFiltro = new JComboBox<>(new String[]{
             "Todos", EstadoCompra.RECIBIDA, EstadoCompra.CANCELADA,
             "Pagada", "Pago parcial", "Sin pagos"});
+    }
 
+    /** Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por {@link FilaCompraRenderer}. */
+    private void crearTabla() {
         // Configuración de la tabla.
         tableModel = new DefaultTableModel() {
             @Override
@@ -135,49 +161,52 @@ public class HistorialComprasFrame extends JInternalFrame {
         tbl = new JTable(tableModel);
         tbl.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         // Oculta la columna ID (sigue accesible en el modelo).
-        javax.swing.table.TableColumn colIdCompra = tbl.getColumnModel().getColumn(0);
+        TableColumn colIdCompra = tbl.getColumnModel().getColumn(0);
         colIdCompra.setMinWidth(0); colIdCompra.setMaxWidth(0); colIdCompra.setPreferredWidth(0); colIdCompra.setWidth(0);
-        tbl.getColumnModel().getColumn(7).setCellRenderer(com.kiosco.ui.soporte.Theme.badgeRenderer()); // Estado
+        tbl.getColumnModel().getColumn(7).setCellRenderer(Theme.badgeRenderer()); // Estado
+        tbl.setDefaultRenderer(Object.class, new FilaCompraRenderer());
+    }
 
-        // Renderer de filas (el "pintor" de cada celda): rojo si la compra está anulada/cancelada;
-        // rojo suave si tiene saldo pendiente > 0 (se le debe al proveedor); blanco en el resto.
-        // No pinta las filas seleccionadas, para no tapar el color de selección.
-        // convertRowIndexToModel traduce la fila de la vista a la del modelo (por si se reordena).
-        tbl.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
-            @Override
-            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasF, int row, int col) {
-                Component c = super.getTableCellRendererComponent(table, value, isSel, hasF, row, col);
-                // Importes como moneda y a la derecha ("$236.257,00", no "236257.00").
-                if (value instanceof java.math.BigDecimal) {
-                    setText(com.kiosco.util.Formato.moneda((java.math.BigDecimal) value));
-                    setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-                } else {
-                    setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
-                }
-                if (!isSel) {
-                    int m = table.convertRowIndexToModel(row);
-                    String estado = (String) tableModel.getValueAt(m, 7);
-                    java.math.BigDecimal saldo = java.math.BigDecimal.ZERO;
-                    try {
-                        Object sv = tableModel.getValueAt(m, 6);
-                        if (sv instanceof java.math.BigDecimal) saldo = (java.math.BigDecimal) sv;
-                        else if (sv != null) saldo = new java.math.BigDecimal(sv.toString());
-                    } catch (Exception ex) { /* saldo 0 */ }
-
-                    if ("ANULADA".equalsIgnoreCase(estado) || EstadoCompra.CANCELADA.equalsIgnoreCase(estado)) {
-                        c.setBackground(com.kiosco.ui.soporte.Theme.FILA_PELIGRO);
-                        c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
-                    } else if (saldo.compareTo(java.math.BigDecimal.ZERO) > 0) {
-                        c.setBackground(com.kiosco.ui.soporte.Theme.FILA_PELIGRO); // deuda pendiente
-                        c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
-                    } else {
-                        c.setBackground(com.kiosco.ui.soporte.Theme.ROW_BACKGROUND);
-                        c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
-                    }
-                }
-                return c;
+    /**
+     * Renderer de filas (el "pintor" de cada celda): rojo si la compra está anulada/cancelada;
+     * rojo suave si tiene saldo pendiente > 0 (se le debe al proveedor); blanco en el resto.
+     * No pinta las filas seleccionadas, para no tapar el color de selección.
+     * convertRowIndexToModel traduce la fila de la vista a la del modelo (por si se reordena).
+     */
+    private class FilaCompraRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasF, int row, int col) {
+            Component c = super.getTableCellRendererComponent(table, value, isSel, hasF, row, col);
+            // Importes como moneda y a la derecha ("$236.257,00", no "236257.00").
+            if (value instanceof BigDecimal) {
+                setText(Formato.moneda((BigDecimal) value));
+                setHorizontalAlignment(SwingConstants.RIGHT);
+            } else {
+                setHorizontalAlignment(SwingConstants.LEFT);
             }
-        });
+            if (!isSel) {
+                int m = table.convertRowIndexToModel(row);
+                String estado = (String) tableModel.getValueAt(m, 7);
+                BigDecimal saldo = BigDecimal.ZERO;
+                try {
+                    Object sv = tableModel.getValueAt(m, 6);
+                    if (sv instanceof BigDecimal) saldo = (BigDecimal) sv;
+                    else if (sv != null) saldo = new BigDecimal(sv.toString());
+                } catch (Exception ex) { /* saldo 0 */ }
+
+                if ("ANULADA".equalsIgnoreCase(estado) || EstadoCompra.CANCELADA.equalsIgnoreCase(estado)) {
+                    c.setBackground(Theme.FILA_PELIGRO);
+                    c.setForeground(Theme.TEXT_DANGER);
+                } else if (saldo.compareTo(BigDecimal.ZERO) > 0) {
+                    c.setBackground(Theme.FILA_PELIGRO); // deuda pendiente
+                    c.setForeground(Theme.TEXT_DANGER);
+                } else {
+                    c.setBackground(Theme.ROW_BACKGROUND);
+                    c.setForeground(Theme.TEXT_PRIMARY);
+                }
+            }
+            return c;
+        }
     }
     
 
@@ -185,11 +214,11 @@ public class HistorialComprasFrame extends JInternalFrame {
      * Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones sobre la compra
      * elegida; el resto es la tabla.
      */
-    private void setupLayout() {
+    private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
         // Fechas, estado y Buscar/Limpiar aplican todo junto.
-        JPanel pFiltros = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JPanel pFiltros = FilaDeControles.panel();
         pFiltros.add(new JLabel("Buscar:"));
         pFiltros.add(txtBusquedaGeneral);
         pFiltros.add(new JLabel("Desde:"));
@@ -210,24 +239,24 @@ public class HistorialComprasFrame extends JInternalFrame {
         arriba.add(barraResumen, BorderLayout.CENTER);
 
         add(arriba, BorderLayout.NORTH);
-        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tbl,
+        add(Theme.tablaConEstadoVacio(tbl,
             "No hay compras en este período",
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
     }
 
     /** Conecta botones, el combo de estado y el doble clic en una fila (abre el detalle). */
-    private void setupEvents() {
-        btnBuscar.addActionListener(this::handleBuscar);
-        btnLimpiar.addActionListener(this::handleLimpiar);
-        btnVerDetalle.addActionListener(this::handleVerDetalle);
-        btnAnular.addActionListener(this::handleAnular);
-        cmbEstadoFiltro.addActionListener(this::handleBuscar);
+    private void conectarEventos() {
+        btnBuscar.addActionListener(this::buscarCompras);
+        btnLimpiar.addActionListener(this::limpiarFiltros);
+        btnVerDetalle.addActionListener(this::verDetalleSeleccionado);
+        btnAnular.addActionListener(this::anularSeleccionada);
+        cmbEstadoFiltro.addActionListener(this::buscarCompras);
         
         // Doble clic en la tabla abre el detalle.
         tbl.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2) handleVerDetalle(null);
+                if (e.getClickCount() == 2) verDetalleSeleccionado(null);
             }
         });
 
@@ -250,7 +279,7 @@ public class HistorialComprasFrame extends JInternalFrame {
  */
 private void cargarDatos() {
     // Consulta acotada por el rango de fechas de los selectores (en SQL, no trae todo).
-    SwingUtilities.invokeLater(() -> handleBuscar(null));
+    SwingUtilities.invokeLater(() -> buscarCompras(null));
 }
 
     /**
@@ -263,12 +292,12 @@ private void cargarDatos() {
      *   <li>El estado elegido coincide si es el estado logístico o el de pago de la compra.</li>
      *   <li>Sin permiso de historial, el service rechaza la consulta y se avisa al usuario.</li>
      * </ul>
-     * El resultado queda en {@code compras} y se vuelca a la tabla con {@code renderTable}.
+     * El resultado queda en {@code compras} y se vuelca a la tabla con {@code mostrarEnTabla}.
      */
-    private void handleBuscar(ActionEvent e) {
+    private void buscarCompras(ActionEvent e) {
         try {
-            LocalDate desde = com.kiosco.ui.soporte.Theme.spinnerDate(txtDesde);
-            LocalDate hasta = com.kiosco.ui.soporte.Theme.spinnerDate(txtHasta);
+            LocalDate desde = Theme.spinnerDate(txtDesde);
+            LocalDate hasta = Theme.spinnerDate(txtHasta);
             // El rango de fechas se acota en SQL (no se trae todo a memoria); texto y estado se filtran después.
             List<Compra> todas = compraService.findByFecha(desde.atStartOfDay(), hasta.atTime(23, 59, 59), usuarioActual);
             // Resultado del filtrado en memoria.
@@ -296,20 +325,20 @@ private void cargarDatos() {
                 }
             }
             compras = filtradas; // "Ver Detalle" y "Anular" buscan sobre lo mostrado
-            renderTable(filtradas);
+            mostrarEnTabla(filtradas);
 
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "el historial de compras", ex);
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+            UiErrores.carga(this, "el historial de compras", ex);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         }
     }
     
     /** Restablece los filtros (texto vacío, últimos 6 meses, estado "Todos") y recarga. */
-    private void handleLimpiar(ActionEvent e) {
+    private void limpiarFiltros(ActionEvent e) {
         txtBusquedaGeneral.setText("");
-        txtDesde.setValue(java.util.Date.from(java.time.LocalDate.now().minusMonths(6).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()));
-        txtHasta.setValue(new java.util.Date());
+        txtDesde.setValue(Date.from(LocalDate.now().minusMonths(6).atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        txtHasta.setValue(new Date());
         cmbEstadoFiltro.setSelectedIndex(0); // Todos
         cargarDatos();
     }
@@ -326,10 +355,10 @@ private void cargarDatos() {
      * 4) recargar la lista. El service rechaza anular una compra ya cancelada o ya pagada;
      * esos casos se muestran como advertencia, no como falla del sistema.</p>
      */
-    private void handleAnular(ActionEvent e) {
+    private void anularSeleccionada(ActionEvent e) {
         int row = tbl.getSelectedRow();
         if (row < 0) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione una compra para anular.");
+            Avisos.advertencia(this, "Seleccione una compra para anular.");
             return;
         }
 
@@ -368,24 +397,24 @@ private void cargarDatos() {
         if (r != 1) return;   // cerrar con X o Escape (-1) también cae acá
 
         try {
-            java.math.BigDecimal pagado = compraService.cancelarCompra(id, usuarioActual);
+            BigDecimal pagado = compraService.cancelarCompra(id, usuarioActual);
             String aviso = pagado.signum() > 0
-                ? "\n\nYa se le habían pagado " + com.kiosco.util.Formato.moneda(pagado)
+                ? "\n\nYa se le habían pagado " + Formato.moneda(pagado)
                   + " al proveedor. El sistema NO los devuelve a la caja: cuando el proveedor "
                   + "los reintegre (efectivo, transferencia o saldo a favor), registralo como "
                   + "Ingreso en Control de Caja."
                 : "";
-            com.kiosco.ui.soporte.Avisos.info(this, (devuelveStock
+            Avisos.info(this, (devuelveStock
                     ? "Compra anulada. El stock fue devuelto."
                     : "Compra anulada.") + aviso);
-            handleBuscar(null);
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+            buscarCompras(null);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         } catch (IllegalStateException | IllegalArgumentException ex) {
             // Reglas de negocio (por ejemplo, compra ya cancelada o ya pagada): no son fallas.
-            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
+            Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "anular la compra", ex);
+            UiErrores.operacion(this, "anular la compra", ex);
         }
     }
 
@@ -393,10 +422,10 @@ private void cargarDatos() {
      * Abre el diálogo de detalle de la compra seleccionada (botón Ver Detalle o doble
      * clic). Si no hay fila elegida, avisa. Recibe {@code null} cuando lo invoca el doble clic.
      */
-    private void handleVerDetalle(ActionEvent e) {
+    private void verDetalleSeleccionado(ActionEvent e) {
         int row = tbl.getSelectedRow();
         if (row < 0) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione una compra para ver el detalle.");
+            Avisos.advertencia(this, "Seleccione una compra para ver el detalle.");
             return;
         }
         
@@ -409,7 +438,7 @@ private void cargarDatos() {
         
         if (compraSeleccionada != null) {
             // Se abre el diálogo de detalle.
-            java.awt.Window parent = SwingUtilities.getWindowAncestor(this);
+            Window parent = SwingUtilities.getWindowAncestor(this);
             DetalleCompraDialog dialog = new DetalleCompraDialog(parent, compraSeleccionada);
             dialog.setVisible(true);
         }
@@ -418,7 +447,7 @@ private void cargarDatos() {
     /**
      * Vuelca las compras en la tabla.
      */
-    private void renderTable(List<Compra> list) {
+    private void mostrarEnTabla(List<Compra> list) {
         tableModel.setRowCount(0);
 
         for (Compra c : list) {
@@ -428,7 +457,7 @@ private void cargarDatos() {
                 c.getNombreProveedor(),
                 c.getNumeroFactura(),
                 // Texto para el usuario ("Transferencia / QR"), no el código guardado.
-                c.getFormaPago() != null ? com.kiosco.constants.FormaPago.etiqueta(c.getFormaPago()) : "",
+                c.getFormaPago() != null ? FormaPago.etiqueta(c.getFormaPago()) : "",
                 c.getTotalCompra(),
                 c.getSaldoPendienteOCero(),
                 c.getEstadoCompra(),

@@ -1,36 +1,55 @@
 package com.kiosco.ui;
 
 import com.kiosco.constants.EstadoCaja;
-
+import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.CajaTurno;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.CajaService;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.BarraResumen;
+import com.kiosco.ui.soporte.FilaDeControles;
+import com.kiosco.ui.soporte.TareaEnSegundoPlano;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.Formato;
+
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
+
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JLabel;
+import javax.swing.JComponent;
 import javax.swing.JInternalFrame;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.RowFilter;
 import javax.swing.SortOrder;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
+
 
 /**
  * Pantalla de historial de caja. Un "turno" es el período entre que se abre la caja y se
@@ -77,7 +96,7 @@ public class HistorialCajaFrame extends JInternalFrame {
     private DefaultTableModel tableModel;
     /** Ordena filas y aplica el filtro "solo con diferencia" sin tocar el modelo. */
     private TableRowSorter<DefaultTableModel> sorter;
-    private javax.swing.JComponent scrollPane;
+    private JComponent scrollPane;
     private JButton btnVerDetalles;
     private JButton btnBuscar;
     private JButton btnLimpiar;
@@ -87,7 +106,7 @@ public class HistorialCajaFrame extends JInternalFrame {
     /** Filtro en memoria: deja solo los turnos cerrados con diferencia de arqueo distinta de cero. */
     private JCheckBox chkSoloConDiferencia;
     /** Barra de acciones de arriba de la tabla (Ver Detalles). */
-    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
+    private final BarraResumen barraResumen = new BarraResumen();
 
     /**
      * Construye la pantalla y carga el rango por defecto (último mes).
@@ -100,21 +119,21 @@ public class HistorialCajaFrame extends JInternalFrame {
         this.usuarioActual = usuarioActual;
 
         // Se arma en pasos: componentes, distribución, eventos y ventana.
-        initializeComponents();
-        setupLayout();
-        setupEvents();
-        setupWindow();
+        construirPantalla();
+        ubicarComponentes();
+        conectarEventos();
+        configurarVentana();
 
         // La carga inicial usa el rango que muestran los spinners, para que el
         // filtro visible siempre coincida con lo que lista la tabla.
-        handleBuscar();
+        buscarTurnos();
     }
 
     /**
      * Crea el modelo de la tabla (de solo lectura y con el tipo de dato de cada columna),
      * la tabla con su ordenamiento, los selectores de fecha, el filtro y los botones.
      */
-    private void initializeComponents() {
+    private void construirPantalla() {
         tableModel = new DefaultTableModel() {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -159,17 +178,17 @@ public class HistorialCajaFrame extends JInternalFrame {
         }
 
         tblHistorial = new JTable(tableModel);
-        scrollPane = com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tblHistorial,
+        scrollPane = Theme.tablaConEstadoVacio(tblHistorial,
             "No hay turnos de caja para mostrar",
             "Probá ampliar el rango de fechas");
         scrollPane.setPreferredSize(new Dimension(900, 400));
 
-        setupTable();
-        setupOrdenamiento();
+        configurarTabla();
+        configurarOrdenamiento();
 
         // Por defecto se muestra el último mes; el historial completo se obtiene con "Limpiar".
-        spnDesde = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(1));
-        spnHasta = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now());
+        spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
+        spnHasta = Theme.dateSpinner(LocalDate.now());
 
         chkSoloConDiferencia = new JCheckBox("Solo con diferencia");
         chkSoloConDiferencia.setToolTipText(
@@ -184,7 +203,7 @@ public class HistorialCajaFrame extends JInternalFrame {
      * Habilita ordenar por cualquier columna, con la Diferencia como caso principal:
      * ordenar por ella permite encontrar enseguida el turno con el peor arqueo.
      */
-    private void setupOrdenamiento() {
+    private void configurarOrdenamiento() {
         // En las columnas de importes el PRIMER clic ordena de mayor a menor, porque
         // lo habitual es buscar primero los valores más grandes (por ejemplo, la
         // mayor diferencia).
@@ -242,7 +261,7 @@ public class HistorialCajaFrame extends JInternalFrame {
      * Un renderer es el objeto que dibuja cada celda: acá dan formato de moneda, de fecha,
      * color a la diferencia y etiqueta de color al estado.
      */
-    private void setupTable() {
+    private void configurarTabla() {
         tblHistorial.getColumnModel().getColumn(0).setPreferredWidth(50);
         tblHistorial.getColumnModel().getColumn(1).setPreferredWidth(150);
         tblHistorial.getColumnModel().getColumn(2).setPreferredWidth(150);
@@ -273,17 +292,17 @@ public class HistorialCajaFrame extends JInternalFrame {
      * Filtros arriba y, debajo, la barra con "Ver Detalles" (igual que Historial de Ventas);
      * el resto es la tabla.
      */
-    private void setupLayout() {
+    private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
-        JPanel panelFiltros = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JPanel panelFiltros = FilaDeControles.panel();
         panelFiltros.add(new JLabel("Desde:"));
         panelFiltros.add(spnDesde);
         panelFiltros.add(new JLabel("Hasta:"));
         panelFiltros.add(spnHasta);
         panelFiltros.add(btnBuscar);
         panelFiltros.add(btnLimpiar);
-        panelFiltros.add(javax.swing.Box.createHorizontalStrut(10));
+        panelFiltros.add(Box.createHorizontalStrut(10));
         panelFiltros.add(chkSoloConDiferencia);
 
         barraResumen.agregarAccion(btnVerDetalles);
@@ -297,17 +316,17 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /** Conecta botones, el filtro de diferencia y el doble clic en una fila (abre el detalle del turno). */
-    private void setupEvents() {
-        btnVerDetalles.addActionListener(this::handleVerDetalles);
-        btnBuscar.addActionListener(e -> handleBuscar());
-        btnLimpiar.addActionListener(e -> handleLimpiar());
+    private void conectarEventos() {
+        btnVerDetalles.addActionListener(this::verDetalleSeleccionado);
+        btnBuscar.addActionListener(e -> buscarTurnos());
+        btnLimpiar.addActionListener(e -> limpiarFiltros());
         chkSoloConDiferencia.addActionListener(e -> aplicarFiltroDiferencia());
 
-        tblHistorial.addMouseListener(new java.awt.event.MouseAdapter() {
+        tblHistorial.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
+            public void mouseClicked(MouseEvent evt) {
                 if (evt.getClickCount() == 2) {
-                    handleVerDetalles(null);
+                    verDetalleSeleccionado(null);
                 }
             }
         });
@@ -323,7 +342,7 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /** Configura el tamaño y las opciones de la ventana interna. */
-    private void setupWindow() {
+    private void configurarVentana() {
         setSize(950, 650);
         setClosable(true);
         setMaximizable(true);
@@ -340,30 +359,30 @@ public class HistorialCajaFrame extends JInternalFrame {
      * invertido), 2) por cada turno calcular ventas, retiros, esperado y diferencia,
      * 3) agregar la fila. Un rango invertido se informa como advertencia.</p>
      */
-    private void cargarHistorial(java.time.LocalDate desde, java.time.LocalDate hasta) {
+    private void cargarHistorial(LocalDate desde, LocalDate hasta) {
         // Consulta y cálculo por turno en segundo plano (con un año son cientos de turnos y
         // cada uno se resume con varias consultas): la ventana sigue respondiendo.
-        com.kiosco.ui.soporte.TareaEnSegundoPlano.ejecutar(this,
+        TareaEnSegundoPlano.ejecutar(this,
             () -> armarHistorial(desde, hasta),
             this::mostrarHistorial,
             ex -> {
                 if (ex instanceof IllegalArgumentException)
                     // Rango invertido: es una corrección del usuario, no una falla.
-                    com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
-                else if (ex instanceof com.kiosco.constants.SinPermisoException)
-                    com.kiosco.ui.soporte.UiErrores.sinPermiso(this, (com.kiosco.constants.SinPermisoException) ex);
+                    Avisos.advertencia(this, ex.getMessage());
+                else if (ex instanceof SinPermisoException)
+                    UiErrores.sinPermiso(this, (SinPermisoException) ex);
                 else
-                    com.kiosco.ui.soporte.UiErrores.carga(this, "el historial de caja", ex);
+                    UiErrores.carga(this, "el historial de caja", ex);
             });
     }
 
     /** Filas y totales del historial, calculados fuera de la pantalla. */
     private static final class Historial {
-        final List<Object[]> filas = new java.util.ArrayList<>();
+        final List<Object[]> filas = new ArrayList<>();
     }
 
     /** Lee los turnos del rango y arma cada fila (sin tocar componentes: corre en segundo plano). */
-    private Historial armarHistorial(java.time.LocalDate desde, java.time.LocalDate hasta) throws SQLException {
+    private Historial armarHistorial(LocalDate desde, LocalDate hasta) throws SQLException {
         Historial h = new Historial();
         // 1) Consulta (con validación de permiso y de fechas en el service).
         List<CajaTurno> turnos = cajaService.getHistorialTurnos(desde, hasta, usuarioActual);
@@ -414,9 +433,9 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /** Busca los turnos con el rango de fechas que muestran los selectores de fecha. */
-    private void handleBuscar() {
-        cargarHistorial(com.kiosco.ui.soporte.Theme.spinnerDate(spnDesde),
-                        com.kiosco.ui.soporte.Theme.spinnerDate(spnHasta));
+    private void buscarTurnos() {
+        cargarHistorial(Theme.spinnerDate(spnDesde),
+                        Theme.spinnerDate(spnHasta));
     }
 
     /**
@@ -425,24 +444,24 @@ public class HistorialCajaFrame extends JInternalFrame {
      * El "Desde" se fija en la fecha del turno más viejo, para que el rango
      * visible coincida siempre con lo que trae la tabla.
      */
-    private void handleLimpiar() {
+    private void limpiarFiltros() {
         try {
             ponerFecha(spnDesde, cajaService.fechaPrimerTurno());
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "la fecha del primer turno", ex);
+            UiErrores.carga(this, "la fecha del primer turno", ex);
             return;
         }
-        ponerFecha(spnHasta, java.time.LocalDate.now());
+        ponerFecha(spnHasta, LocalDate.now());
         chkSoloConDiferencia.setSelected(false);
         aplicarFiltroDiferencia();
         tblHistorial.getRowSorter().setSortKeys(null);   // vuelve al orden de la consulta
-        handleBuscar();                                  // el rango que quedó a la vista
+        buscarTurnos();                                  // el rango que quedó a la vista
     }
 
     /** Asigna una fecha (LocalDate) a un selector de fecha (spinner), usando la zona horaria del sistema. */
-    private void ponerFecha(JSpinner spinner, java.time.LocalDate fecha) {
-        spinner.setValue(java.util.Date.from(
-            fecha.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()));
+    private void ponerFecha(JSpinner spinner, LocalDate fecha) {
+        spinner.setValue(Date.from(
+            fecha.atStartOfDay(ZoneId.systemDefault()).toInstant()));
     }
 
     /**
@@ -472,10 +491,10 @@ public class HistorialCajaFrame extends JInternalFrame {
      * existe, avisa. El id se toma de la columna oculta convirtiendo la fila de la vista a la
      * del modelo, porque el usuario puede haber reordenado la tabla.
      */
-    private void handleVerDetalles(ActionEvent e) {
+    private void verDetalleSeleccionado(ActionEvent e) {
         int selectedRow = tblHistorial.getSelectedRow();
         if (selectedRow < 0) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccione un turno para ver detalles");
+            Avisos.advertencia(this, "Seleccione un turno para ver detalles");
             return;
         }
 
@@ -487,10 +506,10 @@ public class HistorialCajaFrame extends JInternalFrame {
             if (turno != null) {
                 mostrarDetallesTurno(turno);
             } else {
-                com.kiosco.ui.soporte.Avisos.error(this, "No se encontró el turno seleccionado");
+                Avisos.error(this, "No se encontró el turno seleccionado");
             }
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "los detalles del turno", ex);
+            UiErrores.carga(this, "los detalles del turno", ex);
         }
     }
 
@@ -507,7 +526,7 @@ public class HistorialCajaFrame extends JInternalFrame {
 
         String obs = turno.getObservaciones();
         if (obs != null && !obs.trim().isEmpty()) {
-            javax.swing.JTextArea txt = new javax.swing.JTextArea(obs.trim(), 3, 30);
+            JTextArea txt = new JTextArea(obs.trim(), 3, 30);
             txt.setEditable(false);
             txt.setLineWrap(true);
             txt.setWrapStyleWord(true);
@@ -542,9 +561,9 @@ public class HistorialCajaFrame extends JInternalFrame {
                     // Monto de cierre de un turno abierto: el dinero todavía no se contó.
                     // Formato.moneda(null) daría "$0,00", que afirmaría algo falso.
                     label.setText("En curso");
-                    if (!isSelected) label.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
+                    if (!isSelected) label.setForeground(Theme.TEXT_INACTIVE);
                 } else if (value instanceof BigDecimal) {
-                    label.setText(com.kiosco.util.Formato.moneda((BigDecimal) value));
+                    label.setText(Formato.moneda((BigDecimal) value));
                 }
             }
 
@@ -567,7 +586,7 @@ public class HistorialCajaFrame extends JInternalFrame {
                 JLabel label = (JLabel) component;
                 if (value == null) {
                     label.setText("Abierto");
-                    if (!isSelected) label.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
+                    if (!isSelected) label.setForeground(Theme.TEXT_INACTIVE);
                 } else if (value instanceof LocalDateTime) {
                     label.setText(((LocalDateTime) value).format(fmt));
                 }
@@ -599,15 +618,15 @@ public class HistorialCajaFrame extends JInternalFrame {
                     // Turno abierto: el arqueo todavía no se hizo. No es un cero
                     // ni un faltante, simplemente no hay número que mostrar.
                     label.setText("En curso");
-                    if (!isSelected) label.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
+                    if (!isSelected) label.setForeground(Theme.TEXT_INACTIVE);
                 } else {
                     BigDecimal diferencia = (BigDecimal) value;
-                    label.setText(com.kiosco.util.Formato.moneda(diferencia));
+                    label.setText(Formato.moneda(diferencia));
                     if (!isSelected) {
                         int signo = diferencia.signum();
-                        label.setForeground(signo > 0 ? new java.awt.Color(0, 128, 0)
-                                          : signo < 0 ? new java.awt.Color(200, 0, 0)
-                                                      : com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
+                        label.setForeground(signo > 0 ? new Color(0, 128, 0)
+                                          : signo < 0 ? new Color(200, 0, 0)
+                                                      : Theme.TEXT_PRIMARY);
                     }
                 }
             }
@@ -635,18 +654,18 @@ public class HistorialCajaFrame extends JInternalFrame {
                 String estado = (String) value;
                 if (EstadoCaja.ABIERTO.equals(estado)) {
                     label.setText(EstadoCaja.ABIERTO);
-                    label.setBackground(com.kiosco.ui.soporte.Theme.BADGE_ACTIVE_BG);
-                    label.setForeground(com.kiosco.ui.soporte.Theme.BADGE_ACTIVE_TEXT);
+                    label.setBackground(Theme.BADGE_ACTIVE_BG);
+                    label.setForeground(Theme.BADGE_ACTIVE_TEXT);
                 } else if (EstadoCaja.CERRADO.equals(estado)) {
                     // CERRADO es el estado normal de un turno terminado, no un problema:
                     // por eso usa un color neutro. La diferencia de caja ya tiene su
                     // propio color en la columna "Diferencia".
                     label.setText(EstadoCaja.CERRADO);
-                    label.setBackground(com.kiosco.ui.soporte.Theme.BADGE_NEUTRAL_BG);
-                    label.setForeground(com.kiosco.ui.soporte.Theme.BADGE_NEUTRAL_TEXT);
+                    label.setBackground(Theme.BADGE_NEUTRAL_BG);
+                    label.setForeground(Theme.BADGE_NEUTRAL_TEXT);
                 } else {
-                    label.setBackground(com.kiosco.ui.soporte.Theme.ROW_BACKGROUND);
-                    label.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
+                    label.setBackground(Theme.ROW_BACKGROUND);
+                    label.setForeground(Theme.TEXT_PRIMARY);
                 }
 
                 label.setOpaque(true);

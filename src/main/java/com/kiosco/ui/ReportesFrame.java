@@ -1,28 +1,54 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.Permisos;
+import com.kiosco.constants.SinPermisoException;
+import com.kiosco.model.Producto;
+import com.kiosco.model.ReporteCajaTurnoItem;
+import com.kiosco.model.ReporteMorosoItem;
+import com.kiosco.model.ReporteVentaItem;
+import com.kiosco.model.Usuario;
+import com.kiosco.service.ConfiguracionService;
+import com.kiosco.service.ProductoService;
+import com.kiosco.service.ReporteService;
+import com.kiosco.service.UsuarioService;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.TareaEnSegundoPlano;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.CsvUtil;
+import com.kiosco.util.Fechas;
+import com.kiosco.util.Formato;
+
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.Graphics;
 import java.awt.KeyboardFocusManager;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.math.BigDecimal;
 import java.nio.file.Path;
-import java.sql.SQLException;
 import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -32,13 +58,6 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
-import com.kiosco.model.Producto;
-import com.kiosco.model.ReporteCajaTurnoItem;
-import com.kiosco.model.ReporteMorosoItem;
-import com.kiosco.model.ReporteVentaItem;
-import com.kiosco.model.Usuario;
-import com.kiosco.service.ConfiguracionService;
-import com.kiosco.service.ReporteService;
 
 /**
  * Pantalla interna de reportes con pestañas: Ventas, Rentabilidad, Caja y Fiado
@@ -117,7 +136,7 @@ public class ReportesFrame extends JInternalFrame {
     private DefaultTableModel modelVentasFormaPago;
 
     // Rentabilidad (margen catálogo: precioVenta - precioCompra)
-    private final com.kiosco.service.ProductoService productoService = new com.kiosco.service.ProductoService();
+    private final ProductoService productoService = new ProductoService();
     private JTable tblRentProducto;
     private DefaultTableModel modelRentProducto;
     private JTable tblRentCategoria;
@@ -159,15 +178,15 @@ public class ReportesFrame extends JInternalFrame {
         this.reporteService = new ReporteService();
         this.monedaSimbolo = new ConfiguracionService().getString("moneda_simbolo", "$");
         
-        initializeComponents();
-        setupLayout();
-        setupEvents();
-        setupWindow();
-        selectTab(initialTab);
+        construirPantalla();
+        ubicarComponentes();
+        conectarEventos();
+        configurarVentana();
+        elegirPestania(initialTab);
     }
 
     /** Cambia a la pestaña con ese índice; ignora índices fuera de rango. */
-    public void selectTab(int tabIndex) {
+    public void elegirPestania(int tabIndex) {
         if (tabIndex >= 0 && tabIndex < tabs.getTabCount()) {
             tabs.setSelectedIndex(tabIndex);
         }
@@ -178,7 +197,7 @@ public class ReportesFrame extends JInternalFrame {
      * útiles: en Ventas, el día de hoy; en Caja, desde las 00:00 hasta las 23:59 de hoy.
      * Todos los modelos son de solo lectura y se llenan recién al apretar "Generar".
      */
-    private void initializeComponents() {
+    private void construirPantalla() {
         tabs = new JTabbedPane();
 
         btnExportar = new JButton("Exportar (CSV)");
@@ -258,32 +277,32 @@ public class ReportesFrame extends JInternalFrame {
      * Ubica la barra superior (Exportar, Imprimir) y las pestañas. Stock y Exportación se
      * crean aquí y se incorporan a las pestañas.
      */
-    private void setupLayout() {
+    private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
         JPanel topBar = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         topBar.add(btnExportar);
         topBar.add(btnImprimir);
 
-        tabs.addTab("Ventas", buildVentasPanel());
-        tabs.addTab("Caja", buildCajaPanel());
-        tabs.addTab("Fiado", buildFiadoPanel());
-        tabs.addTab("Rentabilidad", buildRentabilidadPanel());
+        tabs.addTab("Ventas", armarPanelVentas());
+        tabs.addTab("Caja", armarPanelCaja());
+        tabs.addTab("Fiado", armarPanelFiado());
+        tabs.addTab("Rentabilidad", armarPanelRentabilidad());
 
         // Stock y Exportación se embeben como pestañas: se reutiliza el content pane
         // de cada frame, sin mostrarlos como ventanas propias.
         frameStock = new ReporteStockFrame(usuarioActual);
-        tabs.addTab("Stock", (java.awt.Component) frameStock.getContentPane());
+        tabs.addTab("Stock", (Component) frameStock.getContentPane());
 
         frameExport = new ExportacionFrame(usuarioActual);
-        tabs.addTab("Exportación", (java.awt.Component) frameExport.getContentPane());
+        tabs.addTab("Exportación", (Component) frameExport.getContentPane());
 
         add(topBar, BorderLayout.NORTH);
         add(tabs, BorderLayout.CENTER);
     }
 
     /** Pestaña Ventas: filtros de fecha y Top productos, y cinco subpestañas con una tabla cada una. */
-    private JPanel buildVentasPanel() {
+    private JPanel armarPanelVentas() {
         JPanel panel = new JPanel(new BorderLayout());
 
         JPanel filtros = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -308,7 +327,7 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     /** Pestaña Caja: filtros de fecha y hora, y la tabla con un renglón por turno. */
-    private JPanel buildCajaPanel() {
+    private JPanel armarPanelCaja() {
         JPanel panel = new JPanel(new BorderLayout());
 
         JPanel filtros = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -328,7 +347,7 @@ public class ReportesFrame extends JInternalFrame {
      * Pestaña Fiado: arriba el campo "Top morosos"; en el centro, dividida en dos,
      * la tabla de clientes más morosos y la tabla de aging de la deuda.
      */
-    private JPanel buildFiadoPanel() {
+    private JPanel armarPanelFiado() {
         JPanel panel = new JPanel(new BorderLayout());
 
         JPanel acciones = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -357,7 +376,7 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     /** Conecta cada botón con su acción. Ningún reporte se carga solo: siempre se pide con el botón. */
-    private void setupEvents() {
+    private void conectarEventos() {
         btnVentasGenerar.addActionListener(e -> generarVentas());
         btnCajaGenerar.addActionListener(e -> generarCaja());
         btnFiadoRefrescar.addActionListener(e -> refrescarFiado());
@@ -367,7 +386,7 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     /** Título y tamaño inicial de la ventana interna, que se puede cerrar, maximizar, minimizar y redimensionar. */
-    private void setupWindow() {
+    private void configurarVentana() {
         setTitle("Reportes");
         setSize(1150, 750);
         setClosable(true);
@@ -394,14 +413,14 @@ public class ReportesFrame extends JInternalFrame {
         LocalDate desde;
         LocalDate hasta;
         try {
-            desde = com.kiosco.util.Fechas.leerFecha(txtVentasDesde.getText());
-            hasta = com.kiosco.util.Fechas.leerFecha(txtVentasHasta.getText());
+            desde = Fechas.leerFecha(txtVentasDesde.getText());
+            hasta = Fechas.leerFecha(txtVentasHasta.getText());
         } catch (IllegalArgumentException ex) {
-            com.kiosco.ui.soporte.Avisos.error(this, ex.getMessage());
+            Avisos.error(this, ex.getMessage());
             return;
         }
         if (desde.isAfter(hasta)) {
-            com.kiosco.ui.soporte.Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
+            Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
             return;
         }
 
@@ -415,7 +434,7 @@ public class ReportesFrame extends JInternalFrame {
 
         // Los 5 reportes se consultan en segundo plano y se muestran juntos al terminar.
         enSegundoPlano("generar el reporte de ventas", () -> {
-            List<List<ReporteVentaItem>> r = new java.util.ArrayList<>();
+            List<List<ReporteVentaItem>> r = new ArrayList<>();
             r.add(reporteService.ventasPorDia(desde, hasta, usuarioActual));
             r.add(reporteService.ventasPorFormaPago(desde, hasta, usuarioActual));
             r.add(reporteService.ventasPorVendedor(desde, hasta, usuarioActual));
@@ -423,11 +442,11 @@ public class ReportesFrame extends JInternalFrame {
             r.add(reporteService.ventasPorProducto(desde, hasta, limit, usuarioActual));
             return r;
         }, r -> {
-            renderVentas(modelVentasDia, r.get(0));
-            renderVentas(modelVentasFormaPago, r.get(1), com.kiosco.constants.FormaPago::etiqueta);
-            renderVentas(modelVentasVendedor, r.get(2));
-            renderVentas(modelVentasCategoria, r.get(3));
-            renderVentas(modelVentasProducto, r.get(4));
+            mostrarVentas(modelVentasDia, r.get(0));
+            mostrarVentas(modelVentasFormaPago, r.get(1), FormaPago::etiqueta);
+            mostrarVentas(modelVentasVendedor, r.get(2));
+            mostrarVentas(modelVentasCategoria, r.get(3));
+            mostrarVentas(modelVentasProducto, r.get(4));
         });
     }
 
@@ -437,15 +456,15 @@ public class ReportesFrame extends JInternalFrame {
      * (IllegalArgumentException del service) con su mensaje tal cual, y cualquier otra falla
      * (incluida la base caída) como operación no realizada.
      */
-    private <T> void enSegundoPlano(String accion, java.util.concurrent.Callable<T> consulta,
-                                    java.util.function.Consumer<T> mostrar) {
-        com.kiosco.ui.soporte.TareaEnSegundoPlano.ejecutar(this, consulta, mostrar, ex -> {
-            if (ex instanceof com.kiosco.constants.SinPermisoException)
-                com.kiosco.ui.soporte.UiErrores.sinPermiso(this, (com.kiosco.constants.SinPermisoException) ex);
+    private <T> void enSegundoPlano(String accion, Callable<T> consulta,
+                                    Consumer<T> mostrar) {
+        TareaEnSegundoPlano.ejecutar(this, consulta, mostrar, ex -> {
+            if (ex instanceof SinPermisoException)
+                UiErrores.sinPermiso(this, (SinPermisoException) ex);
             else if (ex instanceof IllegalArgumentException)
-                com.kiosco.ui.soporte.Avisos.error(this, ex.getMessage());
+                Avisos.error(this, ex.getMessage());
             else
-                com.kiosco.ui.soporte.UiErrores.operacion(this, accion, ex);
+                UiErrores.operacion(this, accion, ex);
         });
     }
 
@@ -454,28 +473,28 @@ public class ReportesFrame extends JInternalFrame {
      * etiqueta (día, vendedor, etc.), la cantidad de ventas y el total formateado con
      * el símbolo de moneda.
      */
-    private void renderVentas(DefaultTableModel model, List<ReporteVentaItem> data) {
-        renderVentas(model, data, java.util.function.Function.identity());
+    private void mostrarVentas(DefaultTableModel model, List<ReporteVentaItem> data) {
+        mostrarVentas(model, data, Function.identity());
     }
 
     /**
      * Igual, pero mostrando cada etiqueta con un nombre legible: en "Por forma de pago" la base
      * trae el código (CUENTA_CORRIENTE) y se muestra "Fiado".
      */
-    private void renderVentas(DefaultTableModel model, List<ReporteVentaItem> data,
-                              java.util.function.Function<String, String> nombre) {
+    private void mostrarVentas(DefaultTableModel model, List<ReporteVentaItem> data,
+                              Function<String, String> nombre) {
         model.setRowCount(0);
         for (ReporteVentaItem it : data) {
             model.addRow(new Object[]{
                     nombre.apply(it.getLabel()),
                     it.getCantidad(),
-                    formatMoney(it.getTotal())
+                    importeConMoneda(it.getTotal())
             });
         }
     }
 
     /** Pestaña Rentabilidad: botón "Calcular" y dos subpestañas (por producto y por categoría). */
-    private JPanel buildRentabilidadPanel() {
+    private JPanel armarPanelRentabilidad() {
         JPanel panel = new JPanel(new BorderLayout());
 
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -526,9 +545,9 @@ public class ReportesFrame extends JInternalFrame {
                 }
                 modelRentProducto.addRow(new Object[]{
                     producto.getNombre(), categoria,
-                    formatMoney(ceroSiFalta(producto.getPrecioCompra())),
-                    formatMoney(ceroSiFalta(producto.getPrecioVenta())),
-                    margen != null ? formatMoney(margen) : "-",
+                    importeConMoneda(ceroSiFalta(producto.getPrecioCompra())),
+                    importeConMoneda(ceroSiFalta(producto.getPrecioVenta())),
+                    margen != null ? importeConMoneda(margen) : "-",
                     porcentaje != null ? textoPorcentaje(porcentaje.doubleValue()) : "-"
                 });
             }
@@ -541,7 +560,7 @@ public class ReportesFrame extends JInternalFrame {
                 });
             }
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "calcular la rentabilidad", ex);
+            UiErrores.operacion(this, "calcular la rentabilidad", ex);
         }
     }
 
@@ -573,14 +592,14 @@ public class ReportesFrame extends JInternalFrame {
         LocalDateTime desde;
         LocalDateTime hasta;
         try {
-            desde = com.kiosco.util.Fechas.leerFechaHora(txtCajaDesde.getText());
-            hasta = com.kiosco.util.Fechas.leerFechaHora(txtCajaHasta.getText());
+            desde = Fechas.leerFechaHora(txtCajaDesde.getText());
+            hasta = Fechas.leerFechaHora(txtCajaHasta.getText());
         } catch (IllegalArgumentException ex) {
-            com.kiosco.ui.soporte.Avisos.error(this, ex.getMessage());
+            Avisos.error(this, ex.getMessage());
             return;
         }
         if (desde.isAfter(hasta)) {
-            com.kiosco.ui.soporte.Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
+            Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
             return;
         }
 
@@ -594,12 +613,12 @@ public class ReportesFrame extends JInternalFrame {
                         it.getOperador(),
                         it.getApertura() != null ? it.getApertura().format(DTF) : "",
                         it.getCierre() != null ? it.getCierre().format(DTF) : "",
-                        formatMoney(it.getMontoApertura()),
-                        formatMoney(it.getVentasEfectivo()),
-                        formatMoney(it.getIngresos()),
-                        formatMoney(it.getRetiros()),
-                        formatMoney(it.getMontoCierre()),
-                        formatMoney(it.getDiferencia())
+                        importeConMoneda(it.getMontoApertura()),
+                        importeConMoneda(it.getVentasEfectivo()),
+                        importeConMoneda(it.getIngresos()),
+                        importeConMoneda(it.getRetiros()),
+                        importeConMoneda(it.getMontoCierre()),
+                        importeConMoneda(it.getDiferencia())
                 });
             }
             });
@@ -631,7 +650,7 @@ public class ReportesFrame extends JInternalFrame {
                 modelFiadoMorosos.addRow(new Object[]{
                         it.getCuentaId(),
                         it.getCliente(),
-                        formatMoney(it.getSaldoDeuda()),
+                        importeConMoneda(it.getSaldoDeuda()),
                         it.getFechaVencimiento() != null ? it.getFechaVencimiento().format(DF) : "",
                         it.getDiasVencidos() != null ? it.getDiasVencidos() : ""
                 });
@@ -642,7 +661,7 @@ public class ReportesFrame extends JInternalFrame {
                 modelFiadoAging.addRow(new Object[]{
                         it.getLabel(),
                         it.getCantidad(),
-                        formatMoney(it.getTotal())
+                        importeConMoneda(it.getTotal())
                 });
             }
         });
@@ -666,18 +685,18 @@ public class ReportesFrame extends JInternalFrame {
         // tiene filas, se dibuja encima el texto centrado en el área visible.
         JScrollPane scroll = new JScrollPane(tabla) {
             @Override
-            protected void paintChildren(java.awt.Graphics g) {
+            protected void paintChildren(Graphics g) {
                 super.paintChildren(g);
                 if (tabla.getRowCount() > 0) return;
 
-                java.awt.Rectangle r = getViewport().getBounds();
-                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                Rectangle r = getViewport().getBounds();
+                Graphics2D g2 = (Graphics2D) g.create();
                 try {
-                    g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,
-                        java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                    g2.setColor(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
-                    g2.setFont(getFont().deriveFont(java.awt.Font.PLAIN, 13f));
-                    java.awt.FontMetrics fm = g2.getFontMetrics();
+                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    g2.setColor(Theme.TEXT_INACTIVE);
+                    g2.setFont(getFont().deriveFont(Font.PLAIN, 13f));
+                    FontMetrics fm = g2.getFontMetrics();
                     int x = r.x + (r.width - fm.stringWidth(SIN_DATOS)) / 2;
                     int y = r.y + r.height / 2;
                     g2.drawString(SIN_DATOS, Math.max(r.x + 8, x), y);
@@ -690,9 +709,9 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     /** Importe como texto: símbolo de moneda configurado + número formateado; null se toma como cero. */
-    private String formatMoney(BigDecimal value) {
+    private String importeConMoneda(BigDecimal value) {
         BigDecimal v = value != null ? value : BigDecimal.ZERO;
-        return monedaSimbolo + com.kiosco.util.Formato.numero(v);
+        return monedaSimbolo + Formato.numero(v);
     }
 
     /**
@@ -742,7 +761,7 @@ public class ReportesFrame extends JInternalFrame {
 
     /** Avisa que las pestañas Stock y Exportación se exportan con sus propios botones. */
     private void avisarPestaniaSinExportar() {
-        com.kiosco.ui.soporte.Avisos.info(this, "Esta pestaña tiene sus propios botones de exportación.");
+        Avisos.info(this, "Esta pestaña tiene sus propios botones de exportación.");
     }
 
     /**
@@ -753,10 +772,10 @@ public class ReportesFrame extends JInternalFrame {
      */
     private void exportarTablaActual() {
         // Exportar saca datos del sistema: exige REPORTES_EXPORTAR, aparte de poder ver reportes.
-        if (!new com.kiosco.service.UsuarioService().hasPermission(usuarioActual,
-                com.kiosco.constants.Permisos.REPORTES_EXPORTAR)) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, new com.kiosco.constants.SinPermisoException(
-                com.kiosco.constants.Permisos.REPORTES_EXPORTAR, "No tiene permiso para exportar reportes."));
+        if (!new UsuarioService().hasPermission(usuarioActual,
+                Permisos.REPORTES_EXPORTAR)) {
+            UiErrores.sinPermiso(this, new SinPermisoException(
+                Permisos.REPORTES_EXPORTAR, "No tiene permiso para exportar reportes."));
             return;
         }
         JTable table = getTablaActual();
@@ -779,10 +798,10 @@ public class ReportesFrame extends JInternalFrame {
 
         try {
             String csv = toCsv(table);
-            com.kiosco.util.CsvUtil.escribir(path, csv);
-            com.kiosco.ui.soporte.Avisos.info(this, "Exportado: " + path);
+            CsvUtil.escribir(path, csv);
+            Avisos.info(this, "Exportado: " + path);
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "exportar el reporte", ex);
+            UiErrores.operacion(this, "exportar el reporte", ex);
         }
     }
 
@@ -797,16 +816,16 @@ public class ReportesFrame extends JInternalFrame {
         int rows = table.getRowCount();
 
         for (int c = 0; c < cols; c++) {
-            sb.append(com.kiosco.util.CsvUtil.celda(table.getColumnName(c)));
-            if (c < cols - 1) sb.append(com.kiosco.util.CsvUtil.SEPARADOR);
+            sb.append(CsvUtil.celda(table.getColumnName(c)));
+            if (c < cols - 1) sb.append(CsvUtil.SEPARADOR);
         }
         sb.append('\n');
 
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 Object val = table.getValueAt(r, c);
-                sb.append(com.kiosco.util.CsvUtil.celda(val));
-                if (c < cols - 1) sb.append(com.kiosco.util.CsvUtil.SEPARADOR);
+                sb.append(CsvUtil.celda(val));
+                if (c < cols - 1) sb.append(CsvUtil.SEPARADOR);
             }
             sb.append('\n');
         }
@@ -845,10 +864,10 @@ public class ReportesFrame extends JInternalFrame {
         try {
             boolean ok = table.print(JTable.PrintMode.FIT_WIDTH, new MessageFormat(titulo), new MessageFormat("Página {0}"));
             if (!ok) {
-                com.kiosco.ui.soporte.Avisos.info(this, "Impresión cancelada");
+                Avisos.info(this, "Impresión cancelada");
             }
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "imprimir el reporte", ex);
+            UiErrores.operacion(this, "imprimir el reporte", ex);
         }
     }
 }

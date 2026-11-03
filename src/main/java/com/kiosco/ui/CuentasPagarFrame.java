@@ -1,25 +1,37 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
+import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraPago;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.CuentaPagarService;
+import com.kiosco.ui.soporte.Accesibilidad;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.BarraResumen;
+import com.kiosco.ui.soporte.FilaDeControles;
 import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.Formato;
 
 import java.awt.*;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
+
 
 /**
  * Pantalla de cuentas a pagar: lo que el kiosco le debe a sus proveedores por facturas de compra
@@ -81,7 +93,7 @@ public class CuentasPagarFrame extends JInternalFrame {
     private JButton btnLimpiar;
     private JTextField txtBuscar;
     /** Pie de la tabla de facturas: cantidad visible y la suma de sus saldos pendientes. */
-    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
+    private final BarraResumen barraResumen = new BarraResumen();
 
     // Datos
     /** Compras cargadas, en el mismo orden que las filas del modelo (se usa para obtener la compra seleccionada). */
@@ -101,18 +113,24 @@ public class CuentasPagarFrame extends JInternalFrame {
         this.cuentaPagarService = new CuentaPagarService();
         this.compras = new ArrayList<>();
 
-        initializeComponents();
-        setupLayout();
-        setupEvents();
-        setupWindow();
+        construirPantalla();
+        ubicarComponentes();
+        conectarEventos();
+        configurarVentana();
         
         // Carga inicial
         SwingUtilities.invokeLater(this::cargarDatos);
     }
 
     /** Crea las dos tablas (con sus modelos de solo lectura), los botones y los controles de filtro. */
-    private void initializeComponents() {
-        // --- 1. Tabla de Compras (Arriba) ---
+    private void construirPantalla() {
+        crearTablaDeCompras();
+        crearTablaDePagos();
+        crearControles();
+    }
+
+    /** Arriba: las compras con su saldo, vencimiento y estado (id oculto, columnas tipadas para ordenar). */
+    private void crearTablaDeCompras() {
         comprasModel = new DefaultTableModel() {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
@@ -159,8 +177,10 @@ public class CuentasPagarFrame extends JInternalFrame {
         // Renderer de colores y ordenamiento de la tabla de compras.
         aplicarColoresTabla();
         configurarOrdenamiento();
+    }
 
-        // --- 2. Tabla de Pagos (Abajo) ---
+    /** Abajo: los pagos de la compra elegida. */
+    private void crearTablaDePagos() {
         pagosModel = new DefaultTableModel() {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
@@ -173,17 +193,19 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         tblPagos = new JTable(pagosModel);
         tblPagos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+    }
 
-        // --- 3. Controles ---
+    /** Botones de pago, búsqueda y filtros. */
+    private void crearControles() {
         btnRegistrarPago = new JButton("Registrar Pago");
         btnRegistrarPago.setEnabled(false);
 
         btnAnularPago = new JButton("Anular Pago Seleccionado");
         btnAnularPago.setEnabled(false);
-        com.kiosco.ui.soporte.Theme.destructive(btnAnularPago); // no se deshace: mismo estilo que Eliminar
+        Theme.destructive(btnAnularPago); // no se deshace: mismo estilo que Eliminar
 
         chkVerHistorial = new JCheckBox("Ver Historial Completo (Pagadas)");
-        chkVerHistorial.setFont(com.kiosco.ui.soporte.Theme.FONT_HEADER);
+        chkVerHistorial.setFont(Theme.FONT_HEADER);
 
         // Búsqueda por proveedor o factura y filtro de facturas con saldo, para
         // ubicar rápido una deuda en una lista larga.
@@ -199,11 +221,11 @@ public class CuentasPagarFrame extends JInternalFrame {
      * Ubica los componentes: arriba los filtros y, debajo, la barra con los botones de pago;
      * abajo, un divisor entre facturas y pagos.
      */
-    private void setupLayout() {
+    private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
         // Panel Superior: filtros y, debajo, las acciones (igual que los demás listados)
-        JPanel filtros = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JPanel filtros = FilaDeControles.panel();
         filtros.add(new JLabel("Buscar:"));
         filtros.add(txtBuscar);
         filtros.add(btnBuscar);
@@ -226,7 +248,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         // solo cuando no hay ninguna factura elegida: una factura elegida sin pagos
         // sí muestra la tabla vacía, porque la columna Estado Pago ya dice "Sin pagos".
         lblSinSeleccion = new JLabel("Seleccioná una factura para ver su historial de pagos.");
-        lblSinSeleccion.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
+        lblSinSeleccion.setForeground(Theme.TEXT_SECONDARY);
         lblSinSeleccion.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         pnlDetalle.add(lblSinSeleccion, BorderLayout.NORTH);
         pnlDetalle.add(new JScrollPane(tblPagos), BorderLayout.CENTER);
@@ -236,7 +258,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         split.setResizeWeight(0.60); // 60% para compras, 40% para pagos
         // Facturas arriba.
         JPanel pnlFacturas = new JPanel(new BorderLayout());
-        pnlFacturas.add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tblCompras,
+        pnlFacturas.add(Theme.tablaConEstadoVacio(tblCompras,
             "No hay facturas para mostrar",
             "Probá cambiar los filtros o tildar \"Ver Historial Completo\""), BorderLayout.CENTER);
         split.setTopComponent(pnlFacturas);
@@ -247,7 +269,7 @@ public class CuentasPagarFrame extends JInternalFrame {
     }
 
     /** Conecta los eventos: filtros, botones de pago y selección en las dos tablas. */
-    private void setupEvents() {
+    private void conectarEventos() {
         // Acción: Cargar datos al cambiar el check
         chkVerHistorial.addActionListener(e -> cargarDatos());
         // Los filtros de la vista NO reconsultan: solo re-filtran lo cargado.
@@ -265,15 +287,15 @@ public class CuentasPagarFrame extends JInternalFrame {
                 aplicarFiltros();
             }
         });
-        txtBuscar.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override public void keyReleased(java.awt.event.KeyEvent ev) { aplicarFiltros(); }
+        txtBuscar.addKeyListener(new KeyAdapter() {
+            @Override public void keyReleased(KeyEvent ev) { aplicarFiltros(); }
         });
 
         // Acción: Registrar Pago
-        btnRegistrarPago.addActionListener(e -> handlePagarProveedor());
+        btnRegistrarPago.addActionListener(e -> pagarAlProveedor());
 
         // Acción: Anular Pago
-        btnAnularPago.addActionListener(e -> handleAnularPago());
+        btnAnularPago.addActionListener(e -> anularPagoSeleccionado());
 
         // Selección Tabla Compras -> Habilita botones y carga detalle
         tblCompras.getSelectionModel().addListSelectionListener(e -> {
@@ -298,7 +320,7 @@ public class CuentasPagarFrame extends JInternalFrame {
     }
 
     /** Fija el tamaño inicial y habilita cerrar, maximizar, minimizar y redimensionar la ventana interna. */
-    private void setupWindow() {
+    private void configurarVentana() {
         setSize(1100, 700);
         setClosable(true);
         setMaximizable(true);
@@ -360,7 +382,7 @@ public class CuentasPagarFrame extends JInternalFrame {
             }
 
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "los datos de cuentas a pagar", ex);
+            UiErrores.carga(this, "los datos de cuentas a pagar", ex);
         }
     }
 
@@ -448,15 +470,15 @@ public class CuentasPagarFrame extends JInternalFrame {
 
             for (CompraPago p : pagos) {
                 pagosModel.addRow(new Object[]{
-                    p.getFechaPago() != null ? p.getFechaPago().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) : "-",
-                    p.getFormaPago() != null ? com.kiosco.constants.FormaPago.etiqueta(p.getFormaPago()) : "-",
-                    p.getMonto() != null ? com.kiosco.util.Formato.moneda(p.getMonto()) : "-",
+                    p.getFechaPago() != null ? p.getFechaPago().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) : "-",
+                    p.getFormaPago() != null ? FormaPago.etiqueta(p.getFormaPago()) : "-",
+                    p.getMonto() != null ? Formato.moneda(p.getMonto()) : "-",
                     p.getReferencia(),
                     p.getUsuario() != null ? p.getUsuario().getNombre() : "Sistema"
                 });
             }
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "el detalle de pagos", ex);
+            UiErrores.carga(this, "el detalle de pagos", ex);
         }
     }
 
@@ -475,7 +497,7 @@ public class CuentasPagarFrame extends JInternalFrame {
      * </ul>
      * Tras un pago exitoso se recargan los datos.
      */
-    private void handlePagarProveedor() {
+    private void pagarAlProveedor() {
         Compra compra = getCompraSeleccionada();
         if (compra == null) return;
 
@@ -483,16 +505,16 @@ public class CuentasPagarFrame extends JInternalFrame {
         
         // Validación de negocio
         if (!compra.tieneSaldoPendiente()) {
-            com.kiosco.ui.soporte.Avisos.info(this, "Esta factura ya está pagada.");
+            Avisos.info(this, "Esta factura ya está pagada.");
             return;
         }
 
         // Un único diálogo pide monto, medio de pago y referencia.
         JTextField txtMonto = new JTextField(saldo.toPlainString(), 12);
         JComboBox<MedioPago> cmbForma = new JComboBox<>(MedioPago.paraCompras().toArray(new MedioPago[0]));
-        cmbForma.setRenderer(new javax.swing.DefaultListCellRenderer() {
+        cmbForma.setRenderer(new DefaultListCellRenderer() {
             @Override
-            public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value,
+            public Component getListCellRendererComponent(JList<?> list, Object value,
                     int index, boolean isSelected, boolean cellHasFocus) {
                 String texto = value instanceof MedioPago ? ((MedioPago) value).getEtiqueta() : "";
                 return super.getListCellRendererComponent(list, texto, index, isSelected, cellHasFocus);
@@ -500,16 +522,16 @@ public class CuentasPagarFrame extends JInternalFrame {
         });
         JTextField txtRef = new JTextField(12);
 
-        JPanel form = new JPanel(new java.awt.GridBagLayout());
-        java.awt.GridBagConstraints g = new java.awt.GridBagConstraints();
-        g.insets = new java.awt.Insets(4, 4, 4, 4);
-        g.anchor = java.awt.GridBagConstraints.WEST;
-        g.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        JPanel form = new JPanel(new GridBagLayout());
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(4, 4, 4, 4);
+        g.anchor = GridBagConstraints.WEST;
+        g.fill = GridBagConstraints.HORIZONTAL;
 
         g.gridx = 0; g.gridy = 0; g.gridwidth = 2;
         JLabel lblSaldo = new JLabel("Saldo pendiente: "
-            + com.kiosco.util.Formato.moneda(saldo));
-        lblSaldo.setFont(lblSaldo.getFont().deriveFont(java.awt.Font.BOLD));
+            + Formato.moneda(saldo));
+        lblSaldo.setFont(lblSaldo.getFont().deriveFont(Font.BOLD));
         form.add(lblSaldo, g);
         g.gridwidth = 1;
 
@@ -522,7 +544,7 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         // Los botones nombran su acción y el foco inicial queda en "Cancelar",
         // igual que en los demás diálogos del sistema.
-        com.kiosco.ui.soporte.Accesibilidad.asociarEtiquetas(form);
+        Accesibilidad.asociarEtiquetas(form);
         Object[] opciones = { "Cancelar", "Registrar pago" };
         int r = JOptionPane.showOptionDialog(this, form,
             "Registrar pago a proveedor",
@@ -542,15 +564,15 @@ public class CuentasPagarFrame extends JInternalFrame {
             // Llamada al servicio
             cuentaPagarService.registrarPago(compra.getId(), monto, forma, ref, usuarioActual);
             
-            com.kiosco.ui.soporte.Avisos.exito(this, "Pago registrado con éxito.");
+            Avisos.exito(this, "Pago registrado con éxito.");
             cargarDatos(); // Refresco automático
 
         } catch (NumberFormatException ex) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Monto inválido.");
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+            Avisos.advertencia(this, "Monto inválido.");
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "registrar el pago al proveedor", ex);
+            UiErrores.operacion(this, "registrar el pago al proveedor", ex);
         }
     }
 
@@ -562,7 +584,7 @@ public class CuentasPagarFrame extends JInternalFrame {
      * (por eso exige caja abierta) y elimina el registro del pago. Se vuelve a pedir la lista de
      * pagos al service para tomar el id del pago correcto a partir de la fila elegida.
      */
-    private void handleAnularPago() {
+    private void anularPagoSeleccionado() {
         int row = tblPagos.getSelectedRow();
         if (row < 0) return;
 
@@ -585,13 +607,13 @@ public class CuentasPagarFrame extends JInternalFrame {
             // El service recibe el id del pago, no el objeto.
             cuentaPagarService.anularPago(pago.getId(), usuarioActual);
             
-            com.kiosco.ui.soporte.Avisos.exito(this, "Pago anulado correctamente.");
+            Avisos.exito(this, "Pago anulado correctamente.");
             cargarDatos(); // Refresco automático de ambas tablas
 
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "anular el pago", ex);
+            UiErrores.operacion(this, "anular el pago", ex);
         }
     }
 
@@ -610,10 +632,10 @@ public class CuentasPagarFrame extends JInternalFrame {
             @Override
             public void toggleSortOrder(int column) {
                 if (column == COL_TOTAL || column == COL_SALDO) {
-                    java.util.List<? extends SortKey> k = getSortKeys();
+                    List<? extends SortKey> k = getSortKeys();
                     boolean yaDesc = !k.isEmpty() && k.get(0).getColumn() == column
                         && k.get(0).getSortOrder() == SortOrder.DESCENDING;
-                    setSortKeys(java.util.Collections.singletonList(new SortKey(column,
+                    setSortKeys(Collections.singletonList(new SortKey(column,
                         yaDesc ? SortOrder.ASCENDING : SortOrder.DESCENDING)));
                 } else {
                     super.toggleSortOrder(column);
@@ -628,7 +650,7 @@ public class CuentasPagarFrame extends JInternalFrame {
     }
 
     /** Compara importes poniendo los nulos primero (al final en orden descendente). */
-    private static final java.util.Comparator<BigDecimal> NUMERO_CON_NULOS = (a, b) -> {
+    private static final Comparator<BigDecimal> NUMERO_CON_NULOS = (a, b) -> {
         if (a == null && b == null) return 0;
         if (a == null) return -1;
         if (b == null) return 1;
@@ -636,7 +658,7 @@ public class CuentasPagarFrame extends JInternalFrame {
     };
 
     /** Compara fechas poniendo los nulos primero (al final en orden descendente). */
-    private static final java.util.Comparator<LocalDate> FECHA_CON_NULOS = (a, b) -> {
+    private static final Comparator<LocalDate> FECHA_CON_NULOS = (a, b) -> {
         if (a == null && b == null) return 0;
         if (a == null) return -1;
         if (b == null) return 1;
@@ -664,7 +686,7 @@ public class CuentasPagarFrame extends JInternalFrame {
                 // fechas como dd/MM/yyyy; un vencimiento vacío se muestra como "-".
                 int modelo = table.convertColumnIndexToModel(column);
                 if (value instanceof BigDecimal) {
-                    setText(com.kiosco.util.Formato.moneda((BigDecimal) value));
+                    setText(Formato.moneda((BigDecimal) value));
                     setHorizontalAlignment(SwingConstants.RIGHT);
                 } else if (value instanceof LocalDate) {
                     setText(((LocalDate) value).format(DF));

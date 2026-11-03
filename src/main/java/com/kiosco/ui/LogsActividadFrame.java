@@ -1,33 +1,49 @@
 package com.kiosco.ui;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.event.ActionEvent;
-import java.sql.SQLException;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JInternalFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
-import javax.swing.SwingConstants;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
-
+import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Auditoria;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.AuditoriaService;
 import com.kiosco.service.UsuarioService;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.FilaDeControles;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.event.ActionEvent;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JInternalFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JSpinner;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.RowSorter;
+import javax.swing.SortOrder;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableRowSorter;
+
 
 /**
  * Pantalla de logs de actividad (auditoría): la bitácora de quién hizo qué y cuándo en el
@@ -84,8 +100,8 @@ public class LogsActividadFrame extends JInternalFrame {
     /** Filtro por usuario; el elemento {@code null} significa "Todos". */
     private JComboBox<Usuario> cmbUsuarioFiltro;
     /** Selectores de fecha del rango consultado (ambos días inclusive). */
-    private javax.swing.JSpinner spnDesde;
-    private javax.swing.JSpinner spnHasta;
+    private JSpinner spnDesde;
+    private JSpinner spnHasta;
     
   /**
    * Construye la pantalla y carga los registros del rango por defecto (últimos 6 meses).
@@ -97,7 +113,7 @@ public class LogsActividadFrame extends JInternalFrame {
         this.auditoriaService = new AuditoriaService();
         this.usuarioService = new UsuarioService();
         
-        initComponents();
+        construirPantalla();
         cargarDatos();
         actualizarBotones();
     }
@@ -108,7 +124,19 @@ public class LogsActividadFrame extends JInternalFrame {
      * distintas ya registradas y usuarios existentes); si esa carga falla, la pantalla igual se
      * abre con el combo en "Todas" / "Todos".
      */
-    private void initComponents() {
+    private void construirPantalla() {
+        configurarVentana();
+
+        JPanel panelPrincipal = new JPanel(new BorderLayout());
+        panelPrincipal.add(armarFiltros(), BorderLayout.NORTH);
+        panelPrincipal.add(armarTabla(), BorderLayout.CENTER);
+        add(panelPrincipal);
+
+        conectarEventos();
+    }
+
+    /** Título, tamaño y posición fija dentro de la ventana principal. */
+    private void configurarVentana() {
         setTitle("Logs de Actividad");
         setSize(1200, 700);
         setClosable(false);
@@ -116,14 +144,15 @@ public class LogsActividadFrame extends JInternalFrame {
         setIconifiable(false);
         setResizable(false);
         setLocation(0, 0);
-        
-        JPanel panelPrincipal = new JPanel(new BorderLayout());
-        
+    }
+
+    /** Arriba: búsqueda por texto y filtros de acción, usuario y rango de fechas. */
+    private JPanel armarFiltros() {
         // Panel superior de búsqueda y filtros
         JPanel panelSuperior = new JPanel(new BorderLayout());
         
         // Panel de búsqueda
-        JPanel panelBusqueda = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JPanel panelBusqueda = FilaDeControles.panel();
         txtBuscar = new JTextField(20);
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
@@ -134,7 +163,7 @@ public class LogsActividadFrame extends JInternalFrame {
         panelBusqueda.add(btnLimpiar);
         
         // Panel de filtros
-        JPanel panelFiltros = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JPanel panelFiltros = FilaDeControles.panel();
         
         // Filtro por acción
         cmbAccionFiltro = new JComboBox<>();
@@ -147,16 +176,16 @@ public class LogsActividadFrame extends JInternalFrame {
         } catch (SQLException ex) {
             log.warn("No se pudo poblar el filtro de acciones: {}", ex.getMessage(), ex);
             // Si falla la carga, el combo queda solo con "Todas" (null) y la pantalla igual se abre.
-        } catch (com.kiosco.constants.SinPermisoException ex) {
+        } catch (SinPermisoException ex) {
             // No debería ocurrir en uso normal: MainWindow ya oculta este ítem del menú
             // lateral según el permiso AUDITORIA_VER. Si igual llega acá (defensa en
             // profundidad, es decir, una segunda barrera de seguridad), se avisa como
             // en el resto de la UI.
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+            UiErrores.sinPermiso(this, ex);
         }
         // Muestra etiquetas amigables (Alta/Modificación/Baja) sin cambiar el valor real que se filtra.
-        cmbAccionFiltro.setRenderer(new javax.swing.DefaultListCellRenderer() {
-            @Override public Component getListCellRendererComponent(javax.swing.JList<?> l, Object v, int i, boolean s, boolean f) {
+        cmbAccionFiltro.setRenderer(new DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean s, boolean f) {
                 Component c = super.getListCellRendererComponent(l, v, i, s, f);
                 setText(v == null ? "Todas" : accionAmigable(v.toString()));
                 return c;
@@ -172,7 +201,7 @@ public class LogsActividadFrame extends JInternalFrame {
                 cmbUsuarioFiltro.addItem(usuario);
             }
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "los usuarios del filtro", ex);
+            UiErrores.carga(this, "los usuarios del filtro", ex);
         }
         
         // Cada etiqueta se agrega junto a su combo, para que la fila las
@@ -185,8 +214,8 @@ public class LogsActividadFrame extends JInternalFrame {
         // Rango de fechas: mismos helpers y mismo valor por defecto (6 meses) que
         // HistorialVentasFrame y MovimientosStockFrame, para mantener un criterio
         // único y no traer toda la tabla de auditoría.
-        spnDesde = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now().minusMonths(6));
-        spnHasta = com.kiosco.ui.soporte.Theme.dateSpinner(java.time.LocalDate.now());
+        spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(6));
+        spnHasta = Theme.dateSpinner(LocalDate.now());
         panelFiltros.add(new JLabel("Desde:"));
         panelFiltros.add(spnDesde);
         panelFiltros.add(new JLabel("Hasta:"));
@@ -195,7 +224,11 @@ public class LogsActividadFrame extends JInternalFrame {
         
         panelSuperior.add(panelBusqueda, BorderLayout.NORTH);
         panelSuperior.add(panelFiltros, BorderLayout.CENTER);
-        
+        return panelSuperior;
+    }
+
+    /** La tabla de registros, con columnas ocultas, colores por fila y orden por fecha. */
+    private JComponent armarTabla() {
         // Tabla
         tableModel = new DefaultTableModel() {
             @Override
@@ -212,7 +245,7 @@ public class LogsActividadFrame extends JInternalFrame {
             @Override
             public Class<?> getColumnClass(int c) {
                 if (c == COL_ID) return Integer.class;
-                if (c == COL_FECHA) return java.time.LocalDateTime.class;
+                if (c == COL_FECHA) return LocalDateTime.class;
                 return String.class;
             }
         };
@@ -231,9 +264,9 @@ public class LogsActividadFrame extends JInternalFrame {
         tableModel.addColumn("Fecha");
 
         // Oculta la columna ID (sigue accesible en el modelo).
-        javax.swing.table.TableColumn colIdLog = table.getColumnModel().getColumn(0);
+        TableColumn colIdLog = table.getColumnModel().getColumn(0);
         colIdLog.setMinWidth(0); colIdLog.setMaxWidth(0); colIdLog.setPreferredWidth(0); colIdLog.setWidth(0);
-        javax.swing.table.TableColumn colIpLog = table.getColumnModel().getColumn(COL_IP); // la IP también se oculta: no aporta al usuario
+        TableColumn colIpLog = table.getColumnModel().getColumn(COL_IP); // la IP también se oculta: no aporta al usuario
         colIpLog.setMinWidth(0); colIpLog.setMaxWidth(0); colIpLog.setPreferredWidth(0); colIpLog.setWidth(0);
 
         // Anchos de columna: el Detalle es lo que se lee en esta pantalla, por eso es la más ancha.
@@ -254,41 +287,38 @@ public class LogsActividadFrame extends JInternalFrame {
         // Orden por columna. Es una de las tablas más largas del sistema, y ordenar
         // permite, por ejemplo, encontrar la última acción de un usuario. Con la
         // Fecha como LocalDateTime en el modelo, el orden por fecha es cronológico.
-        javax.swing.table.TableRowSorter<javax.swing.table.DefaultTableModel> sorter =
-            new javax.swing.table.TableRowSorter<>(tableModel);
-        sorter.setComparator(COL_FECHA, (java.util.Comparator<java.time.LocalDateTime>) (x, y) -> {
+        TableRowSorter<DefaultTableModel> sorter =
+            new TableRowSorter<>(tableModel);
+        sorter.setComparator(COL_FECHA, (Comparator<LocalDateTime>) (x, y) -> {
             if (x == null && y == null) return 0;
             if (x == null) return -1;
             if (y == null) return 1;
             return x.compareTo(y);
         });
         // Por defecto, el registro más reciente arriba.
-        sorter.setSortKeys(java.util.Collections.singletonList(
-            new javax.swing.RowSorter.SortKey(COL_FECHA, javax.swing.SortOrder.DESCENDING)));
+        sorter.setSortKeys(Collections.singletonList(
+            new RowSorter.SortKey(COL_FECHA, SortOrder.DESCENDING)));
         table.setRowSorter(sorter);
         
         // Barra de desplazamiento de la tabla.
-        javax.swing.JComponent scrollPane = com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(table,
+        JComponent scrollPane = Theme.tablaConEstadoVacio(table,
             "No hay registros de actividad",
             "Probá ampliar el rango de fechas o limpiar los filtros");
         scrollPane.setPreferredSize(new Dimension(1150, 450));
-        
-        // Se agregan los paneles al frame.
-        panelPrincipal.add(panelSuperior, BorderLayout.NORTH);
-        panelPrincipal.add(scrollPane, BorderLayout.CENTER);
-        
-        add(panelPrincipal);
-        
-        // Eventos: buscar, limpiar y cambio de filtros recargan los datos.
-        btnBuscar.addActionListener(this::btnBuscarActionPerformed);
-        btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
-        cmbAccionFiltro.addActionListener(this::cmbAccionFiltroActionPerformed);
-        cmbUsuarioFiltro.addActionListener(this::cmbUsuarioFiltroActionPerformed);
+        return scrollPane;
+    }
+
+    /** Buscar, limpiar y cambiar un filtro recargan los datos; Enter en el texto también busca. */
+    private void conectarEventos() {
+        btnBuscar.addActionListener(this::buscarRegistros);
+        btnLimpiar.addActionListener(this::limpiarFiltros);
+        cmbAccionFiltro.addActionListener(this::alCambiarFiltroDeAccion);
+        cmbUsuarioFiltro.addActionListener(this::alCambiarFiltroDeUsuario);
         
         // Enter en el campo de texto también busca.
-        txtBuscar.addActionListener(this::btnBuscarActionPerformed);
+        txtBuscar.addActionListener(this::buscarRegistros);
     }
-    
+
     /** Recarga la tabla con el texto actual del campo de búsqueda y los filtros vigentes. */
     private void cargarDatos() {
         cargarDatos(txtBuscar.getText());
@@ -317,8 +347,8 @@ public class LogsActividadFrame extends JInternalFrame {
             Usuario usuarioFiltro = (Usuario) cmbUsuarioFiltro.getSelectedItem();
             String texto = (filtro != null) ? filtro.trim().toLowerCase() : "";
 
-            java.time.LocalDate desde = com.kiosco.ui.soporte.Theme.spinnerDate(spnDesde);
-            java.time.LocalDate hasta = com.kiosco.ui.soporte.Theme.spinnerDate(spnHasta);
+            LocalDate desde = Theme.spinnerDate(spnDesde);
+            LocalDate hasta = Theme.spinnerDate(spnHasta);
 
             // Acción y usuario se filtran en la consulta (query), no en el bucle: si se
             // filtraran después del tope de filas, "buscar por acción" significaría
@@ -363,11 +393,11 @@ public class LogsActividadFrame extends JInternalFrame {
 
         } catch (IllegalArgumentException ex) {
             // Rango inválido ('hasta' anterior a 'desde'): es una corrección del usuario, no una falla del sistema.
-            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
+            Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "los logs de actividad", ex);
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+            UiErrores.carga(this, "los logs de actividad", ex);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         }
     }
 
@@ -386,29 +416,29 @@ public class LogsActividadFrame extends JInternalFrame {
     }
     
     /** Evento del botón Buscar (y de Enter en el campo de texto): recarga los datos. */
-    private void btnBuscarActionPerformed(ActionEvent e) {
+    private void buscarRegistros(ActionEvent e) {
         cargarDatos();
     }
     
     /** Evento del botón Limpiar: borra texto y filtros, vuelve al rango por defecto y recarga. */
-    private void btnLimpiarActionPerformed(ActionEvent e) {
+    private void limpiarFiltros(ActionEvent e) {
         txtBuscar.setText("");
         cmbAccionFiltro.setSelectedItem(null);
         cmbUsuarioFiltro.setSelectedItem(null);
         // Vuelve al rango por defecto (6 meses), igual que HistorialVentasFrame.
-        spnDesde.setValue(java.util.Date.from(java.time.LocalDate.now().minusMonths(6)
-            .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()));
-        spnHasta.setValue(new java.util.Date());
+        spnDesde.setValue(Date.from(LocalDate.now().minusMonths(6)
+            .atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        spnHasta.setValue(new Date());
         cargarDatos();
     }
     
     /** Evento del combo de acción: recarga con el nuevo filtro. */
-    private void cmbAccionFiltroActionPerformed(ActionEvent e) {
+    private void alCambiarFiltroDeAccion(ActionEvent e) {
         cargarDatos();
     }
     
     /** Evento del combo de usuario: recarga con el nuevo filtro. */
-    private void cmbUsuarioFiltroActionPerformed(ActionEvent e) {
+    private void alCambiarFiltroDeUsuario(ActionEvent e) {
         cargarDatos();
     }
     
@@ -545,8 +575,8 @@ public class LogsActividadFrame extends JInternalFrame {
             setToolTipText(null);
             setHorizontalAlignment(SwingConstants.LEFT);
             if (modelo == COL_FECHA) {
-                setText(v instanceof java.time.LocalDateTime
-                    ? ((java.time.LocalDateTime) v).format(fmt) : "");
+                setText(v instanceof LocalDateTime
+                    ? ((LocalDateTime) v).format(fmt) : "");
             } else if (modelo == COL_ACCION) {
                 setText(v == null ? "" : accionAmigable(v.toString()));
                 setHorizontalAlignment(SwingConstants.CENTER);
@@ -561,14 +591,14 @@ public class LogsActividadFrame extends JInternalFrame {
                 Object acc = t.getModel().getValueAt(t.convertRowIndexToModel(row), COL_ACCION);
                 String accion = acc == null ? "" : acc.toString().toUpperCase();
                 if (accion.contains("ELIMINAR") || accion.equals("DELETE")) {
-                    c.setBackground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_BG);
-                    c.setForeground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
+                    c.setBackground(Theme.BADGE_DANGER_BG);
+                    c.setForeground(Theme.BADGE_DANGER_TEXT);
                 } else if (accion.contains("RESET_PASSWORD") || accion.contains("CAMBIO_PASSWORD")) {
-                    c.setBackground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_BG);
-                    c.setForeground(com.kiosco.ui.soporte.Theme.BADGE_WARNING_TEXT);
+                    c.setBackground(Theme.BADGE_WARNING_BG);
+                    c.setForeground(Theme.BADGE_WARNING_TEXT);
                 } else {
-                    c.setBackground(com.kiosco.ui.soporte.Theme.CARD_WHITE);
-                    c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
+                    c.setBackground(Theme.CARD_WHITE);
+                    c.setForeground(Theme.TEXT_PRIMARY);
                 }
             }
             return c;
