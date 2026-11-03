@@ -1,5 +1,14 @@
 package com.kiosco.ui;
 
+import com.kiosco.model.Categoria;
+import com.kiosco.model.Producto;
+import com.kiosco.model.Proveedor;
+import com.kiosco.model.Usuario;
+import com.kiosco.service.CategoriaService;
+import com.kiosco.service.ProductoService;
+import com.kiosco.service.ProveedorService;
+import com.kiosco.util.Formato;
+
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
@@ -22,14 +31,6 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-
-import com.kiosco.model.Categoria;
-import com.kiosco.model.Producto;
-import com.kiosco.model.Proveedor;
-import com.kiosco.model.Usuario;
-import com.kiosco.service.CategoriaService;
-import com.kiosco.service.ProductoService;
-import com.kiosco.service.ProveedorService;
 
 /**
  * Formulario completo para crear o editar un producto. Es un diálogo modal: mientras está abierto no
@@ -407,13 +408,12 @@ public class ProductoEditFrame extends JDialog {
         
         // Parseos seguros
         try {
-            String precioStr = txtPrecioVenta.getText().trim().replace(",", ".");
-            p.setPrecioVenta(new BigDecimal(precioStr));
+            p.setPrecioVenta(Formato.parsearImporte(txtPrecioVenta.getText()));
         } catch (Exception e) { throw new IllegalArgumentException("Precio inválido"); }
 
         try {
-            String costoStr = txtPrecioCompra.getText().trim().replace(",", ".");
-            p.setPrecioCompra(costoStr.isEmpty() ? BigDecimal.ZERO : new BigDecimal(costoStr));
+            String costo = txtPrecioCompra.getText().trim();
+            p.setPrecioCompra(costo.isEmpty() ? BigDecimal.ZERO : Formato.parsearImporte(costo));
         } catch (Exception e) { throw new IllegalArgumentException("Precio de costo inválido"); }
         
         // Un stock vacío entra como 0, igual que en el alta rápida.

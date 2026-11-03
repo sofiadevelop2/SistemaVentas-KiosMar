@@ -1,5 +1,11 @@
 package com.kiosco.ui;
 
+import com.kiosco.model.Categoria;
+import com.kiosco.model.Producto;
+import com.kiosco.model.Proveedor;
+import com.kiosco.service.CategoriaService;
+import com.kiosco.util.Formato;
+
 import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -15,11 +21,6 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-
-import com.kiosco.model.Categoria;
-import com.kiosco.model.Producto;
-import com.kiosco.model.Proveedor;
-import com.kiosco.service.CategoriaService;
 
 /**
  * Diálogo modal de alta mínima de producto, pensado para usarse en medio de otra tarea: cargar una
@@ -242,7 +243,7 @@ public class ProductoRapidoDialog extends JDialog {
 
         BigDecimal precio;
         try {
-            precio = new BigDecimal(txtPrecioVenta.getText().trim().replace(",", "."));
+            precio = Formato.parsearImporte(txtPrecioVenta.getText());
         } catch (NumberFormatException ex) {
             com.kiosco.ui.soporte.Avisos.advertencia(this, "El precio de venta tiene que ser un número.");
             txtPrecioVenta.requestFocus();

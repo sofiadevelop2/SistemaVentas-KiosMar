@@ -1,17 +1,12 @@
 package com.kiosco.ui;
 
 import com.kiosco.constants.MedioPago;
-
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraPago;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.CuentaPagarService;
 import com.kiosco.ui.soporte.Theme;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableRowSorter;
+import com.kiosco.util.Formato;
 
 import java.awt.*;
 import java.math.BigDecimal;
@@ -20,6 +15,11 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
 
 /**
  * Pantalla de cuentas a pagar: lo que el kiosco le debe a sus proveedores por facturas de compra
@@ -531,7 +531,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         if (r != 1) return;   // cerrar con X o Escape (-1) también cancela
 
         try {
-            BigDecimal monto = new BigDecimal(txtMonto.getText().trim().replace(",", "."));
+            BigDecimal monto = Formato.parsearImporte(txtMonto.getText());
 
             if (monto.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("El monto debe ser mayor a 0");
             if (monto.compareTo(saldo) > 0) throw new IllegalArgumentException("El pago excede la deuda pendiente.");

@@ -649,7 +649,7 @@ public class NuevaCompraFrame extends JInternalFrame {
 
         try {
             int cant = Integer.parseInt(txtCant.getText().trim());
-            BigDecimal precio = new BigDecimal(txtPrecio.getText().replace(",", ".").trim());
+            BigDecimal precio = Formato.parsearImporte(txtPrecio.getText());
 
             if (cant <= 0) {
                 Avisos.advertencia(this, "La cantidad debe ser mayor a 0.");

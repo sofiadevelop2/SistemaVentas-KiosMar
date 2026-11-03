@@ -511,14 +511,14 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     private void pedirDescuento() {
         try {
             BigDecimal monto;
-            String pct = txtDescPorcentaje.getText().trim().replace(",", ".");
-            String mnt = txtDescMonto.getText().trim().replace(",", ".");
-            if (!pct.isEmpty()) {
-                BigDecimal porc = new BigDecimal(pct);
+            String porcentaje = txtDescPorcentaje.getText().trim();
+            String importe = txtDescMonto.getText().trim();
+            if (!porcentaje.isEmpty()) {
+                BigDecimal porc = Formato.parsearImporte(porcentaje);
                 if (porc.compareTo(BigDecimal.ZERO) <= 0) { mostrarError("El descuento debe ser mayor a cero."); return; }
                 monto = subtotalActual.multiply(porc).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
-            } else if (!mnt.isEmpty()) {
-                monto = new BigDecimal(mnt).setScale(2, RoundingMode.HALF_UP);
+            } else if (!importe.isEmpty()) {
+                monto = Formato.parsearImporte(importe).setScale(2, RoundingMode.HALF_UP);
                 if (monto.compareTo(BigDecimal.ZERO) <= 0) { mostrarError("El descuento debe ser mayor a cero."); return; }
             } else {
                 mostrarError("Ingresá un porcentaje o un monto de descuento."); return;
