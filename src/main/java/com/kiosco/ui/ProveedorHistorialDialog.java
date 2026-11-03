@@ -223,7 +223,7 @@ public class ProveedorHistorialDialog extends JDialog {
                     p.getFormaPago(),
                     p.getMonto(),
                     p.getReferencia(),
-                    p.getUsuario() != null ? p.getUsuario().getNombre() : "Sistema"
+                    p.getUsuario().getNombreCompleto()
                 });
             }
         } catch (Exception ex) {

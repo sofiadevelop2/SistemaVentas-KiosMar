@@ -474,7 +474,7 @@ public class CuentasPagarFrame extends JInternalFrame {
                     p.getFormaPago() != null ? FormaPago.etiqueta(p.getFormaPago()) : "-",
                     p.getMonto() != null ? Formato.moneda(p.getMonto()) : "-",
                     p.getReferencia(),
-                    p.getUsuario() != null ? p.getUsuario().getNombre() : "Sistema"
+                    p.getUsuario().getNombreCompleto()
                 });
             }
         } catch (SQLException ex) {

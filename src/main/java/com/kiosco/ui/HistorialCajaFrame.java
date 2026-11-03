@@ -411,7 +411,7 @@ public class HistorialCajaFrame extends JInternalFrame {
             // cerrarCaja deja escrita en observaciones.
             h.filas.add(new Object[]{
                 turno.getId(),
-                turno.getUsuario() != null ? turno.getUsuario().getNombreCompleto() : "N/A",
+                turno.getUsuario().getNombreCompleto(),
                 turno.getFechaApertura(),
                 turno.getFechaCierre(),                       // null si sigue abierto
                 turno.getMontoApertura(),

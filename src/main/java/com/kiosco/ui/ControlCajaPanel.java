@@ -230,8 +230,7 @@ public class ControlCajaPanel extends JPanel {
                         m.getMonto(),
                         ms.saldo,
                         m.getDescripcion(),
-                        m.getUsuario() != null ? m.getUsuario().getUsername()
-                                               : usuarioActual.getUsername()
+                        m.getUsuario().getNombreCompleto()
                     });
                 }
 

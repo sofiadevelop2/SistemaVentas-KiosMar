@@ -75,9 +75,7 @@ public class ResumenTurnoPanel extends JPanel {
         }
 
         // 1) Encabezado: quién operó la caja y con cuánto efectivo abrió.
-        filaResumen("Operador",
-            turno.getUsuario() != null ? turno.getUsuario().getNombreCompleto() : "N/A",
-            false, false);
+        filaResumen("Operador", turno.getUsuario().getNombreCompleto(), false, false);
         filaResumen("Apertura   " + turno.getFechaApertura().format(DF),
             Formato.moneda(turno.getMontoApertura()), false, false);
 
