@@ -408,53 +408,18 @@ public class CompraService {
         }
         if (pagos == null) pagos = new ArrayList<>();
 
-        // 2) Los importes se validan antes de calcular nada: un precio null provocaría NPE más
-        // abajo y uno con 3 decimales o fuera de rango se redondearía o fallaría en la base.
-        for (CompraDetalle d : compra.getDetalles()) {
-            if (d.getPrecioUnitario() == null || d.getPrecioUnitario().signum() <= 0)
-                throw new IllegalArgumentException("El precio unitario debe ser mayor a cero.");
-            com.kiosco.util.Montos.validarEscalaYMaximo(d.getPrecioUnitario(), "El precio unitario", com.kiosco.util.Montos.MAXIMO_PRECIO);
-        }
+        // 2) y 3) Precios válidos y total a partir de los detalles
+        validarPrecios(compra);
+        BigDecimal total = calcularTotal(compra);
 
-        // 3) Total a partir de los detalles (subtotal = precio unitario x cantidad).
-        BigDecimal total = BigDecimal.ZERO;
-        for (CompraDetalle d : compra.getDetalles()) {
-            d.setSubtotal(d.getPrecioUnitario().multiply(new BigDecimal(d.getCantidad())));
-            total = total.add(d.getSubtotal());
-        }
-        com.kiosco.util.Montos.validarEscalaYMaximo(total, "El total de la compra", com.kiosco.util.Montos.MAXIMO);
-        compra.setTotalCompra(total);
-
-        // 4) Suma de los abonos (cada pago debe ser mayor a cero y la suma no puede pasar el total).
-        BigDecimal abono = BigDecimal.ZERO;
-        java.util.Set<MedioPago> usados = java.util.EnumSet.noneOf(MedioPago.class);
-        for (CompraPago p : pagos) {
-            MedioPago medio = exigirMedioDeCompras(p.getFormaPago());
-            // Una forma por pago: dos de efectivo se controlarían por separado contra la caja
-            // (ninguno ve al otro dentro de la transacción) y podría salir más de lo que hay.
-            if (!usados.add(medio))
-                throw new IllegalArgumentException("Hay dos pagos en " + medio.getEtiqueta()
-                    + " en la misma compra: sumalos en uno solo.");
-            p.setFormaPago(medio.getCodigo()); // siempre el código exacto ("efectivo" → EFECTIVO)
-            if (p.getMonto() == null || p.getMonto().compareTo(BigDecimal.ZERO) <= 0)
-                throw new IllegalArgumentException("Cada pago debe tener un monto mayor a cero.");
-            com.kiosco.util.Montos.validarEscalaYMaximo(p.getMonto(), "El monto del pago", com.kiosco.util.Montos.MAXIMO);
-            abono = abono.add(p.getMonto());
-        }
-        if (abono.compareTo(total) > 0)
-            throw new IllegalArgumentException(
-                "La suma de los pagos ($" + com.kiosco.util.Formato.numero(abono) +
-                ") no puede superar el total ($" + com.kiosco.util.Formato.numero(total) + ").");
+        // 4) Suma de los abonos (no puede pasar el total)
+        BigDecimal abono = sumarAbonos(pagos, total);
 
         // El saldo es lo que queda a deber al proveedor.
         BigDecimal saldo = total.subtract(abono);
 
-        // 5) Forma de pago para la compra (display): única, MIXTO, o CREDITO si no se abonó nada.
-        String formaCompra;
-        if (pagos.isEmpty())        formaCompra = FormaPago.CREDITO;
-        else if (pagos.size() == 1) formaCompra = pagos.get(0).getFormaPago();
-        else                        formaCompra = FormaPago.MIXTO;
-        compra.setFormaPago(formaCompra);
+        // 5) Forma de pago para mostrar: única, MIXTO, o CREDITO si no se abonó nada.
+        compra.setFormaPago(formaDePagoDeLaCompra(pagos));
 
         // 6) Validaciones de negocio (proveedor/productos activos, cantidades, precios,
         // y fecha de vencimiento si es crédito puro).
@@ -476,21 +441,7 @@ public class CompraService {
         try {
             em.getTransaction().begin();
 
-            // Usuario, proveedor y productos se leen por id (no merge): los objetos de la
-            // pantalla pueden estar viejos y copiarlos pisaría, por ejemplo, el stock vendido
-            // mientras se armaba la compra.
-            compra.setUsuario(em.find(Usuario.class, usuario.getId()));
-            compra.setProveedor(em.find(Proveedor.class, compra.getProveedor().getId()));
-            Usuario usuarioGestionado = compra.getUsuario();
-
-            // Cada detalle se vincula a la compra y a su producto gestionado.
-            for (CompraDetalle d : compra.getDetalles()) {
-                d.setCompra(compra);
-                Producto prod = (d.getProducto() != null && d.getProducto().getId() != null)
-                    ? em.find(Producto.class, d.getProducto().getId())
-                    : em.find(Producto.class, d.getProductoId());
-                d.setProducto(prod);
-            }
+            Usuario usuarioGestionado = prepararCompraEnTransaccion(compra, usuario, em);
 
             em.persist(compra); // cascade ALL → persiste también los detalles
             em.flush();         // popula compra.id (y los ids de detalle)
@@ -498,23 +449,7 @@ public class CompraService {
             // La mercadería llegó: ingresa al stock siempre.
             ingresarStockPorCompra(compra, compra.getDetalles(), usuarioGestionado, em);
 
-            // Registrar cada pago con su forma real. La referencia es un texto descriptivo:
-            // "Pago mixto" si hay varios pagos, "Abono inicial" si quedó saldo, "Pago total" si no.
-            for (CompraPago p : pagos) {
-                p.setCompra(compra);
-                p.setUsuario(usuarioGestionado);
-                p.setReferencia(pagos.size() > 1 ? "Pago mixto"
-                    : (saldo.compareTo(BigDecimal.ZERO) > 0 ? "Abono inicial" : "Pago total"));
-                em.persist(p);
-
-                // Movimiento de caja solo si el medio pasa por el cajón (efectivo).
-                if (MedioPago.afectaCaja(p.getFormaPago())) {
-                    registrarMovimientoCajaCompra(
-                        compra, p.getMonto(), TipoMovimientoCaja.EGRESO,
-                        "Compra #" + compra.getId() + " - Prov: " + compra.getNombreProveedor(),
-                        usuarioGestionado, em);
-                }
-            }
+            registrarPagosDeCompra(compra, pagos, saldo, usuarioGestionado, em);
 
             em.getTransaction().commit();
 
@@ -530,5 +465,107 @@ public class CompraService {
             "compras", "Compra #" + compra.getId() +
             " | Total: $" + total + " | Abonado: $" + abono + " | Saldo: $" + saldo +
             " | Pagos: " + pagos.size());
+    }
+
+    /**
+     * Los precios se validan antes de calcular nada: uno null provocaría NPE más abajo y uno
+     * con 3 decimales o fuera de rango se redondearía o fallaría en la base.
+     */
+    private void validarPrecios(Compra compra) {
+        for (CompraDetalle d : compra.getDetalles()) {
+            if (d.getPrecioUnitario() == null || d.getPrecioUnitario().signum() <= 0)
+                throw new IllegalArgumentException("El precio unitario debe ser mayor a cero.");
+            com.kiosco.util.Montos.validarEscalaYMaximo(d.getPrecioUnitario(), "El precio unitario", com.kiosco.util.Montos.MAXIMO_PRECIO);
+        }
+    }
+
+    /** Subtotal de cada detalle (precio unitario × cantidad) y total de la compra. */
+    private BigDecimal calcularTotal(Compra compra) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (CompraDetalle d : compra.getDetalles()) {
+            d.setSubtotal(d.getPrecioUnitario().multiply(new BigDecimal(d.getCantidad())));
+            total = total.add(d.getSubtotal());
+        }
+        com.kiosco.util.Montos.validarEscalaYMaximo(total, "El total de la compra", com.kiosco.util.Montos.MAXIMO);
+        compra.setTotalCompra(total);
+        return total;
+    }
+
+    /**
+     * Suma los abonos. Cada pago tiene un medio válido para compras (uno solo por medio), un
+     * monto mayor a cero y la suma no puede pasar el total.
+     */
+    private BigDecimal sumarAbonos(List<CompraPago> pagos, BigDecimal total) {
+        BigDecimal abono = BigDecimal.ZERO;
+        java.util.Set<MedioPago> usados = java.util.EnumSet.noneOf(MedioPago.class);
+        for (CompraPago p : pagos) {
+            MedioPago medio = exigirMedioDeCompras(p.getFormaPago());
+            // Una forma por pago: dos de efectivo se controlarían por separado contra la caja
+            // (ninguno ve al otro dentro de la transacción) y podría salir más de lo que hay.
+            if (!usados.add(medio))
+                throw new IllegalArgumentException("Hay dos pagos en " + medio.getEtiqueta()
+                    + " en la misma compra: sumalos en uno solo.");
+            p.setFormaPago(medio.getCodigo()); // siempre el código exacto ("efectivo" → EFECTIVO)
+            if (p.getMonto() == null || p.getMonto().compareTo(BigDecimal.ZERO) <= 0)
+                throw new IllegalArgumentException("Cada pago debe tener un monto mayor a cero.");
+            com.kiosco.util.Montos.validarEscalaYMaximo(p.getMonto(), "El monto del pago", com.kiosco.util.Montos.MAXIMO);
+            abono = abono.add(p.getMonto());
+        }
+        if (abono.compareTo(total) > 0)
+            throw new IllegalArgumentException(
+                "La suma de los pagos ($" + com.kiosco.util.Formato.numero(abono) +
+                ") no puede superar el total ($" + com.kiosco.util.Formato.numero(total) + ").");
+        return abono;
+    }
+
+    /** Forma de pago para mostrar: la única que se usó, MIXTO si hubo varias o CREDITO si no se abonó nada. */
+    private String formaDePagoDeLaCompra(List<CompraPago> pagos) {
+        if (pagos.isEmpty())   return FormaPago.CREDITO;
+        if (pagos.size() == 1) return pagos.get(0).getFormaPago();
+        return FormaPago.MIXTO;
+    }
+
+    /**
+     * Usuario, proveedor y productos se leen por id dentro de la transacción (no merge): los
+     * objetos de la pantalla pueden estar viejos y copiarlos pisaría, por ejemplo, el stock
+     * vendido mientras se armaba la compra. Cada detalle queda vinculado a la compra.
+     */
+    private Usuario prepararCompraEnTransaccion(Compra compra, Usuario usuario, EntityManager em) {
+        compra.setUsuario(em.find(Usuario.class, usuario.getId()));
+        compra.setProveedor(em.find(Proveedor.class, compra.getProveedor().getId()));
+        Usuario usuarioGestionado = compra.getUsuario();
+
+        for (CompraDetalle d : compra.getDetalles()) {
+            d.setCompra(compra);
+            Producto prod = (d.getProducto() != null && d.getProducto().getId() != null)
+                ? em.find(Producto.class, d.getProducto().getId())
+                : em.find(Producto.class, d.getProductoId());
+            d.setProducto(prod);
+        }
+        return usuarioGestionado;
+    }
+
+    /**
+     * Guarda cada pago con su forma real. La referencia es un texto descriptivo: "Pago mixto" si
+     * hay varios pagos, "Abono inicial" si quedó saldo, "Pago total" si no. El efectivo sale
+     * de la caja con un egreso.
+     */
+    private void registrarPagosDeCompra(Compra compra, List<CompraPago> pagos, BigDecimal saldo,
+                                        Usuario usuarioGestionado, EntityManager em) throws SQLException {
+        for (CompraPago p : pagos) {
+            p.setCompra(compra);
+            p.setUsuario(usuarioGestionado);
+            p.setReferencia(pagos.size() > 1 ? "Pago mixto"
+                : (saldo.compareTo(BigDecimal.ZERO) > 0 ? "Abono inicial" : "Pago total"));
+            em.persist(p);
+
+            // Movimiento de caja solo si el medio pasa por el cajón (efectivo).
+            if (MedioPago.afectaCaja(p.getFormaPago())) {
+                registrarMovimientoCajaCompra(
+                    compra, p.getMonto(), TipoMovimientoCaja.EGRESO,
+                    "Compra #" + compra.getId() + " - Prov: " + compra.getNombreProveedor(),
+                    usuarioGestionado, em);
+            }
+        }
     }
 }
