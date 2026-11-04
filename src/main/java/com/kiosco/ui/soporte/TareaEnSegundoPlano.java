@@ -2,14 +2,17 @@ package com.kiosco.ui.soporte;
 
 import com.kiosco.constants.SinPermisoException;
 
-import javax.swing.JComponent;
-import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
+
+import javax.swing.JComponent;
+import javax.swing.JInternalFrame;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+
 
 /**
  * Corre una consulta fuera del hilo de la pantalla y muestra el resultado al terminar.
@@ -99,7 +102,7 @@ public final class TareaEnSegundoPlano {
 
     /** La ventana interna (o la principal) que contiene al componente, para poner el cursor. */
     private static Component ventanaDe(JComponent c) {
-        Component interna = SwingUtilities.getAncestorOfClass(javax.swing.JInternalFrame.class, c);
+        Component interna = SwingUtilities.getAncestorOfClass(JInternalFrame.class, c);
         if (interna != null) return interna;
         Component raiz = SwingUtilities.getRoot(c);
         return raiz != null ? raiz : c;

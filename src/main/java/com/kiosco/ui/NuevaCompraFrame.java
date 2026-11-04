@@ -559,8 +559,8 @@ public class NuevaCompraFrame extends JInternalFrame {
         modelBuscarProd = new DefaultListModel<>();
         listBuscarProd = new JList<>(modelBuscarProd);
         listBuscarProd.setCellRenderer(new DefaultListCellRenderer() {
-            @Override public java.awt.Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean s, boolean f) {
-                java.awt.Component c = super.getListCellRendererComponent(l, v, i, s, f);
+            @Override public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean s, boolean f) {
+                Component c = super.getListCellRendererComponent(l, v, i, s, f);
                 if (v instanceof Producto) {
                     Producto p = (Producto) v;
                     Object costo = p.getPrecioCompra() != null ? p.getPrecioCompra() : p.getPrecioVenta();

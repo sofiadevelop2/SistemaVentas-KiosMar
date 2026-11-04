@@ -1,9 +1,13 @@
 package com.kiosco.ui;
 
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.TicketPrinter;
 
-import javax.swing.*;
 import java.awt.*;
+
+import javax.swing.*;
+
 
 /**
  * Vista previa del ticket de venta en pantalla. Funciona sin impresora:
@@ -46,7 +50,7 @@ public class TicketPreviewDialog extends JDialog {
 
         JTextArea area = new JTextArea(texto);
         area.setEditable(false);
-        area.setFont(com.kiosco.ui.soporte.Theme.FONT_MONO);
+        area.setFont(Theme.FONT_MONO);
         area.setMargin(new Insets(8, 10, 8, 10));
         add(new JScrollPane(area), BorderLayout.CENTER);
 
@@ -58,7 +62,7 @@ public class TicketPreviewDialog extends JDialog {
             try {
                 TicketPrinter.imprimirTexto(texto);
             } catch (Exception ex) {
-                com.kiosco.ui.soporte.Avisos.advertencia(this, "No se pudo imprimir.\n¿Hay una impresora configurada?\n\nDetalle: " + ex.getMessage());
+                Avisos.advertencia(this, "No se pudo imprimir.\n¿Hay una impresora configurada?\n\nDetalle: " + ex.getMessage());
             }
         });
         btnCerrar.addActionListener(e -> dispose());

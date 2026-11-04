@@ -3,11 +3,14 @@ package com.kiosco.ui;
 import com.kiosco.model.Cliente;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.ClienteService;
+import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.ListadoAbm;
 
-import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.List;
+
+import javax.swing.SwingUtilities;
+
 
 /**
  * ABM de clientes (las personas a las que se les puede fiar). La pantalla la arma
@@ -61,7 +64,7 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
         dialog.setVisible(true);
         if (dialog.isConfirmed()) {
             clienteService.save(dialog.getCliente(), usuarioActual);
-            com.kiosco.ui.soporte.Avisos.exito(this, "Cliente guardado.");
+            Avisos.exito(this, "Cliente guardado.");
         }
     }
 
@@ -74,7 +77,7 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
         dialog.setVisible(true);
         if (dialog.isConfirmed()) {
             clienteService.save(dialog.getCliente(), usuarioActual);
-            com.kiosco.ui.soporte.Avisos.exito(this, "Cambios guardados.");
+            Avisos.exito(this, "Cambios guardados.");
         }
     }
 

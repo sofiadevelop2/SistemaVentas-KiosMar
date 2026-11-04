@@ -4,9 +4,13 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.ui.soporte.Theme;
 
-import javax.swing.*;
 import java.awt.*;
 import java.awt.event.AWTEventListener;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+
+import javax.swing.*;
+
 
 /**
  * Bloqueo de pantalla por inactividad. En un mostrador compartido evita que la sesión quede abierta,
@@ -164,8 +168,8 @@ public class BloqueoInactividad {
         fondo.add(tarjeta);
         d.setContentPane(fondo);
         d.setBounds(ventana.getBounds());   // misma posición y tamaño que la ventana principal: la tapa por completo
-        d.addWindowListener(new java.awt.event.WindowAdapter() {
-            @Override public void windowOpened(java.awt.event.WindowEvent e) { txtPass.requestFocusInWindow(); }
+        d.addWindowListener(new WindowAdapter() {
+            @Override public void windowOpened(WindowEvent e) { txtPass.requestFocusInWindow(); }
         });
         try {
             d.setVisible(true);            // bloquea acá (modal) hasta destapar
