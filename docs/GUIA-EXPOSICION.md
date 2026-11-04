@@ -51,7 +51,9 @@ Es lo más probable que te pidan. Seguilo con los archivos abiertos.
    - se crea `UsuarioService` "a mano" y se le pasa al `LoginFrame` (inyección por constructor).
 2. **Login** — `UsuarioService` compara la clave con el hash BCrypt guardado. Tras 5 intentos
    fallidos la cuenta se bloquea unos minutos. Si está bien, `SesionActual.iniciar(usuario)`.
-3. **Pantalla de venta** — `ui/PointOfSaleFrame.java` implementa la interfaz `ui/VentaView.java`.
+3. **Pantalla de venta** — `ui/PointOfSaleFrame.java` implementa la interfaz `controller/VentaView.java`
+   (la interfaz la define el presenter, por eso está en `controller`: la pantalla depende del
+   controller y no al revés).
    Cuando el cajero escanea o escribe, la pantalla le pide al presenter las coincidencias
    (`presenter.buscarProductos(texto)`); si hay una sola, o el cajero elige una de la lista,
    la agrega con `presenter.agregarProductoSeleccionado(producto)`.
@@ -293,7 +295,7 @@ une las dos). En KiosMar:
 
 **El punto de venta usa MVP** (Modelo-Vista-Presentador), una variante de MVC en la que la vista
 es "tonta":
-- `ui/VentaView` es una **interfaz**: la lista de cosas que la pantalla sabe hacer
+- `controller/VentaView` es una **interfaz**: la lista de cosas que la pantalla sabe hacer
   (`mostrarError`, `actualizarCarrito`, `mostrarTicket`...).
 - `ui/PointOfSaleFrame` **implementa** esa interfaz: dibuja y avisa los clics.
 - `controller/VentaPresenter` tiene la lógica y le habla a la pantalla solo por la interfaz.

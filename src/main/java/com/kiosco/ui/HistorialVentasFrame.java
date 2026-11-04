@@ -338,7 +338,7 @@ public class HistorialVentasFrame extends JInternalFrame {
             }
 
             // Total
-            String totalStr = (v.getTotalVenta() != null) ? Formato.moneda(v.getTotalVenta()) : "$0.00";
+            String totalStr = Formato.moneda(v.getTotalVenta());
 
             modelVentas.addRow(new Object[]{
                 v.getId(),

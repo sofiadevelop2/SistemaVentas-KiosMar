@@ -5,6 +5,7 @@ import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.SinPermisoException;
 import com.kiosco.controller.ArmadoPagos;
 import com.kiosco.controller.VentaPresenter;
+import com.kiosco.controller.VentaView;
 import com.kiosco.model.*;
 import com.kiosco.service.*;
 import com.kiosco.ui.soporte.Accesibilidad;

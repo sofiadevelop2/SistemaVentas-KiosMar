@@ -8,7 +8,6 @@ import com.kiosco.model.Pago;
 import com.kiosco.model.Venta;
 import com.kiosco.constants.FormaPago;
 import java.math.BigDecimal;
-import com.kiosco.ui.VentaView;
 
 import org.junit.BeforeClass;
 import org.junit.Test;

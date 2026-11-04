@@ -1,4 +1,4 @@
-package com.kiosco.ui;
+package com.kiosco.controller;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -22,7 +22,11 @@ import com.kiosco.model.VentaDetalle;
  * </ul>
  *
  * Existe para poder probar la lógica de la venta con una vista simulada, sin abrir ventanas.
- * La única implementación real es {@code PointOfSaleFrame}.
+ * La única implementación real es {@code ui.PointOfSaleFrame}.
+ * <p>
+ * Está en el paquete {@code controller} y no en {@code ui} porque la interfaz la define el
+ * presenter (es lo que él necesita de una pantalla). Así la pantalla depende del controller
+ * y no al revés.
  */
 public interface VentaView {
     // --- MENSAJES AL USUARIO ---
