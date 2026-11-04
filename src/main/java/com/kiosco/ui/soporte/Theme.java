@@ -1,12 +1,19 @@
 package com.kiosco.ui.soporte;
 
-import com.formdev.flatlaf.FlatLightLaf;
+import java.awt.*;
+import java.awt.event.WindowEvent;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.regex.Pattern;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellRenderer;
-import java.awt.*;
-import java.util.ArrayList;
+
+import com.formdev.flatlaf.FlatLightLaf;
+
 
 /**
  * Sistema visual central de KiosMar: paleta de colores, fuentes, estilos de botones y
@@ -307,7 +314,7 @@ public final class Theme {
         // Auto-styling de botones: cada ventana/diálogo (Window) al abrirse estila sus botones.
         // (Los JInternalFrame no son Window; esos se estilan en MainWindow.abrirInternalFrame.)
         Toolkit.getDefaultToolkit().addAWTEventListener(event -> {
-            if (event.getID() == java.awt.event.WindowEvent.WINDOW_OPENED
+            if (event.getID() == WindowEvent.WINDOW_OPENED
                     && event.getSource() instanceof Container) {
                 styleButtonsByText((Container) event.getSource());
                 normalizeFonts((Container) event.getSource());
@@ -333,8 +340,8 @@ public final class Theme {
     }
 
     /** Importe con símbolo de moneda o porcentaje, ya formateado como texto. */
-    private static final java.util.regex.Pattern IMPORTE_O_PORCENTAJE =
-        java.util.regex.Pattern.compile("^-?\\$\\s?-?[0-9][0-9.,]*$|^-?[0-9][0-9.,]*\\s?%$");
+    private static final Pattern IMPORTE_O_PORCENTAJE =
+        Pattern.compile("^-?\\$\\s?-?[0-9][0-9.,]*$|^-?[0-9][0-9.,]*\\s?%$");
 
     static boolean esImporteOPorcentaje(Object valor) {
         return valor instanceof String && IMPORTE_O_PORCENTAJE.matcher(((String) valor).trim()).matches();
@@ -356,13 +363,13 @@ public final class Theme {
         if (tabla == null || Boolean.TRUE.equals(tabla.getClientProperty(TABLA_ALINEADA))) return;
         tabla.putClientProperty(TABLA_ALINEADA, Boolean.TRUE);
         final TableCellRenderer base = tabla.getDefaultRenderer(Object.class);
-        final int original = base instanceof javax.swing.JLabel
-            ? ((javax.swing.JLabel) base).getHorizontalAlignment() : SwingConstants.LEFT;
+        final int original = base instanceof JLabel
+            ? ((JLabel) base).getHorizontalAlignment() : SwingConstants.LEFT;
         final boolean[] forzado = {false}; // la última celda se dejó a la derecha
         tabla.setDefaultRenderer(Object.class, (t, valor, sel, foco, fila, col) -> {
             Component comp = base.getTableCellRendererComponent(t, valor, sel, foco, fila, col);
-            if (comp instanceof javax.swing.JLabel) {
-                javax.swing.JLabel etiqueta = (javax.swing.JLabel) comp;
+            if (comp instanceof JLabel) {
+                JLabel etiqueta = (JLabel) comp;
                 if (valor instanceof Number || esImporteOPorcentaje(valor)) {
                     etiqueta.setHorizontalAlignment(SwingConstants.RIGHT);
                     forzado[0] = true;
@@ -571,11 +578,11 @@ public final class Theme {
      *
      * @param inicial fecha que muestra al abrirse; si es null queda la fecha y hora actuales
      */
-    public static JSpinner dateSpinner(java.time.LocalDate inicial) {
+    public static JSpinner dateSpinner(LocalDate inicial) {
         JSpinner sp = new JSpinner(new SpinnerDateModel());
         sp.setEditor(new JSpinner.DateEditor(sp, "dd/MM/yyyy"));
         if (inicial != null) {
-            sp.setValue(java.util.Date.from(inicial.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()));
+            sp.setValue(Date.from(inicial.atStartOfDay(ZoneId.systemDefault()).toInstant()));
         }
         return sp;
     }
@@ -585,9 +592,9 @@ public final class Theme {
      * Convierte el {@code Date} del spinner a {@code LocalDate} con la zona horaria del equipo,
      * descartando la hora.
      */
-    public static java.time.LocalDate spinnerDate(JSpinner sp) {
-        java.util.Date d = (java.util.Date) sp.getValue();
-        return d.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+    public static LocalDate spinnerDate(JSpinner sp) {
+        Date d = (Date) sp.getValue();
+        return d.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
     // ── Estado vacío para listas ─────────────────────────────────────────────

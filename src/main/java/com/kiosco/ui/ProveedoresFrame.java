@@ -3,13 +3,16 @@ package com.kiosco.ui;
 import com.kiosco.model.Proveedor;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.ProveedorService;
+import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.ListadoAbm;
 
-import javax.swing.JTable;
-import javax.swing.SwingUtilities;
 import java.awt.Window;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+
 
 /**
  * ABM de proveedores (a quienes el kiosco le compra mercadería). La pantalla la arma
@@ -73,7 +76,7 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
         dialog.setVisible(true);
         if (dialog.isConfirmed()) {
             proveedorService.save(dialog.getProveedor(), usuarioActual);
-            com.kiosco.ui.soporte.Avisos.exito(this, "Proveedor guardado.");
+            Avisos.exito(this, "Proveedor guardado.");
         }
     }
 

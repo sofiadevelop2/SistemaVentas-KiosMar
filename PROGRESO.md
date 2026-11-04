@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 127: pantallas chicas, 6 de 6 (Proveedores y Theme): imports en vez de nombres completos. Con esto, en toda la capa de pantallas quedan 0 nombres de paquete completos en medio del código y 0 métodos con los nombres en inglés de antes (init/setup/load/handle/build/on…). Suite 303.
 - 126: pantallas chicas, 5 de 6 (Vista previa del ticket, Nueva Compra, Clientes, Bloqueo por inactividad, TareaEnSegundoPlano): imports en vez de nombres completos. Sin cambios visibles. Suite 303.
 - 125: pantallas chicas, 4 de 6 (Detalle de compra, Cambiar contraseña, Resumen del turno, FilaDeControles, Accesibilidad). Imports en vez de nombres completos y nombres en castellano (construirPantalla, cargarDetalles, cambiarContrasena). Sin cambios visibles: Detalle de compra y Cierre de caja iguales en MariaDB. Suite 303.
 - 124: pantallas chicas, 3 de 6 (Detalle de venta, Categoría, Historial del proveedor, Productos y el callback de ProductoEditFrame). Imports en vez de nombres completos, nombres en castellano (construirPantalla, cargarDetalles, guardarCategoria) y el callback del formulario de producto pasa de onProductoGuardado/onCategoriaCreada/onProveedorCreado a alGuardarProducto/alCrearCategoria/alCrearProveedor. Sin cambios visibles: guardar un producto por el formulario real, las 4 ABM y el historial del proveedor, iguales en MariaDB. Suite 303.
