@@ -4,11 +4,11 @@ import com.kiosco.model.Categoria;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.ProductoService;
+import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.ListadoAbm;
 import com.kiosco.ui.soporte.Theme;
+import com.kiosco.util.Formato;
 
-import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.Color;
 import java.awt.Component;
 import java.math.BigDecimal;
@@ -17,6 +17,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.TableModel;
+import javax.swing.table.TableRowSorter;
+
 
 /**
  * ABM del catálogo de productos. La pantalla común la arma {@link ListadoAbm}; acá va lo propio:
@@ -148,7 +154,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         tabla.getColumnModel().getColumn(VIS_VENC + 1).setCellRenderer(new FechaRenderer());
 
         // Ordenamiento con nulos (precio o vencimiento vacíos) sin romper el comparador.
-        javax.swing.table.TableRowSorter<javax.swing.table.TableModel> sorter = new javax.swing.table.TableRowSorter<>(tabla.getModel());
+        TableRowSorter<TableModel> sorter = new TableRowSorter<>(tabla.getModel());
         sorter.setComparator(VIS_PRECIO + 1, Comparator.nullsFirst(Comparator.<BigDecimal>naturalOrder()));
         sorter.setComparator(VIS_VENC + 1, Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()));
         tabla.setRowSorter(sorter);
@@ -158,14 +164,14 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     protected void nuevo() {
         ProductoEditFrame f = new ProductoEditFrame(SwingUtilities.getWindowAncestor(this), null, usuarioActual);
         f.setCallback(new ProductoEditFrame.ProductoEditCallback() {
-            public void onProductoGuardado(Producto p) { recargar(); }
-            public void onCategoriaCreada() {
+            public void alGuardarProducto(Producto p) { recargar(); }
+            public void alCrearCategoria() {
                 llenandoCombo = true;
                 cmbCategoria.removeAllItems();   // se vuelve a llenar en la próxima recarga
                 llenandoCombo = false;
                 recargar();
             }
-            public void onProveedorCreado() { }
+            public void alCrearProveedor() { }
         });
         f.setVisible(true);
     }
@@ -176,9 +182,9 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         if (p == null) throw new IllegalStateException("No se encontró el producto.");
         ProductoEditFrame f = new ProductoEditFrame(SwingUtilities.getWindowAncestor(this), p, usuarioActual);
         f.setCallback(new ProductoEditFrame.ProductoEditCallback() {
-            public void onProductoGuardado(Producto pr) { recargar(); }
-            public void onCategoriaCreada() { }
-            public void onProveedorCreado() { }
+            public void alGuardarProducto(Producto pr) { recargar(); }
+            public void alCrearCategoria() { }
+            public void alCrearProveedor() { }
         });
         f.setVisible(true);
     }
@@ -199,7 +205,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         recargar();
         // Si no hay nada que mostrar, se avisa y el filtro no queda encendido sobre una tabla vacía.
         if (encender && tabla.getRowCount() == 0) {
-            com.kiosco.ui.soporte.Avisos.info(this, stockBajo ? "No hay productos con stock bajo." : "No hay productos próximos a vencer.");
+            Avisos.info(this, stockBajo ? "No hay productos con stock bajo." : "No hay productos próximos a vencer.");
             apagarFiltrosRapidos();
             recargar();
         }
@@ -253,7 +259,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
             Component comp = super.getTableCellRendererComponent(t, v, s, f, r, c);
             setHorizontalAlignment(SwingConstants.RIGHT);
-            setText(v instanceof BigDecimal ? com.kiosco.util.Formato.moneda((BigDecimal) v) : "-");
+            setText(v instanceof BigDecimal ? Formato.moneda((BigDecimal) v) : "-");
             return comp;
         }
     }

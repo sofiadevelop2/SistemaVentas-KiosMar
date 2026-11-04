@@ -1,24 +1,28 @@
 package com.kiosco.ui;
 
+import com.kiosco.model.Categoria;
+import com.kiosco.ui.soporte.Accesibilidad;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Formularios;
+import com.kiosco.util.ValidationUtils;
+
 import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JDialog;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
-import com.kiosco.model.Categoria;
-import com.kiosco.util.ValidationUtils;
 
 /**
  * Diálogo modal de alta y edición de una categoría de productos (nombre, descripción y estado activa).
@@ -53,14 +57,14 @@ public class CategoriaDialog extends JDialog {
     public CategoriaDialog(Window parent, String title, Categoria categoria) {
         super(parent, title, ModalityType.APPLICATION_MODAL);
         this.categoria = categoria;
-        initComponents();
-        loadData();
+        construirPantalla();
+        cargarDatos();
         pack();
         setLocationRelativeTo(parent);
     }
     
     /** Crea el formulario (nombre, descripción, activa) y los botones. */
-    private void initComponents() {
+    private void construirPantalla() {
         setLayout(new BorderLayout());
         
         JPanel pForm = new JPanel(new GridBagLayout());
@@ -73,13 +77,13 @@ public class CategoriaDialog extends JDialog {
         txtDescripcion = new JTextArea(3, 20);
         txtDescripcion.setLineWrap(true);
         chkActiva = new JCheckBox("Activa");
-        chkActiva.setMnemonic(java.awt.event.KeyEvent.VK_V);
+        chkActiva.setMnemonic(KeyEvent.VK_V);
         chkActiva.setSelected(true);
 
-        gbc.gridx=0; gbc.gridy=0; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), gbc);
+        gbc.gridx=0; gbc.gridy=0; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), gbc);
         gbc.gridx=1; pForm.add(txtNombre, gbc);
 
-        gbc.gridx=0; gbc.gridy=1; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Descripción:", txtDescripcion, java.awt.event.KeyEvent.VK_D), gbc);
+        gbc.gridx=0; gbc.gridy=1; pForm.add(Accesibilidad.etiqueta("Descripción:", txtDescripcion, KeyEvent.VK_D), gbc);
         gbc.gridx=1; pForm.add(new JScrollPane(txtDescripcion), gbc);
 
         gbc.gridx=1; gbc.gridy=2; pForm.add(chkActiva, gbc);
@@ -87,23 +91,23 @@ public class CategoriaDialog extends JDialog {
         JPanel pBtns = new JPanel(new BorderLayout());
         pBtns.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         btnGuardar = new JButton("Guardar");
-        btnGuardar.setMnemonic(java.awt.event.KeyEvent.VK_G);
+        btnGuardar.setMnemonic(KeyEvent.VK_G);
         // "Limpiar Campos" en lugar de "Cancelar" (criterio común a los diálogos de
         // Productos y Proveedores): para salir se usa la X de la ventana.
         btnLimpiar = new JButton("Limpiar Campos");
-        btnLimpiar.setMnemonic(java.awt.event.KeyEvent.VK_L);
+        btnLimpiar.setMnemonic(KeyEvent.VK_L);
         pBtns.add(btnLimpiar, BorderLayout.WEST);
         pBtns.add(btnGuardar, BorderLayout.EAST);
         
         add(pForm, BorderLayout.CENTER);
         add(pBtns, BorderLayout.SOUTH);
         
-        btnGuardar.addActionListener(this::handleGuardar);
+        btnGuardar.addActionListener(this::guardarCategoria);
         btnLimpiar.addActionListener(e -> limpiarCampos());
 
         // Teclado: Enter guarda, el cursor arranca en Nombre, y el nombre se revisa al salir del campo.
-        com.kiosco.ui.soporte.Formularios.preparar(this, btnGuardar, txtNombre);
-        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarNombreComercial(v, "Nombre"));
+        Formularios.preparar(this, btnGuardar, txtNombre);
+        Formularios.validarAlSalir(txtNombre, v -> ValidationUtils.validarNombreComercial(v, "Nombre"));
     }
     
     /** Deja el formulario en blanco, listo para cargar otra categoría. */
@@ -115,7 +119,7 @@ public class CategoriaDialog extends JDialog {
     }
 
     /** En una edición vuelca los datos de la categoría en el formulario; en un alta no hace nada. */
-    private void loadData() {
+    private void cargarDatos() {
         if (categoria != null) {
             txtNombre.setText(categoria.getNombre());
             txtDescripcion.setText(categoria.getDescripcion());
@@ -132,7 +136,7 @@ public class CategoriaDialog extends JDialog {
      * Si algo no es válido muestra el motivo y deja el diálogo abierto. El nombre repetido no se
      * revisa acá sino en el service, que consulta la base.
      */
-    private void handleGuardar(ActionEvent e) {
+    private void guardarCategoria(ActionEvent e) {
         try {
             String nombre = txtNombre.getText().trim();
             String descripcion = txtDescripcion.getText().trim();
@@ -155,7 +159,7 @@ public class CategoriaDialog extends JDialog {
             dispose();
             
         } catch (IllegalArgumentException ex) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
+            Avisos.advertencia(this, ex.getMessage());
         }
     }
     

@@ -1,16 +1,23 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.EstadoVenta;
 import com.kiosco.constants.Permisos;
+import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
 import com.kiosco.model.VentaDetalle;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.service.VentaService;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+
+import java.awt.*;
+import java.util.List;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-import java.util.List;
+
 
 /**
  * Ventana emergente (diálogo modal: bloquea la ventana de atrás mientras está abierta)
@@ -62,13 +69,13 @@ public class DetalleVentaDialog extends JDialog {
         // devolver sobre ella duplicaría ambos. La validación definitiva está en
         // VentaService.devolverItem(); acá solo se deshabilita el botón para
         // que el usuario no lo apriete y reciba un error.
-        boolean estaAnulada = com.kiosco.constants.EstadoVenta.ANULADA.equals(venta.getEstadoVenta());
+        boolean estaAnulada = EstadoVenta.ANULADA.equals(venta.getEstadoVenta());
         this.puedeDevolver = !estaAnulada &&
             new UsuarioService().hasPermission(usuarioActual, Permisos.DEVOLVER_VENTAS);
 
         // 1) construir la interfaz  2) cargar los ítems  3) dimensionar y centrar.
-        initComponents();
-        loadDetalles();
+        construirPantalla();
+        cargarDetalles();
 
         // Mismo criterio que DetalleCompraDialog: el tamaño se calcula según la
         // cantidad de ítems, con un mínimo de 3 y un máximo de 10 filas visibles.
@@ -85,7 +92,7 @@ public class DetalleVentaDialog extends JDialog {
      * Devolver y Cerrar. El botón Devolver queda deshabilitado si no se puede
      * devolver, con un texto de ayuda (tooltip) que explica el motivo.
      */
-    private void initComponents() {
+    private void construirPantalla() {
         setLayout(new BorderLayout(5, 5));
 
         // Cabecera
@@ -95,7 +102,7 @@ public class DetalleVentaDialog extends JDialog {
         JLabel lbl = new JLabel("Venta: " + venta.getNumeroVenta()
             + "    Cliente: " + cliente
             + "    Estado: " + venta.getEstadoVenta());
-        lbl.setFont(com.kiosco.ui.soporte.Theme.FONT_RESUMEN);
+        lbl.setFont(Theme.FONT_RESUMEN);
         pHeader.add(lbl);
         add(pHeader, BorderLayout.NORTH);
 
@@ -115,7 +122,7 @@ public class DetalleVentaDialog extends JDialog {
         JPanel pFooter = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton btnDevolver = new JButton("Devolver ítem");
         btnDevolver.setEnabled(puedeDevolver);
-        if (com.kiosco.constants.EstadoVenta.ANULADA.equals(venta.getEstadoVenta())) {
+        if (EstadoVenta.ANULADA.equals(venta.getEstadoVenta())) {
             btnDevolver.setToolTipText("Esta venta ya está anulada.");
         } else if (!puedeDevolver) {
             btnDevolver.setToolTipText("No tenés permiso para devolver ítems.");
@@ -134,7 +141,7 @@ public class DetalleVentaDialog extends JDialog {
      * devolución para que las columnas "Devuelto" y "Disponible" se actualicen.
      * Si la consulta falla, avisa con un mensaje de error de carga.
      */
-    private void loadDetalles() {
+    private void cargarDetalles() {
         try {
             model.setRowCount(0);
             List<VentaDetalle> detalles = ventaService.getDetallesDeVenta(venta.getId());
@@ -154,7 +161,7 @@ public class DetalleVentaDialog extends JDialog {
                 });
             }
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "el detalle de la venta", ex);
+            UiErrores.carga(this, "el detalle de la venta", ex);
         }
     }
 
@@ -172,19 +179,19 @@ public class DetalleVentaDialog extends JDialog {
      */
     private void devolverSeleccionado() {
         if (!puedeDevolver) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "No tenés permiso para devolver ítems.");
+            Avisos.advertencia(this, "No tenés permiso para devolver ítems.");
             return;
         }
         // El id y las unidades disponibles se leen del modelo (el id está oculto en la vista).
         int row = table.getSelectedRow();
         if (row < 0) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Seleccioná un ítem.");
+            Avisos.advertencia(this, "Seleccioná un ítem.");
             return;
         }
         Integer detalleId = (Integer) model.getValueAt(row, 0);
         int disponible = ((Number) model.getValueAt(row, 4)).intValue();
         if (disponible <= 0) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Este ítem no tiene unidades disponibles para devolver.");
+            Avisos.advertencia(this, "Este ítem no tiene unidades disponibles para devolver.");
             return;
         }
 
@@ -197,23 +204,23 @@ public class DetalleVentaDialog extends JDialog {
         try {
             cant = Integer.parseInt(input.trim());
         } catch (NumberFormatException ex) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Cantidad inválida.");
+            Avisos.advertencia(this, "Cantidad inválida.");
             return;
         }
         if (cant <= 0 || cant > disponible) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "La cantidad debe estar entre 1 y " + disponible + ".");
+            Avisos.advertencia(this, "La cantidad debe estar entre 1 y " + disponible + ".");
             return;
         }
 
         try {
             String resumen = ventaService.devolverItem(venta.getId(), detalleId, cant, usuarioActual);
             // Dice cuánto sale de la caja y cuánto hay que devolver por transferencia.
-            com.kiosco.ui.soporte.Avisos.info(this, resumen);
-            loadDetalles();
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+            Avisos.info(this, resumen);
+            cargarDetalles();
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "registrar la devolucion", ex);
+            UiErrores.operacion(this, "registrar la devolucion", ex);
         }
     }
 }

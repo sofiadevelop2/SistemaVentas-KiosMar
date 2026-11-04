@@ -1,19 +1,24 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.EstadoCompra;
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraPago;
 import com.kiosco.model.Proveedor;
 import com.kiosco.service.CompraService;
 import com.kiosco.service.CuentaPagarService;
 import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.Formato;
 
-import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+
 
 /**
  * Diálogo modal de solo lectura con el historial de cuenta de un proveedor. Se abre desde la pantalla
@@ -62,7 +67,7 @@ public class ProveedorHistorialDialog extends JDialog {
     public ProveedorHistorialDialog(Window parent, Proveedor proveedor) {
         super(parent, "Historial - " + proveedor.getNombre(), ModalityType.APPLICATION_MODAL);
         this.proveedor = proveedor;
-        initUI();
+        construirPantalla();
         cargar();
         setSize(900, 640);
         setLocationRelativeTo(parent);
@@ -72,7 +77,7 @@ public class ProveedorHistorialDialog extends JDialog {
      * Construye la interfaz: encabezado, tabla de compras, tabla de pagos y botón Cerrar.
      * Las dos tablas son de solo lectura. Al cambiar la compra seleccionada se recargan sus pagos.
      */
-    private void initUI() {
+    private void construirPantalla() {
         setLayout(new BorderLayout(0, 8));
         getContentPane().setBackground(Theme.PAGE_BACKGROUND);
         ((JComponent) getContentPane()).setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
@@ -81,11 +86,11 @@ public class ProveedorHistorialDialog extends JDialog {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         JLabel lblTit = new JLabel(proveedor.getNombre());
-        lblTit.setFont(com.kiosco.ui.soporte.Theme.FONT_TITULO_GRANDE);
+        lblTit.setFont(Theme.FONT_TITULO_GRANDE);
         lblTit.setForeground(Theme.TEXT_PRIMARY);
         header.add(lblTit, BorderLayout.WEST);
         lblSaldoTotal = new JLabel(" ");
-        lblSaldoTotal.setFont(com.kiosco.ui.soporte.Theme.FONT_TITULO);
+        lblSaldoTotal.setFont(Theme.FONT_TITULO);
         header.add(lblSaldoTotal, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
@@ -108,8 +113,8 @@ public class ProveedorHistorialDialog extends JDialog {
                         BigDecimal sal = (sv instanceof BigDecimal) ? (BigDecimal) sv : new BigDecimal(sv.toString());
                         conSaldo = sal.compareTo(BigDecimal.ZERO) > 0;
                     } catch (Exception e) { conSaldo = false; }
-                    c.setBackground(conSaldo ? com.kiosco.ui.soporte.Theme.BADGE_DANGER_BG : Theme.ROW_BACKGROUND);
-                    c.setForeground(conSaldo ? com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT : Theme.TEXT_SECONDARY);
+                    c.setBackground(conSaldo ? Theme.BADGE_DANGER_BG : Theme.ROW_BACKGROUND);
+                    c.setForeground(conSaldo ? Theme.BADGE_DANGER_TEXT : Theme.TEXT_SECONDARY);
                 }
                 return c;
             }
@@ -178,7 +183,7 @@ public class ProveedorHistorialDialog extends JDialog {
 
             for (Compra c : compras) {
                 BigDecimal saldo = c.getSaldoPendienteOCero();
-                if (!com.kiosco.constants.EstadoCompra.CANCELADA.equals(c.getEstadoCompra()))
+                if (!EstadoCompra.CANCELADA.equals(c.getEstadoCompra()))
                     saldoTotal = saldoTotal.add(saldo);
                 comprasModel.addRow(new Object[]{
                     c.getFechaCompra() != null ? c.getFechaCompra().format(DF) : "",
@@ -191,9 +196,9 @@ public class ProveedorHistorialDialog extends JDialog {
                 });
             }
 
-            lblSaldoTotal.setText("Saldo total a pagar: $" + com.kiosco.util.Formato.numero(saldoTotal));
+            lblSaldoTotal.setText("Saldo total a pagar: $" + Formato.numero(saldoTotal));
             lblSaldoTotal.setForeground(saldoTotal.compareTo(BigDecimal.ZERO) > 0
-                ? com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT : com.kiosco.ui.soporte.Theme.BADGE_ACTIVE_TEXT);
+                ? Theme.BADGE_DANGER_TEXT : Theme.BADGE_ACTIVE_TEXT);
 
             if (comprasModel.getRowCount() > 0) {
                 tblCompras.setRowSelectionInterval(0, 0);
@@ -201,7 +206,7 @@ public class ProveedorHistorialDialog extends JDialog {
             }
             lblSinCompras.setVisible(comprasModel.getRowCount() == 0);
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "el historial del proveedor", ex);
+            UiErrores.carga(this, "el historial del proveedor", ex);
         }
     }
 
@@ -227,7 +232,7 @@ public class ProveedorHistorialDialog extends JDialog {
                 });
             }
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "los pagos del proveedor", ex);
+            UiErrores.carga(this, "los pagos del proveedor", ex);
         }
     }
 }

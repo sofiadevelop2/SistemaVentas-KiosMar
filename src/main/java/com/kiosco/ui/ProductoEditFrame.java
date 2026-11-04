@@ -62,11 +62,11 @@ public class ProductoEditFrame extends JDialog {
      */
     public interface ProductoEditCallback {
         /** Se llama después de guardar el producto con éxito. */
-        void onProductoGuardado(Producto producto);
+        void alGuardarProducto(Producto producto);
         /** Pensado para avisar que se creó una categoría desde el botón "+". */
-        void onCategoriaCreada();
+        void alCrearCategoria();
         /** Pensado para avisar que se creó un proveedor desde el botón "+". */
-        void onProveedorCreado();
+        void alCrearProveedor();
     }
     
     private final ProductoService productoService;
@@ -359,7 +359,7 @@ public class ProductoEditFrame extends JDialog {
             productoService.save(prodToSave, stockAlAbrir, usuarioActual);
             
             saved = true;
-            if (callback != null) callback.onProductoGuardado(prodToSave);
+            if (callback != null) callback.alGuardarProducto(prodToSave);
             
             Avisos.exito(this, "Producto guardado correctamente.");
             dispose();
@@ -506,7 +506,7 @@ public class ProductoEditFrame extends JDialog {
      * Abre el diálogo de categoría, la guarda con {@code CategoriaService.save} y recarga los combos
      * para que aparezca. Ese guardado exige el permiso {@code CATEGORIAS_GESTION} (distinto del de
      * productos) y deja auditoría; si el usuario no lo tiene, se informa el error. Al guardar avisa al callback
-     * ({@code onCategoriaCreada}) para que la pantalla de productos actualice su filtro de categorías.
+     * ({@code alCrearCategoria}) para que la pantalla de productos actualice su filtro de categorías.
      */
     private void crearCategoria(ActionEvent e) {
         CategoriaDialog dialog = new CategoriaDialog(this, "Nueva Categoría", null);
@@ -515,7 +515,7 @@ public class ProductoEditFrame extends JDialog {
             try {
                 categoriaService.save(dialog.getCategoria(), usuarioActual);
                 refrescarCombos();
-                if (callback != null) callback.onCategoriaCreada();
+                if (callback != null) callback.alCrearCategoria();
             } catch (Exception ex) {
                 UiErrores.operacion(this, "guardar la categoria", ex);
             }
@@ -523,7 +523,7 @@ public class ProductoEditFrame extends JDialog {
     }
     /**
      * Igual que la categoría, pero con el diálogo de proveedor y {@code ProveedorService.save}, que exige
-     * el permiso {@code PROVEEDORES_GESTION}. Al guardar avisa al callback ({@code onProveedorCreado}).
+     * el permiso {@code PROVEEDORES_GESTION}. Al guardar avisa al callback ({@code alCrearProveedor}).
      */
     private void crearProveedor(ActionEvent e) {
         ProveedorDialog dialog = new ProveedorDialog(this, "Nuevo Proveedor", null);
@@ -532,7 +532,7 @@ public class ProductoEditFrame extends JDialog {
             try {
                 proveedorService.save(dialog.getProveedor(), usuarioActual);
                 refrescarCombos();
-                if (callback != null) callback.onProveedorCreado();
+                if (callback != null) callback.alCrearProveedor();
             } catch (Exception ex) {
                 UiErrores.operacion(this, "guardar el proveedor", ex);
             }
