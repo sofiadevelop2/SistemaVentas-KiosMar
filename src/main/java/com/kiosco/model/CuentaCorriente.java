@@ -82,11 +82,19 @@ public class CuentaCorriente {
     }
 
     /**
-     * Crédito que le queda al cliente: límite menos deuda (negativo si se excedió).
-     * Si la cuenta no tiene límite cargado devuelve cero; un saldo nulo se toma como cero.
+     * Si la cuenta tiene un tope de fiado. Un límite vacío o en cero significa "sin tope": así
+     * nace la cuenta de todo cliente, y así lo entiende la venta al fiar.
+     */
+    public boolean tieneTope() {
+        return limiteCredito != null && limiteCredito.compareTo(BigDecimal.ZERO) > 0;
+    }
+
+    /**
+     * Crédito que le queda al cliente: límite menos deuda (negativo si se excedió). Sin tope
+     * devuelve null, porque no hay un número que mostrar. Un saldo nulo se toma como cero.
      */
     public BigDecimal getCreditoDisponible() {
-        if (limiteCredito == null) return BigDecimal.ZERO;
+        if (!tieneTope()) return null;
         return limiteCredito.subtract(saldoDeuda != null ? saldoDeuda : BigDecimal.ZERO);
     }
 
@@ -95,7 +103,7 @@ public class CuentaCorriente {
      * orden de prioridad (el primero que se cumple gana):
      * <ul>
      *   <li>BLOQUEADA: la cuenta está inactiva (o sin marca de activa).</li>
-     *   <li>EXCEDIDA: la deuda es mayor que el límite (crédito disponible negativo).</li>
+     *   <li>EXCEDIDA: tiene tope y la deuda es mayor que el límite (crédito disponible negativo).</li>
      *   <li>VENCIDA: tiene deuda y la fecha de vencimiento ya pasó (hoy es posterior a esa fecha).</li>
      *   <li>CON DEUDA: tiene deuda dentro del plazo.</li>
      *   <li>AL DÍA: no debe nada.</li>
@@ -103,7 +111,7 @@ public class CuentaCorriente {
      */
     public String getEstado() {
         if (activa == null || !activa) return "BLOQUEADA";
-        if (getCreditoDisponible().compareTo(BigDecimal.ZERO) < 0) return "EXCEDIDA";
+        if (tieneTope() && getCreditoDisponible().compareTo(BigDecimal.ZERO) < 0) return "EXCEDIDA";
         if (tieneDeuda()) {
             if (fechaVencimiento != null && LocalDate.now().isAfter(fechaVencimiento)) return "VENCIDA";
             return "CON DEUDA";

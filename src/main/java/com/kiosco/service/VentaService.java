@@ -304,8 +304,8 @@ public class VentaService {
             .map(Pago::getMonto)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        if (cc.getLimiteCredito() != null && cc.getLimiteCredito().compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal saldoDisponible = cc.getLimiteCredito().subtract(cc.getSaldoDeuda() != null ? cc.getSaldoDeuda() : BigDecimal.ZERO);
+        if (cc.tieneTope()) {
+            BigDecimal saldoDisponible = cc.getCreditoDisponible();
             if (pagoCC.compareTo(saldoDisponible) > 0)
                 throw new IllegalStateException(
                     "El monto supera el límite de crédito disponible " +

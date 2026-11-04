@@ -101,6 +101,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private final Usuario usuarioActual;
 
     // Cuentas (tabla de arriba)
+    /** Lo que se muestra en Límite y Disponible cuando la cuenta no tiene tope de fiado (límite en cero). */
+    private static final String SIN_TOPE = "Sin tope";
+
     private JTable table;
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
@@ -367,9 +370,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         BigDecimal limite = (BigDecimal) valorFila(row, COL_LIMITE);
         BigDecimal deuda  = (BigDecimal) valorFila(row, COL_DEUDA);
         BigDecimal disp   = (BigDecimal) valorFila(row, COL_DISPONIBLE);
+        boolean conTope = limite != null && limite.signum() > 0;
         barraResumen.setDatos("Saldo " + Formato.moneda(deuda),
-            "Límite " + Formato.moneda(limite),
-            "Disponible " + Formato.moneda(disp));
+            "Límite " + (conTope ? Formato.moneda(limite) : SIN_TOPE),
+            "Disponible " + (conTope ? Formato.moneda(disp) : SIN_TOPE));
         // Etiqueta solo si ya no le queda crédito: es lo que hay que mirar antes de fiarle.
         boolean sinCredito = limite != null && limite.signum() > 0 && disp != null && disp.signum() <= 0;
         barraResumen.setAlerta(sinCredito ? "Llegó al límite de fiado" : null);
@@ -680,7 +684,12 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                 boolean isSelected, boolean hasFocus, int row, int column) {
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             setHorizontalAlignment(SwingConstants.RIGHT);
-            if (value instanceof BigDecimal) {
+            int columna = table.convertColumnIndexToModel(column);
+            boolean limiteSinTope = columna == COL_LIMITE && value instanceof BigDecimal && ((BigDecimal) value).signum() <= 0;
+            boolean disponibleSinTope = columna == COL_DISPONIBLE && value == null;
+            if (limiteSinTope || disponibleSinTope) {
+                setText(SIN_TOPE);
+            } else if (value instanceof BigDecimal) {
                 setText(Formato.moneda((BigDecimal) value));
             }
             return c;

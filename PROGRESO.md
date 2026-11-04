@@ -54,7 +54,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - no se vende un producto ni a un cliente desactivado (control en el POS y en el service);
   - un producto con stock no se desactiva;
   - nada con historial se borra: se desactiva.
-- **Tests:** 303, todos en verde.
+- **Tests:** 307, todos en verde.
 - **Documentación:** una sola guía, `docs/GUIA-EXPOSICION.md`, para la defensa.
 
 ## Pendiente
@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 131: arreglo encontrado en la prueba final: límite de crédito $0 = "sin tope" también al mostrar la cuenta. Todo cliente nace con límite 0 (sin tope) y la venta fiada ya lo trataba así, pero CuentaCorriente lo tomaba como crédito cero: un cliente que debía algo aparecía "EXCEDIDA" con disponible negativo. Ahora CuentaCorriente.tieneTope() es la única regla: sin tope, el disponible es null y nunca está EXCEDIDA; VentaService usa tieneTope()/getCreditoDisponible() en vez de repetir la cuenta; Cuentas Corrientes muestra "Sin tope" en Límite y Disponible. En MariaDB solo cambiaron las 3 cuentas con límite 0 (Diego Acosta pasa de EXCEDIDA a CON DEUDA); las 5 con límite real quedan iguales y un fiado que supera un límite real se sigue rechazando. CuentaCorrienteLimiteTest (4). Suite 307.
 - 130: service, 3 de 3: CompraService.registrarCompra (130 → 65 líneas) partido en validarPrecios, calcularTotal, sumarAbonos, formaDePagoDeLaCompra, prepararCompraEnTransaccion y registrarPagosDeCompra; la transacción sigue en el método principal. Comparado línea por línea: la única parte reescrita es formaDePagoDeLaCompra (devuelve en vez de asignar una variable; misma regla). Probado en MariaDB con el código viejo y el nuevo: compra con pago parcial, a crédito, mixta y con dos pagos en efectivo (rechazada), iguales en total, saldo, forma, stock, caja y pagos. Suite 303.
 - 129: service, 2 de 3: VentaService.devolverItem (139 → 53 líneas) partido en validarRenglonADevolver, registrarDevueltoYReponerStock, recalcularTotal, repartirReembolso y reembolsar; los 3 importes del reembolso (a la cuenta, en efectivo, por transferencia) viajan juntos en la clase RepartoDevolucion. Comparado línea por línea: la lógica es la misma. Probado en MariaDB con el código viejo y el nuevo: devolución en efectivo (stock +1, caja −.000), devolución fiada (deuda −.000) y rechazo por devolver de más, iguales. Suite 303.
 - 128: service, 1 de 3: VentaService.procesarVentaCompleta (194 líneas) partido siguiendo sus propios pasos numerados: bloquearTurnoAbierto, prepararCabecera, bloquearProductos, guardarRenglonYDescontarStock, leerCuentaCorrienteBloqueada y registrarPagos. La transacción (begin/commit/rollback) sigue en el método principal y todos los pasos reciben el mismo EntityManager. Comparado línea por línea con la versión anterior: no falta ninguna línea de código, solo se agregaron las llamadas. Probado en MariaDB: venta en efectivo con ticket, venta fiada (deuda 2000 → 3000 y SALIDA de stock), POS con "1.500,00" y cierre de caja. Suite 303.
