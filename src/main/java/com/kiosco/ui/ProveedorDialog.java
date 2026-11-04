@@ -1,22 +1,26 @@
 package com.kiosco.ui;
 
+import com.kiosco.model.Proveedor;
+import com.kiosco.ui.soporte.Accesibilidad;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Formularios;
+import com.kiosco.util.ValidationUtils;
+
 import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JDialog;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-import com.kiosco.model.Proveedor;
-import com.kiosco.util.ValidationUtils;
 
 /**
  * Diálogo modal para dar de alta o editar un proveedor: nombre, CUIT, teléfono, email, dirección y
@@ -62,17 +66,17 @@ public class ProveedorDialog extends JDialog {
         super(parent, title, ModalityType.APPLICATION_MODAL);
         this.proveedor = proveedor;
         
-        initializeComponents();
-        setupLayout();
-        loadData();
-        setupEvents();
+        construirPantalla();
+        ubicarComponentes();
+        cargarDatos();
+        conectarEventos();
         
         pack();
         setLocationRelativeTo(parent);
     }
     
     /** Crea los campos y botones, con atajos de teclado (mnemónicos) y una ayuda sobre el formato del CUIT. */
-    private void initializeComponents() {
+    private void construirPantalla() {
         txtNombre = new JTextField(25);
         txtCuit = new JTextField(15);
         txtCuit.setToolTipText("Ej: 20-12345678-6 o 20123456786");
@@ -80,17 +84,17 @@ public class ProveedorDialog extends JDialog {
         txtEmail = new JTextField(25);
         txtDireccion = new JTextField(25);
         chkActivo = new JCheckBox("Activo");
-        chkActivo.setMnemonic(java.awt.event.KeyEvent.VK_V);
+        chkActivo.setMnemonic(KeyEvent.VK_V);
         chkActivo.setSelected(true);
         
         btnGuardar = new JButton("Guardar");
-        btnGuardar.setMnemonic(java.awt.event.KeyEvent.VK_G);
+        btnGuardar.setMnemonic(KeyEvent.VK_G);
         btnLimpiar = new JButton("Limpiar Campos");
-        btnLimpiar.setMnemonic(java.awt.event.KeyEvent.VK_L);
+        btnLimpiar.setMnemonic(KeyEvent.VK_L);
     }
     
     /** Distribuye etiquetas y campos en una grilla de dos columnas, con los botones abajo. */
-    private void setupLayout() {
+    private void ubicarComponentes() {
         setLayout(new BorderLayout());
         
         JPanel pForm = new JPanel(new GridBagLayout());
@@ -101,30 +105,30 @@ public class ProveedorDialog extends JDialog {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         
         // Fila 0: Nombre (*)
-        gbc.gridx=0; gbc.gridy=0; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), gbc);
+        gbc.gridx=0; gbc.gridy=0; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), gbc);
         gbc.gridx=1; pForm.add(txtNombre, gbc);
         
         // Fila 1: CUIT (*)
-        gbc.gridx=0; gbc.gridy=1; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("CUIT (*):", txtCuit, java.awt.event.KeyEvent.VK_U), gbc);
+        gbc.gridx=0; gbc.gridy=1; pForm.add(Accesibilidad.etiqueta("CUIT (*):", txtCuit, KeyEvent.VK_U), gbc);
         gbc.gridx=1; pForm.add(txtCuit, gbc);
         
         // Fila 2: Telefono (*)
-        gbc.gridx=0; gbc.gridy=2; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Teléfono (*):", txtTelefono, java.awt.event.KeyEvent.VK_T), gbc);
+        gbc.gridx=0; gbc.gridy=2; pForm.add(Accesibilidad.etiqueta("Teléfono (*):", txtTelefono, KeyEvent.VK_T), gbc);
         gbc.gridx=1; pForm.add(txtTelefono, gbc);
         
         // Fila 3: Email (*)
-        gbc.gridx=0; gbc.gridy=3; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Email (*):", txtEmail, java.awt.event.KeyEvent.VK_E), gbc);
+        gbc.gridx=0; gbc.gridy=3; pForm.add(Accesibilidad.etiqueta("Email (*):", txtEmail, KeyEvent.VK_E), gbc);
         gbc.gridx=1; pForm.add(txtEmail, gbc);
         
         // Fila 4: Dirección (Opcional)
-        gbc.gridx=0; gbc.gridy=4; pForm.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Dirección:", txtDireccion, java.awt.event.KeyEvent.VK_I), gbc);
+        gbc.gridx=0; gbc.gridy=4; pForm.add(Accesibilidad.etiqueta("Dirección:", txtDireccion, KeyEvent.VK_I), gbc);
         gbc.gridx=1; pForm.add(txtDireccion, gbc);
         
         // Fila 5: Activo
         gbc.gridx=1; gbc.gridy=5; pForm.add(chkActivo, gbc);
         
         JPanel pBtns = new JPanel(new BorderLayout());
-        pBtns.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        pBtns.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         pBtns.add(btnLimpiar, BorderLayout.WEST);
         pBtns.add(btnGuardar, BorderLayout.EAST);
         
@@ -133,20 +137,20 @@ public class ProveedorDialog extends JDialog {
     }
     
     /** Conecta los botones Guardar y Limpiar Campos. */
-    private void setupEvents() {
-        btnGuardar.addActionListener(this::handleGuardar);
+    private void conectarEventos() {
+        btnGuardar.addActionListener(this::guardarProveedor);
         btnLimpiar.addActionListener(e -> limpiarCampos());
 
         // Teclado: Enter guarda, el cursor arranca en Nombre, y los campos se revisan al salir de ellos.
-        com.kiosco.ui.soporte.Formularios.preparar(this, btnGuardar, txtNombre);
-        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarNombreComercial(v, "Nombre"));
-        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtCuit, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioCUIT(v, "CUIT"));
-        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtTelefono, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioTelefono(v, "Teléfono"));
-        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtEmail, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioEmail(v, "Email"));
+        Formularios.preparar(this, btnGuardar, txtNombre);
+        Formularios.validarAlSalir(txtNombre, v -> ValidationUtils.validarNombreComercial(v, "Nombre"));
+        Formularios.validarAlSalir(txtCuit, v -> ValidationUtils.validarCampoObligatorioCUIT(v, "CUIT"));
+        Formularios.validarAlSalir(txtTelefono, v -> ValidationUtils.validarCampoObligatorioTelefono(v, "Teléfono"));
+        Formularios.validarAlSalir(txtEmail, v -> ValidationUtils.validarCampoObligatorioEmail(v, "Email"));
     }
     
     /** En una edición, vuelca los datos actuales del proveedor en los campos; en un alta no hace nada. */
-    private void loadData() {
+    private void cargarDatos() {
         if (proveedor != null) {
             txtNombre.setText(proveedor.getNombre());
             txtCuit.setText(proveedor.getCuit());
@@ -162,7 +166,7 @@ public class ProveedorDialog extends JDialog {
      * marcándolo como confirmado. Si la validación falla, muestra el mensaje de error y deja el
      * diálogo abierto para corregir. Los textos se guardan sin espacios sobrantes.
      */
-    private void handleGuardar(ActionEvent e) {
+    private void guardarProveedor(ActionEvent e) {
         try {
             validarCampos();
             
@@ -179,7 +183,7 @@ public class ProveedorDialog extends JDialog {
             dispose();
             
         } catch (IllegalArgumentException ex) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
+            Avisos.advertencia(this, ex.getMessage());
         }
     }
     

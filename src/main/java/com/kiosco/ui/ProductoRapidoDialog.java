@@ -4,23 +4,33 @@ import com.kiosco.model.Categoria;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Proveedor;
 import com.kiosco.service.CategoriaService;
+import com.kiosco.service.ProveedorService;
+import com.kiosco.ui.soporte.Accesibilidad;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.Formato;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Window;
+import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
 
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+
 
 /**
  * Diálogo modal de alta mínima de producto, pensado para usarse en medio de otra tarea: cargar una
@@ -48,8 +58,8 @@ public class ProductoRapidoDialog extends JDialog {
 
     // Servicios usados solo para cargar las listas de los combos (categorías y proveedores).
     private final CategoriaService categoriaService = new CategoriaService();
-    private final com.kiosco.service.ProveedorService proveedorService =
-        new com.kiosco.service.ProveedorService();
+    private final ProveedorService proveedorService =
+        new ProveedorService();
 
     /** Proveedor impuesto por el contexto (la compra). Null si no hay contexto o la compra no tiene proveedor. */
     private final Proveedor proveedorFijo;
@@ -98,7 +108,7 @@ public class ProductoRapidoDialog extends JDialog {
         super(parent, "Nuevo producto (alta rápida)", ModalityType.APPLICATION_MODAL);
         this.proveedorFijo = proveedor;
         this.desdeCompra = desdeCompra;
-        initComponents();
+        construirPantalla();
         pack();
         setLocationRelativeTo(parent);
     }
@@ -109,7 +119,7 @@ public class ProductoRapidoDialog extends JDialog {
      * proveedor (con "(ninguno)" como primera opción) y el campo de stock inicial. Enter equivale a
      * Guardar (botón por defecto).
      */
-    private void initComponents() {
+    private void construirPantalla() {
         setLayout(new BorderLayout());
 
         JPanel form = new JPanel(new GridBagLayout());
@@ -126,30 +136,30 @@ public class ProductoRapidoDialog extends JDialog {
         try {
             for (Categoria c : categoriaService.findAll()) cmbCategoria.addItem(c);
         } catch (Exception e) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "las categorías", e);
+            UiErrores.carga(this, "las categorías", e);
         }
 
         int y = 0;
-        g.gridx = 0; g.gridy = y; form.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Nombre (*):", txtNombre, java.awt.event.KeyEvent.VK_N), g);
+        g.gridx = 0; g.gridy = y; form.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), g);
         g.gridx = 1; form.add(txtNombre, g); y++;
 
-        g.gridx = 0; g.gridy = y; form.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Código de barras:", txtCodigo, java.awt.event.KeyEvent.VK_C), g);
+        g.gridx = 0; g.gridy = y; form.add(Accesibilidad.etiqueta("Código de barras:", txtCodigo, KeyEvent.VK_C), g);
         g.gridx = 1; form.add(txtCodigo, g); y++;
 
-        g.gridx = 0; g.gridy = y; form.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Precio de venta (*):", txtPrecioVenta, java.awt.event.KeyEvent.VK_P), g);
+        g.gridx = 0; g.gridy = y; form.add(Accesibilidad.etiqueta("Precio de venta (*):", txtPrecioVenta, KeyEvent.VK_P), g);
         g.gridx = 1; form.add(txtPrecioVenta, g); y++;
 
-        g.gridx = 0; g.gridy = y; form.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Categoría:", cmbCategoria, java.awt.event.KeyEvent.VK_A), g);
+        g.gridx = 0; g.gridy = y; form.add(Accesibilidad.etiqueta("Categoría:", cmbCategoria, KeyEvent.VK_A), g);
         g.gridx = 1; form.add(cmbCategoria, g); y++;
 
         JLabel lblProveedor = new JLabel("Proveedor:");
-        lblProveedor.setDisplayedMnemonic(java.awt.event.KeyEvent.VK_R);
+        lblProveedor.setDisplayedMnemonic(KeyEvent.VK_R);
         g.gridx = 0; g.gridy = y; form.add(lblProveedor, g);
         if (desdeCompra) {
             // No se elige: es el de la compra que se está cargando.
             JLabel lblProv = new JLabel(proveedorFijo != null
                 ? proveedorFijo.getNombre() : "(sin proveedor)");
-            lblProv.setFont(lblProv.getFont().deriveFont(java.awt.Font.BOLD));
+            lblProv.setFont(lblProv.getFont().deriveFont(Font.BOLD));
             lblProveedor.setLabelFor(lblProv);
             g.gridx = 1; form.add(lblProv, g); y++;
         } else {
@@ -160,24 +170,24 @@ public class ProductoRapidoDialog extends JDialog {
             try {
                 for (Proveedor pr : proveedorService.findAll()) cmbProveedor.addItem(pr);
             } catch (Exception e) {
-                com.kiosco.ui.soporte.UiErrores.carga(this, "los proveedores", e);
+                UiErrores.carga(this, "los proveedores", e);
             }
-            cmbProveedor.setRenderer(new javax.swing.DefaultListCellRenderer() {
-                @Override public java.awt.Component getListCellRendererComponent(
-                        javax.swing.JList<?> l, Object v, int i, boolean s, boolean f) {
+            cmbProveedor.setRenderer(new DefaultListCellRenderer() {
+                @Override public Component getListCellRendererComponent(
+                        JList<?> l, Object v, int i, boolean s, boolean f) {
                     super.getListCellRendererComponent(l, v, i, s, f);
                     setText(v == null ? "(ninguno)" : ((Proveedor) v).getNombre());
                     return this;
                 }
             });
             lblProveedor.setLabelFor(cmbProveedor);
-            com.kiosco.ui.soporte.Accesibilidad.nombre(cmbProveedor, "Proveedor");
+            Accesibilidad.nombre(cmbProveedor, "Proveedor");
             g.gridx = 1; form.add(cmbProveedor, g); y++;
 
             // Sin este campo el producto entraría en 0 y no se podría vender:
             // VentaService rechaza el stock negativo salvo para el administrador.
             txtStockInicial = new JTextField("0", 22);
-            g.gridx = 0; g.gridy = y; form.add(com.kiosco.ui.soporte.Accesibilidad.etiqueta("Stock inicial:", txtStockInicial, java.awt.event.KeyEvent.VK_S), g);
+            g.gridx = 0; g.gridy = y; form.add(Accesibilidad.etiqueta("Stock inicial:", txtStockInicial, KeyEvent.VK_S), g);
             g.gridx = 1; form.add(txtStockInicial, g); y++;
         }
 
@@ -186,14 +196,14 @@ public class ProductoRapidoDialog extends JDialog {
             ? "<html><i>Entra con stock 0: la mercadería la suma esta compra."
               + "<br>El resto de los datos se completa después desde Productos.</i></html>"
             : "<html><i>El resto de los datos se completa después desde Productos.</i></html>");
-        nota.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);   // color con contraste de al menos 4,6:1 (accesibilidad)
+        nota.setForeground(Theme.TEXT_INACTIVE);   // color con contraste de al menos 4,6:1 (accesibilidad)
         form.add(nota, g);
 
         JButton btnGuardar = new JButton("Guardar");
         JButton btnLimpiar = new JButton("Limpiar Campos");
-        btnGuardar.setMnemonic(java.awt.event.KeyEvent.VK_G);
-        btnLimpiar.setMnemonic(java.awt.event.KeyEvent.VK_L);
-        btnGuardar.addActionListener(e -> onGuardar());
+        btnGuardar.setMnemonic(KeyEvent.VK_G);
+        btnLimpiar.setMnemonic(KeyEvent.VK_L);
+        btnGuardar.addActionListener(e -> guardarProducto());
         btnLimpiar.addActionListener(e -> limpiarCampos());
 
         JPanel pBot = new JPanel(new BorderLayout());
@@ -233,10 +243,10 @@ public class ProductoRapidoDialog extends JDialog {
      * Valores que se fijan sin preguntar: costo 0, mínimo 0 y producto activo. En modo compra el stock
      * queda en 0 y el proveedor es el de la compra.
      */
-    private void onGuardar() {
+    private void guardarProducto() {
         String nombre = txtNombre.getText().trim();
         if (nombre.isEmpty()) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "El nombre es obligatorio.");
+            Avisos.advertencia(this, "El nombre es obligatorio.");
             txtNombre.requestFocus();
             return;
         }
@@ -245,12 +255,12 @@ public class ProductoRapidoDialog extends JDialog {
         try {
             precio = Formato.parsearImporte(txtPrecioVenta.getText());
         } catch (NumberFormatException ex) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "El precio de venta tiene que ser un número.");
+            Avisos.advertencia(this, "El precio de venta tiene que ser un número.");
             txtPrecioVenta.requestFocus();
             return;
         }
         if (precio.compareTo(BigDecimal.ZERO) <= 0) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "El precio de venta debe ser mayor a cero.");
+            Avisos.advertencia(this, "El precio de venta debe ser mayor a cero.");
             txtPrecioVenta.requestFocus();
             return;
         }
@@ -260,12 +270,12 @@ public class ProductoRapidoDialog extends JDialog {
             try {
                 stock = Integer.parseInt(txtStockInicial.getText().trim());
             } catch (NumberFormatException ex) {
-                com.kiosco.ui.soporte.Avisos.advertencia(this, "El stock inicial tiene que ser un número entero.");
+                Avisos.advertencia(this, "El stock inicial tiene que ser un número entero.");
                 txtStockInicial.requestFocus();
                 return;
             }
             if (stock < 0) {
-                com.kiosco.ui.soporte.Avisos.advertencia(this, "El stock inicial no puede ser negativo.");
+                Avisos.advertencia(this, "El stock inicial no puede ser negativo.");
                 txtStockInicial.requestFocus();
                 return;
             }

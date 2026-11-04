@@ -1,21 +1,26 @@
 package com.kiosco.ui;
 
+import com.kiosco.model.Cliente;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Formularios;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.util.ValidationUtils;
+
 import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Window;
+import java.awt.event.KeyEvent;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-import com.kiosco.model.Cliente;
-import com.kiosco.util.ValidationUtils;
 
 /**
  * Diálogo modal de alta y edición de un cliente (la persona a la que se le vende y, eventualmente,
@@ -62,14 +67,14 @@ public class ClienteDialog extends JDialog {
         super(parent, title, ModalityType.APPLICATION_MODAL);
         this.cliente = cliente;
         
-        initComponents();
-        loadData();
+        construirPantalla();
+        cargarDatos();
         pack();
         setLocationRelativeTo(parent);
     }
     
     /** Arma el formulario con sus campos, la nota sobre teléfono o email, y los botones. */
-    private void initComponents() {
+    private void construirPantalla() {
         setLayout(new BorderLayout());
         JPanel pForm = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
@@ -85,13 +90,13 @@ public class ClienteDialog extends JDialog {
         addField(pForm, "Dirección:", txtDireccion = new JTextField(20), 5, 'I', gbc);
 
         JLabel nota = new JLabel("(*) Teléfono o Email: al menos uno es obligatorio");
-        nota.setForeground(com.kiosco.ui.soporte.Theme.TEXT_INACTIVE);
+        nota.setForeground(Theme.TEXT_INACTIVE);
         gbc.gridx = 0; gbc.gridy = 6; gbc.gridwidth = 2;
         pForm.add(nota, gbc);
         gbc.gridwidth = 1;
 
         chkActivo = new JCheckBox("Activo");
-        chkActivo.setMnemonic(java.awt.event.KeyEvent.VK_V);
+        chkActivo.setMnemonic(KeyEvent.VK_V);
         gbc.gridx = 1; gbc.gridy = 7;
         pForm.add(chkActivo, gbc);
         
@@ -99,15 +104,15 @@ public class ClienteDialog extends JDialog {
         
         // Botones
         JPanel pBot = new JPanel(new BorderLayout());
-        pBot.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        pBot.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         JButton btnGuardar = new JButton("Guardar");
-        btnGuardar.setMnemonic(java.awt.event.KeyEvent.VK_G);
+        btnGuardar.setMnemonic(KeyEvent.VK_G);
         // "Limpiar Campos" en lugar de "Cancelar" (criterio común a los diálogos de
         // Productos y Proveedores): para salir se usa la X de la ventana.
         JButton btnLimpiar = new JButton("Limpiar Campos");
-        btnLimpiar.setMnemonic(java.awt.event.KeyEvent.VK_L);
+        btnLimpiar.setMnemonic(KeyEvent.VK_L);
 
-        btnGuardar.addActionListener(e -> onGuardar());
+        btnGuardar.addActionListener(e -> guardarCliente());
         btnLimpiar.addActionListener(e -> limpiarCampos());
         pBot.add(btnLimpiar, BorderLayout.WEST);
         pBot.add(btnGuardar, BorderLayout.EAST);
@@ -115,11 +120,11 @@ public class ClienteDialog extends JDialog {
         add(pBot, BorderLayout.SOUTH);
 
         // Teclado: Enter guarda, el cursor arranca en Nombre, y los campos se revisan al salir de ellos.
-        com.kiosco.ui.soporte.Formularios.preparar(this, btnGuardar, txtNombre);
-        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtNombre, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Nombre"));
-        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtApellido, v -> com.kiosco.util.ValidationUtils.validarCampoObligatorioLetras(v, "Apellido"));
-        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtTelefono, v -> { if (!v.isEmpty()) com.kiosco.util.ValidationUtils.validarTelefono(v, "Teléfono"); });
-        com.kiosco.ui.soporte.Formularios.validarAlSalir(txtEmail, v -> { if (!v.isEmpty()) com.kiosco.util.ValidationUtils.validarEmail(v, "Email"); });
+        Formularios.preparar(this, btnGuardar, txtNombre);
+        Formularios.validarAlSalir(txtNombre, v -> ValidationUtils.validarCampoObligatorioLetras(v, "Nombre"));
+        Formularios.validarAlSalir(txtApellido, v -> ValidationUtils.validarCampoObligatorioLetras(v, "Apellido"));
+        Formularios.validarAlSalir(txtTelefono, v -> { if (!v.isEmpty()) ValidationUtils.validarTelefono(v, "Teléfono"); });
+        Formularios.validarAlSalir(txtEmail, v -> { if (!v.isEmpty()) ValidationUtils.validarEmail(v, "Email"); });
     }
     
     /** Deja el formulario en blanco, listo para cargar otro cliente. */
@@ -150,7 +155,7 @@ public class ClienteDialog extends JDialog {
      * Carga el formulario: si el cliente ya existe (tiene id) muestra sus datos; si es nuevo deja
      * los campos vacíos y la casilla "Activo" marcada.
      */
-    private void loadData() {
+    private void cargarDatos() {
         if (cliente.getId() != null) {
             txtNombre.setText(cliente.getNombre());
             txtApellido.setText(cliente.getApellido());
@@ -169,7 +174,7 @@ public class ClienteDialog extends JDialog {
      * al objeto {@link Cliente}, marca el diálogo como confirmado y lo cierra. Ante un dato inválido
      * muestra el motivo y deja el diálogo abierto, sin modificar el cliente.
      */
-    private void onGuardar() {
+    private void guardarCliente() {
         try {
             validarCampos();
             
@@ -186,7 +191,7 @@ public class ClienteDialog extends JDialog {
             dispose();
             
         } catch (IllegalArgumentException ex) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
+            Avisos.advertencia(this, ex.getMessage());
         }
     }
     

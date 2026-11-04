@@ -1,31 +1,43 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.ReferenciaTipo;
 import com.kiosco.constants.TipoMovimientoStock;
+import com.kiosco.model.Compra;
+import com.kiosco.model.MovimientoStock;
+import com.kiosco.model.Usuario;
+import com.kiosco.service.CompraService;
+import com.kiosco.service.ProductoService;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.BarraResumen;
+import com.kiosco.ui.soporte.FilaDeControles;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
-import javax.swing.SwingUtilities;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-import com.kiosco.constants.ReferenciaTipo;
-import com.kiosco.model.MovimientoStock;
-import com.kiosco.model.Usuario;
-import com.kiosco.service.ProductoService;
 
 /**
  * Consulta del historial de movimientos de stock (entradas/salidas) por producto,
@@ -62,7 +74,7 @@ public class MovimientosStockFrame extends JInternalFrame {
     /** Usuario logueado: el service lo usa para comprobar el permiso de ver movimientos. */
     private final Usuario usuarioActual;
     /** Service que busca la compra de origen cuando se abre un comprobante. */
-    private final com.kiosco.service.CompraService compraService;
+    private final CompraService compraService;
 
     /** Texto a buscar dentro del nombre del producto (no distingue mayúsculas). */
     private JTextField txtProducto;
@@ -76,7 +88,7 @@ public class MovimientosStockFrame extends JInternalFrame {
     /** Abre la compra que originó el movimiento; solo se habilita en filas con comprobante. */
     private JButton btnVerComprobante;
     /** Barra de acciones de arriba de la tabla, con "Ver Comprobante". */
-    private final com.kiosco.ui.soporte.BarraResumen barraResumen = new com.kiosco.ui.soporte.BarraResumen();
+    private final BarraResumen barraResumen = new BarraResumen();
 
     private JTable tabla;
     private DefaultTableModel model;
@@ -89,7 +101,7 @@ public class MovimientosStockFrame extends JInternalFrame {
      * La tabla guarda texto para leer; esta lista guarda el objeto, de donde sale la referencia al
      * comprobante. Así no hace falta parsear "COMPRA #40" desde la celda para saber a qué compra ir.
      */
-    private final List<MovimientoStock> filasVisibles = new java.util.ArrayList<>();
+    private final List<MovimientoStock> filasVisibles = new ArrayList<>();
 
     /** Formato de la columna Fecha. */
     private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -103,23 +115,23 @@ public class MovimientosStockFrame extends JInternalFrame {
         super("Movimientos de Stock", true, true, true, true);
         this.usuarioActual = usuarioActual;
         this.productoService = new ProductoService();
-        this.compraService = new com.kiosco.service.CompraService();
-        initComponents();
+        this.compraService = new CompraService();
+        construirPantalla();
         setSize(1050, 680);
         cargarDatos();
     }
 
     /** Arma los filtros y la barra de acciones arriba, la tabla (con renderers de color y tooltip) y los eventos. */
-    private void initComponents() {
+    private void construirPantalla() {
         setLayout(new BorderLayout());
 
         // --- Filtros: una sola fila, sin marco con título (como los demás listados) ---
-        JPanel pFiltros = com.kiosco.ui.soporte.FilaDeControles.panel();
+        JPanel pFiltros = FilaDeControles.panel();
 
         txtProducto = new JTextField(20);
         cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoStock.ENTRADA, TipoMovimientoStock.SALIDA});
-        spnDesde = com.kiosco.ui.soporte.Theme.dateSpinner(LocalDate.now().minusMonths(6));
-        spnHasta = com.kiosco.ui.soporte.Theme.dateSpinner(LocalDate.now());
+        spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(6));
+        spnHasta = Theme.dateSpinner(LocalDate.now());
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
 
@@ -146,12 +158,12 @@ public class MovimientosStockFrame extends JInternalFrame {
         // Tooltip con el texto completo en todas las columnas de texto: los motivos
         // ("AJUSTE MANUAL / EDICIÓN DE PRODUCTO") no entran en el ancho de la columna y se
         // cortarían con puntos suspensivos; el largo depende de lo que se haya tipeado.
-        javax.swing.table.DefaultTableCellRenderer conTooltip = new TextoConTooltipRenderer();
+        DefaultTableCellRenderer conTooltip = new TextoConTooltipRenderer();
         for (int c : new int[]{COL_PRODUCTO, COL_MOTIVO, COL_USUARIO, COL_ORIGEN}) {
             tabla.getColumnModel().getColumn(c).setCellRenderer(conTooltip);
         }
 
-        add(com.kiosco.ui.soporte.Theme.tablaConEstadoVacio(tabla,
+        add(Theme.tablaConEstadoVacio(tabla,
             "No hay movimientos de stock en este período",
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
 
@@ -170,8 +182,8 @@ public class MovimientosStockFrame extends JInternalFrame {
         // los AJUSTE y los movimientos sin referencia no tienen a dónde llevar.
         tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotonComprobante());
         btnVerComprobante.addActionListener(e -> abrirComprobante());
-        tabla.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override public void mouseClicked(java.awt.event.MouseEvent evt) {
+        tabla.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent evt) {
                 if (evt.getClickCount() == 2) abrirComprobante();
             }
         });
@@ -180,8 +192,8 @@ public class MovimientosStockFrame extends JInternalFrame {
         btnLimpiar.addActionListener(e -> {
             txtProducto.setText("");
             cmbTipo.setSelectedIndex(0);
-            spnDesde.setValue(java.util.Date.from(LocalDate.now().minusMonths(6).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()));
-            spnHasta.setValue(new java.util.Date());
+            spnDesde.setValue(Date.from(LocalDate.now().minusMonths(6).atStartOfDay(ZoneId.systemDefault()).toInstant()));
+            spnHasta.setValue(new Date());
             cargarDatos();
         });
     }
@@ -195,12 +207,12 @@ public class MovimientosStockFrame extends JInternalFrame {
     private void cargarDatos() {
         try {
             // Acotar por rango de fechas en SQL (no traer todo a memoria); producto/tipo se filtran después.
-            LocalDate desde = com.kiosco.ui.soporte.Theme.spinnerDate(spnDesde);
-            LocalDate hasta = com.kiosco.ui.soporte.Theme.spinnerDate(spnHasta);
+            LocalDate desde = Theme.spinnerDate(spnDesde);
+            LocalDate hasta = Theme.spinnerDate(spnHasta);
             movimientos = productoService.getMovimientosStock(usuarioActual, desde.atStartOfDay(), hasta.atTime(23, 59, 59));
             filtrar();
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "los movimientos de stock", ex);
+            UiErrores.carga(this, "los movimientos de stock", ex);
         }
     }
 
@@ -245,14 +257,14 @@ public class MovimientosStockFrame extends JInternalFrame {
         MovimientoStock m = movimientoSeleccionado();
         if (m == null) return;
         try {
-            com.kiosco.model.Compra compra = compraService.findById(m.getReferenciaId());
+            Compra compra = compraService.findById(m.getReferenciaId());
             if (compra == null) {
-                com.kiosco.ui.soporte.Avisos.advertencia(this, "La compra #" + m.getReferenciaId() + " ya no existe.");
+                Avisos.advertencia(this, "La compra #" + m.getReferenciaId() + " ya no existe.");
                 return;
             }
             new DetalleCompraDialog(SwingUtilities.getWindowAncestor(this), compra).setVisible(true);
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "el comprobante de la compra", ex);
+            UiErrores.carga(this, "el comprobante de la compra", ex);
         }
     }
 
@@ -334,9 +346,9 @@ public class MovimientosStockFrame extends JInternalFrame {
             setHorizontalAlignment(SwingConstants.CENTER);
             if (!sel) {
                 String tipo = String.valueOf(value);
-                if (TipoMovimientoStock.ENTRADA.equals(tipo)) c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_OK);
-                else if (TipoMovimientoStock.SALIDA.equals(tipo)) c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_DANGER);
-                else c.setForeground(com.kiosco.ui.soporte.Theme.TEXT_PRIMARY);
+                if (TipoMovimientoStock.ENTRADA.equals(tipo)) c.setForeground(Theme.TEXT_OK);
+                else if (TipoMovimientoStock.SALIDA.equals(tipo)) c.setForeground(Theme.TEXT_DANGER);
+                else c.setForeground(Theme.TEXT_PRIMARY);
             }
             return c;
         }

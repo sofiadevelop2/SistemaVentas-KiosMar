@@ -1,16 +1,25 @@
 package com.kiosco.ui;
 
 import com.kiosco.model.Usuario;
+import com.kiosco.service.ConfiguracionService;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.session.SesionActual;
+import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.Theme;
-import javax.swing.*;
+import com.kiosco.util.MensajesDeError;
+
 import java.awt.*;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.concurrent.ExecutionException;
+
 import javax.imageio.ImageIO;
+import javax.swing.*;
+
 
 /**
  * Ventana de inicio de sesión: es lo primero que ve quien abre KiosMar (tiene el {@code main}
@@ -56,8 +65,8 @@ public class LoginFrame extends JFrame {
     public LoginFrame(UsuarioService usuarioService) {
         super("Acceso a KiosMar");
         this.usuarioService = usuarioService;
-        initUI();
-        setupEvents();
+        construirPantalla();
+        conectarEventos();
     }
 
     /**
@@ -66,14 +75,14 @@ public class LoginFrame extends JFrame {
      */
     public static void main(String[] args) {
         // 1. Look & Feel (aspecto visual): FlatLaf en vez del nativo de Windows (ver Theme.installLookAndFeel).
-        com.kiosco.ui.soporte.Theme.installLookAndFeel();
+        Theme.installLookAndFeel();
         // Tema visual KiosMar (paleta global): va después del L&F y antes de crear ventanas.
-        com.kiosco.ui.soporte.Theme.install();
+        Theme.install();
 
         // 2. La interfaz se crea en el Event Dispatch Thread (EDT), el hilo de Swing donde deben correr los componentes visuales.
-        javax.swing.SwingUtilities.invokeLater(() -> {
+        SwingUtilities.invokeLater(() -> {
             // 3. El service se crea manualmente (sin framework de inyección).
-            com.kiosco.service.UsuarioService usuarioService = new com.kiosco.service.UsuarioService();
+            UsuarioService usuarioService = new UsuarioService();
             new LoginFrame(usuarioService).setVisible(true);
         });
     }
@@ -85,7 +94,7 @@ public class LoginFrame extends JFrame {
      * cargados se usa "KiosMar" y no se muestra logo. Las etiquetas quedan asociadas a sus
      * campos y con nombre accesible, para que funcionen los atajos Alt+letra y los lectores de pantalla.
      */
-    private void initUI() {
+    private void construirPantalla() {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
 
@@ -101,7 +110,7 @@ public class LoginFrame extends JFrame {
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
         // Nombre y logo del local desde la configuración
-        com.kiosco.service.ConfiguracionService cfg = new com.kiosco.service.ConfiguracionService();
+        ConfiguracionService cfg = new ConfiguracionService();
         String nombreNegocio = cfg.getString("nombre_negocio", "KiosMar");
         String logoPath = cfg.getString("logo_path", "");
         setTitle("Acceso a " + nombreNegocio);
@@ -138,7 +147,7 @@ public class LoginFrame extends JFrame {
         ));
         txtUser.setBackground(Theme.CARD_WHITE);
         lblUser.setLabelFor(txtUser);
-        lblUser.setDisplayedMnemonic(java.awt.event.KeyEvent.VK_U);
+        lblUser.setDisplayedMnemonic(KeyEvent.VK_U);
         txtUser.getAccessibleContext().setAccessibleName("Usuario");
         gbc.gridx = 1; gbc.gridy = y++; gbc.weightx = 1.0; // Permitir que el campo se expanda horizontalmente
         panel.add(txtUser, gbc);
@@ -155,7 +164,7 @@ public class LoginFrame extends JFrame {
         ));
         txtPass.setBackground(Theme.CARD_WHITE);
         lblPass.setLabelFor(txtPass);
-        lblPass.setDisplayedMnemonic(java.awt.event.KeyEvent.VK_C);
+        lblPass.setDisplayedMnemonic(KeyEvent.VK_C);
         txtPass.getAccessibleContext().setAccessibleName("Contraseña");
         gbc.gridx = 1; gbc.gridy = y++; gbc.weightx = 1.0; // Permitir que el campo se expanda horizontalmente
         panel.add(txtPass, gbc);
@@ -239,7 +248,7 @@ public class LoginFrame extends JFrame {
      * Conecta el botón y la tecla Enter (en cualquiera de los dos campos) con
      * {@link #executeLogin()}, y deja el foco inicial en el campo de usuario cuando la ventana se abre.
      */
-    private void setupEvents() {
+    private void conectarEventos() {
         btnLogin.addActionListener(e -> executeLogin());
 
         KeyAdapter enterKey = new KeyAdapter() {
@@ -252,9 +261,9 @@ public class LoginFrame extends JFrame {
         txtPass.addKeyListener(enterKey);
         
         // Foco inicial en el campo de usuario al abrirse la ventana.
-        addWindowListener(new java.awt.event.WindowAdapter() {
+        addWindowListener(new WindowAdapter() {
             @Override
-            public void windowOpened(java.awt.event.WindowEvent e) {
+            public void windowOpened(WindowEvent e) {
                 txtUser.requestFocus();
             }
         });
@@ -287,7 +296,7 @@ public class LoginFrame extends JFrame {
 
         // Los campos vacíos se rechazan sin consultar al service.
         if (user.trim().isEmpty() || pass.isEmpty()) {
-            com.kiosco.ui.soporte.Avisos.advertencia(this, "Por favor ingrese usuario y contraseña.");
+            Avisos.advertencia(this, "Por favor ingrese usuario y contraseña.");
             return;
         }
 
@@ -296,7 +305,7 @@ public class LoginFrame extends JFrame {
         // La verificación BCrypt (costo 12) y la consulta a la base tardan; se hacen en un hilo
         // aparte (SwingWorker) para que la ventana no se congele. El resultado se procesa luego
         // en el hilo de la interfaz (EDT), que es el único que puede tocar los componentes.
-        new javax.swing.SwingWorker<Usuario, Void>() {
+        new SwingWorker<Usuario, Void>() {
             @Override
             protected Usuario doInBackground() throws Exception {
                 return usuarioService.autenticar(user, pass);
@@ -326,7 +335,7 @@ public class LoginFrame extends JFrame {
                             setLoading(false);
                             txtPass.setText("");
                             txtPass.requestFocusInWindow();
-                            com.kiosco.ui.soporte.Avisos.advertencia(LoginFrame.this, "Tenés que cambiar la contraseña para poder entrar.");
+                            Avisos.advertencia(LoginFrame.this, "Tenés que cambiar la contraseña para poder entrar.");
                             return;
                         }
                         // Se sigue con el usuario releído: debe_cambiar_password en false.
@@ -343,12 +352,12 @@ public class LoginFrame extends JFrame {
                 }
             } catch (IllegalArgumentException e) {
                 setLoading(false);
-                com.kiosco.ui.soporte.Avisos.error(LoginFrame.this, e.getMessage());
+                Avisos.error(LoginFrame.this, e.getMessage());
             } catch (IllegalStateException e) {
                 // Cubre dos casos del Service: usuario inactivo y contraseña que debe
                 // restablecerse (password guardado que no es un hash BCrypt válido).
                 setLoading(false);
-                com.kiosco.ui.soporte.Avisos.advertencia(LoginFrame.this, e.getMessage());
+                Avisos.advertencia(LoginFrame.this, e.getMessage());
             } catch (Exception e) {
                 setLoading(false);
                 // Nivel ERROR: si el login falla por algo técnico (base caída, driver,
@@ -356,8 +365,8 @@ public class LoginFrame extends JFrame {
                 // después. Se registra el nombre de usuario, NUNCA la contraseña.
                 log.error("Fallo técnico al autenticar al usuario '{}': {}",
                         user, e.getMessage(), e);
-                String mensajeConexion = com.kiosco.util.MensajesDeError.siEsFalloDeConexion(e);
-                com.kiosco.ui.soporte.Avisos.error(LoginFrame.this, mensajeConexion != null ? mensajeConexion : "Error técnico: " + e.getMessage());
+                String mensajeConexion = MensajesDeError.siEsFalloDeConexion(e);
+                Avisos.error(LoginFrame.this, mensajeConexion != null ? mensajeConexion : "Error técnico: " + e.getMessage());
             }
             }
 
@@ -365,7 +374,7 @@ public class LoginFrame extends JFrame {
             private Usuario resultado() throws Exception {
                 try {
                     return get();
-                } catch (java.util.concurrent.ExecutionException ex) {
+                } catch (ExecutionException ex) {
                     Throwable causa = ex.getCause();
                     if (causa instanceof Exception) throw (Exception) causa;
                     throw ex;
