@@ -3,7 +3,7 @@ package com.kiosco.controller;
 import com.kiosco.constants.MedioPago;
 import com.kiosco.model.*;
 import com.kiosco.service.*;
-import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.MensajesDeError;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -315,7 +315,7 @@ public class VentaPresenter {
         // el tiempo máximo antes de fallar. Se avisa al instante y el carrito queda como está.
         if (!ventaService.hayConexion()) {
             log.warn("COBRAR sin conexión con la base: venta {} no guardada", ventaParaLog());
-            view.mostrarError(UiErrores.MENSAJE_SIN_CONEXION);
+            view.mostrarError(MensajesDeError.SIN_CONEXION);
             return;
         }
 
@@ -348,7 +348,7 @@ public class VentaPresenter {
     } catch (com.kiosco.constants.SinPermisoException e) {
         // Falta de permiso (no es una falla técnica). Se informa por la vista
         // para no usar Swing dentro del presenter.
-        view.mostrarError(UiErrores.textoSinPermiso(e));
+        view.mostrarError(MensajesDeError.sinPermiso(e, ventaService.hayConexion()));
     } catch (IllegalStateException e) {
         // Errores de regla de negocio (Caja cerrada, etc.)
         view.mostrarError(e.getMessage());
@@ -392,7 +392,7 @@ public class VentaPresenter {
      *                   vez por corte (no uno por letra) y se pausa la búsqueda
      */
     private void mostrarErrorDeBase(String prefijo, Exception e, boolean esBusqueda) {
-        String sinConexion = UiErrores.mensajeSiEsFalloDeConexion(e);
+        String sinConexion = MensajesDeError.siEsFalloDeConexion(e);
         if (sinConexion == null) {
             view.mostrarError(prefijo + e.getMessage());
             return;

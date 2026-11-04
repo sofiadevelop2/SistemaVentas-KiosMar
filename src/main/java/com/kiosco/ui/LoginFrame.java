@@ -356,7 +356,7 @@ public class LoginFrame extends JFrame {
                 // después. Se registra el nombre de usuario, NUNCA la contraseña.
                 log.error("Fallo técnico al autenticar al usuario '{}': {}",
                         user, e.getMessage(), e);
-                String mensajeConexion = com.kiosco.ui.soporte.UiErrores.mensajeSiEsFalloDeConexion(e);
+                String mensajeConexion = com.kiosco.util.MensajesDeError.siEsFalloDeConexion(e);
                 com.kiosco.ui.soporte.Avisos.error(LoginFrame.this, mensajeConexion != null ? mensajeConexion : "Error técnico: " + e.getMessage());
             }
             }

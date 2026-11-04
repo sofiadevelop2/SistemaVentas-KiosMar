@@ -1,0 +1,71 @@
+package com.kiosco.util;
+
+import com.kiosco.constants.SinPermisoException;
+
+import java.sql.SQLException;
+import java.util.Locale;
+
+/**
+ * Textos de error para el usuario que no dependen de ninguna pantalla: los usan tanto la UI
+ * ({@code UiErrores}) como el presenter del punto de venta, que no puede conocer Swing.
+ * Solo arma texto; mostrarlo es tarea de quien lo pide.
+ */
+public final class MensajesDeError {
+
+    /** Texto que ve el usuario cuando la base no responde (el detalle técnico va al log). */
+    public static final String SIN_CONEXION = "Se perdió la conexión con la base de datos.\n\n"
+        + "Revisá que MySQL esté iniciado (WampServer en verde) y volvé a intentar.\n"
+        + "Lo que estabas haciendo NO se guardó; si era una venta, el carrito sigue cargado.";
+
+    private MensajesDeError() {}
+
+    /**
+     * Texto para un rechazo por permiso. Con la base caída, {@code PermissionManager} no puede
+     * leer los permisos y niega por seguridad: sin esta verificación el usuario vería "Acción no
+     * autorizada" y buscaría un problema de permisos que no existe.
+     *
+     * @param baseResponde si la base contesta ahora; si no, el texto es el de conexión
+     */
+    public static String sinPermiso(SinPermisoException e, boolean baseResponde) {
+        return baseResponde ? "Acción no autorizada: " + e.getMessage() : SIN_CONEXION;
+    }
+
+    /**
+     * Detecta si la falla se debe a que la base de datos está caída, colgada o inalcanzable.
+     * En ese caso el mensaje de la excepción es técnico (Hibernate, HikariCP o el driver JDBC:
+     * "could not extract ResultSet", "Communications link failure...") y no le sirve a un
+     * cajero. Se recorren las causas buscando:
+     * <ul>
+     *   <li>el SQLState de conexión del estándar SQL (empieza con "08"), que informa
+     *       cualquier driver JDBC;</li>
+     *   <li>o, por nombre de clase y sin distinguir mayúsculas (Hibernate la llama
+     *       {@code JDBCConnectionException}), las clases de conexión y de tiempo agotado.</li>
+     * </ul>
+     * No se depende de HikariCP ni del driver de MySQL.
+     *
+     * @return {@link #SIN_CONEXION} si la cadena de causas es de conexión, o null si no lo es
+     *         (para que quien llama siga con su mensaje normal)
+     */
+    public static String siEsFalloDeConexion(Throwable e) {
+        Throwable actual = e;
+        int saltos = 0;
+        while (actual != null && saltos < 15) {
+            if (actual instanceof SQLException) {
+                String estado = ((SQLException) actual).getSQLState();
+                if (estado != null && estado.startsWith("08")) return SIN_CONEXION;
+            }
+            String nombreClase = actual.getClass().getName().toLowerCase(Locale.ROOT);
+            if (nombreClase.contains("communications")
+                    || nombreClase.contains("connectexception")
+                    || nombreClase.contains("sockettimeout")
+                    || nombreClase.contains("poolinitializationexception")
+                    || nombreClase.contains("jdbcconnectionexception")
+                    || nombreClase.contains("sqltransientconnectionexception")) {
+                return SIN_CONEXION;
+            }
+            actual = actual.getCause();
+            saltos++;
+        }
+        return null;
+    }
+}

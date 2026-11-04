@@ -81,6 +81,6 @@ public class TareaEnSegundoPlanoTest {
             e -> { recibido.set(e); fallo.countDown(); }));
         assertTrue(fallo.await(5, TimeUnit.SECONDS));
         assertTrue(recibido.get() instanceof java.sql.SQLException);
-        assertEquals(UiErrores.MENSAJE_SIN_CONEXION, UiErrores.mensajeSiEsFalloDeConexion(recibido.get()));
+        assertEquals(com.kiosco.util.MensajesDeError.SIN_CONEXION, com.kiosco.util.MensajesDeError.siEsFalloDeConexion(recibido.get()));
     }
 }
