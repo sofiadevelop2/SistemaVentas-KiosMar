@@ -382,130 +382,25 @@ public class VentaService {
             // pantalla o la sesión, con datos viejos (por ejemplo, reactivaría a un usuario
             // dado de baja o le devolvería una contraseña ya cambiada).
             Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
-            // El turno se bloquea hasta el commit (cerrarCaja también lo bloquea) y tiene que
-            // seguir abierto: una venta no puede quedar cargada en un turno que se cerró
-            // mientras se cobraba.
-            CajaTurno turnoGestionado  = em.find(CajaTurno.class, turnoActual.getId(),
-                javax.persistence.LockModeType.PESSIMISTIC_WRITE);
-            if (!EstadoCaja.ABIERTO.equals(turnoGestionado.getEstado()))
-                throw new IllegalStateException("La caja se cerró mientras se cobraba. Abrí la caja y volvé a cobrar.");
+            CajaTurno turnoGestionado = bloquearTurnoAbierto(turnoActual, em);
 
-            // 2. Cabecera de venta (fecha del servidor; se guarda el nombre del cliente tal
-            //    como está hoy, para que el ticket no cambie si luego se edita el cliente)
-            venta.setUsuario(usuarioGestionado);
-            venta.setCajaTurno(turnoGestionado);
-            venta.setFechaVenta(java.time.LocalDateTime.now());
-            if (venta.getCliente() != null) {
-                venta.setClienteNombre(
-                    venta.getCliente().getNombre() + " " +
-                    venta.getCliente().getApellido());
-                // Se lee por id (no merge): la ficha del cliente en pantalla puede estar vieja.
-                venta.setCliente(em.find(Cliente.class, venta.getCliente().getId()));
-                // Un cliente dado de baja no compra (ni fiado ni a su nombre); misma regla
-                // que la búsqueda del POS, que solo ofrece clientes activos.
-                if (!venta.getCliente().isActivo())
-                    throw new IllegalStateException("El cliente " + venta.getClienteNombre()
-                        + " está desactivado: no se le puede vender. Quitalo de la venta.");
-            } else {
-                venta.setClienteNombre(null);
-            }
-            // Los productos de la venta se bloquean ANTES de guardarla, de menor a mayor id
-            // (siempre en el mismo orden). Guardar la venta guarda también sus renglones
-            // (cascada), y cada renglón toma el producto en modo compartido: si el bloqueo
-            // exclusivo se pidiera después, una edición de la ficha del producto o otra venta
-            // con los mismos productos podía trabarse con esta (deadlock: MySQL corta una).
-            // Medido en MariaDB: con ventas y fichas simultáneas, 8-12 fichas cortadas de 150.
-            venta.getDetalles().stream().map(d -> d.getProducto().getId()).distinct().sorted()
-                .forEach(id -> em.find(Producto.class, id, javax.persistence.LockModeType.PESSIMISTIC_WRITE));
+            // 2. Cabecera de la venta, con sus productos bloqueados antes de guardarla
+            prepararCabecera(venta, usuarioGestionado, turnoGestionado, em);
+            bloquearProductos(venta, em);
             ventaDAO.insert(venta, em);   // persist + flush → venta.id queda seteado
             ventaId = venta.getId();
 
-            // 3. Detalles + stock. Los avisos de stock negativo se acumulan en "advertencias".
+            // 3. Renglones + stock. Los avisos de stock negativo se acumulan en "advertencias".
             StringBuilder advertencias = new StringBuilder();
             for (VentaDetalle d : venta.getDetalles()) {
-                d.setVenta(venta);
-                // Se lee por id (no merge): el producto del carrito es como estaba al escanearlo,
-                // y copiarlo pisaría el stock y el precio que cambiaron mientras tanto.
-                d.setProducto(em.find(Producto.class, d.getProducto().getId()));
-                // Un producto dado de baja no se vende, aunque haya llegado al carrito
-                // (escaneando su código o porque lo desactivaron mientras se cobraba).
-                // Misma regla que CompraService para las compras.
-                if (!d.getProducto().isActivo())
-                    throw new IllegalStateException("El producto '" + d.getProducto().getNombre()
-                        + "' está desactivado: no se puede vender. Quitalo de la venta.");
-                // El precio del renglón es el que vio el cliente al escanear. Si en el medio
-                // cambió en la base, cobrarlo así no coincide con el precio vigente: se rechaza
-                // y se pide volver a agregarlo (el POS no tiene edición manual de precio).
-                BigDecimal precioVigente = d.getProducto().getPrecioVenta();
-                if (precioVigente != null && d.getPrecioUnitario().compareTo(precioVigente) != 0)
-                    throw new IllegalStateException(
-                        "El precio de '" + d.getProducto().getNombre() + "' cambió de $"
-                        + com.kiosco.util.Formato.numero(d.getPrecioUnitario()) + " a $"
-                        + com.kiosco.util.Formato.numero(precioVigente)
-                        + ". Quitalo de la venta y volvé a agregarlo.");
-                ventaDetalleDAO.insert(d, em);
-                // Stock antes de descontar, para dejar el movimiento SALIDA con anterior y nuevo.
-                int stockAntesDeVender = productoDAO.getStockActual(d.getProducto().getId(), em);
-
-                if (esAdmin) {
-                    productoDAO.restarStock(d.getProducto().getId(), d.getCantidad(), em);
-                    // restarStock() no rechaza nada: el admin puede forzar una venta sin stock
-                    // suficiente a propósito. Por eso se avisa DESPUÉS si el stock quedó en
-                    // negativo (incluida una carrera con otra venta del mismo producto, que
-                    // ningún chequeo previo a la transacción puede detectar).
-                    int stockResultante = productoDAO.getStockActual(d.getProducto().getId(), em);
-                    if (stockResultante < 0) {
-                        advertencias.append(advertencias.length() > 0 ? "\n" : "")
-                            .append("• ").append(d.getProducto().getNombre())
-                            .append(": quedó en ").append(stockResultante);
-                    }
-                } else {
-                    int filas = productoDAO.restarStockSiAlcanza(
-                        d.getProducto().getId(), d.getCantidad(), em);
-                    if (filas == 0) {
-                        // Otra operación vendió este producto entre la validación previa y
-                        // este punto y ya no alcanza. Se aborta la venta entera (el catch de
-                        // abajo hace rollback), con la misma regla de "no vender en negativo"
-                        // de validarStockSuficiente() pero evaluada en el momento que importa.
-                        throw new IllegalStateException(
-                            "Stock insuficiente para '" + d.getProducto().getNombre() +
-                            "': se vendió en otra operación mientras se procesaba esta venta.");
-                    }
-                }
-                registrarMovimientoStock(d.getProducto().getId(), TipoMovimientoStock.SALIDA, d.getCantidad(),
-                    stockAntesDeVender, "Venta " + venta.getNumeroVenta(), venta.getId(),
-                    ReferenciaTipo.VENTA, usuario, em);
+                guardarRenglonYDescontarStock(venta, d, esAdmin, advertencias, usuario, em);
             }
 
-            // 4. Cuenta corriente del cliente (si hay cliente): se lee dentro de la transacción
-            //    porque se la usa para el fiado y para el cobro de deuda previa.
-            CuentaCorriente cc = null;
-            if (venta.getCliente() != null) {
-                cc = cuentaCorrienteDAO.findByClienteId(venta.getCliente().getId(), em);
-                // Bloqueada hasta el commit: su saldo se usa para el fiado y el cobro de deuda,
-                // y un cobro hecho en otra ventana no puede colarse en el medio.
-                if (cc != null) em.refresh(cc, javax.persistence.LockModeType.PESSIMISTIC_WRITE);
-            }
-            BigDecimal deudaPrevia = venta.getDeudaPreviaAgregada() != null ? venta.getDeudaPreviaAgregada() : BigDecimal.ZERO;
-            if (deudaPrevia.signum() > 0 && cc != null && deudaPrevia.compareTo(cc.getSaldoDeuda()) > 0)
-                throw new IllegalStateException(
-                    "La deuda de " + venta.getClienteNombre() + " cambió: ahora es $"
-                    + com.kiosco.util.Formato.numero(cc.getSaldoDeuda())
-                    + ". Volvé a elegir el cliente para cobrar la deuda actual.");
+            // 4. Cuenta corriente del cliente, bloqueada (fiado y cobro de deuda previa)
+            CuentaCorriente cc = leerCuentaCorrienteBloqueada(venta, em);
 
-            // 5. Pagos y movimientos: cada pago se guarda y su medio decide el efecto (ver
-            //    MedioPago): el efectivo entra a la caja, el fiado suma deuda y la
-            //    transferencia solo queda registrada.
-            for (Pago p : venta.getPagos()) {
-                ventaPagoDAO.insert(p, venta, usuarioGestionado, em);
-
-                if (MedioPago.afectaCaja(p.getFormaPago()))
-                    cajaService.asentar(TipoMovimientoCaja.VENTA_EFECTIVO, p.getMonto(),
-                        "Venta #" + venta.getNumeroVenta(), venta.getId(), ReferenciaTipo.VENTA,
-                        "cobrar", usuarioGestionado, em);
-                if (MedioPago.generaDeuda(p.getFormaPago()))
-                    registrarMovimientoFiado(venta, p.getMonto(), cc, usuarioGestionado, em);
-            }
+            // 5. Pagos: cada medio decide su efecto (caja, deuda o solo registro)
+            registrarPagos(venta, cc, usuarioGestionado, em);
 
             // 6. Cobro de deuda anterior: si el cliente aprovechó la venta para pagar deuda
             //    vieja, ese importe se descuenta de su cuenta corriente.
@@ -540,6 +435,158 @@ public class VentaService {
             "ventas", "VentaId: " + ventaId);
 
         return textoTicket;
+    }
+
+    /**
+     * Bloquea el turno hasta el commit (cerrarCaja también lo bloquea) y exige que siga
+     * abierto: una venta no puede quedar cargada en un turno que se cerró mientras se cobraba.
+     */
+    private CajaTurno bloquearTurnoAbierto(CajaTurno turnoActual, EntityManager em) {
+        CajaTurno turnoGestionado = em.find(CajaTurno.class, turnoActual.getId(),
+            javax.persistence.LockModeType.PESSIMISTIC_WRITE);
+        if (!EstadoCaja.ABIERTO.equals(turnoGestionado.getEstado()))
+            throw new IllegalStateException("La caja se cerró mientras se cobraba. Abrí la caja y volvé a cobrar.");
+        return turnoGestionado;
+    }
+
+    /**
+     * Cabecera de la venta: vendedor, turno y fecha del servidor. Del cliente se guarda el nombre
+     * tal como está hoy, para que el ticket no cambie si después se edita la ficha.
+     */
+    private void prepararCabecera(Venta venta, Usuario usuarioGestionado, CajaTurno turnoGestionado,
+                                  EntityManager em) {
+        venta.setUsuario(usuarioGestionado);
+        venta.setCajaTurno(turnoGestionado);
+        venta.setFechaVenta(java.time.LocalDateTime.now());
+        if (venta.getCliente() != null) {
+            venta.setClienteNombre(
+                venta.getCliente().getNombre() + " " +
+                venta.getCliente().getApellido());
+            // Se lee por id (no merge): la ficha del cliente en pantalla puede estar vieja.
+            venta.setCliente(em.find(Cliente.class, venta.getCliente().getId()));
+            // Un cliente dado de baja no compra (ni fiado ni a su nombre); misma regla
+            // que la búsqueda del POS, que solo ofrece clientes activos.
+            if (!venta.getCliente().isActivo())
+                throw new IllegalStateException("El cliente " + venta.getClienteNombre()
+                    + " está desactivado: no se le puede vender. Quitalo de la venta.");
+        } else {
+            venta.setClienteNombre(null);
+        }
+    }
+
+    /**
+     * Los productos de la venta se bloquean ANTES de guardarla, de menor a mayor id
+     * (siempre en el mismo orden). Guardar la venta guarda también sus renglones
+     * (cascada), y cada renglón toma el producto en modo compartido: si el bloqueo
+     * exclusivo se pidiera después, una edición de la ficha del producto o otra venta
+     * con los mismos productos podía trabarse con esta (deadlock: MySQL corta una).
+     * Medido en MariaDB: con ventas y fichas simultáneas, 8-12 fichas cortadas de 150.
+     */
+    private void bloquearProductos(Venta venta, EntityManager em) {
+        venta.getDetalles().stream().map(d -> d.getProducto().getId()).distinct().sorted()
+            .forEach(id -> em.find(Producto.class, id, javax.persistence.LockModeType.PESSIMISTIC_WRITE));
+    }
+
+    /**
+     * Un renglón: lo valida, lo guarda, descuenta el stock y deja el movimiento SALIDA.
+     * Un administrador puede dejar el stock en negativo (queda en "advertencias"); cualquier
+     * otro rol no, y si otra venta se llevó el stock mientras tanto se aborta la venta entera.
+     */
+    private void guardarRenglonYDescontarStock(Venta venta, VentaDetalle d, boolean esAdmin,
+                                               StringBuilder advertencias, Usuario usuario,
+                                               EntityManager em) throws SQLException {
+        d.setVenta(venta);
+        // Se lee por id (no merge): el producto del carrito es como estaba al escanearlo,
+        // y copiarlo pisaría el stock y el precio que cambiaron mientras tanto.
+        d.setProducto(em.find(Producto.class, d.getProducto().getId()));
+        // Un producto dado de baja no se vende, aunque haya llegado al carrito
+        // (escaneando su código o porque lo desactivaron mientras se cobraba).
+        // Misma regla que CompraService para las compras.
+        if (!d.getProducto().isActivo())
+            throw new IllegalStateException("El producto '" + d.getProducto().getNombre()
+                + "' está desactivado: no se puede vender. Quitalo de la venta.");
+        // El precio del renglón es el que vio el cliente al escanear. Si en el medio
+        // cambió en la base, cobrarlo así no coincide con el precio vigente: se rechaza
+        // y se pide volver a agregarlo (el POS no tiene edición manual de precio).
+        BigDecimal precioVigente = d.getProducto().getPrecioVenta();
+        if (precioVigente != null && d.getPrecioUnitario().compareTo(precioVigente) != 0)
+            throw new IllegalStateException(
+                "El precio de '" + d.getProducto().getNombre() + "' cambió de $"
+                + com.kiosco.util.Formato.numero(d.getPrecioUnitario()) + " a $"
+                + com.kiosco.util.Formato.numero(precioVigente)
+                + ". Quitalo de la venta y volvé a agregarlo.");
+        ventaDetalleDAO.insert(d, em);
+        // Stock antes de descontar, para dejar el movimiento SALIDA con anterior y nuevo.
+        int stockAntesDeVender = productoDAO.getStockActual(d.getProducto().getId(), em);
+
+        if (esAdmin) {
+            productoDAO.restarStock(d.getProducto().getId(), d.getCantidad(), em);
+            // restarStock() no rechaza nada: el admin puede forzar una venta sin stock
+            // suficiente a propósito. Por eso se avisa DESPUÉS si el stock quedó en
+            // negativo (incluida una carrera con otra venta del mismo producto, que
+            // ningún chequeo previo a la transacción puede detectar).
+            int stockResultante = productoDAO.getStockActual(d.getProducto().getId(), em);
+            if (stockResultante < 0) {
+                advertencias.append(advertencias.length() > 0 ? "\n" : "")
+                    .append("• ").append(d.getProducto().getNombre())
+                    .append(": quedó en ").append(stockResultante);
+            }
+        } else {
+            int filas = productoDAO.restarStockSiAlcanza(
+                d.getProducto().getId(), d.getCantidad(), em);
+            if (filas == 0) {
+                // Otra operación vendió este producto entre la validación previa y
+                // este punto y ya no alcanza. Se aborta la venta entera (el catch de
+                // abajo hace rollback), con la misma regla de "no vender en negativo"
+                // de validarStockSuficiente() pero evaluada en el momento que importa.
+                throw new IllegalStateException(
+                    "Stock insuficiente para '" + d.getProducto().getNombre() +
+                    "': se vendió en otra operación mientras se procesaba esta venta.");
+            }
+        }
+        registrarMovimientoStock(d.getProducto().getId(), TipoMovimientoStock.SALIDA, d.getCantidad(),
+            stockAntesDeVender, "Venta " + venta.getNumeroVenta(), venta.getId(),
+            ReferenciaTipo.VENTA, usuario, em);
+    }
+
+    /**
+     * Cuenta corriente del cliente (si hay cliente), leída dentro de la transacción porque
+     * se usa para el fiado y para el cobro de deuda previa.
+     * Si se cobra deuda previa, comprueba que no sea mayor que la deuda real de ahora.
+     */
+    private CuentaCorriente leerCuentaCorrienteBloqueada(Venta venta, EntityManager em) {
+        CuentaCorriente cc = null;
+        if (venta.getCliente() != null) {
+            cc = cuentaCorrienteDAO.findByClienteId(venta.getCliente().getId(), em);
+            // Bloqueada hasta el commit: su saldo se usa para el fiado y el cobro de deuda,
+            // y un cobro hecho en otra ventana no puede colarse en el medio.
+            if (cc != null) em.refresh(cc, javax.persistence.LockModeType.PESSIMISTIC_WRITE);
+        }
+        BigDecimal deudaPrevia = venta.getDeudaPreviaAgregada() != null ? venta.getDeudaPreviaAgregada() : BigDecimal.ZERO;
+        if (deudaPrevia.signum() > 0 && cc != null && deudaPrevia.compareTo(cc.getSaldoDeuda()) > 0)
+            throw new IllegalStateException(
+                "La deuda de " + venta.getClienteNombre() + " cambió: ahora es $"
+                + com.kiosco.util.Formato.numero(cc.getSaldoDeuda())
+                + ". Volvé a elegir el cliente para cobrar la deuda actual.");
+        return cc;
+    }
+
+    /**
+     * Cada pago se guarda y su medio decide el efecto (ver MedioPago): el efectivo entra a la
+     * caja, el fiado suma deuda y la transferencia solo queda registrada.
+     */
+    private void registrarPagos(Venta venta, CuentaCorriente cc, Usuario usuarioGestionado,
+                                EntityManager em) throws SQLException {
+        for (Pago p : venta.getPagos()) {
+            ventaPagoDAO.insert(p, venta, usuarioGestionado, em);
+
+            if (MedioPago.afectaCaja(p.getFormaPago()))
+                cajaService.asentar(TipoMovimientoCaja.VENTA_EFECTIVO, p.getMonto(),
+                    "Venta #" + venta.getNumeroVenta(), venta.getId(), ReferenciaTipo.VENTA,
+                    "cobrar", usuarioGestionado, em);
+            if (MedioPago.generaDeuda(p.getFormaPago()))
+                registrarMovimientoFiado(venta, p.getMonto(), cc, usuarioGestionado, em);
+        }
     }
 
     /**
