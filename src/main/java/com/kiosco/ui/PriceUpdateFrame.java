@@ -1,12 +1,31 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.SinPermisoException;
+import com.kiosco.model.Categoria;
+import com.kiosco.model.Proveedor;
+import com.kiosco.model.Usuario;
+import com.kiosco.service.CategoriaService;
+import com.kiosco.service.ProductoService;
+import com.kiosco.service.ProveedorService;
+import com.kiosco.service.UsuarioService;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.Formato;
+
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.sql.SQLException;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -17,15 +36,13 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
 
-import com.kiosco.model.Categoria;
-import com.kiosco.model.Proveedor;
-import com.kiosco.model.Usuario;
-import com.kiosco.service.CategoriaService;
-import com.kiosco.service.ProductoService;
-import com.kiosco.service.ProveedorService;
-import com.kiosco.service.UsuarioService;
 
 /**
  * Diálogo modal (bloquea la ventana de atrás hasta cerrarse) para actualizar de forma masiva los
@@ -78,7 +95,7 @@ public class PriceUpdateFrame extends JDialog {
      * @param parent  ventana dueña del diálogo (sobre ella se centra y se bloquea mientras está abierto)
      * @param usuario usuario logueado; el service verifica que tenga permiso de actualizar precios
      */
-    public PriceUpdateFrame(java.awt.Window parent, Usuario usuario) {
+    public PriceUpdateFrame(Window parent, Usuario usuario) {
         super(parent, "Actualización Masiva de Precios", ModalityType.APPLICATION_MODAL);
         this.usuarioActual = usuario;
         
@@ -88,19 +105,19 @@ public class PriceUpdateFrame extends JDialog {
         this.categoriaService = new CategoriaService();
         this.proveedorService = new ProveedorService();
         
-        initComponents();
-        setupLayout();
-        setupEvents(); // conecta los listeners de botones y campos
+        construirPantalla();
+        ubicarComponentes();
+        conectarEventos(); // conecta los listeners de botones y campos
         
         // --- Carga de datos (categorías y proveedores para los filtros) ---
-        loadData(); 
+        cargarDatos(); 
         
         setSize(450, 350);
         setLocationRelativeTo(parent);
     }
     
     /** Crea los componentes. "Aumentar" arranca marcado y el botón de actualizar, deshabilitado. */
-    private void initComponents() {
+    private void construirPantalla() {
         // Combobox
         cmbCategoria = new JComboBox<>();
         cmbProveedor = new JComboBox<>();
@@ -125,7 +142,7 @@ public class PriceUpdateFrame extends JDialog {
     }
     
     /** Ubica los componentes: aviso arriba, formulario (grilla) al centro y botones abajo a la derecha. */
-    private void setupLayout() {
+    private void ubicarComponentes() {
         setLayout(new BorderLayout());
         
         // Panel principal
@@ -185,15 +202,15 @@ public class PriceUpdateFrame extends JDialog {
     }
     
     /** Conecta los listeners. Todo cambio en los filtros o el porcentaje re-evalúa si se puede actualizar. */
-    private void setupEvents() {
-        btnActualizar.addActionListener(this::handleActualizar);
-        btnCancelar.addActionListener(this::handleCancelar);
+    private void conectarEventos() {
+        btnActualizar.addActionListener(this::aplicarAjuste);
+        btnCancelar.addActionListener(this::cancelar);
         
         // Eventos para habilitar botón actualizar
         cmbCategoria.addActionListener(e -> updateButtonStates());
         cmbProveedor.addActionListener(e -> updateButtonStates());
-        txtPorcentaje.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
+        txtPorcentaje.addKeyListener(new KeyAdapter() {
+            public void keyReleased(KeyEvent evt) {
                 updateButtonStates();
             }
         });
@@ -205,10 +222,10 @@ public class PriceUpdateFrame extends JDialog {
      * Llena los combos de filtro con las categorías y los proveedores existentes.
      *
      * El primer elemento de cada combo es un objeto "ficticio" con id 0 ("Todas"/"Todos"): no existe
-     * en la base y representa la ausencia de filtro (ver {@code handleActualizar}). Si falla la
+     * en la base y representa la ausencia de filtro (ver {@code aplicarAjuste}). Si falla la
      * carga de una lista, se informa el error y el combo queda solo con la opción "sin filtro".
      */
-    private void loadData() {
+    private void cargarDatos() {
         // Cargar categorías y proveedores
         cmbCategoria.removeAllItems();
         cmbProveedor.removeAllItems();
@@ -225,7 +242,7 @@ public class PriceUpdateFrame extends JDialog {
                 cmbCategoria.addItem(categoria);
             }
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "las categorias", ex);
+            UiErrores.carga(this, "las categorias", ex);
         }
         
         try {
@@ -233,7 +250,7 @@ public class PriceUpdateFrame extends JDialog {
                 cmbProveedor.addItem(proveedor);
             }
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "los proveedores", ex);
+            UiErrores.carga(this, "los proveedores", ex);
         }
     }
     
@@ -248,7 +265,7 @@ public class PriceUpdateFrame extends JDialog {
         boolean hasPorcentaje = !txtPorcentaje.getText().trim().isEmpty();
         // Validar que sea un número válido
         try {
-            if (hasPorcentaje) com.kiosco.util.Formato.parsearImporte(txtPorcentaje.getText());
+            if (hasPorcentaje) Formato.parsearImporte(txtPorcentaje.getText());
         } catch (NumberFormatException e) {
             hasPorcentaje = false;
         }
@@ -273,11 +290,11 @@ public class PriceUpdateFrame extends JDialog {
      * Errores: porcentaje no numérico y porcentaje fuera de rango se muestran como avisos de
      * corrección; cualquier falla de base de datos se informa como error de la operación.
      */
-    private void handleActualizar(ActionEvent e) {
+    private void aplicarAjuste(ActionEvent e) {
         try {
             Categoria categoria = (Categoria) cmbCategoria.getSelectedItem();
             Proveedor proveedor = (Proveedor) cmbProveedor.getSelectedItem();
-            Double porcentaje = com.kiosco.util.Formato.parsearImporte(txtPorcentaje.getText()).doubleValue();
+            Double porcentaje = Formato.parsearImporte(txtPorcentaje.getText()).doubleValue();
 
             if (rbtnDisminuir.isSelected()) {
                 porcentaje = -porcentaje;
@@ -289,11 +306,11 @@ public class PriceUpdateFrame extends JDialog {
             // Se calcula ANTES de preguntar: la confirmación tiene que mostrar el resultado, no
             // describir la operación. Un "5%" tipeado como "500%" se ve al instante en la columna de
             // precios nuevos; en un mensaje que dice "¿aumentar 500%?" se lee por arriba y se acepta.
-            java.util.List<ProductoService.AjustePrecio> ajustes =
+            List<ProductoService.AjustePrecio> ajustes =
                 productoService.previsualizarAjustePrecios(categoriaId, proveedorId, porcentaje);
 
             if (ajustes.isEmpty()) {
-                com.kiosco.ui.soporte.Avisos.info(this, "Ningún producto activo coincide con ese filtro.\nNo hay precios para actualizar.");
+                Avisos.info(this, "Ningún producto activo coincide con ese filtro.\nNo hay precios para actualizar.");
                 return;
             }
 
@@ -304,21 +321,21 @@ public class PriceUpdateFrame extends JDialog {
             int afectados = productoService.updatePrecioMasivoPorcentaje(
                 categoriaId, proveedorId, porcentaje, usuarioActual);
 
-            com.kiosco.ui.soporte.Avisos.exito(this, afectados + (afectados == 1 ? " precio actualizado." : " precios actualizados."));
+            Avisos.exito(this, afectados + (afectados == 1 ? " precio actualizado." : " precios actualizados."));
             updated = true;
             dispose();
 
-        } catch (com.kiosco.constants.SinPermisoException ex) {
-            com.kiosco.ui.soporte.UiErrores.sinPermiso(this, ex);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
         } catch (NumberFormatException ex) {
-            com.kiosco.ui.soporte.Avisos.error(this, "Ingrese un porcentaje válido");
+            Avisos.error(this, "Ingrese un porcentaje válido");
         } catch (IllegalArgumentException ex) {
             // Regla de negocio (porcentaje fuera de rango): es una corrección, no una falla.
-            com.kiosco.ui.soporte.Avisos.advertencia(this, ex.getMessage());
+            Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "actualizar los precios", ex);
+            UiErrores.operacion(this, "actualizar los precios", ex);
         } catch (Exception ex) {
-            com.kiosco.ui.soporte.UiErrores.operacion(this, "actualizar los precios", ex);
+            UiErrores.operacion(this, "actualizar los precios", ex);
         }
     }
 
@@ -337,28 +354,28 @@ public class PriceUpdateFrame extends JDialog {
      * @param porcentaje porcentaje con signo: negativo es una baja
      * @return {@code true} si la usuaria aceptó (botón Sí); {@code false} si dijo No o cerró el cuadro
      */
-    private boolean confirmarConVistaPrevia(java.util.List<ProductoService.AjustePrecio> ajustes,
+    private boolean confirmarConVistaPrevia(List<ProductoService.AjustePrecio> ajustes,
                                             double porcentaje,
                                             Categoria categoria, Proveedor proveedor) {
-        javax.swing.table.DefaultTableModel modelo = new javax.swing.table.DefaultTableModel(
+        DefaultTableModel modelo = new DefaultTableModel(
                 new String[]{"Producto", "Precio actual", "Precio nuevo"}, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         for (ProductoService.AjustePrecio a : ajustes) {
             modelo.addRow(new Object[]{
                 a.producto.getNombre(),
-                com.kiosco.util.Formato.moneda(a.precioViejo),
-                com.kiosco.util.Formato.moneda(a.precioNuevo)
+                Formato.moneda(a.precioViejo),
+                Formato.moneda(a.precioNuevo)
             });
         }
 
         // Los importes se alinean a la derecha para poder comparar las cifras de un vistazo.
-        javax.swing.JTable tabla = new javax.swing.JTable(modelo);
+        JTable tabla = new JTable(modelo);
         tabla.setRowHeight(22);
         tabla.getColumnModel().getColumn(1).setCellRenderer(alineadoDerecha());
         tabla.getColumnModel().getColumn(2).setCellRenderer(alineadoDerecha());
-        javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(tabla);
-        scroll.setPreferredSize(new java.awt.Dimension(460, 220));
+        JScrollPane scroll = new JScrollPane(tabla);
+        scroll.setPreferredSize(new Dimension(460, 220));
 
         // Encabezado: "AUMENTO del 10.0%  ·  3 productos  ·  Bebidas  ·  Proveedor" (filtros solo si hay).
         StringBuilder encabezado = new StringBuilder();
@@ -371,7 +388,7 @@ public class PriceUpdateFrame extends JDialog {
 
         JPanel contenido = new JPanel(new BorderLayout(0, 8));
         JLabel lblCabecera = new JLabel(encabezado.toString());
-        lblCabecera.setFont(lblCabecera.getFont().deriveFont(java.awt.Font.BOLD, 13f));
+        lblCabecera.setFont(lblCabecera.getFont().deriveFont(Font.BOLD, 13f));
         contenido.add(lblCabecera, BorderLayout.NORTH);
         contenido.add(scroll, BorderLayout.CENTER);
 
@@ -379,9 +396,9 @@ public class PriceUpdateFrame extends JDialog {
         boolean todos = (categoria == null || categoria.getId() == 0)
                      && (proveedor == null || proveedor.getId() == 0);
         if (todos) {
-            JLabel alcance = new JLabel(com.kiosco.ui.soporte.Theme.AVISO
+            JLabel alcance = new JLabel(Theme.AVISO
                 + " Sin filtros: alcanza a TODOS los productos activos del sistema.");
-            alcance.setForeground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
+            alcance.setForeground(Theme.BADGE_DANGER_TEXT);
             contenido.add(alcance, BorderLayout.SOUTH);
         }
 
@@ -392,14 +409,14 @@ public class PriceUpdateFrame extends JDialog {
     }
 
     /** Dibujante de celdas que alinea el texto a la derecha (para las columnas de importes). */
-    private javax.swing.table.DefaultTableCellRenderer alineadoDerecha() {
-        javax.swing.table.DefaultTableCellRenderer r = new javax.swing.table.DefaultTableCellRenderer();
-        r.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+    private DefaultTableCellRenderer alineadoDerecha() {
+        DefaultTableCellRenderer r = new DefaultTableCellRenderer();
+        r.setHorizontalAlignment(SwingConstants.RIGHT);
         return r;
     }
     
     /** Cierra el diálogo sin modificar nada. */
-    private void handleCancelar(ActionEvent e) {
+    private void cancelar(ActionEvent e) {
         dispose();
     }
     
