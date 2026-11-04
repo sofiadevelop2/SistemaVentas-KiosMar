@@ -4,9 +4,12 @@ import java.awt.Component;
 import java.awt.Container;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+
 import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -17,6 +20,7 @@ import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.text.JTextComponent;
+
 
 /**
  * Utilidades de accesibilidad para que los formularios Swing sean usables con teclado y
@@ -184,7 +188,7 @@ public final class Accesibilidad {
                       : raiz instanceof JDialog ? ((JDialog) raiz).getTitle() : "Tabla";
         List<JTable> tablas = new ArrayList<>();
         buscarTablas(raiz, tablas);
-        java.util.Map<String, Integer> repetidas = new java.util.HashMap<>();
+        Map<String, Integer> repetidas = new HashMap<>();
         for (JTable t : tablas) {
             String actual = t.getAccessibleContext().getAccessibleName();
             if (actual != null && !actual.isEmpty() && !actual.equals(t.getName())) continue;

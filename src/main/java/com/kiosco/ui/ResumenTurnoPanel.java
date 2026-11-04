@@ -1,5 +1,10 @@
 package com.kiosco.ui;
 
+import com.kiosco.model.CajaTurno;
+import com.kiosco.service.CajaService;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.util.Formato;
+
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -14,9 +19,6 @@ import javax.swing.JPanel;
 import javax.swing.JSeparator;
 import javax.swing.SwingConstants;
 
-import com.kiosco.model.CajaTurno;
-import com.kiosco.service.CajaService;
-import com.kiosco.util.Formato;
 
 /**
  * Panel con el arqueo (resumen de caja) de un turno, en dos columnas: concepto a
@@ -123,13 +125,13 @@ public class ResumenTurnoPanel extends JPanel {
         int signo = diferencia.signum();
         if (signo > 0) {
             etiqueta = "Sobrante";
-            color = com.kiosco.ui.soporte.Theme.TEXT_OK;
+            color = Theme.TEXT_OK;
         } else if (signo < 0) {
             etiqueta = "Faltante";
-            color = com.kiosco.ui.soporte.Theme.TEXT_DANGER;
+            color = Theme.TEXT_DANGER;
         } else {
             etiqueta = "Diferencia";
-            color = com.kiosco.ui.soporte.Theme.TEXT_PRIMARY;
+            color = Theme.TEXT_PRIMARY;
         }
 
         // Se muestra el valor absoluto: el signo ya lo expresa la palabra
@@ -164,8 +166,8 @@ public class ResumenTurnoPanel extends JPanel {
         lblConcepto.setFont(base);
         lblImporte.setFont(base);
         if (atenuado) {
-            lblConcepto.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
-            lblImporte.setForeground(com.kiosco.ui.soporte.Theme.TEXT_SECONDARY);
+            lblConcepto.setForeground(Theme.TEXT_SECONDARY);
+            lblImporte.setForeground(Theme.TEXT_SECONDARY);
         }
 
         g.gridx = 0; g.weightx = 1.0; g.anchor = GridBagConstraints.WEST;

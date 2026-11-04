@@ -1,10 +1,14 @@
 package com.kiosco.ui.soporte;
 
-import javax.swing.JLabel;
-import javax.swing.SwingUtilities;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+
 
 /**
  * Distribución de las barras de arriba de los listados (filtros y acciones): los controles van
@@ -32,9 +36,9 @@ public class FilaDeControles implements LayoutManager {
     }
 
     /** Panel transparente con esta distribución, listo para agregarle controles. */
-    public static javax.swing.JPanel panel() {
-        javax.swing.JPanel p = new javax.swing.JPanel(new FilaDeControles());
-        p.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 6, 2, 6));
+    public static JPanel panel() {
+        JPanel p = new JPanel(new FilaDeControles());
+        p.setBorder(BorderFactory.createEmptyBorder(6, 6, 2, 6));
         return p;
     }
 

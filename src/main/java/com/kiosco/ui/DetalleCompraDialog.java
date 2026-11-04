@@ -1,12 +1,20 @@
 package com.kiosco.ui;
 
-import com.kiosco.service.CompraService;
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraDetalle;
+import com.kiosco.service.CompraService;
+import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.Formato;
+
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.Window;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -15,6 +23,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
+
 
 /**
  * Ventana emergente (diálogo) que muestra el detalle de una compra hecha a un
@@ -52,36 +61,36 @@ public class DetalleCompraDialog extends JDialog {
      * @param parent ventana sobre la que se centra y a la que bloquea mientras está abierta
      * @param compra compra a mostrar; se usan sus datos de cabecera y su id para buscar los ítems
      */
-    public DetalleCompraDialog(java.awt.Window parent, Compra compra) {
+    public DetalleCompraDialog(Window parent, Compra compra) {
         super(parent, "Detalle de Compra #" + compra.getId(), ModalityType.APPLICATION_MODAL);
         this.compra = compra;
         this.compraService = new CompraService();
         
         // 1) construir la interfaz  2) cargar los ítems  3) dimensionar y centrar.
-        initComponents();
-        loadDetalles();
+        construirPantalla();
+        cargarDetalles();
 
         // El tamaño se calcula según la cantidad de ítems: pack() mide el contenido
-        // real (la tabla ya está cargada por loadDetalles(), que corre antes) y
+        // real (la tabla ya está cargada por cargarDetalles(), que corre antes) y
         // la altura de la tabla se limita entre 3 y 10 filas, para que una compra
         // de 1 ítem no quede como una tira angosta ni una de 40 tape la pantalla.
         table.setRowHeight(26);
         int filas = Math.min(Math.max(model.getRowCount(), 3), 10);
-        table.setPreferredScrollableViewportSize(new java.awt.Dimension(560, filas * table.getRowHeight()));
+        table.setPreferredScrollableViewportSize(new Dimension(560, filas * table.getRowHeight()));
         pack();
-        setMinimumSize(new java.awt.Dimension(520, 320));
+        setMinimumSize(new Dimension(520, 320));
         setLocationRelativeTo(parent);
     }
     
     /**
      * Arma la interfaz: cabecera, tabla de ítems y pie con el total y el botón Cerrar.
-     * La tabla se crea vacía; {@code loadDetalles()} la completa después.
+     * La tabla se crea vacía; {@code cargarDetalles()} la completa después.
      */
-    private void initComponents() {
+    private void construirPantalla() {
         setLayout(new BorderLayout());
         
         // --- CABECERA ---
-        JPanel pHeader = new JPanel(new java.awt.GridLayout(3, 2, 5, 5));
+        JPanel pHeader = new JPanel(new GridLayout(3, 2, 5, 5));
         pHeader.setBorder(BorderFactory.createTitledBorder("Información de Compra"));
         // Los valores van en JLabel y no en JTextField deshabilitado: el cuadro es
         // de solo lectura y una caja de texto invitaría a intentar editarla.
@@ -111,8 +120,8 @@ public class DetalleCompraDialog extends JDialog {
         // El total es el que quedó guardado en la compra (no se recalcula acá).
         // Formato.numero da el número con el formato monetario del sistema; el "$" se agrega aparte.
         JPanel pFooter = new JPanel(new BorderLayout());
-        JLabel lblTotal = new JLabel("TOTAL: $" + com.kiosco.util.Formato.numero(compra.getTotalCompra()));
-        lblTotal.setFont(com.kiosco.ui.soporte.Theme.FONT_TITULO);
+        JLabel lblTotal = new JLabel("TOTAL: $" + Formato.numero(compra.getTotalCompra()));
+        lblTotal.setFont(Theme.FONT_TITULO);
         lblTotal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         
         JButton btnCerrar = new JButton("Cerrar");
@@ -139,7 +148,7 @@ public class DetalleCompraDialog extends JDialog {
      * unitario y subtotal tal como están guardados. Si la consulta falla, avisa al
      * usuario con un mensaje de error de carga (la ventana sigue usable, con la tabla vacía).
      */
-    private void loadDetalles() {
+    private void cargarDetalles() {
         try {
             // Se buscan en la base de datos los ítems de esta compra.
             List<CompraDetalle> detalles = compraService.getDetallesDeCompra(compra.getId());
@@ -157,7 +166,7 @@ public class DetalleCompraDialog extends JDialog {
                 });
             }
         } catch (Exception e) {
-            com.kiosco.ui.soporte.UiErrores.carga(this, "el detalle de la compra", e);
+            UiErrores.carga(this, "el detalle de la compra", e);
         }
     }
 }

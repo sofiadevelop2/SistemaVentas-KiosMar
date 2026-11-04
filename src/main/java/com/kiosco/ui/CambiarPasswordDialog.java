@@ -2,10 +2,15 @@ package com.kiosco.ui;
 
 import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
+import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Theme;
 
-import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+
+import javax.swing.*;
+
 
 /**
  * Cambio obligatorio de contraseña tras un reseteo administrativo.
@@ -57,7 +62,7 @@ public class CambiarPasswordDialog extends JDialog {
         this.usuario = usuario;
         this.usuarioService = usuarioService;
 
-        initUI();
+        construirPantalla();
         // La contraseña con la que acaba de entrar ya la sabemos: se precarga para que
         // no tenga que tipearla dos veces, y el foco arranca en la nueva.
         if (passwordUsadaEnLogin != null) txtActual.setText(passwordUsadaEnLogin);
@@ -68,7 +73,7 @@ public class CambiarPasswordDialog extends JDialog {
     }
 
     /** Arma el formulario: aviso, tres campos de contraseña, línea de error y botones. */
-    private void initUI() {
+    private void construirPantalla() {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
         GridBagConstraints g = new GridBagConstraints();
@@ -86,25 +91,25 @@ public class CambiarPasswordDialog extends JDialog {
         g.gridwidth = 1;
 
         txtActual = new JPasswordField(18);
-        g.gridx = 0; g.gridy = y; panel.add(etiqueta("Contraseña actual:", txtActual, java.awt.event.KeyEvent.VK_A), g);
+        g.gridx = 0; g.gridy = y; panel.add(etiqueta("Contraseña actual:", txtActual, KeyEvent.VK_A), g);
         g.gridx = 1; g.gridy = y++; panel.add(txtActual, g);
 
         txtNueva = new JPasswordField(18);
-        g.gridx = 0; g.gridy = y; panel.add(etiqueta("Contraseña nueva:", txtNueva, java.awt.event.KeyEvent.VK_N), g);
+        g.gridx = 0; g.gridy = y; panel.add(etiqueta("Contraseña nueva:", txtNueva, KeyEvent.VK_N), g);
         g.gridx = 1; g.gridy = y++; panel.add(txtNueva, g);
 
         txtRepetir = new JPasswordField(18);
-        g.gridx = 0; g.gridy = y; panel.add(etiqueta("Repetir nueva:", txtRepetir, java.awt.event.KeyEvent.VK_R), g);
+        g.gridx = 0; g.gridy = y; panel.add(etiqueta("Repetir nueva:", txtRepetir, KeyEvent.VK_R), g);
         g.gridx = 1; g.gridy = y++; panel.add(txtRepetir, g);
 
         lblError = new JLabel(" ");
-        lblError.setForeground(com.kiosco.ui.soporte.Theme.BADGE_DANGER_TEXT);
+        lblError.setForeground(Theme.BADGE_DANGER_TEXT);
         g.gridx = 0; g.gridy = y++; g.gridwidth = 2;
         panel.add(lblError, g);
 
         JButton btnCambiar = new JButton("Cambiar y entrar");
         JButton btnCancelar = new JButton("Cancelar");
-        btnCambiar.addActionListener(this::handleCambiar);
+        btnCambiar.addActionListener(this::cambiarContrasena);
         btnCancelar.addActionListener(e -> dispose());
 
         JPanel pBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT));
@@ -137,7 +142,7 @@ public class CambiarPasswordDialog extends JDialog {
      * Los errores de validación (largo, igual a la actual, actual incorrecta) se muestran en la
      * línea roja del propio diálogo y la ventana queda abierta para corregir.
      */
-    private void handleCambiar(ActionEvent e) {
+    private void cambiarContrasena(ActionEvent e) {
         String actual  = new String(txtActual.getPassword());
         String nueva   = new String(txtNueva.getPassword());
         String repetir = new String(txtRepetir.getPassword());
@@ -151,7 +156,7 @@ public class CambiarPasswordDialog extends JDialog {
             // El Service valida largo, que sea distinta de la actual, y verifica la
             // vigente contra el hash. Acá solo se muestra lo que devuelva.
             usuarioActualizado = usuarioService.cambiarPasswordPropia(usuario, actual, nueva);
-            com.kiosco.ui.soporte.Avisos.exito(this, "Contraseña actualizada.");
+            Avisos.exito(this, "Contraseña actualizada.");
             dispose();
         } catch (IllegalArgumentException ex) {
             lblError.setText(ex.getMessage());
