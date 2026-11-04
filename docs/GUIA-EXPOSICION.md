@@ -840,7 +840,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 | Permisos | `constants/Permisos.java`, `infra/PermissionManager.java` |
 | Conexión a la base | `infra/HibernateUtil.java` |
 | Colores y estilos | `ui/soporte/Theme.java` |
-| Mensajes de error al usuario | `ui/soporte/UiErrores.java` |
+| Mensajes de error al usuario | `util/MensajesDeError.java` (el texto) y `ui/soporte/UiErrores.java` (la ventana) |
 | Contraseñas | `util/PasswordUtils.java`, `util/PasswordPolicy.java` |
 | Reportes | `service/ReporteService.java`, `dao/ReporteDAO.java`, `ui/ReportesFrame.java` |
 | Estructura de la base | `database/schema.sql` + `database/migrations/` |
