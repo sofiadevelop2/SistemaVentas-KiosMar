@@ -1,63 +1,23 @@
 package com.kiosco.dao;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 
 import javax.persistence.EntityManager;
 
-import org.hibernate.JDBCException;
-import org.hibernate.Session;
-
 import com.kiosco.infra.HibernateUtil;
+import com.kiosco.model.Configuracion;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de la configuración del
  * sistema. Las opciones (por ejemplo, días de plazo del fiado o minutos de bloqueo por
- * inactividad) se guardan como pares clave-valor en la tabla {@code configuracion}, con
- * una descripción legible.
+ * inactividad) son filas de la entidad {@link Configuracion}: una clave, su valor como
+ * texto y una descripción legible.
  *
- * <ul>
- *   <li>Usa SQL nativo (escrito a mano con JDBC) y no JPA, porque la tabla no está
- *       mapeada como entidad ({@code @Entity}).</li>
- *   <li>El SQL corre sobre la {@code Connection} (conexión JDBC con la base) que entrega
- *       el EntityManager. Esa conexión sale del pool de conexiones HikariCP, que reutiliza
- *       conexiones abiertas en lugar de abrir una nueva por cada consulta.</li>
- *   <li>El upsert (insertar o, si ya existe, actualizar) usa {@code ON DUPLICATE KEY
- *       UPDATE}, sintaxis propia de MySQL.</li>
- *   <li>Lo usa {@code ConfiguracionService}, que es quien exige el permiso para
- *       modificar; este DAO no controla permisos.</li>
- * </ul>
+ * <p>Lo usa {@code ConfiguracionService}, que es quien exige el permiso para modificar;
+ * este DAO no controla permisos.</p>
  */
 public class ConfiguracionDAO {
-
-    /**
-     * Bloque de trabajo JDBC que recibe la conexión y devuelve un resultado. Permite
-     * escribir cada consulta como una lambda y que {@link #conEm} se ocupe de abrir y
-     * cerrar el EntityManager.
-     */
-    @FunctionalInterface
-    private interface SqlWork<T> {
-        T execute(Connection conn) throws SQLException;
-    }
-
-    /**
-     * Ejecuta una lectura sobre la Connection del EntityManager y cierra el EntityManager
-     * al terminar. Hibernate envuelve los errores de SQL en una {@code JDBCException}; acá
-     * se desenvuelve y se re-lanza la {@code SQLException} original, para que quien llama
-     * reciba el mismo tipo de error que con JDBC puro.
-     */
-    private <T> T conEm(SqlWork<T> work) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.unwrap(Session.class).doReturningWork(work::execute);
-        } catch (JDBCException e) {
-            throw e.getSQLException();
-        } finally {
-            em.close();
-        }
-    }
 
     /**
      * Valor guardado para una clave.
@@ -67,64 +27,55 @@ public class ConfiguracionDAO {
      *         Decidir qué valor por defecto usar en ese caso es tarea del service
      */
     public String findValorByClave(String clave) throws SQLException {
-        String sql = "SELECT valor FROM configuracion WHERE clave = ?";
-        return conEm(conn -> {
-            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-                pstmt.setString(1, clave);
-                try (ResultSet rs = pstmt.executeQuery()) {
-                    if (rs.next()) {
-                        return rs.getString("valor");
-                    }
-                }
-            }
-            return null;
-        });
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            List<String> valores = em.createQuery(
+                "SELECT c.valor FROM Configuracion c WHERE c.clave = :clave", String.class)
+                .setParameter("clave", clave)
+                .getResultList();
+            return valores.isEmpty() ? null : valores.get(0);
+        } catch (Exception e) {
+            throw new SQLException("Error al leer la configuración " + clave + ": " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
     }
 
     /**
-     * Inserta la clave o, si ya existe, actualiza su valor (upsert), en una sola sentencia
-     * y dentro de una transacción propia.
+     * Guarda el valor de una clave: si la opción ya existe le cambia el valor y, si no,
+     * la crea. Todo dentro de una transacción propia.
      *
-     * <p>La descripción solo se pisa si viene informada: {@code COALESCE} devuelve el
-     * primer valor no nulo, así que con {@code descripcion == null} se conserva la que ya
-     * estaba guardada. Así se puede cambiar un valor sin tener que reenviar su descripción.</p>
+     * <p>La descripción solo se cambia si viene informada; con {@code null} se conserva la
+     * que ya estaba guardada. Así se puede cambiar un valor sin reenviar su descripción.</p>
      *
      * @param clave       nombre de la opción; obligatorio
      * @param valor       nuevo valor, siempre como texto
      * @param descripcion texto explicativo de la opción; puede ser {@code null}
      * @throws IllegalArgumentException si la clave es nula o está en blanco
-     * @throws SQLException             si falla la base; antes se hace rollback (se deshace
-     *                                  la transacción para no dejar cambios a medias)
+     * @throws SQLException             si falla la base; antes se deshace la transacción
      */
     public void upsert(String clave, String valor, String descripcion) throws SQLException {
         if (clave == null || clave.trim().isEmpty()) {
             throw new IllegalArgumentException("clave requerida");
         }
-        String sql = "INSERT INTO configuracion (clave, valor, descripcion) VALUES (?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE valor = VALUES(valor), descripcion = COALESCE(VALUES(descripcion), descripcion)";
-
-        // 1) abrir transacción, 2) ejecutar el SQL nativo, 3) confirmar (commit).
-        // Si algo falla se deshace (rollback) y siempre se cierra el EntityManager.
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
-            em.unwrap(Session.class).doWork(conn -> {
-                try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-                    pstmt.setString(1, clave);
-                    pstmt.setString(2, valor);
-                    pstmt.setString(3, descripcion);
-                    pstmt.executeUpdate();
-                }
-            });
+            List<Configuracion> existentes = em.createQuery(
+                "SELECT c FROM Configuracion c WHERE c.clave = :clave", Configuracion.class)
+                .setParameter("clave", clave)
+                .getResultList();
+            if (existentes.isEmpty()) {
+                em.persist(new Configuracion(clave, valor, descripcion));
+            } else {
+                Configuracion opcion = existentes.get(0);
+                opcion.setValor(valor);
+                if (descripcion != null) opcion.setDescripcion(descripcion);
+            }
             em.getTransaction().commit();
-        } catch (JDBCException e) {
-            // Error de SQL: se deshace y se entrega la SQLException original.
+        } catch (Exception e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw e.getSQLException();
-        } catch (RuntimeException e) {
-            // Cualquier otro error inesperado: se deshace y se propaga tal cual.
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw e;
+            throw new SQLException("Error al guardar la configuración " + clave + ": " + e.getMessage(), e);
         } finally {
             em.close();
         }

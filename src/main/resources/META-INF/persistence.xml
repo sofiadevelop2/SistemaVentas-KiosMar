@@ -26,6 +26,7 @@
         <class>com.kiosco.model.CompraPago</class>
         <class>com.kiosco.model.MovimientoStock</class>
         <class>com.kiosco.model.Auditoria</class>
+        <class>com.kiosco.model.Configuracion</class>
 
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
