@@ -11,11 +11,7 @@
 -- default con hbm2ddl.auto) parte por línea, no entiende una sentencia
 -- multilínea — por eso cada sentencia va en una sola línea acá.
 
--- No es @Entity. Contador atómico de VentaDAO.generarNumeroVenta — ver
--- database/migrations/2026-09-21_secuencia_numero_venta.sql para el porqué
--- (reemplaza el viejo SELECT MAX(numero_venta)+1, que tenía una carrera real
--- verificada en ejecución contra MySQL con dos hilos).
-CREATE TABLE venta_secuencia (id INT NOT NULL PRIMARY KEY, valor BIGINT NOT NULL);
+-- Fila única del contador de números de venta (VentaSecuencia).
 INSERT INTO venta_secuencia (id, valor) VALUES (1, 0);
 
 INSERT INTO roles (id, nombre, descripcion) VALUES (1,'ADMINISTRADOR','Acceso completo a todas las funcionalidades');

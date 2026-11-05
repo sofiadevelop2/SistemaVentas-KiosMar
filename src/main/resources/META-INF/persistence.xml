@@ -19,6 +19,7 @@
         <class>com.kiosco.model.CuentaCorriente</class>
         <class>com.kiosco.model.CajaMovimiento</class>
         <class>com.kiosco.model.Venta</class>
+        <class>com.kiosco.model.VentaSecuencia</class>
         <class>com.kiosco.model.VentaDetalle</class>
         <class>com.kiosco.model.VentaPago</class>
         <class>com.kiosco.model.CcMovimiento</class>

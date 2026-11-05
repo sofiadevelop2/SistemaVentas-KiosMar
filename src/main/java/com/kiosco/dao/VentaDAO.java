@@ -6,9 +6,11 @@ import java.util.List;
 
 import com.kiosco.constants.EstadoVenta;
 import com.kiosco.model.Venta;
+import com.kiosco.model.VentaSecuencia;
 import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
+import javax.persistence.LockModeType;
 
 /**
  * DAO (Data Access Object, objeto de acceso a datos) de la cabecera de las ventas: la
@@ -71,30 +73,22 @@ public class VentaDAO {
     /**
      * Número correlativo de venta con formato V-00000001 (V- y 8 dígitos).
      *
-     * Sale de la tabla {@code venta_secuencia} (una sola fila, id 1, con el último número
-     * entregado; no es una entidad JPA, por eso se accede con consultas nativas SQL).
-     * Calcularlo con MAX(numero_venta)+1 antes del INSERT permitiría que dos ventas casi
-     * simultáneas obtuvieran el mismo número, y la segunda chocaría con la restricción
-     * UNIQUE y se perdería entera (rollback).
+     * Sale de la entidad {@link VentaSecuencia} (una sola fila con el último número
+     * entregado). Calcularlo con MAX(numero_venta)+1 antes del INSERT permitiría que dos
+     * ventas casi simultáneas obtuvieran el mismo número, y la segunda chocaría con la
+     * restricción UNIQUE y se perdería entera (rollback).
      *
-     * Se aplica el mismo principio que {@code ProductoDAO.restarStockSiAlcanza}: el UPDATE
-     * {@code valor = valor + 1} bloquea la fila hasta que la transacción termina, así que
-     * dos transacciones concurrentes se ponen en fila y la segunda ve el valor que dejó la
-     * primera. El SELECT siguiente, dentro de la MISMA transacción, siempre ve la propia
-     * escritura (en cualquier nivel de aislamiento), por lo que no hace falta
-     * {@code LAST_INSERT_ID()} (función propia de MySQL) y el código funciona igual en H2
-     * (base en memoria de los tests) y en MySQL (producción).
+     * Por eso la fila se lee con {@code PESSIMISTIC_WRITE} (en SQL, {@code SELECT ... FOR
+     * UPDATE}): queda bloqueada hasta que la transacción de la venta termina, así que dos
+     * ventas concurrentes se ponen en fila y la segunda ve el valor que dejó la primera.
      *
      * Si la venta se deshace (rollback), el incremento también se deshace: no quedan
      * números salteados por ventas fallidas.
      */
     private String generarNumeroVenta(EntityManager em) {
-        em.createNativeQuery("UPDATE venta_secuencia SET valor = valor + 1 WHERE id = 1")
-            .executeUpdate();
-        Number valor = (Number) em.createNativeQuery(
-                "SELECT valor FROM venta_secuencia WHERE id = 1")
-            .getSingleResult();
-        return "V-" + String.format("%08d", valor.longValue());
+        VentaSecuencia secuencia = em.find(VentaSecuencia.class, VentaSecuencia.UNICA,
+            LockModeType.PESSIMISTIC_WRITE);
+        return "V-" + String.format("%08d", secuencia.siguiente());
     }
 
     // --- LECTURAS ---
