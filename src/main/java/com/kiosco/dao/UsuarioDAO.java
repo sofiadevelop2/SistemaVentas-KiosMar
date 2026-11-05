@@ -412,21 +412,21 @@ public class UsuarioDAO {
     }
 
     /**
-     * Tablas y columnas que guardan quién hizo cada operación (todas tienen clave foránea a
-     * {@code usuarios}). Si el usuario aparece en alguna, borrarlo rompería esa referencia.
+     * Entidades y atributos que guardan quién hizo cada operación (todos son clave foránea a
+     * {@code usuarios}). Si el usuario aparece en alguno, borrarlo rompería esa referencia.
      */
     private static final String[][] REFERENCIAS_A_USUARIO = {
-        {"ventas", "usuario_id"},
-        {"ventas", "usuario_anulacion_id"},
-        {"venta_pagos", "usuario_id"},
-        {"compras", "usuario_id"},
-        {"compra_pagos", "usuario_id"},
-        {"caja_turnos", "usuario_id"},
-        {"caja_movimientos", "usuario_id"},
-        {"cuentas_corrientes", "usuario_id"},
-        {"cc_movimientos", "usuario_id"},
-        {"movimientos_stock", "usuario_id"},
-        {"auditoria", "usuario_id"},
+        {"Venta", "usuario"},
+        {"Venta", "usuarioAnulacion"},
+        {"VentaPago", "usuario"},
+        {"Compra", "usuario"},
+        {"CompraPago", "usuario"},
+        {"CajaTurno", "usuario"},
+        {"CajaMovimiento", "usuario"},
+        {"CuentaCorriente", "usuario"},
+        {"CcMovimiento", "usuario"},
+        {"MovimientoStock", "usuario"},
+        {"Auditoria", "usuario"},
     };
 
     /**
@@ -435,8 +435,8 @@ public class UsuarioDAO {
      *
      * <p>Sirve para decidir entre borrar y dar de baja: un usuario con historial no se puede
      * borrar sin romper la referencia de esas filas (y perder quién hizo cada operación).
-     * Se corta en cuanto encuentra una. Los nombres de tabla y columna son fijos (no vienen
-     * del usuario); el id va como parámetro.</p>
+     * Se corta en cuanto encuentra una. Los nombres de entidad y atributo son fijos (no
+     * vienen del usuario); el id va como parámetro.</p>
      *
      * @param usuarioId id del usuario
      * @return {@code true} si aparece en alguna operación registrada
@@ -446,13 +446,13 @@ public class UsuarioDAO {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             for (String[] referencia : REFERENCIAS_A_USUARIO) {
-                String tabla = referencia[0];
-                String columna = referencia[1];
-                Number cantidad = (Number) em.createNativeQuery(
-                    "SELECT COUNT(*) FROM " + tabla + " WHERE " + columna + " = ?")
-                    .setParameter(1, usuarioId)
+                String entidad = referencia[0];
+                String atributo = referencia[1];
+                long cantidad = em.createQuery(
+                    "SELECT COUNT(x) FROM " + entidad + " x WHERE x." + atributo + ".id = :id", Long.class)
+                    .setParameter("id", usuarioId)
                     .getSingleResult();
-                if (cantidad != null && cantidad.longValue() > 0) return true;
+                if (cantidad > 0) return true;
             }
             return false;
         } catch (RuntimeException e) {

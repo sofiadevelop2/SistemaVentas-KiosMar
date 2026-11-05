@@ -218,15 +218,14 @@ public class ClienteDAO {
 
     /**
      * Verifica si el cliente tiene deuda activa en cuenta corriente (saldo > 0).
-     * SQL nativo, porque cuentas_corrientes no es @Entity.
      */
     public boolean tieneDeudaActiva(Integer clienteId) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
-            Number count = (Number) em.createNativeQuery(
-                "SELECT COUNT(*) FROM cuentas_corrientes WHERE cliente_id = ? AND saldo_deuda > 0")
-                .setParameter(1, clienteId).getSingleResult();
-            return count != null && count.longValue() > 0;
+            long cuentas = em.createQuery(
+                "SELECT COUNT(c) FROM CuentaCorriente c WHERE c.cliente.id = :id AND c.saldoDeuda > 0", Long.class)
+                .setParameter("id", clienteId).getSingleResult();
+            return cuentas > 0;
         } catch (Exception e) {
             throw new SQLException("Error en tieneDeudaActiva: " + e.getMessage(), e);
         } finally {
@@ -236,22 +235,19 @@ public class ClienteDAO {
 
     /**
      * Verifica si el cliente tiene historial de ventas o movimientos de CC.
-     * SQL nativo, porque ventas / cc_movimientos no son @Entity.
      */
     public boolean tieneHistorial(Integer clienteId) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
-            Number ventas = (Number) em.createNativeQuery(
-                "SELECT COUNT(*) FROM ventas WHERE cliente_id = ?")
-                .setParameter(1, clienteId).getSingleResult();
-            if (ventas != null && ventas.longValue() > 0) return true;
+            long ventas = em.createQuery(
+                "SELECT COUNT(v) FROM Venta v WHERE v.cliente.id = :id", Long.class)
+                .setParameter("id", clienteId).getSingleResult();
+            if (ventas > 0) return true;
 
-            Number ccMovs = (Number) em.createNativeQuery(
-                "SELECT COUNT(*) FROM cc_movimientos cc " +
-                "JOIN cuentas_corrientes c ON cc.cc_id = c.id " +
-                "WHERE c.cliente_id = ?")
-                .setParameter(1, clienteId).getSingleResult();
-            return ccMovs != null && ccMovs.longValue() > 0;
+            long movimientos = em.createQuery(
+                "SELECT COUNT(m) FROM CcMovimiento m WHERE m.cuentaCorriente.cliente.id = :id", Long.class)
+                .setParameter("id", clienteId).getSingleResult();
+            return movimientos > 0;
         } catch (Exception e) {
             throw new SQLException("Error en tieneHistorial: " + e.getMessage(), e);
         } finally {

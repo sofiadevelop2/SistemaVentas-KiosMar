@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 135: chequeos de historial (usuario, cliente, producto) y CUIT repetido pasan de SQL nativo a JPQL sobre las entidades
 - 134: venta_secuencia como entidad JPA (VentaSecuencia); VentaDAO numera con find + PESSIMISTIC_WRITE en vez de SQL nativo
 - 133: permisos como entidad JPA (Permiso) y Rol con @ManyToMany por roles_permisos; PermissionManager lee con JPQL
 - 132: tabla configuracion mapeada como entidad JPA (Configuracion); ConfiguracionDAO deja el JDBC y usa JPQL

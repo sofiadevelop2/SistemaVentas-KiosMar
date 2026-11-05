@@ -365,8 +365,6 @@ public class ProductoDAO {
      * puede estar en NULL en filas que SÍ son ventas reales, así que confiar en
      * ella permitiría borrar productos vendidos.
      *
-     * venta_detalles y compra_detalles se consultan con SQL nativo.
-     *
      * @param productoId id del producto
      * @return {@code true} si aparece en alguna línea de venta o de compra
      * @throws SQLException si falla la consulta
@@ -374,15 +372,15 @@ public class ProductoDAO {
     public boolean tieneHistorial(Integer productoId) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
-            // Se revisa cada tabla de líneas y se corta apenas se encuentra una. Los nombres
-            // de tabla son fijos (no vienen del usuario), así que concatenarlos es seguro;
+            // Se revisa cada entidad de líneas y se corta apenas se encuentra una. Los nombres
+            // de entidad son fijos (no vienen del usuario), así que concatenarlos es seguro;
             // el id sí va como parámetro.
-            for (String tabla : new String[]{"venta_detalles", "compra_detalles"}) {
-                Number count = (Number) em.createNativeQuery(
-                    "SELECT COUNT(*) FROM " + tabla + " WHERE producto_id = ?")
-                    .setParameter(1, productoId)
+            for (String entidad : new String[]{"VentaDetalle", "CompraDetalle"}) {
+                long lineas = em.createQuery(
+                    "SELECT COUNT(d) FROM " + entidad + " d WHERE d.producto.id = :id", Long.class)
+                    .setParameter("id", productoId)
                     .getSingleResult();
-                if (count != null && count.longValue() > 0) return true;
+                if (lineas > 0) return true;
             }
             return false;
         } catch (Exception e) {

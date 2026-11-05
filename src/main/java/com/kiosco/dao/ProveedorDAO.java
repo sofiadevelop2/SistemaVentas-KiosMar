@@ -177,8 +177,8 @@ public class ProveedorDAO {
     }
 
     /**
-     * Indica si ya existe un proveedor con ese CUIT. Compara sin guiones, con consulta
-     * nativa para poder usar REPLACE sobre la columna: así "20-12345678-9" y
+     * Indica si ya existe un proveedor con ese CUIT. Compara sin guiones, aplicando REPLACE
+     * sobre la columna dentro de la consulta: así "20-12345678-9" y
      * "20123456789" se consideran el mismo número, sin importar cómo se haya tipeado o
      * guardado.
      *
@@ -190,11 +190,11 @@ public class ProveedorDAO {
     public boolean existeCUIT(String cuit, Integer idExcluir) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
-            String sql = "SELECT COUNT(*) FROM proveedores WHERE REPLACE(cuit, '-', '') = ?"
-                + (idExcluir != null ? " AND id <> ?" : "");
-            var q = em.createNativeQuery(sql).setParameter(1, cuit.replaceAll("[-]", ""));
-            if (idExcluir != null) q.setParameter(2, idExcluir);
-            return ((Number) q.getSingleResult()).longValue() > 0;
+            String jpql = "SELECT COUNT(p) FROM Proveedor p WHERE FUNCTION('REPLACE', p.cuit, '-', '') = :cuit"
+                + (idExcluir != null ? " AND p.id <> :id" : "");
+            var q = em.createQuery(jpql, Long.class).setParameter("cuit", cuit.replace("-", ""));
+            if (idExcluir != null) q.setParameter("id", idExcluir);
+            return q.getSingleResult() > 0;
         } catch (Exception e) {
             throw new SQLException("Error en existeCUIT proveedor: " + e.getMessage(), e);
         } finally {
