@@ -2,22 +2,16 @@
 -- en la suite de tests con H2 -Dkiosco.env=test - ver db-test.properties).
 -- En produccion (hbm2ddl.auto=validate) Hibernate ni lo mira.
 --
--- permisos y roles_permisos NO son @Entity (PermissionManager las consulta
--- con SQL nativo, ver su propio comentario de clase), asi que
--- hbm2ddl.auto=create no las crea junto con el resto de las tablas mapeadas
--- - hay que crearlas y sembrarlas a mano aca. Los datos (ids de rol/permiso,
--- nombres) son una copia 1:1 de los INSERT reales de database/schema.sql
--- (2026-09-20), para que los tests de permisos usen la matriz real y no una
--- inventada.
+-- Las tablas las crea Hibernate a partir de las entidades; aca solo se siembran
+-- los datos fijos. Roles, permisos y roles_permisos son una copia 1:1 de los
+-- INSERT reales de database/schema.sql (2026-09-20), para que los tests de
+-- permisos usen la matriz real y no una inventada.
 
 -- El extractor de import.sql de Hibernate (SingleLineSqlCommandExtractor, el
 -- default con hbm2ddl.auto) parte por línea, no entiende una sentencia
--- multilínea — por eso cada CREATE TABLE va en una sola línea acá.
-CREATE TABLE permisos (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, nombre VARCHAR(100) NOT NULL UNIQUE, descripcion VARCHAR(200), modulo VARCHAR(50), fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+-- multilínea — por eso cada sentencia va en una sola línea acá.
 
-CREATE TABLE roles_permisos (rol_id INT NOT NULL, permiso_id INT NOT NULL, PRIMARY KEY (rol_id, permiso_id));
-
--- Tampoco es @Entity. Contador atómico de VentaDAO.generarNumeroVenta — ver
+-- No es @Entity. Contador atómico de VentaDAO.generarNumeroVenta — ver
 -- database/migrations/2026-09-21_secuencia_numero_venta.sql para el porqué
 -- (reemplaza el viejo SELECT MAX(numero_venta)+1, que tenía una carrera real
 -- verificada en ejecución contra MySQL con dos hilos).

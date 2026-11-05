@@ -23,9 +23,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>{@code roles_permisos}: qué permisos tiene cada rol.</li>
  *   <li>{@code permisos}: catálogo de permisos.</li>
  * </ul>
- * Las lecturas usan SQL nativo (permisos y roles_permisos no son entidades JPA) ejecutado
- * por el EntityManager (objeto de JPA que abre una sesión de trabajo con la base; acá lo
- * provee Hibernate con el pool de conexiones HikariCP). Los nombres de permiso se
+ * La lectura es una consulta JPQL sobre las entidades {@code Usuario → Rol → Permiso},
+ * ejecutada por el EntityManager (objeto de JPA que abre una sesión de trabajo con la base;
+ * acá lo provee Hibernate con el pool de conexiones HikariCP). Los nombres de permiso se
  * normalizan a MAYÚSCULAS para que la comparación no dependa de cómo estén escritos.
  * <p>
  * Para no consultar la base en cada clic, los permisos de cada usuario se guardan en una
@@ -66,38 +66,6 @@ public class PermissionManager {
     }
 
     /**
-     * Ejecuta una consulta nativa de una sola columna (nombre) por el EntityManager
-     * y devuelve los valores normalizados a MAYÚSCULAS. Envuelve las excepciones
-     * runtime de JPA como SQLException para conservar el contrato de los métodos.
-     * <p>
-     * Abre un EntityManager por consulta y siempre lo cierra en el {@code finally}, para
-     * devolver la conexión al pool aunque la consulta falle. Es una lectura: no abre
-     * transacción ni modifica datos.
-     *
-     * @param sql   consulta con un único parámetro posicional {@code ?1} (el id de usuario)
-     * @param param valor de ese parámetro
-     * @throws SQLException si la consulta o la conexión fallan
-     */
-    private Set<String> queryNombresUpper(String sql, int param) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            @SuppressWarnings("unchecked")
-            List<Object> filas = em.createNativeQuery(sql)
-                .setParameter(1, param)
-                .getResultList();
-            Set<String> nombres = new HashSet<>();
-            for (Object nombre : filas) {
-                if (nombre != null) nombres.add(nombre.toString().toUpperCase());
-            }
-            return nombres;
-        } catch (RuntimeException e) {
-            throw new SQLException("Error consultando permisos/roles: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
      * Indica si el usuario tiene el permiso (sin distinguir mayúsculas); ante un error de lectura devuelve false (deniega).
      * <p>
      * Devuelve false también si el usuario o el nombre del permiso son null o vacíos.
@@ -124,11 +92,8 @@ public class PermissionManager {
     /**
      * Obtiene todos los permisos de un usuario, usando la caché si sigue vigente.
      * <p>
-     * Recorrido en la base: {@code usuarios.rol_id → roles_permisos.rol_id → permisos.nombre}.
-     * Un usuario dado de baja ({@code activo = false}) no tiene ningún permiso.
-     * El {@code DISTINCT} evita repetidos. Un usuario tiene exactamente un rol, así que sus
-     * permisos son los de ese rol. El resultado se guarda en la caché junto con la hora de
-     * carga.
+     * Un usuario tiene exactamente un rol, así que sus permisos son los de ese rol. El
+     * resultado se guarda en la caché junto con la hora de carga.
      *
      * @param userId id del usuario
      * @return conjunto de nombres de permiso en MAYÚSCULAS (vacío si no tiene ninguno)
@@ -137,20 +102,39 @@ public class PermissionManager {
     public Set<String> getUserPermissions(int userId) throws SQLException {
         if (isCacheValid(userId)) return userPermissionCache.get(userId);
 
-        // Permisos del rol asignado al usuario (vía usuarios.rol_id)
-        String query =
-            "SELECT DISTINCT p.nombre " +
-            "FROM usuarios u " +
-            "JOIN roles_permisos rp ON u.rol_id = rp.rol_id " +
-            "JOIN permisos p ON rp.permiso_id = p.id " +
-            // Un usuario dado de baja no tiene ningún permiso, aunque siga con la sesión abierta.
-            "WHERE u.id = ? AND u.activo = TRUE";
-
-        Set<String> permissions = queryNombresUpper(query, userId);
+        Set<String> permissions = leerPermisosDelRol(userId);
 
         userPermissionCache.put(userId, permissions);
         cacheUpdateTime.put(userId, System.currentTimeMillis());
         return permissions;
+    }
+
+    /**
+     * Lee de la base los permisos del rol del usuario, en MAYÚSCULAS. Un usuario dado de baja
+     * ({@code activo = false}) no tiene ningún permiso, aunque siga con la sesión abierta.
+     * <p>
+     * Abre un EntityManager por consulta y siempre lo cierra en el {@code finally}, para
+     * devolver la conexión al pool aunque la consulta falle. Es una lectura: no abre
+     * transacción. Los errores de JPA se re-lanzan como SQLException.
+     */
+    private Set<String> leerPermisosDelRol(int userId) throws SQLException {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            List<String> nombres = em.createQuery(
+                "SELECT DISTINCT p.nombre FROM Usuario u JOIN u.rol r JOIN r.permisos p " +
+                "WHERE u.id = :id AND u.activo = true", String.class)
+                .setParameter("id", userId)
+                .getResultList();
+            Set<String> enMayusculas = new HashSet<>();
+            for (String nombre : nombres) {
+                if (nombre != null) enMayusculas.add(nombre.toUpperCase());
+            }
+            return enMayusculas;
+        } catch (RuntimeException e) {
+            throw new SQLException("Error consultando permisos/roles: " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
     }
 
     /**

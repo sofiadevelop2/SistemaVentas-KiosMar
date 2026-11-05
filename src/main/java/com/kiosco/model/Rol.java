@@ -4,9 +4,15 @@ import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
+import javax.persistence.FetchType;
 import javax.persistence.Id;
+import javax.persistence.JoinColumn;
+import javax.persistence.JoinTable;
+import javax.persistence.ManyToMany;
 import javax.persistence.Table;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 import org.hibernate.Hibernate;
 
 /**
@@ -15,10 +21,10 @@ import org.hibernate.Hibernate;
  * sino que se asigna un rol y el usuario hereda lo que ese rol permite.
  *
  * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
- * mapeada a la tabla 'roles'. Cada {@code Usuario} tiene exactamente un rol. Esta clase
- * sólo guarda nombre y descripción: la lista de permisos del rol la resuelve
- * {@code PermissionManager} consultando la base, y la decisión de si un rol es el de
- * administrador la toma {@code Roles.esAdministrador} comparando el nombre.
+ * mapeada a la tabla 'roles'. Cada {@code Usuario} tiene exactamente un rol. Sus permisos
+ * están en {@link #permisos} (tabla intermedia {@code roles_permisos}); quien los consulta
+ * es {@code PermissionManager}. La decisión de si un rol es el de administrador la toma
+ * {@code Roles.esAdministrador} comparando el nombre.
  */
 @Entity
 @Table(name = "roles")
@@ -40,6 +46,14 @@ public class Rol {
     // La base de datos asigna el valor por defecto (CURRENT_TIMESTAMP); JPA no lo escribe.
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
+
+    // Permisos que habilita este rol. LAZY: no se cargan al leer un usuario o llenar un
+    // combo de roles; solo los recorre la consulta JPQL de PermissionManager.
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "roles_permisos",
+        joinColumns = @JoinColumn(name = "rol_id"),
+        inverseJoinColumns = @JoinColumn(name = "permiso_id"))
+    private Set<Permiso> permisos = new HashSet<>();
 
     /** Constructor vacío que JPA necesita para crear instancias al leer filas de la base. */
     public Rol() {}

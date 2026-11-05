@@ -8,6 +8,7 @@
     <persistence-unit name="kioscoPU" transaction-type="RESOURCE_LOCAL">
 
         <!-- Entidades mapeadas -->
+        <class>com.kiosco.model.Permiso</class>
         <class>com.kiosco.model.Rol</class>
         <class>com.kiosco.model.Usuario</class>
         <class>com.kiosco.model.Categoria</class>
