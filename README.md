@@ -43,10 +43,11 @@ historiales.
 - jBCrypt 0.4
 - JUnit 4.13.2
 
-La persistencia va por JPA/Hibernate. Dos DAOs (`ReporteDAO` y
-`ConfiguracionDAO`) usan SQL nativo para consultas de agregacion, pero lo hacen
-sobre la conexion del propio `EntityManager` (`Session.doWork`), no por una via
-de acceso paralela.
+La persistencia va toda por JPA/Hibernate: cada tabla tiene su entidad
+(`@Entity`) y todo acceso pasa por el `EntityManager`, sin JDBC a mano. Las
+consultas son JPQL; solo los cinco reportes de ventas de `ReporteDAO` son
+consultas nativas (`em.createNativeQuery`), porque usan una subconsulta en el
+FROM y `DATE()`, que JPQL no tiene.
 
 ## Arquitectura
 
@@ -242,10 +243,8 @@ sin tocar MySQL:
   servidor sin pantalla fallan con `HeadlessException`, y ahi se corren con
   `xvfb-run -a mvn test -Dkiosco.env=test`.
 
-Tres DAOs con SQL nativo especifico de MySQL (`ReporteDAO`, `ConfiguracionDAO`,
-y la consulta de racha de `CuentaCorrienteDAO`) quedan fuera de esta suite:
-usan sintaxis que H2 no soporta (funciones de ventana, `ON DUPLICATE KEY
-UPDATE`, `DATEDIFF`), y no tienen tests automatizados propios todavia.
+Los reportes de ventas de `ReporteDAO` quedan fuera de esta suite: son
+consultas nativas con sintaxis de MySQL, y se verifican contra MySQL/MariaDB.
 
 ## Privacidad de los datos
 
