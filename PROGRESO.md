@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 168: BaseDeDatos.leer en compras pendientes y lectura de configuracion: ningun DAO repite ya el abrir/try/cerrar (queda explicito solo el delete de cliente, que devuelve si borro)
 - 167: BaseDeDatos.leer/enTransaccion en Usuarios (fuera sus ayudantes wrap y rollback), Auditoria, Configuracion, Cuenta Corriente y Movimientos de Stock (su save reutiliza save(mov, em))
 - 166: BaseDeDatos.enTransaccion (todo o nada, con rollback y cierre en un solo lugar); lo usan los guardados, bajas y cambios de estado de Categorias, Productos, Proveedores y Clientes
 - 165: ReporteDAO deja su copia de leer y usa BaseDeDatos.leer; mismas lecturas en VentaService, AuditoriaService y PermissionManager; fuera imports sin uso. Reportes identicos (257 filas)

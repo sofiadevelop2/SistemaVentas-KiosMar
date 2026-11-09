@@ -1,14 +1,12 @@
 package com.kiosco.dao;
 
 import com.kiosco.infra.BaseDeDatos;
-import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.Compra;
 
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import javax.persistence.EntityManager;
 
 /**
  * DAO de las compras a proveedores, es decir, la mercadería que el kiosco le compra a sus
@@ -78,10 +76,9 @@ public class CompraDAO {
      * ahí la pregunta es "qué compré", no "qué debo pagar".
      */
     public List<Compra> findComprasCreditoPendientes() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
         java.time.LocalDate hoy = java.time.LocalDate.now();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findComprasCreditoPendientes", em ->
+            em.createQuery(
                 "SELECT c FROM Compra c " +
                 "LEFT JOIN FETCH c.proveedor LEFT JOIN FETCH c.usuario " +
                 "WHERE c.saldoPendiente > 0 AND c.estadoCompra <> 'CANCELADA' " +
@@ -93,12 +90,7 @@ public class CompraDAO {
                 "c.fechaVencimiento ASC, c.fechaCompraDate DESC", Compra.class)
                 .setParameter("hoy", hoy)
                 .setParameter("limite", hoy.plusDays(7))
-                .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findComprasCreditoPendientes: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getResultList());
     }
 
     /** Todas las compras de un proveedor (para el historial), más reciente primero. */

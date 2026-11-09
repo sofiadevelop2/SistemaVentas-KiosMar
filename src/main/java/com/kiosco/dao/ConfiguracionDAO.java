@@ -1,13 +1,11 @@
 package com.kiosco.dao;
 
 import com.kiosco.infra.BaseDeDatos;
-import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.Configuracion;
 
 import java.sql.SQLException;
 import java.util.List;
 
-import javax.persistence.EntityManager;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de la configuración del
@@ -28,18 +26,11 @@ public class ConfiguracionDAO {
      *         Decidir qué valor por defecto usar en ese caso es tarea del service
      */
     public String findValorByClave(String clave) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            List<String> valores = em.createQuery(
-                "SELECT c.valor FROM Configuracion c WHERE c.clave = :clave", String.class)
+        List<String> valores = BaseDeDatos.leer("Error al leer la configuración " + clave, em ->
+            em.createQuery("SELECT c.valor FROM Configuracion c WHERE c.clave = :clave", String.class)
                 .setParameter("clave", clave)
-                .getResultList();
-            return valores.isEmpty() ? null : valores.get(0);
-        } catch (Exception e) {
-            throw new SQLException("Error al leer la configuración " + clave + ": " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getResultList());
+        return valores.isEmpty() ? null : valores.get(0);
     }
 
     /**
