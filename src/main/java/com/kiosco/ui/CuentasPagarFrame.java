@@ -2,7 +2,6 @@ package com.kiosco.ui;
 
 import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
-import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraPago;
 import com.kiosco.model.Usuario;
@@ -569,8 +568,6 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         } catch (NumberFormatException ex) {
             Avisos.advertencia(this, "Monto inválido.");
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
             UiErrores.operacion(this, "registrar el pago al proveedor", ex);
         }
@@ -610,8 +607,6 @@ public class CuentasPagarFrame extends JInternalFrame {
             Avisos.exito(this, "Pago anulado correctamente.");
             cargarDatos(); // Refresco automático de ambas tablas
 
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
             UiErrores.operacion(this, "anular el pago", ex);
         }

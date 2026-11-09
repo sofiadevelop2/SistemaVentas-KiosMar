@@ -1,6 +1,5 @@
 package com.kiosco.ui.soporte;
 
-import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Usuario;
 
 import javax.swing.*;
@@ -322,10 +321,6 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     protected final void ejecutar(String queSeHacia, Tarea tarea) {
         try {
             tarea.correr();
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
-        } catch (IllegalStateException | IllegalArgumentException ex) {
-            Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
             UiErrores.operacion(this, queSeHacia, ex);
         }

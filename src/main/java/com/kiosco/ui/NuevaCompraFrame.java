@@ -2,7 +2,6 @@ package com.kiosco.ui;
 
 import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
-import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Compra;
 import com.kiosco.model.CompraDetalle;
 import com.kiosco.model.CompraPago;
@@ -503,10 +502,6 @@ public class NuevaCompraFrame extends JInternalFrame {
             Proveedor guardado = proveedorService.save(dialog.getProveedor(), usuarioActual);
             cargarProveedores();
             seleccionarProveedor(guardado);
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
-        } catch (IllegalArgumentException ex) {
-            Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
             UiErrores.operacion(this, "guardar el proveedor", ex);
         }
@@ -538,10 +533,6 @@ public class NuevaCompraFrame extends JInternalFrame {
             Producto guardado = productoService.save(dialog.getProducto(), usuarioActual);
             agregarProducto(guardado);
             txtBuscarProd.setText("");
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
-        } catch (IllegalArgumentException ex) {
-            Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
             UiErrores.operacion(this, "guardar el producto", ex);
         }
@@ -799,8 +790,6 @@ public class NuevaCompraFrame extends JInternalFrame {
             Avisos.exito(this, "Compra registrada exitosamente.");
             prepararNuevaCompra();
 
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
             UiErrores.operacion(this, "registrar la compra", ex);
         }

@@ -501,8 +501,6 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                 }
             } catch (NumberFormatException e) {
                 Avisos.advertencia(this, "Monto inválido.");
-            } catch (SinPermisoException e) {
-                UiErrores.sinPermiso(this, e);
             } catch (Exception e) {
                 UiErrores.operacion(this, "registrar el pago", e);
             }
@@ -540,8 +538,6 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             clienteService.save(dlg.getCliente(), usuarioActual);
             cargarDatos();
             volverASeleccionar(idCliente);
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
             UiErrores.operacion(this, "guardar el cliente", ex);
         }

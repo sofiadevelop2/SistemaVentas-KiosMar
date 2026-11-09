@@ -2,7 +2,6 @@ package com.kiosco.ui;
 
 import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
-import com.kiosco.constants.SinPermisoException;
 import com.kiosco.controller.ArmadoPagos;
 import com.kiosco.controller.VentaPresenter;
 import com.kiosco.controller.VentaView;
@@ -473,10 +472,6 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
             Producto guardado = new ProductoService()
                 .save(dialog.getProducto(), usuarioActual);
             presenter.agregarProductoDirecto(guardado);
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
-        } catch (IllegalArgumentException ex) {
-            Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
             UiErrores.operacion(this, "guardar el producto", ex);
         }
