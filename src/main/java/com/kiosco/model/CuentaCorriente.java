@@ -4,7 +4,6 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import org.hibernate.Hibernate;
 
 /**
  * Cuenta corriente (CC) de un cliente: es el "fiado". El kiosco le permite llevarse
@@ -27,13 +26,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "cuentas_corrientes")
-public class CuentaCorriente {
-
-    // Clave primaria; la genera la base (autoincremental, IDENTITY).
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class CuentaCorriente extends EntidadBase {
 
     // Cliente dueño de la cuenta. EAGER: se trae con la cuenta para mostrar su nombre en los listados.
     @ManyToOne(fetch = FetchType.EAGER)
@@ -154,9 +147,6 @@ public class CuentaCorriente {
 
     // --- Getters / Setters ---
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
     public Cliente getCliente() { return cliente; }
     public void setCliente(Cliente cliente) { this.cliente = cliente; }
 
@@ -181,29 +171,6 @@ public class CuentaCorriente {
     /** Nombre completo del cliente, o "Cuenta #id" si todavía no tiene cliente asignado. */
     @Override
     public String toString() {
-        return cliente != null ? cliente.getNombreCompleto() : "Cuenta #" + id;
-    }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((CuentaCorriente) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return CuentaCorriente.class.hashCode();
+        return cliente != null ? cliente.getNombreCompleto() : "Cuenta #" + getId();
     }
 }

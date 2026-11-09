@@ -7,7 +7,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import org.hibernate.Hibernate;
 
 /**
  * Compra de mercadería a un proveedor: es el "encabezado" de la factura que el kiosco
@@ -38,13 +37,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "compras")
-public class Compra {
-
-    // Clave primaria; la genera la base (autoincremental, IDENTITY).
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class Compra extends EntidadBase {
 
     // Proveedor al que se le compró. EAGER: se trae junto con la compra, así los listados
     // pueden mostrar su nombre aunque la sesión de la base ya se haya cerrado.
@@ -137,9 +130,6 @@ public class Compra {
 
     // ── Getters y Setters ────────────────────────────────────────────────────
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
     public Proveedor getProveedor() { return proveedor; }
 
     /** Nombre del proveedor, o "Sin proveedor" si la compra no tiene uno asignado. */
@@ -228,31 +218,8 @@ public class Compra {
     /** Texto corto para listas y logs: factura (o "N° id" si no tiene), estado y total formateado. */
     @Override
     public String toString() {
-        return "Compra " + (numeroFactura != null ? numeroFactura : "N° " + id)
+        return "Compra " + (numeroFactura != null ? numeroFactura : "N° " + getId())
              + " - " + estadoCompra
              + " - " + com.kiosco.util.Formato.moneda(totalCompra);
-    }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((Compra) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return Compra.class.hashCode();
     }
 }

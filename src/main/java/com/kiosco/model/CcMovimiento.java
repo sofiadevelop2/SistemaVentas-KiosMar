@@ -3,7 +3,6 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import org.hibernate.Hibernate;
 
 /**
  * Movimiento de la cuenta corriente (CC, el crédito/fiado de un cliente): una
@@ -24,13 +23,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "cc_movimientos")
-public class CcMovimiento {
-
-    // Clave primaria; la genera la base con AUTO_INCREMENT (IDENTITY).
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class CcMovimiento extends EntidadBase {
 
     // Cuenta corriente (del cliente) a la que pertenece el movimiento.
     @ManyToOne(fetch = FetchType.LAZY)
@@ -82,9 +75,6 @@ public class CcMovimiento {
 
     // --- Getters / Setters ---
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
     public void setCuentaCorriente(CuentaCorriente cuentaCorriente) { this.cuentaCorriente = cuentaCorriente; }
 
     public Venta getVenta() { return venta; }
@@ -110,27 +100,4 @@ public class CcMovimiento {
 
     public LocalDateTime getFechaMovimiento() { return fechaMovimiento; }
     public void setFechaMovimiento(LocalDateTime fechaMovimiento) { this.fechaMovimiento = fechaMovimiento; }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((CcMovimiento) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return CcMovimiento.class.hashCode();
-    }
 }
