@@ -1,6 +1,7 @@
 package com.kiosco.ui;
 
 import com.kiosco.constants.SinPermisoException;
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.model.Auditoria;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.AuditoriaService;
@@ -472,86 +473,7 @@ public class LogsActividadFrame extends JInternalFrame {
         if (a == null) return "";
         String quien = (a.getUsuario() != null && a.getUsuario().getNombreCompleto() != null)
             ? a.getUsuario().getNombreCompleto() : "(usuario desconocido)";
-        String accion = a.getAccion() == null ? "" : a.getAccion().trim().toUpperCase();
-        return quien + " " + fraseDeAccion(accion, a.getTablaAfectada());
-    }
-
-    /**
-     * Devuelve el verbo de cada acción conocida (los códigos son los que escriben los services al
-     * auditar). Si la acción no está mapeada, usa su código en minúsculas y con espacios en lugar
-     * de guiones bajos, de modo que una acción nueva igual se lee razonablemente.
-     *
-     * @param accion código de la acción, ya en mayúsculas y sin espacios sobrantes
-     * @param tabla  tabla afectada; se agrega al final solo en las acciones genéricas
-     */
-    private static String fraseDeAccion(String accion, String tabla) {
-        switch (accion) {
-            case "ABRIR_CAJA":              return "abrió la caja";
-            case "CERRAR_CAJA":             return "cerró la caja";
-            case "APERTURA_CAJA_NOTAS":     return "dejó una nota en la apertura de caja";
-            case "CAMBIO_PASSWORD_PROPIA":  return "cambió su propia contraseña";
-            case "RESET_PASSWORD":          return "blanqueó la contraseña de otro usuario";
-            case "CAMBIO_ROL":              return "cambió el rol de un usuario";
-
-            case "CREAR_PRODUCTO":          return "creó el producto";
-            case "EDITAR_PRODUCTO":         return "editó el producto";
-            case "ELIMINAR_PRODUCTO":       return "eliminó el producto";
-            case "CREAR_CLIENTE":           return "creó el cliente";
-            case "EDITAR_CLIENTE":          return "editó al cliente";
-            case "ELIMINAR_CLIENTE":        return "eliminó al cliente";
-            case "CREAR_CATEGORIA":         return "creó la categoría";
-            case "EDITAR_CATEGORIA":        return "editó la categoría";
-            case "ELIMINAR_CATEGORIA":      return "eliminó la categoría";
-            case "CREAR_PROVEEDOR":         return "creó el proveedor";
-            case "EDITAR_PROVEEDOR":        return "editó el proveedor";
-            case "ELIMINAR_PROVEEDOR":      return "eliminó el proveedor";
-            case "CREAR_USUARIO":           return "creó el usuario";
-            case "EDITAR_USUARIO":          return "editó el usuario";
-            case "ELIMINAR_USUARIO":        return "eliminó el usuario";
-            case "ACTIVAR_PRODUCTO":        return "reactivó el producto";
-            case "DESACTIVAR_PRODUCTO":     return "desactivó el producto";
-            case "ACTIVAR_CLIENTE":         return "reactivó al cliente";
-            case "DESACTIVAR_CLIENTE":      return "desactivó al cliente";
-            case "ACTIVAR_CATEGORIA":       return "reactivó la categoría";
-            case "DESACTIVAR_CATEGORIA":    return "desactivó la categoría";
-            case "ACTIVAR_PROVEEDOR":       return "reactivó el proveedor";
-            case "DESACTIVAR_PROVEEDOR":    return "desactivó el proveedor";
-            case "ACTIVAR_USUARIO":         return "reactivó al usuario";
-            case "DESACTIVAR_USUARIO":      return "desactivó al usuario";
-            case "INICIO_SESION":           return "inició sesión";
-            case "CAMBIO_CONFIGURACION":    return "cambió la configuración";
-
-            case "UPDATE_LIMITE_CC":        return "cambió el límite de la cuenta corriente";
-            case "ELIMINAR_CC":             return "eliminó la cuenta corriente";
-            case "CC_PAGO":                 return "registró un pago en cuenta corriente";
-
-            case "AJUSTE_STOCK":            return "ajustó el stock";
-            case "UPDATE_MASIVO":           return "hizo una actualización masiva de productos";
-            case "PROCESAR_VENTA":          return "registró una venta";
-            case "DEVOLUCION_ITEM":         return "registró la devolución de un ítem";
-            case "REGISTRAR_COMPRA":        return "registró una compra";
-            case "CANCELAR_COMPRA":         return "canceló una compra";
-            case "PAGO_PROVEEDOR":          return "registró un pago a proveedor";
-            case "ANULAR_PAGO_PROVEEDOR":   return "anuló un pago a proveedor";
-            case "ANULAR_VENTA":            return "anuló una venta";
-            case "INGRESO_CAJA":            return "registró un ingreso de caja";
-            case "RETIRO_CAJA":             return "registró un retiro de caja";
-            case "ERROR_TICKET":            return "no pudo imprimir un ticket";
-
-            // Las acciones genéricas del DAO (acceso a datos) no indican sobre qué actuaron, por eso se agrega la tabla.
-            case "INSERT":                  return "dio de alta un registro" + enTabla(tabla);
-            case "UPDATE":                  return "modificó un registro" + enTabla(tabla);
-            case "DELETE":                  return "dio de baja un registro" + enTabla(tabla);
-
-            default:
-                if (accion.isEmpty()) return "hizo una acción sin identificar" + enTabla(tabla);
-                return accion.toLowerCase().replace("_", " ") + enTabla(tabla);
-        }
-    }
-
-    /** Devuelve " en &lt;tabla&gt;" para agregar a la frase, o vacío si no hay tabla. */
-    private static String enTabla(String tabla) {
-        return (tabla == null || tabla.isBlank()) ? "" : " en " + tabla;
+        return quien + " " + AccionAuditoria.fraseDe(a.getAccion(), a.getTablaAfectada());
     }
 
     /**

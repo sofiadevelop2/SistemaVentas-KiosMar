@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 148: enum AccionAuditoria: codigo y frase de cada accion en un solo lugar; Logs deja su switch de 50 casos; RESET_PASSWORD_EMERGENCIA ya tiene frase. AccionAuditoriaTest (4). Suite 314
 - 147: molde ListadoAbm y ABM de Productos, Clientes y Categorias con SQLException en sus ganchos en vez de Exception
 - 146: ningun service declara throws Exception (Usuario, Producto, Categoria pasan a SQLException); ABM de Usuarios y Proveedores igual
 - 145: Cliente, Cuentas a Pagar, Cuenta Corriente, Compra y Venta declaran SQLException en vez de Exception (la firma dice que puede fallar la base; lo demas son reglas de negocio)

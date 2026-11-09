@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import com.kiosco.dao.AuditoriaDAO;
@@ -145,7 +146,7 @@ public class AuditoriaService {
                 usuario.getId(),
                 "ventas",
                 ventaId,
-                "ANULAR_VENTA",
+                AccionAuditoria.ANULAR_VENTA.name(),
                 null,
                 "ANULACION_VENTA: " + detalles,
                 "localhost"
@@ -168,6 +169,16 @@ public class AuditoriaService {
      * @param tabla   tabla afectada
      * @param detalle texto libre que describe lo ocurrido
      */
+    public void registrarAccion(Usuario usuario, AccionAuditoria accion, String tabla, String detalle) {
+        registrarAccion(usuario, accion.name(), tabla, detalle, null);
+    }
+
+    /** Igual que {@link #registrarAccion(Usuario, AccionAuditoria, String, String)}, con el estado anterior. */
+    public void registrarAccion(Usuario usuario, AccionAuditoria accion, String tabla,
+                                String detalle, String valoresAnteriores) {
+        registrarAccion(usuario, accion.name(), tabla, detalle, valoresAnteriores);
+    }
+
     public void registrarAccion(Usuario usuario, String accion, String tabla, String detalle) {
         registrarAccion(usuario, accion, tabla, detalle, null);
     }
