@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import org.hibernate.Hibernate;
 
 /**
  * Venta del POS (punto de venta): cabecera con número, fecha, cliente, totales, descuento,
@@ -44,12 +43,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "ventas")
-public class Venta {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class Venta extends EntidadBase {
 
     // Número legible y correlativo (formato V-00000001); lo asigna VentaDAO al guardar.
     @Column(name = "numero_venta", nullable = false, unique = true, length = 20)
@@ -212,9 +206,6 @@ public class Venta {
         return diferencia.abs().compareTo(new BigDecimal("0.01")) <= 0;
     }
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
     public String getNumeroVenta() { return numeroVenta; }
     public void setNumeroVenta(String numeroVenta) { this.numeroVenta = numeroVenta; }
 
@@ -279,27 +270,4 @@ public class Venta {
     public void setPagos(List<Pago> pagos) { this.pagos = pagos; }
 
     public List<VentaPago> getVentaPagos() { return ventaPagos; }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((Venta) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return Venta.class.hashCode();
-    }
 }

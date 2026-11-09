@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 159: Venta, VentaDetalle, VentaPago, CajaTurno y CajaMovimiento heredan de EntidadBase
 - 158: Usuario, Rol, Permiso, Configuracion y Auditoria heredan de EntidadBase (Permiso y Configuracion ganan igualdad por id)
 - 157: model/EntidadBase (@MappedSuperclass): id e igualdad por id en un solo lugar; Categoria, Proveedor, Cliente y Producto heredan de ella (-138 lineas). Validado contra MariaDB, ABM identicas
 - 156: exigirPermiso en Auditoria, Backup, Configuracion, Cuenta Corriente y el ultimo de Clientes: el unico throw de SinPermisoException del sistema queda en UsuarioService.exigirPermiso

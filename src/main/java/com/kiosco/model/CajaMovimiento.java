@@ -3,7 +3,6 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import org.hibernate.Hibernate;
 
 /**
  * Movimiento de dinero dentro de un turno de caja: cada entrada o salida de efectivo
@@ -26,13 +25,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "caja_movimientos")
-public class CajaMovimiento {
-
-    // Clave primaria; la genera la base con AUTO_INCREMENT (IDENTITY).
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class CajaMovimiento extends EntidadBase {
 
     // Turno de caja al que pertenece el movimiento.
     @ManyToOne(fetch = FetchType.LAZY)
@@ -83,9 +76,6 @@ public class CajaMovimiento {
 
     // --- Getters / Setters; los de objeto y los de id se mantienen sincronizados ---
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
     public CajaTurno getCajaTurno() { return cajaTurno; }
     /** Asigna el turno (la relación que se guarda) y copia su id al campo transitorio. */
     public void setCajaTurno(CajaTurno cajaTurno) {
@@ -121,27 +111,4 @@ public class CajaMovimiento {
 
     public LocalDateTime getFechaMovimiento() { return fechaMovimiento; }
     public void setFechaMovimiento(LocalDateTime fechaMovimiento) { this.fechaMovimiento = fechaMovimiento; }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((CajaMovimiento) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return CajaMovimiento.class.hashCode();
-    }
 }

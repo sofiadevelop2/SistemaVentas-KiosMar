@@ -3,7 +3,6 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import org.hibernate.Hibernate;
 
 /**
  * Turno de caja: período en que un usuario opera la caja, desde que la abre con
@@ -24,13 +23,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "caja_turnos")
-public class CajaTurno {
-
-    // Clave primaria; la genera la base con AUTO_INCREMENT (IDENTITY).
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class CajaTurno extends EntidadBase {
 
     // Usuario que abrió el turno y opera la caja.
     @ManyToOne(fetch = FetchType.EAGER)
@@ -83,9 +76,6 @@ public class CajaTurno {
         this.montoCierre = BigDecimal.ZERO;
     }
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
@@ -115,7 +105,6 @@ public class CajaTurno {
     public BigDecimal getMontoRetiros() { return montoRetiros; }
     public void setMontoRetiros(BigDecimal montoRetiros) { this.montoRetiros = montoRetiros; }
 
-
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
 
@@ -134,29 +123,6 @@ public class CajaTurno {
         String nombreUsuario = (usuario != null && usuario.getNombreCompleto() != null)
             ? usuario.getNombreCompleto()
             : "N/A";
-        return "Turno Caja " + id + " - " + nombreUsuario;
-    }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((CajaTurno) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return CajaTurno.class.hashCode();
+        return "Turno Caja " + getId() + " - " + nombreUsuario;
     }
 }
