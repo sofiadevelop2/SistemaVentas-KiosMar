@@ -561,7 +561,7 @@ public class ProductoService {
      * Qué pasaría si se aplicara el ajuste, SIN aplicarlo.
      *
      * Es la vista previa: usa exactamente el mismo conjunto de productos y la misma
-     * cuenta que {@link #updatePrecioMasivoPorcentaje}. Si cada una hiciera lo suyo, la
+     * cuenta que {@link #actualizarPreciosPorPorcentaje}. Si cada una hiciera lo suyo, la
      * pantalla mostraría una cosa y la base guardaría otra.
      *
      * No valida permisos: es una lectura, como el resto de las consultas del
@@ -630,7 +630,7 @@ public class ProductoService {
      * @throws IllegalArgumentException si el porcentaje es nulo, no es un número o es menor a -99
      * @throws SQLException             si falla la escritura (todo o nada: no queda un ajuste a medias)
      */
-    public int updatePrecioMasivoPorcentaje(Integer catId, Integer provId, Double pct, Usuario usr)
+    public int actualizarPreciosPorPorcentaje(Integer catId, Integer provId, Double pct, Usuario usr)
             throws SQLException {
         usuarioService.exigirPermiso(usr, Permisos.PRODUCTOS_PRECIOS,
             "No tiene permiso para actualizar precios.");

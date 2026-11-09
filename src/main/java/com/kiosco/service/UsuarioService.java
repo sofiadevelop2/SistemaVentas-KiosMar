@@ -504,9 +504,9 @@ public class UsuarioService {
      * @param activo {@code true} para habilitarlo, {@code false} para darlo de baja
      * @throws SinPermisoException si el usuario actual no tiene el permiso USUARIOS_GESTION
      */
-    public void toggleActivo(Integer id, boolean activo, Usuario usuarioActual) throws SQLException {
+    public void cambiarEstado(Integer id, boolean activo, Usuario usuarioActual) throws SQLException {
         exigirGestionUsuarios(usuarioActual, "activar o desactivar usuarios");
-        usuarioDAO.toggleActivo(id, activo);
+        usuarioDAO.cambiarEstado(id, activo);
         PermissionManager.getInstance().invalidateUserCache(id);
         Usuario afectado = usuarioDAO.findById(id);
         auditoriaService.registrarAccion(usuarioActual,
@@ -518,7 +518,7 @@ public class UsuarioService {
      * Elimina definitivamente un usuario. Reglas: nadie puede eliminarse a sí mismo (el
      * sistema quedaría sin quien lo administre) y no se elimina a quien tiene operaciones
      * registradas (ventas, compras, caja, stock, fiado o auditoría), porque se perdería quién hizo cada
-     * operación; en ese caso corresponde desactivarlo con {@link #toggleActivo}.
+     * operación; en ese caso corresponde desactivarlo con {@link #cambiarEstado}.
      * Se audita como {@code ELIMINAR_USUARIO}.
      *
      * @throws SinPermisoException   si el usuario actual no tiene el permiso USUARIOS_GESTION

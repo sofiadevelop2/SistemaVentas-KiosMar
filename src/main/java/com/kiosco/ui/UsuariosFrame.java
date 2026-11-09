@@ -95,8 +95,8 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
             usuarioService.save(dialog.getUsuario(), dialog.getPasswordIngresado(), usuarioActual);
     }
 
-    @Override protected void desactivar(Usuario u) throws SQLException { usuarioService.toggleActivo(u.getId(), false, usuarioActual); }
-    @Override protected void reactivar(Usuario u) throws SQLException { usuarioService.toggleActivo(u.getId(), true, usuarioActual); }
+    @Override protected void desactivar(Usuario u) throws SQLException { usuarioService.cambiarEstado(u.getId(), false, usuarioActual); }
+    @Override protected void reactivar(Usuario u) throws SQLException { usuarioService.cambiarEstado(u.getId(), true, usuarioActual); }
     @Override protected void eliminar(Usuario u) throws SQLException { usuarioService.delete(u.getId(), usuarioActual); }
 
     /** Pide confirmación, genera la contraseña temporal y la muestra una sola vez. */

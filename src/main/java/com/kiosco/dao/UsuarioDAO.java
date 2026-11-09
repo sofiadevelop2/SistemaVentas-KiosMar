@@ -210,7 +210,7 @@ public class UsuarioDAO {
     /**
      * Elimina físicamente al usuario (borrado real de la fila). Solo corresponde si no tiene
      * historial (ver {@link #tieneHistorial}): este método no lo verifica, y con historial
-     * lo normal es dar de baja con {@link #toggleActivo}. Si no existe el id, no hace nada.
+     * lo normal es dar de baja con {@link #cambiarEstado}. Si no existe el id, no hace nada.
      *
      * @param id id del usuario
      * @throws SQLException si falla el borrado; antes se hace rollback
@@ -293,8 +293,8 @@ public class UsuarioDAO {
      * @param activo {@code true} para habilitarlo, {@code false} para darlo de baja
      * @throws SQLException si falla el guardado; antes se hace rollback
      */
-    public void toggleActivo(Integer id, boolean activo) throws SQLException {
-        BaseDeDatos.enTransaccion("Error en UsuarioDAO.toggleActivo", em -> {
+    public void cambiarEstado(Integer id, boolean activo) throws SQLException {
+        BaseDeDatos.enTransaccion("Error en UsuarioDAO.cambiarEstado", em -> {
             Usuario managed = em.find(Usuario.class, id);
             if (managed != null) managed.setActivo(activo);
         });

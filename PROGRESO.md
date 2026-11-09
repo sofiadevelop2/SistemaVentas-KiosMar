@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 170: nombres: UsuarioService/UsuarioDAO.toggleActivo pasa a cambiarEstado (igual que en los otros services) y updatePrecioMasivoPorcentaje a actualizarPreciosPorPorcentaje
 - 169: tests que faltaban: CategoriaServiceTest (5: nombre, repetido, desactivar, borrar, permiso) y ReporteYBackupServiceTest (4: permiso, rango, ruta con comillas en el .bat), con nombres unicos en vez de vaciar tablas compartidas. Suite 324
 - 168: BaseDeDatos.leer en compras pendientes y lectura de configuracion: ningun DAO repite ya el abrir/try/cerrar (queda explicito solo el delete de cliente, que devuelve si borro)
 - 167: BaseDeDatos.leer/enTransaccion en Usuarios (fuera sus ayudantes wrap y rollback), Auditoria, Configuracion, Cuenta Corriente y Movimientos de Stock (su save reutiliza save(mov, em))

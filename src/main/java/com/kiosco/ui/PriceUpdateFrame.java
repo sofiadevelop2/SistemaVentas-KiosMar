@@ -318,7 +318,7 @@ public class PriceUpdateFrame extends JDialog {
 
             // Escritura real: el service vuelve a validar permiso y porcentaje, aplica los precios y
             // registra la auditoría con los precios previos. Devuelve la cantidad de productos tocados.
-            int afectados = productoService.updatePrecioMasivoPorcentaje(
+            int afectados = productoService.actualizarPreciosPorPorcentaje(
                 categoriaId, proveedorId, porcentaje, usuarioActual);
 
             Avisos.exito(this, afectados + (afectados == 1 ? " precio actualizado." : " precios actualizados."));

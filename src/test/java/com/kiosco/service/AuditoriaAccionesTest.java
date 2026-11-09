@@ -115,8 +115,8 @@ public class AuditoriaAccionesTest {
         Usuario otro = crearAdmin("vendedor_aud1");
         UsuarioService usuarioService = new UsuarioService();
 
-        usuarioService.toggleActivo(otro.getId(), false, admin);
-        usuarioService.toggleActivo(otro.getId(), true, admin);
+        usuarioService.cambiarEstado(otro.getId(), false, admin);
+        usuarioService.cambiarEstado(otro.getId(), true, admin);
 
         List<String> a = acciones();
         assertTrue(a.toString(), a.contains("DESACTIVAR_USUARIO"));

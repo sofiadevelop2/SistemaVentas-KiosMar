@@ -779,7 +779,7 @@ public class VentaServiceTest {
         Producto producto = crearProducto("Agua", new BigDecimal("500.00"), 10);
         cajaService.abrirCaja(admin, BigDecimal.ZERO);
 
-        new UsuarioService().toggleActivo(vendedor.getId(), false, admin);
+        new UsuarioService().cambiarEstado(vendedor.getId(), false, admin);
 
         Venta venta = new Venta();
         venta.agregarDetalle(producto, 1);
