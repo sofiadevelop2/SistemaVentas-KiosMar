@@ -7,11 +7,11 @@ import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
-import com.kiosco.constants.SinPermisoException;
 import com.kiosco.constants.TipoMovimientoCC;
 import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.TipoMovimientoStock;
 import com.kiosco.dao.*;
+import com.kiosco.infra.BaseDeDatos;
 import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.*;
 import com.kiosco.util.Montos;
@@ -777,17 +777,11 @@ public class VentaService {
      * ya llegó hasta acá con VENTAS_HISTORIAL.
      */
     public List<VentaDetalle> getDetallesDeVenta(Integer ventaId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error al cargar detalles de la venta", em ->
+            em.createQuery(
                     "SELECT d FROM VentaDetalle d WHERE d.venta.id = :id ORDER BY d.id", VentaDetalle.class)
                 .setParameter("id", ventaId)
-                .getResultList();
-        } catch (RuntimeException e) {
-            throw new SQLException("Error al cargar detalles de la venta: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getResultList());
     }
 
     /**

@@ -2,7 +2,6 @@ package com.kiosco.infra;
 
 import com.kiosco.model.Usuario;
 
-import javax.persistence.EntityManager;
 import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.List;
@@ -118,8 +117,7 @@ public class PermissionManager {
      * transacción. Los errores de JPA se re-lanzan como SQLException.
      */
     private Set<String> leerPermisosDelRol(int userId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error consultando permisos/roles", em -> {
             List<String> nombres = em.createQuery(
                 "SELECT DISTINCT p.nombre FROM Usuario u JOIN u.rol r JOIN r.permisos p " +
                 "WHERE u.id = :id AND u.activo = true", String.class)
@@ -130,11 +128,7 @@ public class PermissionManager {
                 if (nombre != null) enMayusculas.add(nombre.toUpperCase());
             }
             return enMayusculas;
-        } catch (RuntimeException e) {
-            throw new SQLException("Error consultando permisos/roles: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**

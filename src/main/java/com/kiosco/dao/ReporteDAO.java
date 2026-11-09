@@ -1,5 +1,13 @@
 package com.kiosco.dao;
 
+import com.kiosco.constants.EstadoVenta;
+import com.kiosco.constants.TipoMovimientoCC;
+import com.kiosco.constants.TipoMovimientoCaja;
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.model.ReporteCajaTurnoItem;
+import com.kiosco.model.ReporteMorosoItem;
+import com.kiosco.model.ReporteVentaItem;
+
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -9,18 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.function.Function;
 
-import javax.persistence.EntityManager;
 import javax.persistence.Query;
-
-import com.kiosco.constants.EstadoVenta;
-import com.kiosco.constants.TipoMovimientoCC;
-import com.kiosco.constants.TipoMovimientoCaja;
-import com.kiosco.model.ReporteCajaTurnoItem;
-import com.kiosco.model.ReporteMorosoItem;
-import com.kiosco.model.ReporteVentaItem;
-import com.kiosco.infra.HibernateUtil;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de los reportes: ventas
@@ -84,8 +82,7 @@ public class ReporteDAO {
         if (desde == null || hasta == null) {
             throw new IllegalArgumentException("desde y hasta son requeridas");
         }
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en el reporte de ventas", em -> {
             Query consulta = em.createNativeQuery(sql)
                 .setParameter(1, java.sql.Date.valueOf(desde))
                 .setParameter(2, java.sql.Date.valueOf(hasta.plusDays(1)));
@@ -98,31 +95,12 @@ public class ReporteDAO {
                 items.add(new ReporteVentaItem(etiqueta, decimal(columnas[1]), ((Number) columnas[2]).intValue()));
             }
             return items;
-        } catch (RuntimeException e) {
-            throw new SQLException("Error en el reporte de ventas: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /** Pasa a BigDecimal un número que devuelve la base, conservando sus decimales. */
     private static BigDecimal decimal(Object numero) {
         return numero instanceof BigDecimal ? (BigDecimal) numero : new BigDecimal(numero.toString());
-    }
-
-    /**
-     * Corre una consulta JPQL de solo lectura con un EntityManager propio, que siempre se
-     * cierra. Los errores de JPA se re-lanzan como SQLException.
-     */
-    private <T> T leer(String reporte, Function<EntityManager, T> consulta) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return consulta.apply(em);
-        } catch (RuntimeException e) {
-            throw new SQLException("Error en el reporte de " + reporte + ": " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
     }
 
     /**
@@ -289,7 +267,7 @@ public class ReporteDAO {
                 + "GROUP BY t.id, u.nombre, u.apellido, t.fechaApertura, t.fechaCierre, t.montoApertura, t.montoCierre "
                 + "ORDER BY t.fechaApertura DESC";
 
-        List<Object[]> filas = leer("caja", em -> em.createQuery(jpql, Object[].class)
+        List<Object[]> filas = BaseDeDatos.leer("Error en el reporte de caja", em -> em.createQuery(jpql, Object[].class)
             .setParameter("desde", desde)
             .setParameter("hasta", hasta)
             .getResultList());
@@ -333,7 +311,7 @@ public class ReporteDAO {
      * @throws SQLException si falla la consulta
      */
     public List<ReporteMorosoItem> topMorosos(int limit) throws SQLException {
-        List<Object[]> filas = leer("morosos", em -> em.createQuery(
+        List<Object[]> filas = BaseDeDatos.leer("Error en el reporte de morosos", em -> em.createQuery(
                 "SELECT cc.id, c.nombre, c.apellido, cc.saldoDeuda, cc.fechaVencimiento "
                 + "FROM CuentaCorriente cc JOIN cc.cliente c "
                 + "WHERE cc.activa = true AND cc.saldoDeuda > 0 "
@@ -374,7 +352,7 @@ public class ReporteDAO {
      * @throws SQLException si falla la consulta
      */
     public List<ReporteVentaItem> fiadoAging() throws SQLException {
-        List<Object[]> cuentas = leer("antigüedad del fiado", em -> em.createQuery(
+        List<Object[]> cuentas = BaseDeDatos.leer("Error en el reporte de antigüedad del fiado", em -> em.createQuery(
                 "SELECT cc.saldoDeuda, cc.fechaVencimiento FROM CuentaCorriente cc "
                 + "WHERE cc.activa = true AND cc.saldoDeuda > 0", Object[].class)
             .getResultList());

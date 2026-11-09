@@ -1,18 +1,16 @@
 package com.kiosco.service;
 
+import com.kiosco.constants.AccionAuditoria;
+import com.kiosco.constants.Permisos;
+import com.kiosco.dao.AuditoriaDAO;
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.model.Auditoria;
+import com.kiosco.model.Usuario;
+
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
-import com.kiosco.constants.AccionAuditoria;
-import com.kiosco.constants.Permisos;
-import com.kiosco.constants.SinPermisoException;
-import com.kiosco.dao.AuditoriaDAO;
-import com.kiosco.model.Auditoria;
-import com.kiosco.model.Usuario;
-import com.kiosco.infra.HibernateUtil;
-
-import javax.persistence.EntityManager;
 
 /**
  * Consulta y registro de la auditoría: la bitácora de acciones relevantes del sistema
@@ -115,16 +113,10 @@ public class AuditoriaService {
      */
     public List<String> getAccionesDistintas(Usuario usuario) throws SQLException {
         exigirVerAuditoria(usuario);
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en getAccionesDistintas", em ->
+            em.createQuery(
                 "SELECT DISTINCT a.accion FROM Auditoria a ORDER BY a.accion", String.class)
-                .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en getAccionesDistintas: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getResultList());
     }
 
     /**
