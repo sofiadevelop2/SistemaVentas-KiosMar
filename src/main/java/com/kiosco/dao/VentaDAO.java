@@ -1,13 +1,13 @@
 package com.kiosco.dao;
 
+import com.kiosco.constants.EstadoVenta;
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.model.Venta;
+import com.kiosco.model.VentaSecuencia;
+
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
-
-import com.kiosco.constants.EstadoVenta;
-import com.kiosco.model.Venta;
-import com.kiosco.model.VentaSecuencia;
-import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 import javax.persistence.LockModeType;
@@ -105,20 +105,14 @@ public class VentaDAO {
      * @throws SQLException si falla la consulta
      */
     public long contarPorTurno(Integer turnoId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en contarPorTurno", em ->
+            em.createQuery(
                 "SELECT COUNT(v) FROM Venta v " +
                 "WHERE v.cajaTurno.id = :turnoId AND v.estadoVenta <> :anulada",
                 Long.class)
                 .setParameter("turnoId", turnoId)
                 .setParameter("anulada", EstadoVenta.ANULADA)
-                .getSingleResult();
-        } catch (Exception e) {
-            throw new SQLException("Error en contarPorTurno: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getSingleResult());
     }
 
     /**
@@ -137,9 +131,8 @@ public class VentaDAO {
      */
     public List<Venta> findByFecha(LocalDate desde, LocalDate hasta) throws SQLException {
         if (desde == null || hasta == null) throw new IllegalArgumentException("Fechas requeridas");
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findByFecha ventas", em ->
+            em.createQuery(
                 "SELECT v FROM Venta v " +
                 "LEFT JOIN FETCH v.usuario " +
                 "LEFT JOIN FETCH v.cliente " +
@@ -148,11 +141,6 @@ public class VentaDAO {
                 Venta.class)
                 .setParameter("desde", desde.atStartOfDay())
                 .setParameter("hasta", hasta.plusDays(1).atStartOfDay())
-                .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByFecha ventas: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getResultList());
     }
 }

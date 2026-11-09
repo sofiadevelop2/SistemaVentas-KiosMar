@@ -1,14 +1,13 @@
 package com.kiosco.dao;
 
+import com.kiosco.constants.EstadoCaja;
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.model.CajaTurno;
+
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import com.kiosco.constants.EstadoCaja;
-import com.kiosco.model.CajaTurno;
-import com.kiosco.infra.HibernateUtil;
-
-import javax.persistence.EntityManager;
 
 /**
  * DAO de los turnos de caja (período entre apertura y cierre de la caja, a cargo de un usuario).
@@ -26,8 +25,7 @@ public class CajaTurnoDAO {
      * descendente y se toma uno solo, así que ante datos inconsistentes devuelve el más nuevo.
      */
     public CajaTurno findTurnoActivo() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en findTurnoActivo", em -> {
             List<CajaTurno> res = em.createQuery(
                 "SELECT ct FROM CajaTurno ct " +
                 "LEFT JOIN FETCH ct.usuario " +
@@ -38,55 +36,33 @@ public class CajaTurnoDAO {
                 .setMaxResults(1)
                 .getResultList();
             return res.isEmpty() ? null : res.get(0);
-        } catch (Exception e) {
-            throw new SQLException("Error en findTurnoActivo: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
      * @return el turno, o null si no existe ese id.
      */
     public CajaTurno findById(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.find(CajaTurno.class, id);
-        } catch (Exception e) {
-            throw new SQLException("Error en findById turno: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        return BaseDeDatos.leer("Error en findById turno", em ->
+            em.find(CajaTurno.class, id));
     }
 
     /** Todos los turnos con su usuario, del más reciente al más antiguo. */
     public List<CajaTurno> findAll() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findAll turnos", em ->
+            em.createQuery(
                 "SELECT ct FROM CajaTurno ct " +
                 "LEFT JOIN FETCH ct.usuario " +
                 "ORDER BY ct.fechaApertura DESC",
-                CajaTurno.class).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findAll turnos: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                CajaTurno.class).getResultList());
     }
 
     /** La apertura más antigua registrada, o null si no hay ningún turno. */
     public LocalDateTime findFechaAperturaMasAntigua() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findFechaAperturaMasAntigua", em ->
+            em.createQuery(
                 "SELECT MIN(ct.fechaApertura) FROM CajaTurno ct", LocalDateTime.class)
-                .getSingleResult();
-        } catch (Exception e) {
-            throw new SQLException("Error en findFechaAperturaMasAntigua: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getSingleResult());
     }
 
     /**
@@ -101,9 +77,8 @@ public class CajaTurnoDAO {
      * quedaría afuera de su propia fecha.
      */
     public List<CajaTurno> findByFechaApertura(LocalDateTime desde, LocalDateTime hasta) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findByFechaApertura", em ->
+            em.createQuery(
                 "SELECT ct FROM CajaTurno ct " +
                 "LEFT JOIN FETCH ct.usuario " +
                 "WHERE ct.fechaApertura BETWEEN :desde AND :hasta " +
@@ -111,11 +86,6 @@ public class CajaTurnoDAO {
                 CajaTurno.class)
                 .setParameter("desde", desde)
                 .setParameter("hasta", hasta)
-                .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByFechaApertura: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getResultList());
     }
 }

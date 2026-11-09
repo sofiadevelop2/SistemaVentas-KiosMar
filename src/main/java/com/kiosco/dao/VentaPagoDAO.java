@@ -1,18 +1,19 @@
 package com.kiosco.dao;
 
 import com.kiosco.constants.EstadoVenta;
+import com.kiosco.infra.BaseDeDatos;
 import com.kiosco.model.Pago;
 import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
 import com.kiosco.model.VentaPago;
-import com.kiosco.infra.HibernateUtil;
 
-import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import javax.persistence.EntityManager;
 
 /**
  * DAO (Data Access Object, objeto de acceso a datos) de los pagos de una venta. Una venta
@@ -61,8 +62,7 @@ public class VentaPagoDAO {
     public Map<Integer, List<VentaPago>> findByVentaIds(java.util.Collection<Integer> ventaIds) throws SQLException {
         Map<Integer, List<VentaPago>> porVenta = new LinkedHashMap<>();
         if (ventaIds == null || ventaIds.isEmpty()) return porVenta;
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en findByVentaIds pagos", em -> {
             List<Integer> ids = new java.util.ArrayList<>(ventaIds);
             for (int desde = 0; desde < ids.size(); desde += 500) {
                 List<Integer> lote = ids.subList(desde, Math.min(desde + 500, ids.size()));
@@ -74,11 +74,7 @@ public class VentaPagoDAO {
                 }
             }
             return porVenta;
-        } catch (Exception e) {
-            throw new SQLException("Error en findByVentaIds pagos: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -96,8 +92,7 @@ public class VentaPagoDAO {
      * @throws SQLException si falla la consulta
      */
     public Map<String, BigDecimal> sumarPorFormaPagoPorTurno(Integer turnoId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en sumarPorFormaPagoPorTurno", em -> {
             List<Object[]> filas = em.createQuery(
                 "SELECT vp.formaPago, SUM(vp.monto) " +
                 "FROM VentaPago vp " +
@@ -114,10 +109,6 @@ public class VentaPagoDAO {
                 totales.put((String) f[0], (BigDecimal) f[1]);
             }
             return totales;
-        } catch (Exception e) {
-            throw new SQLException("Error en sumarPorFormaPagoPorTurno: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 }

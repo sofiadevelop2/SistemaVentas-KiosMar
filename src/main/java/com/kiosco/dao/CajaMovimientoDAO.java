@@ -1,12 +1,12 @@
 package com.kiosco.dao;
 
+import com.kiosco.constants.TipoMovimientoCaja;
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.model.CajaMovimiento;
+
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
-
-import com.kiosco.constants.TipoMovimientoCaja;
-import com.kiosco.model.CajaMovimiento;
-import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 
@@ -43,20 +43,14 @@ public class CajaMovimientoDAO {
 
     /** Movimientos de un turno (para la UI). Trae el usuario con JOIN FETCH. */
     public List<CajaMovimiento> findByTurno(Integer cajaTurnoId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findByTurno", em ->
+            em.createQuery(
                 "SELECT m FROM CajaMovimiento m " +
                 "LEFT JOIN FETCH m.usuario " +
                 "WHERE m.cajaTurno.id = :turnoId " +
                 "ORDER BY m.fechaMovimiento DESC",
                 CajaMovimiento.class
-            ).setParameter("turnoId", cajaTurnoId).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByTurno: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            ).setParameter("turnoId", cajaTurnoId).getResultList());
     }
 
     /** Ingresos del turno: ventas en efectivo + ingresos manuales. */
@@ -92,18 +86,13 @@ public class CajaMovimientoDAO {
      * NULL en SQL y los cálculos del arqueo necesitan un número.
      */
     private BigDecimal sumarPorTipos(Integer turnoId, List<String> tipos) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error sumando movimientos de caja", em -> {
             BigDecimal total = em.createQuery(
                 "SELECT SUM(m.monto) FROM CajaMovimiento m " +
                 "WHERE m.cajaTurno.id = :turnoId AND m.tipoMovimiento IN :tipos",
                 BigDecimal.class
             ).setParameter("turnoId", turnoId).setParameter("tipos", tipos).getSingleResult();
             return total != null ? total : BigDecimal.ZERO;
-        } catch (Exception e) {
-            throw new SQLException("Error sumando movimientos de caja: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 }

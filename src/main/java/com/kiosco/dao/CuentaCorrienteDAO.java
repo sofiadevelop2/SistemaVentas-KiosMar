@@ -1,11 +1,12 @@
 package com.kiosco.dao;
 
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.infra.HibernateUtil;
+import com.kiosco.model.CuentaCorriente;
+
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
-
-import com.kiosco.model.CuentaCorriente;
-import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 
@@ -64,14 +65,8 @@ public class CuentaCorrienteDAO {
      * @throws SQLException si falla la consulta
      */
     public CuentaCorriente findByClienteId(Integer clienteId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return findByClienteId(clienteId, em);
-        } catch (Exception e) {
-            throw new SQLException("Error en findByClienteId CC: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        return BaseDeDatos.leer("Error en findByClienteId CC", em ->
+            findByClienteId(clienteId, em));
     }
 
     /**
@@ -81,16 +76,10 @@ public class CuentaCorrienteDAO {
      * @throws SQLException si falla la consulta
      */
     public List<CuentaCorriente> findAll() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findAll CC", em ->
+            em.createQuery(
                 "SELECT cc FROM CuentaCorriente cc JOIN FETCH cc.cliente c ORDER BY c.apellido",
-                CuentaCorriente.class).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findAll CC: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                CuentaCorriente.class).getResultList());
     }
 
     /**
@@ -100,17 +89,11 @@ public class CuentaCorrienteDAO {
      * @throws SQLException si falla la consulta
      */
     public List<CuentaCorriente> findConDeuda() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findConDeuda CC", em ->
+            em.createQuery(
                 "SELECT cc FROM CuentaCorriente cc JOIN FETCH cc.cliente c " +
                 "WHERE cc.saldoDeuda > 0 AND cc.activa = true",
-                CuentaCorriente.class).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findConDeuda CC: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                CuentaCorriente.class).getResultList());
     }
 
     // ── Escrituras sueltas (abren su propia transacción) ──────────────────────
