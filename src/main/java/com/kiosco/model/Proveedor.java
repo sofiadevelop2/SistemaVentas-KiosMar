@@ -2,7 +2,6 @@ package com.kiosco.model;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
-import org.hibernate.Hibernate;
 
 /**
  * Proveedor al que el kiosco le compra mercadería: nombre, CUIT (clave única de
@@ -21,13 +20,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "proveedores")
-public class Proveedor {
-
-    // Clave primaria; la genera la base (autoincremental, IDENTITY).
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class Proveedor extends EntidadBase {
 
     // Razón social o nombre con que se conoce al proveedor. Obligatorio.
     @Column(name = "nombre", nullable = false, length = 150)
@@ -62,14 +55,11 @@ public class Proveedor {
 
     /** Proveedor con solo id y nombre; sirve para referenciarlo (por ejemplo, en listas o combos) sin cargar el resto. */
     public Proveedor(Integer id, String nombre) {
-        this.id = id;
+        setId(id);
         this.nombre = nombre;
     }
 
     // ── Getters y Setters ────────────────────────────────────────────────────
-
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
@@ -93,27 +83,4 @@ public class Proveedor {
     /** Devuelve el nombre (o texto vacío si no tiene); así se muestra el proveedor en listas y combos. */
     @Override
     public String toString() { return nombre != null ? nombre : ""; }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((Proveedor) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return Proveedor.class.hashCode();
-    }
 }

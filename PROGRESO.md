@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 157: model/EntidadBase (@MappedSuperclass): id e igualdad por id en un solo lugar; Categoria, Proveedor, Cliente y Producto heredan de ella (-138 lineas). Validado contra MariaDB, ABM identicas
 - 156: exigirPermiso en Auditoria, Backup, Configuracion, Cuenta Corriente y el ultimo de Clientes: el unico throw de SinPermisoException del sistema queda en UsuarioService.exigirPermiso
 - 155: exigirPermiso en Clientes, Compras, Cuentas a Pagar, Proveedores y Reportes
 - 154: UsuarioService.exigirPermiso: el chequeo de permiso en una linea; lo usan Caja, Ventas, Productos, Categorias y el propio UsuarioService (20 de 36)

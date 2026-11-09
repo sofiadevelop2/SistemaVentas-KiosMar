@@ -3,7 +3,6 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import org.hibernate.Hibernate;
 
 /**
  * Cliente del kiosco: datos de contacto, documento (único), fecha de la última
@@ -21,13 +20,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "clientes")
-public class Cliente {
-
-    // Clave primaria; la genera la base con AUTO_INCREMENT (IDENTITY).
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class Cliente extends EntidadBase {
 
     // Obligatorio en la base. ClienteService exige además apellido, DNI y un medio de contacto.
     @Column(name = "nombre", nullable = false, length = 100)
@@ -91,9 +84,6 @@ public class Cliente {
 
     // ── Getters y Setters ────────────────────────────────────────────────────
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
 
@@ -124,27 +114,4 @@ public class Cliente {
     /** Muestra el nombre completo; es lo que se ve en combos y listas. */
     @Override
     public String toString() { return getNombreCompleto(); }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((Cliente) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return Cliente.class.hashCode();
-    }
 }

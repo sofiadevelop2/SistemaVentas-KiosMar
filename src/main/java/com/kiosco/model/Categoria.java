@@ -2,7 +2,6 @@ package com.kiosco.model;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
-import org.hibernate.Hibernate;
 
 /**
  * Categoría de productos (ej. bebidas, golosinas) que agrupa el catálogo y permite
@@ -17,13 +16,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "categorias")
-public class Categoria {
-
-    // Clave primaria; la genera la base con AUTO_INCREMENT (IDENTITY).
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class Categoria extends EntidadBase {
 
     // Nombre visible de la categoría (obligatorio).
     @Column(name = "nombre", nullable = false, length = 100)
@@ -50,14 +43,11 @@ public class Categoria {
 
     /** Crea una categoría con id y nombre; sirve para armar referencias livianas. */
     public Categoria(Integer id, String nombre) {
-        this.id = id;
+        setId(id);
         this.nombre = nombre;
     }
 
     // ── Getters y Setters ────────────────────────────────────────────────────
-
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
@@ -75,27 +65,4 @@ public class Categoria {
     /** Muestra el nombre; es lo que se ve en combos y listas. Vacío si no tiene nombre. */
     @Override
     public String toString() { return nombre != null ? nombre : ""; }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((Categoria) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return Categoria.class.hashCode();
-    }
 }

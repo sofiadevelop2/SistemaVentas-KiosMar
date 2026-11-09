@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import org.hibernate.Hibernate;
 
 /**
  * Producto del catálogo: cada artículo que el kiosco vende. Guarda el código de barras,
@@ -31,13 +30,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "productos")
-public class Producto {
-
-    // Clave primaria; la genera la base (autoincremental, IDENTITY).
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class Producto extends EntidadBase {
 
     // Código de barras del producto (el que lee el escáner). Es único: no puede haber dos productos con el mismo.
     @Column(name = "codigo_barras", unique = true, length = 50)
@@ -113,9 +106,6 @@ public class Producto {
     public Producto() {}
 
     // ── Getters y Setters ────────────────────────────────────────────────────
-
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
 
     public String getCodigoBarras() { return codigoBarras; }
     public void setCodigoBarras(String codigoBarras) { this.codigoBarras = codigoBarras; }
@@ -249,28 +239,5 @@ public class Producto {
     @Override
     public String toString() {
         return nombre + (codigoBarras != null ? " (" + codigoBarras + ")" : "");
-    }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((Producto) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return Producto.class.hashCode();
     }
 }
