@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 161: MovimientoStock hereda de EntidadBase: las 20 entidades con id autonumerico comparten id e igualdad (unas -550 lineas en total, tandas 157-161)
 - 160: Compra, CompraDetalle, CompraPago, CuentaCorriente y CcMovimiento heredan de EntidadBase
 - 159: Venta, VentaDetalle, VentaPago, CajaTurno y CajaMovimiento heredan de EntidadBase
 - 158: Usuario, Rol, Permiso, Configuracion y Auditoria heredan de EntidadBase (Permiso y Configuracion ganan igualdad por id)

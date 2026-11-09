@@ -2,7 +2,6 @@ package com.kiosco.model;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
-import org.hibernate.Hibernate;
 
 /**
  * Movimiento de stock: es una línea del "libro de existencias". Registra cada cambio en la
@@ -28,13 +27,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "movimientos_stock")
-public class MovimientoStock {
-
-    // Clave primaria; la genera la base (autoincremental, IDENTITY).
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class MovimientoStock extends EntidadBase {
 
     // Producto cuyo stock cambió. EAGER: se trae con el movimiento para mostrar su nombre en el historial.
     @ManyToOne(fetch = FetchType.EAGER)
@@ -105,9 +98,6 @@ public class MovimientoStock {
 
     // ── Getters y Setters ────────────────────────────────────────────────────
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
     public Producto getProducto() { return producto; }
     public void setProducto(Producto producto) { this.producto = producto; }
 
@@ -140,28 +130,5 @@ public class MovimientoStock {
             tipoMovimiento,
             producto != null ? producto.getNombre() : "Producto",
             cantidad, stockAnterior, stockNuevo);
-    }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((MovimientoStock) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return MovimientoStock.class.hashCode();
     }
 }
