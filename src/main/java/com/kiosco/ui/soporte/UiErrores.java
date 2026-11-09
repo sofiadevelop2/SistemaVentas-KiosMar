@@ -20,7 +20,10 @@ import com.kiosco.util.MensajesDeError;
  *
  * La severidad se elige según la consecuencia real:
  * <ul>
- *   <li>{@link #operacion} → ERROR. Lo que el usuario pidió no se hizo.</li>
+ *   <li>{@link #operacion} → ERROR. Lo que el usuario pidió no se hizo por una falla. Si en
+ *       cambio se rechazó por una regla de negocio ({@code IllegalArgumentException}: dato
+ *       inválido; {@code IllegalStateException}: no se puede hacer ahora), se muestra como
+ *       aviso amarillo con el motivo, sin registrarlo como falla.</li>
  *   <li>{@link #carga} → WARN. Falló algo secundario y la pantalla sigue usable.</li>
  *   <li>{@link #sinPermiso} → INFO. No es una falla del sistema.</li>
  * </ul>
@@ -54,11 +57,24 @@ public final class UiErrores {
             sinPermiso(padre, (SinPermisoException) e);
             return;
         }
+        if (esReglaDeNegocio(e)) {
+            Avisos.advertencia(padre, e.getMessage());
+            return;
+        }
         log.error("Fallo al {}: {}", accion, detalle(e), e);
         String mensajeConexion = MensajesDeError.siEsFalloDeConexion(e);
         JOptionPane.showMessageDialog(padre,
             mensajeConexion != null ? mensajeConexion : "No se pudo " + accion + ".\n\n" + detalle(e),
             "Error", JOptionPane.ERROR_MESSAGE);
+    }
+
+    /**
+     * Las reglas de negocio de los services usan las excepciones estándar de Java: dato
+     * inválido ({@code IllegalArgumentException}) u operación que no se puede hacer ahora
+     * ({@code IllegalStateException}). El usuario las corrige; no son fallas del sistema.
+     */
+    private static boolean esReglaDeNegocio(Exception e) {
+        return e instanceof IllegalArgumentException || e instanceof IllegalStateException;
     }
 
     /**

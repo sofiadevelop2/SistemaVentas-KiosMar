@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 142: UiErrores muestra toda regla de negocio (IllegalArgument/IllegalState) como aviso Atencion y no la registra como falla; Reportes y Apertura de caja dejan de mostrarlas en rojo; fuera catches repetidos en Historial de ventas y compras. UiErroresTest (2). Suite 310
 - 141: CajaService con un solo metodo por pregunta (fuera alias hayCajaAbierta/isCajaAbierta, hayCajaAbiertaHoy, getTurnoActivoHoy); CajaTurno.seAbrioHoy; Apertura de caja con 1 consulta en vez de 3
 - 140: una sola caja abierta a la vez: migracion con indice UNIQUE (reproducido: 2 aperturas simultaneas dejaban 2 cajas abiertas); asentar y aplicarMovimiento dejan de ser publicos
 - 139: molde ListadoAbm y tabla del reporte de stock partidos; ya no quedan metodos de 80 lineas o mas (salvo la carga de datos demo)

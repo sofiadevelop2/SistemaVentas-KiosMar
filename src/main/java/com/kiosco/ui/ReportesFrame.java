@@ -416,11 +416,11 @@ public class ReportesFrame extends JInternalFrame {
             desde = Fechas.leerFecha(txtVentasDesde.getText());
             hasta = Fechas.leerFecha(txtVentasHasta.getText());
         } catch (IllegalArgumentException ex) {
-            Avisos.error(this, ex.getMessage());
+            Avisos.advertencia(this, ex.getMessage());
             return;
         }
         if (desde.isAfter(hasta)) {
-            Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
+            Avisos.advertencia(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
             return;
         }
 
@@ -595,11 +595,11 @@ public class ReportesFrame extends JInternalFrame {
             desde = Fechas.leerFechaHora(txtCajaDesde.getText());
             hasta = Fechas.leerFechaHora(txtCajaHasta.getText());
         } catch (IllegalArgumentException ex) {
-            Avisos.error(this, ex.getMessage());
+            Avisos.advertencia(this, ex.getMessage());
             return;
         }
         if (desde.isAfter(hasta)) {
-            Avisos.error(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
+            Avisos.advertencia(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
             return;
         }
 

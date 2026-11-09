@@ -410,9 +410,6 @@ private void cargarDatos() {
             buscarCompras(null);
         } catch (SinPermisoException ex) {
             UiErrores.sinPermiso(this, ex);
-        } catch (IllegalStateException | IllegalArgumentException ex) {
-            // Reglas de negocio (por ejemplo, compra ya cancelada o ya pagada): no son fallas.
-            Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
             UiErrores.operacion(this, "anular la compra", ex);
         }

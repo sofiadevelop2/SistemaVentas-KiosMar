@@ -252,10 +252,11 @@ public class AperturaCajaDialog extends JDialog {
     } catch (IllegalArgumentException ex) {
         Avisos.advertencia(this, ex.getMessage());
         txtMontoApertura.requestFocus();
+    } catch (IllegalStateException ex) {
+        // Por ejemplo "Ya existe una caja abierta" (otra PC la abrió recién).
+        Avisos.advertencia(this, ex.getMessage());
     } catch (SQLException ex) {
         UiErrores.operacion(this, "abrir la caja", ex);
-    } catch (IllegalStateException ex) {
-        Avisos.error(this, ex.getMessage());
     }
     }
     /**

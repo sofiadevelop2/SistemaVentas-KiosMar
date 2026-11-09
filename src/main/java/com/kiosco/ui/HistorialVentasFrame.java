@@ -467,9 +467,6 @@ public class HistorialVentasFrame extends JInternalFrame {
             Avisos.exito(this, "Venta anulada");
         } catch (SinPermisoException ex) {
             UiErrores.sinPermiso(this, ex);
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            // Regla de negocio (ya anulada, turno cerrado, ítems devueltos): aviso con el motivo.
-            Avisos.advertencia(this, ex.getMessage());
         } catch (Exception ex) {
             UiErrores.operacion(this, "anular la venta", ex);
         }
