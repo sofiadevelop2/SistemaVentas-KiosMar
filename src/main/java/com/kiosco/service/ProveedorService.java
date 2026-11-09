@@ -1,5 +1,6 @@
 package com.kiosco.service;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import java.sql.SQLException;
@@ -134,7 +135,7 @@ public class ProveedorService {
         proveedorDAO.save(proveedor);
         
         auditoriaService.registrarAccion(usuario,
-            esNuevo ? "CREAR_PROVEEDOR" : "EDITAR_PROVEEDOR",
+            esNuevo ? AccionAuditoria.CREAR_PROVEEDOR : AccionAuditoria.EDITAR_PROVEEDOR,
             "proveedores", "Proveedor: " + proveedor.getNombre());
         
         return proveedor;
@@ -168,7 +169,7 @@ public class ProveedorService {
         proveedorDAO.cambiarEstado(proveedorId, activar);
         
         auditoriaService.registrarAccion(usuario,
-            activar ? "ACTIVAR_PROVEEDOR" : "DESACTIVAR_PROVEEDOR",
+            activar ? AccionAuditoria.ACTIVAR_PROVEEDOR : AccionAuditoria.DESACTIVAR_PROVEEDOR,
             "proveedores", "ProveedorId: " + proveedorId);
     }
     
@@ -194,7 +195,7 @@ public class ProveedorService {
         
         proveedorDAO.delete(proveedorId);
         
-        auditoriaService.registrarAccion(usuario, "ELIMINAR_PROVEEDOR",
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.ELIMINAR_PROVEEDOR,
             "proveedores", "ProveedorId: " + proveedorId);
     }
     

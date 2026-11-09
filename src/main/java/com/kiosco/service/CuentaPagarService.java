@@ -1,5 +1,6 @@
 package com.kiosco.service;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.Permisos;
@@ -153,7 +154,7 @@ public class CuentaPagarService {
 
             // 6) Confirmar: recién acá se guardan juntos pago, saldo y movimiento de caja.
             em.getTransaction().commit();
-            auditoriaService.registrarAccion(usuario, "PAGO_PROVEEDOR", "compra_pagos",
+            auditoriaService.registrarAccion(usuario, AccionAuditoria.PAGO_PROVEEDOR, "compra_pagos",
                 "Factura " + compra.getNumeroFactura() + " | Monto: " + com.kiosco.util.Formato.moneda(monto)
                 + " | Forma: " + com.kiosco.constants.FormaPago.etiqueta(formaPago));
         } catch (Exception e) {
@@ -217,7 +218,7 @@ public class CuentaPagarService {
 
             // 4) Confirmar todo junto; si algo falló antes, el catch deshace los cambios.
             em.getTransaction().commit();
-            auditoriaService.registrarAccion(u, "ANULAR_PAGO_PROVEEDOR", "compra_pagos",
+            auditoriaService.registrarAccion(u, AccionAuditoria.ANULAR_PAGO_PROVEEDOR, "compra_pagos",
                 "Factura " + compra.getNumeroFactura() + " | Monto: " + com.kiosco.util.Formato.moneda(pago.getMonto())
                 + " | Forma: " + com.kiosco.constants.FormaPago.etiqueta(pago.getFormaPago()));
         } catch (Exception e) {

@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 150: Cuenta Corriente, Cuentas a Pagar, Productos, Proveedores y Usuarios auditan con AccionAuditoria
 - 149: Caja, Categorias, Clientes, Compras y Configuracion auditan con AccionAuditoria (constantes del enum) en vez de texto suelto
 - 148: enum AccionAuditoria: codigo y frase de cada accion en un solo lugar; Logs deja su switch de 50 casos; RESET_PASSWORD_EMERGENCIA ya tiene frase. AccionAuditoriaTest (4). Suite 314
 - 147: molde ListadoAbm y ABM de Productos, Clientes y Categorias con SQLException en sus ganchos en vez de Exception

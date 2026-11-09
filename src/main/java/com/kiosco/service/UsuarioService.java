@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.dao.UsuarioDAO;
 import com.kiosco.model.CajaTurno;
 import com.kiosco.model.Rol;
@@ -136,7 +137,7 @@ public class UsuarioService {
 
         // 5) Ingreso correcto: la racha de fallos se pone en cero y queda quién entró y cuándo.
         usuarioDAO.limpiarIntentosFallidos(usuario.getId());
-        auditoriaService.registrarAccion(usuario, "INICIO_SESION", "usuarios", "Usuario: " + usuario.getUsername());
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.INICIO_SESION, "usuarios", "Usuario: " + usuario.getUsername());
 
         actualizarHashSiEsViejo(usuario, passwordIngresado, hashAlmacenado);
         return usuario;
@@ -329,12 +330,12 @@ public class UsuarioService {
         PermissionManager.getInstance().invalidateUserCache(usuario.getId());
 
         auditoriaService.registrarAccion(usuarioActual,
-            esNuevo ? "CREAR_USUARIO" : "EDITAR_USUARIO",
+            esNuevo ? AccionAuditoria.CREAR_USUARIO : AccionAuditoria.EDITAR_USUARIO,
             "usuarios", "Usuario: " + usuario.getUsername());
 
         // Si cambió el rol, registrar
         if (cambiandoRol) {
-            auditoriaService.registrarAccion(usuarioActual, "CAMBIO_ROL",
+            auditoriaService.registrarAccion(usuarioActual, AccionAuditoria.CAMBIO_ROL,
                 "usuarios", "Usuario " + usuario.getUsername() + " cambió de rol.");
         }
 
@@ -454,7 +455,7 @@ public class UsuarioService {
         // updatePassword del DAO ya deja debe_cambiar_password en false.
         usuarioDAO.updatePassword(actual.getId(), PasswordUtils.hashear(passwordNueva));
 
-        auditoriaService.registrarAccion(actual, "CAMBIO_PASSWORD_PROPIA",
+        auditoriaService.registrarAccion(actual, AccionAuditoria.CAMBIO_PASSWORD_PROPIA,
             "usuarios", "Usuario: " + actual.getUsername());
 
         // Se devuelve el usuario ya actualizado para que el llamador siga con un objeto
@@ -492,7 +493,7 @@ public class UsuarioService {
         // contraseña vieja seguiría funcionando.
         usuarioDAO.updatePassword(usuario.getId(), hash, true);
         
-        auditoriaService.registrarAccion(admin, "RESET_PASSWORD",
+        auditoriaService.registrarAccion(admin, AccionAuditoria.RESET_PASSWORD,
             "usuarios", "Usuario: " + usuario.getUsername());
 
         // Devuelve la contraseña en texto para que el admin se la dé al usuario
@@ -512,7 +513,7 @@ public class UsuarioService {
         PermissionManager.getInstance().invalidateUserCache(id);
         Usuario afectado = usuarioDAO.findById(id);
         auditoriaService.registrarAccion(usuarioActual,
-            activo ? "ACTIVAR_USUARIO" : "DESACTIVAR_USUARIO", "usuarios",
+            activo ? AccionAuditoria.ACTIVAR_USUARIO : AccionAuditoria.DESACTIVAR_USUARIO, "usuarios",
             afectado != null ? "Usuario: " + afectado.getUsername() : "UsuarioId: " + id);
     }
     
@@ -541,7 +542,7 @@ public class UsuarioService {
         usuarioDAO.delete(usuarioId);
         PermissionManager.getInstance().invalidateUserCache(usuarioId);
         
-        auditoriaService.registrarAccion(usuarioActual, "ELIMINAR_USUARIO",
+        auditoriaService.registrarAccion(usuarioActual, AccionAuditoria.ELIMINAR_USUARIO,
             "usuarios", "UsuarioId: " + usuarioId);
     }
     

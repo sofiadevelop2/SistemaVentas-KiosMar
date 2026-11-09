@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.dao.MovimientoStockDAO;
 import com.kiosco.dao.ProductoDAO;
 import com.kiosco.model.Categoria;
@@ -413,7 +414,7 @@ public class ProductoService {
 
         // 6. Auditoría: se registra después del commit, para no dejar constancia de algo que no se guardó.
         auditoriaService.registrarAccion(usuario, 
-            esNuevo ? "CREAR_PRODUCTO" : "EDITAR_PRODUCTO",
+            esNuevo ? AccionAuditoria.CREAR_PRODUCTO : AccionAuditoria.EDITAR_PRODUCTO,
             "productos", "Producto: " + producto.getNombre());
 
         return resultado;
@@ -499,7 +500,7 @@ public class ProductoService {
         
         productoDAO.cambiarEstado(productoId, activar);
         auditoriaService.registrarAccion(usuario,
-            activar ? "ACTIVAR_PRODUCTO" : "DESACTIVAR_PRODUCTO",
+            activar ? AccionAuditoria.ACTIVAR_PRODUCTO : AccionAuditoria.DESACTIVAR_PRODUCTO,
             "productos", "ProductoId: " + productoId);
     }
     
@@ -535,7 +536,7 @@ public class ProductoService {
         }
         
         productoDAO.delete(productoId);
-        auditoriaService.registrarAccion(usuario, "ELIMINAR_PRODUCTO",
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.ELIMINAR_PRODUCTO,
             "productos", "ProductoId: " + productoId);
     }
 
@@ -664,7 +665,7 @@ public class ProductoService {
 
         // 4) Auditar con filtros usados y precios anteriores.
         if (usr != null) {
-            auditoriaService.registrarAccion(usr, "UPDATE_MASIVO", "productos",
+            auditoriaService.registrarAccion(usr, AccionAuditoria.UPDATE_MASIVO, "productos",
                 "Ajuste " + pct + "% sobre " + ajustes.size() + " producto(s)"
               + " | Categoria: " + (catId != null ? catId : "todas")
               + " | Proveedor: " + (provId != null ? provId : "todos"),

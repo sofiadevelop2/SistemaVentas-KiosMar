@@ -1,5 +1,6 @@
 package com.kiosco.service;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.TipoMovimientoCC;
@@ -171,7 +172,7 @@ public class CuentaCorrienteService {
 
             em.getTransaction().commit();
 
-            auditoriaService.registrarAccion(usuario, "CC_PAGO", "cc_movimientos",
+            auditoriaService.registrarAccion(usuario, AccionAuditoria.CC_PAGO, "cc_movimientos",
                 "CC #" + ccId + " | Monto: $" + monto + " | Forma: " + formaPago);
 
         } catch (Exception e) {
@@ -198,7 +199,7 @@ public class CuentaCorrienteService {
 
         ccDAO.actualizarLimite(ccId, nuevoLimite);
 
-        auditoriaService.registrarAccion(usuario, "UPDATE_LIMITE_CC", "cuentas_corrientes",
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.UPDATE_LIMITE_CC, "cuentas_corrientes",
             "Nuevo límite: $" + nuevoLimite + " para CC ID: " + ccId);
 
     }
