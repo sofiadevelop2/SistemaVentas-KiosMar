@@ -1,5 +1,6 @@
 package com.kiosco.herramientas;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.util.PasswordUtils;
 import com.kiosco.dao.UsuarioDAO;
 import com.kiosco.model.Usuario;
@@ -89,7 +90,7 @@ public final class ResetPasswordEmergencia {
         // 3) Levanta el bloqueo por intentos fallidos (si lo había).
         usuarioDAO.limpiarIntentosFallidos(u.getId());
         // 4) Constancia: el reseteo queda registrado a nombre de la cuenta afectada.
-        auditoria.registrarAccion(u, "RESET_PASSWORD_EMERGENCIA", "usuarios",
+        auditoria.registrarAccion(u, AccionAuditoria.RESET_PASSWORD_EMERGENCIA, "usuarios",
             "Usuario: " + u.getUsername() + " (reseteo por línea de comandos en el equipo)");
         return new Resultado(temporal, !u.isActivo());
     }

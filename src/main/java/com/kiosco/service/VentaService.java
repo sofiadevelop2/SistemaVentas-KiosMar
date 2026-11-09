@@ -1,5 +1,6 @@
 package com.kiosco.service;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.dao.*;
 import com.kiosco.model.*;
 import com.kiosco.infra.HibernateUtil;
@@ -404,7 +405,7 @@ public class VentaService {
         }
 
         // 8. Auditoría
-        auditoriaService.registrarAccion(usuario, "PROCESAR_VENTA",
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.PROCESAR_VENTA,
             "ventas", "VentaId: " + ventaId);
 
         return textoTicket;
@@ -633,7 +634,7 @@ public class VentaService {
         try {
             return TicketTexto.armar(venta, usuario);
         } catch (Exception e) {
-            auditoriaService.registrarAccion(usuario, "ERROR_TICKET",
+            auditoriaService.registrarAccion(usuario, AccionAuditoria.ERROR_TICKET,
                 "ventas", "No se pudo generar ticket para venta #" + ventaId + ": " + e.getMessage());
             return null;
         }
@@ -1052,7 +1053,7 @@ public class VentaService {
 
             em.getTransaction().commit();
 
-            auditoriaService.registrarAccion(usuario, "DEVOLUCION_ITEM", "venta_detalles",
+            auditoriaService.registrarAccion(usuario, AccionAuditoria.DEVOLUCION_ITEM, "venta_detalles",
                 "Venta #" + venta.getNumeroVenta() + " | detalle " + detalleId +
                 " | x" + cantidadADevolver + " | $" + montoDevuelto +
                 " (CC $" + aCuentaCorriente + " | Efectivo $" + aEfectivo

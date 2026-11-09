@@ -165,26 +165,16 @@ public class AuditoriaService {
      * No lanza excepciones: un fallo de auditoría no debe romper la acción principal.
      *
      * @param usuario quien realizó la acción
-     * @param accion  nombre corto de la acción (por ejemplo PROCESAR_VENTA)
+     * @param accion  qué hizo (por ejemplo {@code AccionAuditoria.PROCESAR_VENTA})
      * @param tabla   tabla afectada
      * @param detalle texto libre que describe lo ocurrido
      */
     public void registrarAccion(Usuario usuario, AccionAuditoria accion, String tabla, String detalle) {
-        registrarAccion(usuario, accion.name(), tabla, detalle, null);
-    }
-
-    /** Igual que {@link #registrarAccion(Usuario, AccionAuditoria, String, String)}, con el estado anterior. */
-    public void registrarAccion(Usuario usuario, AccionAuditoria accion, String tabla,
-                                String detalle, String valoresAnteriores) {
-        registrarAccion(usuario, accion.name(), tabla, detalle, valoresAnteriores);
-    }
-
-    public void registrarAccion(Usuario usuario, String accion, String tabla, String detalle) {
-        registrarAccion(usuario, accion, tabla, detalle, null);
+        escribir(usuario, accion.name(), tabla, detalle, null);
     }
 
     /**
-     * Igual que {@link #registrarAccion(Usuario, String, String, String)} pero
+     * Igual que {@link #registrarAccion(Usuario, AccionAuditoria, String, String)} pero
      * guardando además el estado ANTERIOR de lo que se modificó.
      *
      * Es necesario en operaciones que tocan varios registros a la vez: sin el estado
@@ -194,8 +184,14 @@ public class AuditoriaService {
      * @param valoresAnteriores texto libre con el estado previo; para un ajuste
      *        masivo, la lista {@code id:precio} de cada producto afectado.
      */
-    public void registrarAccion(Usuario usuario, String accion, String tabla,
+    public void registrarAccion(Usuario usuario, AccionAuditoria accion, String tabla,
                                 String detalle, String valoresAnteriores) {
+        escribir(usuario, accion.name(), tabla, detalle, valoresAnteriores);
+    }
+
+    /** Guarda la fila de auditoría; si la base falla, solo queda el error en el log. */
+    private void escribir(Usuario usuario, String accion, String tabla,
+                          String detalle, String valoresAnteriores) {
         try {
             auditoriaDAO.insert(usuario.getId(), tabla, 0, accion, valoresAnteriores, detalle, null);
         } catch (SQLException e) {

@@ -1,5 +1,6 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.model.Categoria;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Usuario;
@@ -523,7 +524,7 @@ public class ReporteStockFrame extends JInternalFrame {
                 // Auditoría
                 auditoriaService.registrarAccion(
                     usuarioActual,
-                    "EXPORTAR_REPORTE_STOCK_CSV",
+                    AccionAuditoria.EXPORTAR_REPORTE_STOCK_CSV,
                     "reporte_stock",
                     "Exportación de reporte de stock a CSV"
                 );
@@ -591,7 +592,7 @@ public class ReporteStockFrame extends JInternalFrame {
                 // Auditoría
                 auditoriaService.registrarAccion(
                     usuarioActual,
-                    "EXPORTAR_REPORTE_STOCK_TXT",
+                    AccionAuditoria.EXPORTAR_REPORTE_STOCK_TXT,
                     "reporte_stock",
                     "Archivo: " + fileChooser.getSelectedFile().getName()
                 );

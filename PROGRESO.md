@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 151: Ventas, ResetPasswordEmergencia y Reporte de Stock auditan con el enum (suma EXPORTAR_REPORTE_STOCK_CSV/TXT con frase); AuditoriaService solo acepta AccionAuditoria: ya no se puede escribir un codigo suelto
 - 150: Cuenta Corriente, Cuentas a Pagar, Productos, Proveedores y Usuarios auditan con AccionAuditoria
 - 149: Caja, Categorias, Clientes, Compras y Configuracion auditan con AccionAuditoria (constantes del enum) en vez de texto suelto
 - 148: enum AccionAuditoria: codigo y frase de cada accion en un solo lugar; Logs deja su switch de 50 casos; RESET_PASSWORD_EMERGENCIA ya tiene frase. AccionAuditoriaTest (4). Suite 314
