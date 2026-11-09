@@ -120,10 +120,8 @@ public class CategoriaService {
      * @throws IllegalArgumentException si el nombre falta, es demasiado largo o está duplicado
      */
     public Categoria save(Categoria categoria, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CATEGORIAS_GESTION)) {
-            throw new SinPermisoException(Permisos.CATEGORIAS_GESTION,
-                "No tiene permiso para crear o editar categorias.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CATEGORIAS_GESTION,
+            "No tiene permiso para crear o editar categorias.");
         // Se normaliza el nombre antes de validar
         categoria.setNombre(categoria.getNombre().trim());
 
@@ -154,10 +152,8 @@ public class CategoriaService {
      */
     public void cambiarEstado(Integer categoriaId, boolean activar, Usuario usuario)
             throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CATEGORIAS_GESTION)) {
-            throw new SinPermisoException(Permisos.CATEGORIAS_GESTION,
-                "No tiene permiso para activar o desactivar categorias.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CATEGORIAS_GESTION,
+            "No tiene permiso para activar o desactivar categorias.");
 
         if (!activar) {
             if (categoriaDAO.tieneProductosActivos(categoriaId))
@@ -182,10 +178,8 @@ public class CategoriaService {
      * @throws IllegalStateException si la categoría tiene productos asociados
      */
     public void delete(Integer categoriaId, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CATEGORIAS_GESTION)) {
-            throw new SinPermisoException(Permisos.CATEGORIAS_GESTION,
-                "No tiene permiso para eliminar categorias.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CATEGORIAS_GESTION,
+            "No tiene permiso para eliminar categorias.");
         if (categoriaDAO.tieneProductos(categoriaId))
             throw new IllegalStateException(
                 "No se puede eliminar: la categoría tiene productos asociados.");

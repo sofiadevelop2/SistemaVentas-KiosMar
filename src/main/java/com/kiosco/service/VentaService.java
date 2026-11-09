@@ -374,10 +374,8 @@ public class VentaService {
      * @throws IllegalStateException    si no hay caja abierta, no alcanza el stock o falla la regla de cuenta corriente
      */
     public String procesarVentaCompleta(Venta venta, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.VENTAS_NUEVA)) {
-            throw new SinPermisoException(Permisos.VENTAS_NUEVA,
-                "No tiene permiso para registrar ventas.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.VENTAS_NUEVA,
+            "No tiene permiso para registrar ventas.");
         // 1. Validaciones previas, FUERA de la transacción
         validarPrevioATransaccion(venta, usuario);
 
@@ -655,10 +653,8 @@ public class VentaService {
      * @throws SQLException             si la venta no existe o falla la lectura.
      */
     public String generarTextoTicket(Integer ventaId, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.VENTAS_HISTORIAL)) {
-            throw new SinPermisoException(Permisos.VENTAS_HISTORIAL,
-                "No tiene permiso para ver tickets de ventas.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.VENTAS_HISTORIAL,
+            "No tiene permiso para ver tickets de ventas.");
         if (ventaId == null) {
             throw new IllegalArgumentException("Seleccione una venta para ver el ticket.");
         }
@@ -755,10 +751,8 @@ public class VentaService {
      */
     public List<Venta> findByFecha(java.time.LocalDate desde, java.time.LocalDate hasta, Usuario usuario)
             throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.VENTAS_HISTORIAL)) {
-            throw new SinPermisoException(Permisos.VENTAS_HISTORIAL,
-                "No tiene permiso para ver el historial de ventas.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.VENTAS_HISTORIAL,
+            "No tiene permiso para ver el historial de ventas.");
         return ventaDAO.findByFecha(desde, hasta);
     }
 
@@ -771,10 +765,8 @@ public class VentaService {
      */
     public java.util.Map<Integer, List<VentaPago>> pagosPorVentas(List<Integer> ventaIds, Usuario usuario)
             throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.VENTAS_HISTORIAL)) {
-            throw new SinPermisoException(Permisos.VENTAS_HISTORIAL,
-                "No tiene permiso para ver el historial de ventas.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.VENTAS_HISTORIAL,
+            "No tiene permiso para ver el historial de ventas.");
         return ventaPagoDAO.findByVentaIds(ventaIds);
     }
 
@@ -828,10 +820,8 @@ public class VentaService {
         if (ventaId == null || usuario == null) {
             throw new IllegalArgumentException("Datos insuficientes para anular la venta.");
         }
-        if (!usuarioService.hasPermission(usuario, Permisos.VENTAS_ANULAR)) {
-            throw new SinPermisoException(Permisos.VENTAS_ANULAR,
-                "No tiene permiso para anular ventas.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.VENTAS_ANULAR,
+            "No tiene permiso para anular ventas.");
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
@@ -1019,10 +1009,8 @@ public class VentaService {
         if (cantidadADevolver == null || cantidadADevolver <= 0) {
             throw new IllegalArgumentException("La cantidad a devolver debe ser mayor a cero.");
         }
-        if (!usuarioService.hasPermission(usuario, Permisos.DEVOLVER_VENTAS)) {
-            throw new SinPermisoException(Permisos.DEVOLVER_VENTAS,
-                "No tiene permiso para registrar devoluciones.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.DEVOLVER_VENTAS,
+            "No tiene permiso para registrar devoluciones.");
 
         EntityManager em = HibernateUtil.getEntityManager();
         try {

@@ -350,10 +350,8 @@ public class ProductoService {
     }
 
     private Producto guardar(Producto producto, Integer stockAlAbrir, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION)) {
-            throw new SinPermisoException(Permisos.PRODUCTOS_GESTION,
-                "No tiene permiso para crear o editar productos.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.PRODUCTOS_GESTION,
+            "No tiene permiso para crear o editar productos.");
         // 1. Normalización: se quitan espacios sobrantes para que "Coca " y "Coca" no sean distintos.
         producto.setNombre(producto.getNombre().trim());
         if (producto.getCodigoBarras() != null)
@@ -447,10 +445,8 @@ public class ProductoService {
      */
     public List<MovimientoStock> getMovimientosStock(Usuario usuario, LocalDateTime desde, LocalDateTime hasta)
             throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_STOCK)) {
-            throw new SinPermisoException(Permisos.PRODUCTOS_STOCK,
-                "No tiene permiso para ver los movimientos de stock.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.PRODUCTOS_STOCK,
+            "No tiene permiso para ver los movimientos de stock.");
         return movimientoStockDAO.findByFecha(desde, hasta);
     }
 
@@ -483,10 +479,8 @@ public class ProductoService {
      * @throws IllegalStateException    si al desactivar el stock actual es mayor a cero
      */
     public void cambiarEstado(Integer productoId, boolean activar, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION)) {
-            throw new SinPermisoException(Permisos.PRODUCTOS_GESTION,
-                "No tiene permiso para activar o desactivar productos.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.PRODUCTOS_GESTION,
+            "No tiene permiso para activar o desactivar productos.");
         if (!activar) {
             Producto producto = productoDAO.findById(productoId);
             if (producto == null)
@@ -524,10 +518,8 @@ public class ProductoService {
      * @throws IllegalStateException si el producto tiene ventas o compras registradas
      */
     public void delete(Integer productoId, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION)) {
-            throw new SinPermisoException(Permisos.PRODUCTOS_GESTION,
-                "No tiene permiso para eliminar productos.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.PRODUCTOS_GESTION,
+            "No tiene permiso para eliminar productos.");
         if (productoDAO.tieneHistorial(productoId)) {
             throw new IllegalStateException(
                 "No se puede eliminar: el producto tiene ventas o compras " +
@@ -640,10 +632,8 @@ public class ProductoService {
      */
     public int updatePrecioMasivoPorcentaje(Integer catId, Integer provId, Double pct, Usuario usr)
             throws SQLException {
-        if (!usuarioService.hasPermission(usr, Permisos.PRODUCTOS_PRECIOS)) {
-            throw new SinPermisoException(Permisos.PRODUCTOS_PRECIOS,
-                "No tiene permiso para actualizar precios.");
-        }
+        usuarioService.exigirPermiso(usr, Permisos.PRODUCTOS_PRECIOS,
+            "No tiene permiso para actualizar precios.");
         validarPorcentaje(pct);
 
         // 1) Calcular con la misma cuenta que la vista previa.

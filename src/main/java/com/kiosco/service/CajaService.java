@@ -113,10 +113,8 @@ public class CajaService {
      * @throws SQLException si falla la base; en ese caso se deshace todo (rollback)
      */
     public void abrirCaja(Usuario usuario, BigDecimal montoInicial) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CAJA_APERTURA_CIERRE)) {
-            throw new SinPermisoException(Permisos.CAJA_APERTURA_CIERRE,
-                "No tiene permiso para abrir caja.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CAJA_APERTURA_CIERRE,
+            "No tiene permiso para abrir caja.");
         validarMonto(montoInicial, "El monto de apertura", true);
         if (hayCajaAbierta()) {
             throw new IllegalStateException("Ya existe una caja abierta.");
@@ -189,10 +187,8 @@ public class CajaService {
      * @throws SQLException si falla la base; se deshace todo (rollback)
      */
     public void cerrarCaja(BigDecimal montoFisico, String observaciones, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CAJA_APERTURA_CIERRE)) {
-            throw new SinPermisoException(Permisos.CAJA_APERTURA_CIERRE,
-                "No tiene permiso para cerrar caja.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CAJA_APERTURA_CIERRE,
+            "No tiene permiso para cerrar caja.");
         validarMonto(montoFisico, "El efectivo contado", true);
         CajaTurno turno = getTurnoActivo();
         if (turno == null) {
@@ -338,10 +334,8 @@ public class CajaService {
      * @throws IllegalArgumentException si {@code desde} es posterior a {@code hasta}
      */
     public List<CajaTurno> getHistorialTurnos(LocalDate desde, LocalDate hasta, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CAJA_REPORTES)) {
-            throw new SinPermisoException(Permisos.CAJA_REPORTES,
-                "No tiene permiso para ver el historial de caja.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CAJA_REPORTES,
+            "No tiene permiso para ver el historial de caja.");
         if (desde == null || hasta == null) return getHistorialTurnos(usuario);
         if (desde.isAfter(hasta)) {
             throw new IllegalArgumentException(
@@ -508,10 +502,8 @@ public class CajaService {
      * @throws IllegalStateException si la caja está cerrada
      */
     public void registrarIngreso(BigDecimal monto, String descripcion, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CAJA_MOVIMIENTOS)) {
-            throw new SinPermisoException(Permisos.CAJA_MOVIMIENTOS,
-                "No tiene permiso para registrar movimientos de caja.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CAJA_MOVIMIENTOS,
+            "No tiene permiso para registrar movimientos de caja.");
         // Primero el mensaje de signo propio de esta operación; después escala (2 decimales) y máximo.
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto del ingreso debe ser mayor a $0.");
@@ -529,10 +521,8 @@ public class CajaService {
      * @throws IllegalStateException si la caja está cerrada
      */
     public void registrarEgreso(BigDecimal monto, String descripcion, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CAJA_MOVIMIENTOS)) {
-            throw new SinPermisoException(Permisos.CAJA_MOVIMIENTOS,
-                "No tiene permiso para registrar movimientos de caja.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CAJA_MOVIMIENTOS,
+            "No tiene permiso para registrar movimientos de caja.");
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto del egreso debe ser mayor a $0.");
         validarMonto(monto, "El monto del egreso", false);
@@ -561,10 +551,8 @@ public class CajaService {
      * @throws SinPermisoException si el usuario no tiene CAJA_REPORTES (ver el overload con fechas).
      */
     public List<CajaTurno> getHistorialTurnos(Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CAJA_REPORTES)) {
-            throw new SinPermisoException(Permisos.CAJA_REPORTES,
-                "No tiene permiso para ver el historial de caja.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CAJA_REPORTES,
+            "No tiene permiso para ver el historial de caja.");
         return cajaTurnoDAO.findAll();
     }
 

@@ -216,10 +216,7 @@ public class UsuarioService {
      * necesita leer sin sesión previa.
      */
     private void exigirGestionUsuarios(Usuario usuarioActual, String accion) {
-        if (!hasPermission(usuarioActual, Permisos.USUARIOS_GESTION)) {
-            throw new SinPermisoException(Permisos.USUARIOS_GESTION,
-                "No tiene permiso para " + accion + ".");
-        }
+        exigirPermiso(usuarioActual, Permisos.USUARIOS_GESTION, "No tiene permiso para " + accion + ".");
     }
 
     // --- Validaciones ---
@@ -577,5 +574,16 @@ public class UsuarioService {
     public boolean hasPermission(Usuario usuario, String permiso) {
         if (usuario == null) return false;
         return PermissionManager.getInstance().hasPermission(usuario, permiso);
+    }
+
+    /**
+     * Corta la operación si el usuario no tiene el permiso. Es la primera línea de cada
+     * operación protegida de los services: la regla "quién puede qué" se pide en un solo lugar.
+     *
+     * @param mensaje lo que ve el usuario, por ejemplo "No tiene permiso para anular ventas."
+     * @throws SinPermisoException si no lo tiene
+     */
+    public void exigirPermiso(Usuario usuario, String permiso, String mensaje) {
+        if (!hasPermission(usuario, permiso)) throw new SinPermisoException(permiso, mensaje);
     }
 }
