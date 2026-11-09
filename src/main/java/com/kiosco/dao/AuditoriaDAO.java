@@ -1,7 +1,6 @@
 package com.kiosco.dao;
 
 import com.kiosco.infra.BaseDeDatos;
-import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.Auditoria;
 import com.kiosco.model.Usuario;
 
@@ -9,7 +8,6 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 
 /**
@@ -40,9 +38,7 @@ public class AuditoriaDAO {
      */
     public void insert(Integer usuarioId, String tablaAfectada, Integer registroId, String accion,
                        String valoresAnteriores, String valoresNuevos, String ipAddress) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error al registrar auditoría", em -> {
 
             Auditoria a = new Auditoria();
             // getReference setea el FK usuario_id sin cargar el Usuario completo
@@ -56,13 +52,7 @@ public class AuditoriaDAO {
             // fecha_accion la estampa la BD (DEFAULT CURRENT_TIMESTAMP)
 
             em.persist(a);
-            em.getTransaction().commit();
-        } catch (RuntimeException e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al registrar auditoría: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**

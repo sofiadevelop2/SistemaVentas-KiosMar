@@ -1,14 +1,15 @@
 package com.kiosco.dao;
 
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.infra.HibernateUtil;
+import com.kiosco.model.Rol;
+import com.kiosco.model.Usuario;
+
 import java.sql.SQLException;
 import java.util.List;
 
 import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
-
-import com.kiosco.model.Rol;
-import com.kiosco.model.Usuario;
-import com.kiosco.infra.HibernateUtil;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de los usuarios del
@@ -49,17 +50,11 @@ public class UsuarioDAO {
      * @throws SQLException si falla la consulta
      */
     public List<Usuario> findAll() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en UsuarioDAO.findAll", em ->
+            em.createQuery(
                 "SELECT u FROM Usuario u LEFT JOIN FETCH u.rol ORDER BY u.nombre",
                 Usuario.class
-            ).getResultList();
-        } catch (RuntimeException e) {
-            throw wrap("findAll", e);
-        } finally {
-            em.close();
-        }
+            ).getResultList());
     }
 
     /**
@@ -72,19 +67,13 @@ public class UsuarioDAO {
      * @throws SQLException si falla la consulta
      */
     public List<Usuario> findByFiltro(String filtro) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en UsuarioDAO.findByFiltro", em ->
+            em.createQuery(
                 "SELECT u FROM Usuario u LEFT JOIN FETCH u.rol " +
                 "WHERE u.username LIKE :p OR u.nombre LIKE :p OR u.email LIKE :p " +
                 "ORDER BY u.nombre",
                 Usuario.class
-            ).setParameter("p", "%" + filtro + "%").getResultList();
-        } catch (RuntimeException e) {
-            throw wrap("findByFiltro", e);
-        } finally {
-            em.close();
-        }
+            ).setParameter("p", "%" + filtro + "%").getResultList());
     }
 
     /**
@@ -94,16 +83,11 @@ public class UsuarioDAO {
      * @throws SQLException si falla la consulta
      */
     public Usuario findById(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en UsuarioDAO.findById", em -> {
             // rol es EAGER (se carga junto con el usuario), así que queda disponible
             // aunque el EntityManager se cierre.
             return em.find(Usuario.class, id);
-        } catch (RuntimeException e) {
-            throw wrap("findById", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -117,18 +101,13 @@ public class UsuarioDAO {
      * @throws SQLException si falla la consulta
      */
     public boolean existeUsername(String username, Integer idExcluir) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en UsuarioDAO.existeUsername", em -> {
             String jpql = "SELECT COUNT(u) FROM Usuario u WHERE LOWER(u.username) = LOWER(:username)";
             if (idExcluir != null) jpql += " AND u.id <> :idExcluir";
             TypedQuery<Long> q = em.createQuery(jpql, Long.class).setParameter("username", username);
             if (idExcluir != null) q.setParameter("idExcluir", idExcluir);
             return q.getSingleResult() > 0;
-        } catch (RuntimeException e) {
-            throw wrap("existeUsername", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -140,18 +119,13 @@ public class UsuarioDAO {
      * @throws SQLException si falla la consulta
      */
     public boolean existeEmail(String email, Integer idExcluir) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en UsuarioDAO.existeEmail", em -> {
             String jpql = "SELECT COUNT(u) FROM Usuario u WHERE LOWER(u.email) = LOWER(:email)";
             if (idExcluir != null) jpql += " AND u.id <> :idExcluir";
             TypedQuery<Long> q = em.createQuery(jpql, Long.class).setParameter("email", email);
             if (idExcluir != null) q.setParameter("idExcluir", idExcluir);
             return q.getSingleResult() > 0;
-        } catch (RuntimeException e) {
-            throw wrap("existeEmail", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -168,9 +142,7 @@ public class UsuarioDAO {
      * @throws SQLException si falla el guardado; antes se hace rollback
      */
     public void save(Usuario u) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error en UsuarioDAO.save", em -> {
             if (u.getId() == null) {
                 // INSERT: persiste todos los campos (incluido password y
                 // debe_cambiar_password) y obtiene el id generado.
@@ -193,13 +165,7 @@ public class UsuarioDAO {
                     // password y debe_cambiar_password se dejan intactos.
                 }
             }
-            em.getTransaction().commit();
-        } catch (RuntimeException e) {
-            rollback(em);
-            throw wrap("save", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -231,22 +197,14 @@ public class UsuarioDAO {
      *                      guardado; en ambos casos antes se hace rollback
      */
     public void updatePassword(Integer id, String passwordHash, boolean debeCambiar) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error en UsuarioDAO.updatePassword", em -> {
             Usuario managed = em.find(Usuario.class, id);
             if (managed == null) {
                 throw new IllegalArgumentException("Usuario no encontrado: " + id);
             }
             managed.setPasswordHash(passwordHash);
             managed.setDebeCambiarPassword(debeCambiar);
-            em.getTransaction().commit();
-        } catch (RuntimeException e) {
-            rollback(em);
-            throw wrap("updatePassword", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -258,18 +216,10 @@ public class UsuarioDAO {
      * @throws SQLException si falla el borrado; antes se hace rollback
      */
     public void delete(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error en UsuarioDAO.delete", em -> {
             Usuario managed = em.find(Usuario.class, id);
             if (managed != null) em.remove(managed);
-            em.getTransaction().commit();
-        } catch (RuntimeException e) {
-            rollback(em);
-            throw wrap("delete", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -310,8 +260,8 @@ public class UsuarioDAO {
             em.getTransaction().commit();
             return resultado;
         } catch (RuntimeException e) {
-            rollback(em);
-            throw wrap("registrarIntentoFallido", e);
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw new SQLException("Error en UsuarioDAO.registrarIntentoFallido: " + e.getMessage(), e);
         } finally {
             em.close();
         }
@@ -326,21 +276,13 @@ public class UsuarioDAO {
      * @throws SQLException si falla el guardado; antes se hace rollback
      */
     public void limpiarIntentosFallidos(Integer usuarioId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error en UsuarioDAO.limpiarIntentosFallidos", em -> {
             Usuario managed = em.find(Usuario.class, usuarioId);
             if (managed != null) {
                 managed.setIntentosFallidos(0);
                 managed.setBloqueadoHasta(null);
             }
-            em.getTransaction().commit();
-        } catch (RuntimeException e) {
-            rollback(em);
-            throw wrap("limpiarIntentosFallidos", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -352,18 +294,10 @@ public class UsuarioDAO {
      * @throws SQLException si falla el guardado; antes se hace rollback
      */
     public void toggleActivo(Integer id, boolean activo) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error en UsuarioDAO.toggleActivo", em -> {
             Usuario managed = em.find(Usuario.class, id);
             if (managed != null) managed.setActivo(activo);
-            em.getTransaction().commit();
-        } catch (RuntimeException e) {
-            rollback(em);
-            throw wrap("toggleActivo", e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -373,14 +307,8 @@ public class UsuarioDAO {
      * @throws SQLException si falla la consulta
      */
     public List<Rol> findAllRoles() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery("SELECT r FROM Rol r", Rol.class).getResultList();
-        } catch (RuntimeException e) {
-            throw wrap("findAllRoles", e);
-        } finally {
-            em.close();
-        }
+        return BaseDeDatos.leer("Error en UsuarioDAO.findAllRoles", em ->
+            em.createQuery("SELECT r FROM Rol r", Rol.class).getResultList());
     }
 
     /**
@@ -396,19 +324,13 @@ public class UsuarioDAO {
      * @throws SQLException si falla la consulta
      */
     public Usuario findByUsername(String username) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en UsuarioDAO.findByUsername", em ->
+            em.createQuery(
                 "SELECT u FROM Usuario u LEFT JOIN FETCH u.rol " +
                 "WHERE LOWER(u.username) = LOWER(:username)",
                 Usuario.class
             ).setParameter("username", username)
-             .getResultList().stream().findFirst().orElse(null);
-        } catch (RuntimeException e) {
-            throw wrap("findByUsername", e);
-        } finally {
-            em.close();
-        }
+             .getResultList().stream().findFirst().orElse(null));
     }
 
     /**
@@ -443,8 +365,7 @@ public class UsuarioDAO {
      * @throws SQLException si falla la consulta
      */
     public boolean tieneHistorial(Integer usuarioId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en UsuarioDAO.tieneHistorial", em -> {
             for (String[] referencia : REFERENCIAS_A_USUARIO) {
                 String entidad = referencia[0];
                 String atributo = referencia[1];
@@ -455,25 +376,6 @@ public class UsuarioDAO {
                 if (cantidad > 0) return true;
             }
             return false;
-        } catch (RuntimeException e) {
-            throw wrap("tieneHistorial", e);
-        } finally {
-            em.close();
-        }
-    }
-
-    // ── Helpers ──────────────────────────────────────────────────────────────
-
-    /** Deshace la transacción si todavía está abierta (evita un error al hacer rollback dos veces). */
-    private static void rollback(EntityManager em) {
-        if (em.getTransaction().isActive()) em.getTransaction().rollback();
-    }
-
-    /**
-     * Convierte una excepción de JPA en {@code SQLException}, con el nombre de la operación
-     * en el mensaje y la causa original adjunta.
-     */
-    private static SQLException wrap(String op, RuntimeException e) {
-        return new SQLException("Error en UsuarioDAO." + op + ": " + e.getMessage(), e);
+        });
     }
 }

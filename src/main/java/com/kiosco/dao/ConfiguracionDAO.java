@@ -1,12 +1,13 @@
 package com.kiosco.dao;
 
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.infra.HibernateUtil;
+import com.kiosco.model.Configuracion;
+
 import java.sql.SQLException;
 import java.util.List;
 
 import javax.persistence.EntityManager;
-
-import com.kiosco.infra.HibernateUtil;
-import com.kiosco.model.Configuracion;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de la configuración del
@@ -58,9 +59,7 @@ public class ConfiguracionDAO {
         if (clave == null || clave.trim().isEmpty()) {
             throw new IllegalArgumentException("clave requerida");
         }
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error al guardar la configuración " + clave, em -> {
             List<Configuracion> existentes = em.createQuery(
                 "SELECT c FROM Configuracion c WHERE c.clave = :clave", Configuracion.class)
                 .setParameter("clave", clave)
@@ -72,12 +71,6 @@ public class ConfiguracionDAO {
                 opcion.setValor(valor);
                 if (descripcion != null) opcion.setDescripcion(descripcion);
             }
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al guardar la configuración " + clave + ": " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 }

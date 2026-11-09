@@ -1,7 +1,6 @@
 package com.kiosco.dao;
 
 import com.kiosco.infra.BaseDeDatos;
-import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.CuentaCorriente;
 
 import java.math.BigDecimal;
@@ -109,18 +108,10 @@ public class CuentaCorrienteDAO {
      *                      transacción)
      */
     public void actualizarLimite(Integer ccId, BigDecimal nuevoLimite) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error en actualizarLimite", em -> {
             CuentaCorriente cc = em.find(CuentaCorriente.class, ccId);
             if (cc != null) cc.setLimiteCredito(nuevoLimite);
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error en actualizarLimite: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
 }

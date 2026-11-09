@@ -1,7 +1,6 @@
 package com.kiosco.dao;
 
 import com.kiosco.infra.BaseDeDatos;
-import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.MovimientoStock;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Usuario;
@@ -96,19 +95,7 @@ public class MovimientoStockDAO {
      *                      transacción)
      */
     public MovimientoStock save(MovimientoStock mov) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
-            mov.setProducto(em.getReference(Producto.class, mov.getProducto().getId()));
-            mov.setUsuario(em.getReference(Usuario.class, mov.getUsuario().getId()));
-            em.persist(mov);
-            em.getTransaction().commit();
-            return mov;
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al guardar movimiento de stock: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        BaseDeDatos.enTransaccion("Error al guardar movimiento de stock", em -> save(mov, em));
+        return mov;
     }
 }
