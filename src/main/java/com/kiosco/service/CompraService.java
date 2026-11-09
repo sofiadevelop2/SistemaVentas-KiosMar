@@ -183,10 +183,8 @@ public class CompraService {
      * @throws IllegalStateException si ya estaba cancelada
      */
     public BigDecimal cancelarCompra(Integer compraId, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.COMPRAS_ANULAR)) {
-            throw new SinPermisoException(Permisos.COMPRAS_ANULAR,
-                "No tiene permiso para cancelar compras.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.COMPRAS_ANULAR,
+            "No tiene permiso para cancelar compras.");
         Compra compra = compraDAO.findById(compraId);
 
         if (compra == null)
@@ -255,10 +253,8 @@ public class CompraService {
      * @throws SinPermisoException si el usuario no tiene COMPRAS_HISTORIAL.
      */
     public List<Compra> findByFecha(LocalDateTime fechaInicio, LocalDateTime fechaFin, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.COMPRAS_HISTORIAL)) {
-            throw new SinPermisoException(Permisos.COMPRAS_HISTORIAL,
-                "No tiene permiso para ver el historial de compras.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.COMPRAS_HISTORIAL,
+            "No tiene permiso para ver el historial de compras.");
         return compraDAO.findByFecha(fechaInicio, fechaFin);
     }
 
@@ -403,10 +399,8 @@ public class CompraService {
      *         en efectivo y la caja está cerrada
      */
     public void registrarCompra(Compra compra, List<CompraPago> pagos, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.COMPRAS_NUEVA)) {
-            throw new SinPermisoException(Permisos.COMPRAS_NUEVA,
-                "No tiene permiso para registrar compras.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.COMPRAS_NUEVA,
+            "No tiene permiso para registrar compras.");
         if (pagos == null) pagos = new ArrayList<>();
 
         // 2) y 3) Precios válidos y total a partir de los detalles

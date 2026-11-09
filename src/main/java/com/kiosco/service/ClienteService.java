@@ -85,10 +85,8 @@ public class ClienteService {
      * @throws IllegalStateException si se quiere desactivar y tiene saldo de deuda en cuenta corriente
      */
     public void cambiarEstado(Integer id, boolean activar, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CLIENTES_ELIMINAR)) {
-            throw new SinPermisoException(Permisos.CLIENTES_ELIMINAR,
-                "No tiene permiso para activar o desactivar clientes.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CLIENTES_ELIMINAR,
+            "No tiene permiso para activar o desactivar clientes.");
         // Un cliente con deuda pendiente no puede desactivarse
         if (!activar) {
             if (clienteDAO.tieneDeudaActiva(id)) {
@@ -119,10 +117,8 @@ public class ClienteService {
      * @throws IllegalStateException si el cliente tiene historial de ventas o de cuenta corriente
      */
     public void deleteFisico(Integer id, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CLIENTES_ELIMINAR)) {
-            throw new SinPermisoException(Permisos.CLIENTES_ELIMINAR,
-                "No tiene permiso para eliminar clientes.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CLIENTES_ELIMINAR,
+            "No tiene permiso para eliminar clientes.");
         if (clienteDAO.tieneHistorial(id)) {
             throw new IllegalStateException(
                 "No se puede eliminar: el cliente tiene historial de ventas " +
@@ -201,10 +197,8 @@ public class ClienteService {
      * @throws IllegalArgumentException si algún dato es inválido o está duplicado
      */
     public Cliente save(Cliente cliente, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CLIENTES_GESTION)) {
-            throw new SinPermisoException(Permisos.CLIENTES_GESTION,
-                "No tiene permiso para crear o editar clientes.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CLIENTES_GESTION,
+            "No tiene permiso para crear o editar clientes.");
         // 1. Normalización (siempre antes de validar)
         cliente.setNombre(cliente.getNombre().trim());
         cliente.setApellido(cliente.getApellido().trim());

@@ -115,10 +115,8 @@ public class ProveedorService {
      * @throws SQLException             si falla el guardado
      */
     public Proveedor save(Proveedor proveedor, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.PROVEEDORES_GESTION)) {
-            throw new SinPermisoException(Permisos.PROVEEDORES_GESTION,
-                "No tiene permiso para crear o editar proveedores.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.PROVEEDORES_GESTION,
+            "No tiene permiso para crear o editar proveedores.");
         // 1) Normalización
         proveedor.setNombre(proveedor.getNombre().trim());
         if (proveedor.getCuit() != null && !proveedor.getCuit().trim().isEmpty())
@@ -154,10 +152,8 @@ public class ProveedorService {
      * @throws IllegalStateException si al desactivar tiene compras pendientes
      */
     public void cambiarEstado(Integer proveedorId, boolean activar, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.PROVEEDORES_GESTION)) {
-            throw new SinPermisoException(Permisos.PROVEEDORES_GESTION,
-                "No tiene permiso para activar o desactivar proveedores.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.PROVEEDORES_GESTION,
+            "No tiene permiso para activar o desactivar proveedores.");
         if (!activar) {
             // Solo desactivar tiene restricción: se consulta si hay compras pendientes.
             boolean tieneDeuda = proveedorDAO.tieneComprasPendientes(proveedorId);
@@ -183,10 +179,8 @@ public class ProveedorService {
      * @throws IllegalStateException si el proveedor tiene compras o productos asociados
      */
     public void delete(Integer proveedorId, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.PROVEEDORES_GESTION)) {
-            throw new SinPermisoException(Permisos.PROVEEDORES_GESTION,
-                "No tiene permiso para eliminar proveedores.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.PROVEEDORES_GESTION,
+            "No tiene permiso para eliminar proveedores.");
         if (proveedorDAO.tieneHistorial(proveedorId))
             throw new IllegalStateException(
                 "No se puede eliminar: el proveedor tiene compras registradas " +

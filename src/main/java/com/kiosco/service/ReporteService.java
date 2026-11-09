@@ -46,10 +46,8 @@ public class ReporteService {
      * Administrador y Encargado, no Vendedor.
      */
     private void exigirVerReportes(Usuario usuario) {
-        if (!usuarioService.hasPermission(usuario, Permisos.REPORTES_VER)) {
-            throw new SinPermisoException(Permisos.REPORTES_VER,
-                "No tiene permiso para ver reportes.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.REPORTES_VER,
+            "No tiene permiso para ver reportes.");
     }
 
     /**

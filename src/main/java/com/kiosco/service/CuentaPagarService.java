@@ -102,10 +102,8 @@ public class CuentaPagarService {
      * @throws IllegalStateException    si el pago es en efectivo y no hay un turno de caja abierto
      */
     public void registrarPago(Integer compraId, BigDecimal monto, String formaPago, String referencia, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CUENTAS_PAGAR)) {
-            throw new SinPermisoException(Permisos.CUENTAS_PAGAR,
-                "No tiene permiso para registrar pagos a proveedores.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_PAGAR,
+            "No tiene permiso para registrar pagos a proveedores.");
         // 1) Validar el importe antes de abrir la transacción: no hace falta tocar la base para saber que no sirve.
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto del pago debe ser mayor a cero.");
@@ -182,10 +180,8 @@ public class CuentaPagarService {
      *                                  efectivo y no hay turno de caja abierto
      */
     public void anularPago(Integer pagoId, Usuario usuario) throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CUENTAS_PAGAR)) {
-            throw new SinPermisoException(Permisos.CUENTAS_PAGAR,
-                "No tiene permiso para anular pagos a proveedores.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_PAGAR,
+            "No tiene permiso para anular pagos a proveedores.");
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
