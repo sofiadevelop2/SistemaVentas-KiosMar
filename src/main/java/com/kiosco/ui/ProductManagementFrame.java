@@ -12,6 +12,7 @@ import com.kiosco.util.Formato;
 import java.awt.Color;
 import java.awt.Component;
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -104,7 +105,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     }
 
     @Override
-    protected List<Producto> buscar(String texto, boolean mostrarInactivos) throws Exception {
+    protected List<Producto> buscar(String texto, boolean mostrarInactivos) throws SQLException {
         cargarCategorias();
         actualizarContadorStockBajo();
         if (filtroStockBajo) return productoService.obtenerBajoStockMinimo();
@@ -177,7 +178,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     }
 
     @Override
-    protected void editar(Producto fila) throws Exception {
+    protected void editar(Producto fila) throws SQLException {
         Producto p = productoService.findById(fila.getId());
         if (p == null) throw new IllegalStateException("No se encontró el producto.");
         ProductoEditFrame f = new ProductoEditFrame(SwingUtilities.getWindowAncestor(this), p, usuarioActual);
@@ -190,9 +191,9 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     }
 
     /** cambiarEstado aplica la regla "no se desactiva con stock" y lo audita como baja. */
-    @Override protected void desactivar(Producto p) throws Exception { productoService.cambiarEstado(p.getId(), false, usuarioActual); }
-    @Override protected void reactivar(Producto p) throws Exception { productoService.cambiarEstado(p.getId(), true, usuarioActual); }
-    @Override protected void eliminar(Producto p) throws Exception { productoService.delete(p.getId(), usuarioActual); }
+    @Override protected void desactivar(Producto p) throws SQLException { productoService.cambiarEstado(p.getId(), false, usuarioActual); }
+    @Override protected void reactivar(Producto p) throws SQLException { productoService.cambiarEstado(p.getId(), true, usuarioActual); }
+    @Override protected void eliminar(Producto p) throws SQLException { productoService.delete(p.getId(), usuarioActual); }
 
     // ── Filtros rápidos y combo ──────────────────────────────────────────────
 
@@ -240,7 +241,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         }
     }
 
-    private void cargarCategorias() throws Exception {
+    private void cargarCategorias() throws SQLException {
         if (cmbCategoria.getItemCount() > 0) return;
         llenandoCombo = true;
         try {

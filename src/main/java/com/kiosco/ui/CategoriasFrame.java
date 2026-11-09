@@ -5,12 +5,14 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.CategoriaService;
 import com.kiosco.ui.soporte.ListadoAbm;
 
-import javax.swing.JTable;
-import javax.swing.SwingUtilities;
 import java.awt.Window;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 
 /**
  * ABM de categorías de productos. La pantalla (filtros, botonera, tabla, baja, errores) la arma
@@ -45,7 +47,7 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
     @Override protected int columnaEstado() { return 2; }
 
     @Override
-    protected List<Categoria> buscar(String texto, boolean mostrarInactivos) throws Exception {
+    protected List<Categoria> buscar(String texto, boolean mostrarInactivos) throws SQLException {
         List<Categoria> lista = texto.isEmpty() ? categoriaService.findAll() : categoriaService.findByNombre(texto);
         // Una sola consulta trae los conteos de todas las categorías (evita una consulta por fila).
         conteos = categoriaService.contarProductosPorCategoria();
@@ -70,7 +72,7 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
 
     /** Alta: diálogo vacío; si se confirma, el service valida y guarda. */
     @Override
-    protected void nuevo() throws Exception {
+    protected void nuevo() throws SQLException {
         CategoriaDialog dialog = new CategoriaDialog(ventana(), "Nueva Categoría", null);
         dialog.setVisible(true);
         if (dialog.isConfirmed()) categoriaService.save(dialog.getCategoria(), usuarioActual);
@@ -78,7 +80,7 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
 
     /** Edición: se relee la categoría por id para editar el dato vigente y no la copia de la tabla. */
     @Override
-    protected void editar(Categoria fila) throws Exception {
+    protected void editar(Categoria fila) throws SQLException {
         Categoria cat = categoriaService.findById(fila.getId());
         if (cat == null) throw new IllegalStateException("No se encontró la categoría.");
         CategoriaDialog dialog = new CategoriaDialog(ventana(), "Editar Categoría", cat);
@@ -86,9 +88,9 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
         if (dialog.isConfirmed()) categoriaService.save(dialog.getCategoria(), usuarioActual);
     }
 
-    @Override protected void desactivar(Categoria c) throws Exception { categoriaService.cambiarEstado(c.getId(), false, usuarioActual); }
-    @Override protected void reactivar(Categoria c) throws Exception { categoriaService.cambiarEstado(c.getId(), true, usuarioActual); }
-    @Override protected void eliminar(Categoria c) throws Exception { categoriaService.delete(c.getId(), usuarioActual); }
+    @Override protected void desactivar(Categoria c) throws SQLException { categoriaService.cambiarEstado(c.getId(), false, usuarioActual); }
+    @Override protected void reactivar(Categoria c) throws SQLException { categoriaService.cambiarEstado(c.getId(), true, usuarioActual); }
+    @Override protected void eliminar(Categoria c) throws SQLException { categoriaService.delete(c.getId(), usuarioActual); }
 
     /**
      * Texto de la columna "Productos": activos y, si los hay, inactivos. Se muestran ambos porque

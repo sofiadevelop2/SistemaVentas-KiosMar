@@ -2,16 +2,18 @@ package com.kiosco.ui.soporte;
 
 import com.kiosco.model.Usuario;
 
+import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
-import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Consumer;
 
 /**
  * Molde común de las pantallas de ABM (alta, baja y modificación): Categorías, Proveedores,
@@ -76,18 +78,18 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     /** Posición de la columna Estado dentro de {@link #columnas()}, o -1 si no tiene. */
     protected abstract int columnaEstado();
     /** Lo que se lista según el texto buscado y si se piden también los inactivos. */
-    protected abstract List<T> buscar(String texto, boolean mostrarInactivos) throws Exception;
+    protected abstract List<T> buscar(String texto, boolean mostrarInactivos) throws SQLException;
     protected abstract Integer id(T item);
     protected abstract String nombre(T item);
     protected abstract boolean estaActivo(T item);
     /** Valores de las columnas visibles, en el orden de {@link #columnas()}. */
     protected abstract Object[] fila(T item);
 
-    protected abstract void nuevo() throws Exception;
-    protected abstract void editar(T item) throws Exception;
-    protected abstract void desactivar(T item) throws Exception;
-    protected abstract void reactivar(T item) throws Exception;
-    protected abstract void eliminar(T item) throws Exception;
+    protected abstract void nuevo() throws SQLException;
+    protected abstract void editar(T item) throws SQLException;
+    protected abstract void desactivar(T item) throws SQLException;
+    protected abstract void reactivar(T item) throws SQLException;
+    protected abstract void eliminar(T item) throws SQLException;
 
     // ── Ganchos opcionales ───────────────────────────────────────────────────
 
@@ -241,11 +243,11 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
 
     /** Acción sobre un registro que puede fallar (la base muestra el error). */
     @FunctionalInterface
-    public interface Accion<T> { void ejecutar(T item) throws Exception; }
+    public interface Accion<T> { void ejecutar(T item) throws SQLException; }
 
     /** Tarea que puede fallar (la base muestra el error). */
     @FunctionalInterface
-    protected interface Tarea { void correr() throws Exception; }
+    protected interface Tarea { void correr() throws SQLException; }
 
     // ── Comportamiento común ─────────────────────────────────────────────────
 
@@ -294,13 +296,13 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         }
     }
 
-    private void nuevoYRecargar() throws Exception {
+    private void nuevoYRecargar() throws SQLException {
         nuevo();
         recargar();
     }
 
     /** Baja con el diálogo único: desactivar o eliminar; con una fila inactiva, reactivar. */
-    private void baja(T item) throws Exception {
+    private void baja(T item) throws SQLException {
         if (!estaActivo(item)) {
             reactivar(item);
             recargar();

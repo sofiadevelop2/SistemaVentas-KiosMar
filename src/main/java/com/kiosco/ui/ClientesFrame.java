@@ -6,6 +6,7 @@ import com.kiosco.service.ClienteService;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.ListadoAbm;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,7 +45,7 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
 
     /** Activos y, si se pide, también los dados de baja (igual que en las demás pantallas). */
     @Override
-    protected List<Cliente> buscar(String texto, boolean mostrarInactivos) throws Exception {
+    protected List<Cliente> buscar(String texto, boolean mostrarInactivos) throws SQLException {
         List<Cliente> lista = new ArrayList<>(clienteService.findByFiltroGlobal(texto, false));
         if (mostrarInactivos) lista.addAll(clienteService.findByFiltroGlobal(texto, true));
         return lista;
@@ -59,7 +60,7 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
     }
 
     @Override
-    protected void nuevo() throws Exception {
+    protected void nuevo() throws SQLException {
         ClienteDialog dialog = new ClienteDialog(SwingUtilities.getWindowAncestor(this), "Nuevo Cliente", new Cliente());
         dialog.setVisible(true);
         if (dialog.isConfirmed()) {
@@ -70,7 +71,7 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
 
     /** Edición: se relee por id para editar el dato vigente y no la copia de la tabla. */
     @Override
-    protected void editar(Cliente fila) throws Exception {
+    protected void editar(Cliente fila) throws SQLException {
         Cliente c = clienteService.findById(fila.getId());
         if (c == null) throw new IllegalStateException("No se encontró el cliente.");
         ClienteDialog dialog = new ClienteDialog(SwingUtilities.getWindowAncestor(this), "Editar Cliente", c);
@@ -81,7 +82,7 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
         }
     }
 
-    @Override protected void desactivar(Cliente c) throws Exception { clienteService.cambiarEstado(c.getId(), false, usuarioActual); }
-    @Override protected void reactivar(Cliente c) throws Exception { clienteService.cambiarEstado(c.getId(), true, usuarioActual); }
-    @Override protected void eliminar(Cliente c) throws Exception { clienteService.deleteFisico(c.getId(), usuarioActual); }
+    @Override protected void desactivar(Cliente c) throws SQLException { clienteService.cambiarEstado(c.getId(), false, usuarioActual); }
+    @Override protected void reactivar(Cliente c) throws SQLException { clienteService.cambiarEstado(c.getId(), true, usuarioActual); }
+    @Override protected void eliminar(Cliente c) throws SQLException { clienteService.deleteFisico(c.getId(), usuarioActual); }
 }
