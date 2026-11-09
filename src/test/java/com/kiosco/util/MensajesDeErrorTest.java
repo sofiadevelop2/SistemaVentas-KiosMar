@@ -41,7 +41,7 @@ public class MensajesDeErrorTest {
     }
 
     /**
-     * Con la base caída, PermissionManager no puede leer el permiso y lo niega: el usuario no
+     * Con la base caída, GestorDePermisos no puede leer el permiso y lo niega: el usuario no
      * tiene que ver "Acción no autorizada" sino el aviso de conexión. Con la base andando, un
      * rechazo es un rechazo real.
      */

@@ -133,7 +133,7 @@ public class VentaServiceTest {
         }
     }
 
-    /** Crea un usuario con un rol nuevo sin ninguna fila en roles_permisos: {@code hasPermission()} siempre da false. */
+    /** Crea un usuario con un rol nuevo sin ninguna fila en roles_permisos: {@code tienePermiso()} siempre da false. */
     private Usuario crearUsuarioSinPermisos(String username) {
         EntityManager em = HibernateUtil.getEntityManager();
         try {

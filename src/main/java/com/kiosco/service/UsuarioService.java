@@ -11,7 +11,7 @@ import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
 import com.kiosco.util.PasswordPolicy;
 import com.kiosco.util.PasswordUtils;
-import com.kiosco.infra.PermissionManager;
+import com.kiosco.infra.GestorDePermisos;
 import com.kiosco.util.ValidationUtils;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
@@ -21,7 +21,7 @@ import com.kiosco.constants.SinPermisoException;
  * inicio de sesión, alta y edición, cambio y reseteo de contraseña, baja, y consulta de
  * permisos por rol. Colabora con {@code UsuarioDAO} (DAO = clase de acceso a datos: la que
  * lee y escribe la tabla de usuarios), con {@code AuditoriaService} y con
- * {@code PermissionManager} (responde qué puede hacer cada rol).
+ * {@code GestorDePermisos} (responde qué puede hacer cada rol).
  *
  * <p>Reglas de seguridad:</p>
  * <ul>
@@ -324,7 +324,7 @@ public class UsuarioService {
 
         // Los permisos se guardan en una caché por unos minutos; se invalida para que un
         // cambio de rol o de datos rija de inmediato.
-        PermissionManager.getInstance().invalidateUserCache(usuario.getId());
+        GestorDePermisos.instancia().olvidarPermisosDe(usuario.getId());
 
         auditoriaService.registrarAccion(usuarioActual,
             esNuevo ? AccionAuditoria.CREAR_USUARIO : AccionAuditoria.EDITAR_USUARIO,
@@ -507,7 +507,7 @@ public class UsuarioService {
     public void cambiarEstado(Integer id, boolean activo, Usuario usuarioActual) throws SQLException {
         exigirGestionUsuarios(usuarioActual, "activar o desactivar usuarios");
         usuarioDAO.cambiarEstado(id, activo);
-        PermissionManager.getInstance().invalidateUserCache(id);
+        GestorDePermisos.instancia().olvidarPermisosDe(id);
         Usuario afectado = usuarioDAO.findById(id);
         auditoriaService.registrarAccion(usuarioActual,
             activo ? AccionAuditoria.ACTIVAR_USUARIO : AccionAuditoria.DESACTIVAR_USUARIO, "usuarios",
@@ -537,7 +537,7 @@ public class UsuarioService {
                 "(ventas, compras, caja, stock, fiado o auditoría). Desactivalo.");
         
         usuarioDAO.delete(usuarioId);
-        PermissionManager.getInstance().invalidateUserCache(usuarioId);
+        GestorDePermisos.instancia().olvidarPermisosDe(usuarioId);
         
         auditoriaService.registrarAccion(usuarioActual, AccionAuditoria.ELIMINAR_USUARIO,
             "usuarios", "UsuarioId: " + usuarioId);
@@ -573,13 +573,9 @@ public class UsuarioService {
      */
     public boolean tienePermiso(Usuario usuario, String permiso) {
         if (usuario == null) return false;
-        return PermissionManager.getInstance().hasPermission(usuario, permiso);
+        return GestorDePermisos.instancia().tienePermiso(usuario, permiso);
     }
 
-    /** Nombre anterior de {@link #tienePermiso}; se borra cuando ninguna pantalla lo use. */
-    public boolean hasPermission(Usuario usuario, String permiso) {
-        return tienePermiso(usuario, permiso);
-    }
 
     /**
      * Corta la operación si el usuario no tiene el permiso. Es la primera línea de cada

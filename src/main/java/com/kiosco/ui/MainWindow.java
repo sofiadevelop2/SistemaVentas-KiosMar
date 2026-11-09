@@ -49,7 +49,7 @@ import javax.swing.plaf.basic.BasicInternalFrameUI;
  *
  * <p>Colabora con {@code CajaService} (estado de la caja), {@code UsuarioService} (verificar la
  * contraseña en el bloqueo y volver al login) y {@code SesionActual} (usuario logueado, que es
- * la fuente de verdad de la sesión). Los permisos se consultan con {@code Usuario.hasPermission}.
+ * la fuente de verdad de la sesión). Los permisos se consultan con {@code UsuarioService.tienePermiso}.
  */
 public class MainWindow extends JFrame {
 
@@ -173,7 +173,7 @@ public class MainWindow extends JFrame {
      * con la misma guarda de permiso que su botón correspondiente.
      *
      * Los permisos provienen de roles_permisos vía UsuarioService.tienePermiso()
-     * (PermissionManager, con caché).
+     * (GestorDePermisos, con caché).
      *
      * Ocultar un ítem es solo una comodidad de la interfaz: la seguridad real la aplican los
      * services, que vuelven a verificar el permiso en cada operación.

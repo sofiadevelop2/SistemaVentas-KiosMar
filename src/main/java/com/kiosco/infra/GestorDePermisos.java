@@ -29,39 +29,39 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * Para no consultar la base en cada clic, los permisos de cada usuario se guardan en una
  * caché con TTL (tiempo de vida) de 5 minutos, que se puede invalidar con
- * {@link #invalidateUserCache}. Es un singleton: hay una única instancia compartida por
- * toda la aplicación, obtenida con {@link #getInstance()}. Colabora con {@code Usuario}.
+ * {@link #olvidarPermisosDe}. Es un singleton: hay una única instancia compartida por
+ * toda la aplicación, obtenida con {@link #instancia()}. Colabora con {@code Usuario}.
  */
-public class PermissionManager {
+public class GestorDePermisos {
     private static final org.slf4j.Logger log =
-        org.slf4j.LoggerFactory.getLogger(PermissionManager.class);
+        org.slf4j.LoggerFactory.getLogger(GestorDePermisos.class);
 
     // Única instancia compartida (patrón singleton).
-    private static PermissionManager instance;
+    private static GestorDePermisos unica;
 
     // Caché de permisos por usuario: id de usuario -> permisos en MAYÚSCULAS.
-    private final Map<Integer, Set<String>> userPermissionCache;
+    private final Map<Integer, Set<String>> permisosPorUsuario;
 
     // TTL de caché: 5 minutos. Es también el tiempo máximo que tarda en notarse un cambio de
     // permisos hecho en la base si nadie invalida la caché a mano.
-    private static final long CACHE_TTL = 5 * 60 * 1000;
+    private static final long VIGENCIA_CACHE_MS = 5 * 60 * 1000;
 
     // Momento (en milisegundos) en que se cargó la caché de cada usuario, por id de usuario.
-    private final Map<Integer, Long> cacheUpdateTime;
+    private final Map<Integer, Long> horaDeCarga;
 
-    // Constructor privado: sólo getInstance() crea el objeto. Se usan mapas concurrentes
+    // Constructor privado: sólo instancia() crea el objeto. Se usan mapas concurrentes
     // porque distintas pantallas pueden consultar permisos desde hilos distintos.
-    private PermissionManager() {
-        this.userPermissionCache  = new ConcurrentHashMap<>();
-        this.cacheUpdateTime      = new ConcurrentHashMap<>();
+    private GestorDePermisos() {
+        this.permisosPorUsuario  = new ConcurrentHashMap<>();
+        this.horaDeCarga      = new ConcurrentHashMap<>();
     }
 
     /** Devuelve la instancia única, creándola la primera vez ({@code synchronized} evita que dos hilos creen dos). */
-    public static synchronized PermissionManager getInstance() {
-        if (instance == null) {
-            instance = new PermissionManager();
+    public static synchronized GestorDePermisos instancia() {
+        if (unica == null) {
+            unica = new GestorDePermisos();
         }
-        return instance;
+        return unica;
     }
 
     /**
@@ -72,18 +72,18 @@ public class PermissionManager {
      * error de base que dejar pasar una que no corresponde.
      *
      * @param usuario    quien intenta la acción
-     * @param permission nombre del permiso (por ejemplo {@code USUARIOS_GESTION})
+     * @param permiso nombre del permiso (por ejemplo {@code USUARIOS_GESTION})
      */
-    public boolean hasPermission(Usuario usuario, String permission) {
-        if (usuario == null || permission == null || permission.trim().isEmpty()) return false;
+    public boolean tienePermiso(Usuario usuario, String permiso) {
+        if (usuario == null || permiso == null || permiso.trim().isEmpty()) return false;
         try {
-            return getUserPermissions(usuario.getId()).contains(permission.toUpperCase());
+            return permisosDe(usuario.getId()).contains(permiso.toUpperCase());
         } catch (Exception e) {
             // Nivel ERROR y no WARN: al fallar se deniega el acceso (falla del lado seguro), pero
             // un problema de base le llega al usuario como "no tenés permiso"; este log permite
             // distinguir ambos casos.
             log.error("Fallo al verificar el permiso '{}'; se deniega por seguridad: {}",
-                    permission, e.getMessage(), e);
+                    permiso, e.getMessage(), e);
             return false;
         }
     }
@@ -94,18 +94,18 @@ public class PermissionManager {
      * Un usuario tiene exactamente un rol, así que sus permisos son los de ese rol. El
      * resultado se guarda en la caché junto con la hora de carga.
      *
-     * @param userId id del usuario
+     * @param usuarioId id del usuario
      * @return conjunto de nombres de permiso en MAYÚSCULAS (vacío si no tiene ninguno)
      * @throws SQLException si falla la lectura en la base
      */
-    public Set<String> getUserPermissions(int userId) throws SQLException {
-        if (isCacheValid(userId)) return userPermissionCache.get(userId);
+    public Set<String> permisosDe(int usuarioId) throws SQLException {
+        if (cacheVigente(usuarioId)) return permisosPorUsuario.get(usuarioId);
 
-        Set<String> permissions = leerPermisosDelRol(userId);
+        Set<String> permisos = leerPermisosDelRol(usuarioId);
 
-        userPermissionCache.put(userId, permissions);
-        cacheUpdateTime.put(userId, System.currentTimeMillis());
-        return permissions;
+        permisosPorUsuario.put(usuarioId, permisos);
+        horaDeCarga.put(usuarioId, System.currentTimeMillis());
+        return permisos;
     }
 
     /**
@@ -116,12 +116,12 @@ public class PermissionManager {
      * devolver la conexión al pool aunque la consulta falle. Es una lectura: no abre
      * transacción. Los errores de JPA se re-lanzan como SQLException.
      */
-    private Set<String> leerPermisosDelRol(int userId) throws SQLException {
+    private Set<String> leerPermisosDelRol(int usuarioId) throws SQLException {
         return BaseDeDatos.leer("Error consultando permisos/roles", em -> {
             List<String> nombres = em.createQuery(
                 "SELECT DISTINCT p.nombre FROM Usuario u JOIN u.rol r JOIN r.permisos p " +
                 "WHERE u.id = :id AND u.activo = true", String.class)
-                .setParameter("id", userId)
+                .setParameter("id", usuarioId)
                 .getResultList();
             Set<String> enMayusculas = new HashSet<>();
             for (String nombre : nombres) {
@@ -137,15 +137,15 @@ public class PermissionManager {
      * un usuario, para que el cambio (por ejemplo de rol) rija de inmediato y no recién al
      * vencer el TTL.
      */
-    public void invalidateUserCache(int userId) {
-        userPermissionCache.remove(userId);
-        cacheUpdateTime.remove(userId);
+    public void olvidarPermisosDe(int usuarioId) {
+        permisosPorUsuario.remove(usuarioId);
+        horaDeCarga.remove(usuarioId);
     }
 
-    /** La caché de un usuario vale si existe y se cargó hace menos de {@link #CACHE_TTL}. */
-    private boolean isCacheValid(int userId) {
-        Long last = cacheUpdateTime.get(userId);
-        return last != null && (System.currentTimeMillis() - last) < CACHE_TTL;
+    /** La caché de un usuario vale si existe y se cargó hace menos de {@link #VIGENCIA_CACHE_MS}. */
+    private boolean cacheVigente(int usuarioId) {
+        Long last = horaDeCarga.get(usuarioId);
+        return last != null && (System.currentTimeMillis() - last) < VIGENCIA_CACHE_MS;
     }
 
 }

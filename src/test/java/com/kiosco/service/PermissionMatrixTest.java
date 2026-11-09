@@ -4,7 +4,7 @@ import com.kiosco.constants.Permisos;
 import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
 import com.kiosco.infra.HibernateUtil;
-import com.kiosco.infra.PermissionManager;
+import com.kiosco.infra.GestorDePermisos;
 
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -26,14 +26,14 @@ import static org.junit.Assert.*;
  *
  * <p>Qué se verifica:</p>
  * <ul>
- *   <li>Que lo que responde {@code PermissionManager} para cada combinación rol/permiso
+ *   <li>Que lo que responde {@code GestorDePermisos} para cada combinación rol/permiso
  *       coincide con la matriz esperada, que es una copia 1:1 de los
  *       {@code INSERT INTO roles_permisos} de {@code database/schema.sql}. Si cambia qué
  *       rol tiene qué permiso y este test no se actualiza junto con {@code schema.sql}, falla:
  *       es la señal de que ambos divergieron.</li>
  *   <li>Que cada constante de {@code Permisos} existe con el mismo nombre en la tabla
  *       {@code permisos}.</li>
- *   <li>Que la caché de permisos de {@code PermissionManager} se puede invalidar.</li>
+ *   <li>Que la caché de permisos de {@code GestorDePermisos} se puede invalidar.</li>
  * </ul>
  *
  * <p>Escenario: H2 es una base de datos en memoria que reemplaza a MySQL en las pruebas
@@ -82,7 +82,7 @@ public class PermissionMatrixTest {
         } finally {
             em.close();
         }
-        // La caché de permisos de PermissionManager se indexa por id de usuario. Como H2
+        // La caché de permisos de GestorDePermisos se indexa por id de usuario. Como H2
         // asigna ids nuevos (AUTO_INCREMENT) a cada usuario creado, ningún test hereda
         // permisos cacheados de otro.
     }
@@ -148,7 +148,7 @@ public class PermissionMatrixTest {
 
     /**
      * Compara, permiso por permiso y rol por rol, la matriz esperada con lo que responde
-     * {@code PermissionManager.hasPermission}. Acumula todas las diferencias en un solo
+     * {@code GestorDePermisos.tienePermiso}. Acumula todas las diferencias en un solo
      * mensaje para ver de una vez qué permisos divergen, en lugar de frenar en el primero.
      * Importa porque los permisos protegen acciones sensibles (anular ventas, ver caja,
      * gestionar usuarios): una diferencia significa que alguien podría hacer de más o de menos.
@@ -159,7 +159,7 @@ public class PermissionMatrixTest {
         Usuario vendedor = crearUsuario(VENDEDOR, "matriz_vendedor");
         Usuario encargado = crearUsuario(ENCARGADO, "matriz_encargado");
 
-        PermissionManager pm = PermissionManager.getInstance();
+        GestorDePermisos pm = GestorDePermisos.instancia();
         StringBuilder fallas = new StringBuilder();
 
         for (Map.Entry<String, boolean[]> fila : matrizEsperada().entrySet()) {
@@ -167,9 +167,9 @@ public class PermissionMatrixTest {
             boolean[] esperado = fila.getValue();
 
             boolean[] real = {
-                pm.hasPermission(admin, permiso),
-                pm.hasPermission(vendedor, permiso),
-                pm.hasPermission(encargado, permiso)
+                pm.tienePermiso(admin, permiso),
+                pm.tienePermiso(vendedor, permiso),
+                pm.tienePermiso(encargado, permiso)
             };
 
             String[] roles = {"ADMINISTRADOR", "VENDEDOR", "ENCARGADO"};
@@ -181,7 +181,7 @@ public class PermissionMatrixTest {
             }
         }
 
-        assertEquals("Divergencias entre la matriz real (schema.sql) y PermissionManager:\n" + fallas,
+        assertEquals("Divergencias entre la matriz real (schema.sql) y GestorDePermisos:\n" + fallas,
             "", fallas.toString());
     }
 
@@ -220,22 +220,22 @@ public class PermissionMatrixTest {
     }
 
     /**
-     * PermissionManager cachea los permisos por usuario 5 minutos. Este test
-     * prueba la MECÁNICA del caché (que existe y que invalidateUserCache lo
+     * GestorDePermisos cachea los permisos por usuario 5 minutos. Este test
+     * prueba la MECÁNICA del caché (que existe y que olvidarPermisosDe lo
      * limpia), sin esperar los 5 minutos reales: cambia el rol del usuario
      * en la BD por fuera de UsuarioService (para no disparar la invalidación
      * automática que ya hace UsuarioService.save()), confirma que
-     * hasPermission() todavía responde con los permisos VIEJOS (la caché no
-     * se enteró), y recién después de invalidateUserCache() confirma que
+     * tienePermiso() todavía responde con los permisos VIEJOS (la caché no
+     * se enteró), y recién después de olvidarPermisosDe() confirma que
      * responde con los NUEVOS.
      */
     @Test
     public void invalidateUserCache_reflejaCambioDeRolAntesDeQueExpireElTTL() throws Exception {
         Usuario u = crearUsuario(VENDEDOR, "cache_test");
-        PermissionManager pm = PermissionManager.getInstance();
+        GestorDePermisos pm = GestorDePermisos.instancia();
 
         // VENDEDOR no tiene USUARIOS_GESTION — primera llamada, puebla la caché.
-        assertFalse(pm.hasPermission(u, Permisos.USUARIOS_GESTION));
+        assertFalse(pm.tienePermiso(u, Permisos.USUARIOS_GESTION));
 
         // Cambio de rol "por izquierda" (UPDATE directo, no UsuarioService.save())
         // para poder probar el caso en el que la caché queda desactualizada.
@@ -252,11 +252,11 @@ public class PermissionMatrixTest {
         }
 
         assertFalse("La caché todavía no expiró (TTL 5 min): debe seguir devolviendo el permiso VIEJO",
-            pm.hasPermission(u, Permisos.USUARIOS_GESTION));
+            pm.tienePermiso(u, Permisos.USUARIOS_GESTION));
 
-        pm.invalidateUserCache(u.getId());
+        pm.olvidarPermisosDe(u.getId());
 
         assertTrue("Después de invalidar, tiene que reflejar el rol nuevo (ahora ADMINISTRADOR)",
-            pm.hasPermission(u, Permisos.USUARIOS_GESTION));
+            pm.tienePermiso(u, Permisos.USUARIOS_GESTION));
     }
 }

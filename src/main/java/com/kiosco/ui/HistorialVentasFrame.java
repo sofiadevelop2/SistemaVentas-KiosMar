@@ -173,7 +173,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         filtros.add(btnLimpiar);
 
         // "Ver Detalle / Devolver" pide además el permiso DEVOLVER_VENTAS (se consulta una vez).
-        puedeDevolver = usuarioService.hasPermission(usuarioActual, Permisos.DEVOLVER_VENTAS);
+        puedeDevolver = usuarioService.tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS);
         btnDetalle.setEnabled(false); // como los demás botones de fila: gris hasta elegir una venta
         barraResumen.agregarAccion(btnTicket);
         barraResumen.agregarAccion(btnDetalle);
@@ -238,7 +238,7 @@ public class HistorialVentasFrame extends JInternalFrame {
      * una devolución cambia el total de la venta.
      */
     private void verDetalleSeleccionado() {
-        if (!usuarioService.hasPermission(usuarioActual, Permisos.DEVOLVER_VENTAS)) {
+        if (!usuarioService.tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS)) {
             Avisos.advertencia(this, "Acceso denegado");
             return;
         }
@@ -436,7 +436,7 @@ public class HistorialVentasFrame extends JInternalFrame {
      * y sin ítems devueltos. Si alguna regla falla, se muestra el motivo y la venta queda igual.
      */
     private void anularSeleccionada() {
-        if (!usuarioService.hasPermission(usuarioActual, Permisos.VENTAS_ANULAR)) {
+        if (!usuarioService.tienePermiso(usuarioActual, Permisos.VENTAS_ANULAR)) {
             Avisos.advertencia(this, "Acceso denegado");
             return;
         }
