@@ -1,14 +1,16 @@
 package com.kiosco.dao;
 
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.Cliente;
 import com.kiosco.model.CuentaCorriente;
 import com.kiosco.model.Usuario;
-import com.kiosco.infra.HibernateUtil;
 
-import javax.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
+
+import javax.persistence.EntityManager;
 
 /**
  * DAO de los clientes (los que compran, incluidos los que tienen cuenta corriente o "fiado").
@@ -22,31 +24,19 @@ public class ClienteDAO {
 
     /** Todos los clientes (activos o no), ordenados por apellido y nombre. */
     public List<Cliente> findAll() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findAll clientes", em ->
+            em.createQuery(
                 "SELECT c FROM Cliente c ORDER BY c.apellido, c.nombre",
                 Cliente.class
-            ).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findAll clientes: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            ).getResultList());
     }
 
     /**
      * @return el cliente, o null si no existe ese id.
      */
     public Cliente findById(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.find(Cliente.class, id);
-        } catch (Exception e) {
-            throw new SQLException("Error en findById cliente: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        return BaseDeDatos.leer("Error en findById cliente", em ->
+            em.find(Cliente.class, id));
     }
 
     /**
@@ -61,9 +51,8 @@ public class ClienteDAO {
      * LOWER(): la collation utf8mb4_spanish_ci ya hace el LIKE sin distinguir mayúsculas.
      */
     public List<Cliente> buscarActivosParaPOS(String texto, int max) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en buscarActivosParaPOS clientes", em ->
+            em.createQuery(
                 "SELECT c FROM Cliente c " +
                 "WHERE c.activo = true AND (" +
                 "     c.nombre LIKE :patron " +
@@ -75,12 +64,7 @@ public class ClienteDAO {
             )
             .setParameter("patron", "%" + texto.trim() + "%")
             .setMaxResults(max)
-            .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en buscarActivosParaPOS clientes: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            .getResultList());
     }
 
     /** Actualiza un cliente existente (ver {@link #save(Cliente, Integer)}). */
@@ -175,19 +159,14 @@ public class ClienteDAO {
      * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
      */
     public boolean existeDocumento(String documento, Integer idExcluir) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en existeDocumento", em -> {
             String jpql = idExcluir == null
                 ? "SELECT COUNT(c) FROM Cliente c WHERE c.documento = :doc"
                 : "SELECT COUNT(c) FROM Cliente c WHERE c.documento = :doc AND c.id <> :id";
             var q = em.createQuery(jpql, Long.class).setParameter("doc", documento);
             if (idExcluir != null) q.setParameter("id", idExcluir);
             return q.getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en existeDocumento: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -196,8 +175,7 @@ public class ClienteDAO {
      * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
      */
     public boolean existeNombreCompleto(String nombre, String apellido, Integer idExcluir) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en existeNombreCompleto", em -> {
             String jpql = idExcluir == null
                 ? "SELECT COUNT(c) FROM Cliente c " +
                   "WHERE LOWER(c.nombre) = LOWER(:nom) AND LOWER(c.apellido) = LOWER(:ape)"
@@ -209,36 +187,26 @@ public class ClienteDAO {
                       .setParameter("ape", apellido);
             if (idExcluir != null) q.setParameter("id", idExcluir);
             return q.getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en existeNombreCompleto: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
      * Verifica si el cliente tiene deuda activa en cuenta corriente (saldo > 0).
      */
     public boolean tieneDeudaActiva(Integer clienteId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en tieneDeudaActiva", em -> {
             long cuentas = em.createQuery(
                 "SELECT COUNT(c) FROM CuentaCorriente c WHERE c.cliente.id = :id AND c.saldoDeuda > 0", Long.class)
                 .setParameter("id", clienteId).getSingleResult();
             return cuentas > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en tieneDeudaActiva: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
      * Verifica si el cliente tiene historial de ventas o movimientos de CC.
      */
     public boolean tieneHistorial(Integer clienteId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en tieneHistorial", em -> {
             long ventas = em.createQuery(
                 "SELECT COUNT(v) FROM Venta v WHERE v.cliente.id = :id", Long.class)
                 .setParameter("id", clienteId).getSingleResult();
@@ -248,10 +216,6 @@ public class ClienteDAO {
                 "SELECT COUNT(m) FROM CcMovimiento m WHERE m.cuentaCorriente.cliente.id = :id", Long.class)
                 .setParameter("id", clienteId).getSingleResult();
             return movimientos > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en tieneHistorial: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 }

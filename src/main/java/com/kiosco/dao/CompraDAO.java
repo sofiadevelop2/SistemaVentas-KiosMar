@@ -1,11 +1,12 @@
 package com.kiosco.dao;
 
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.infra.HibernateUtil;
+import com.kiosco.model.Compra;
+
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
-
-import com.kiosco.model.Compra;
-import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 
@@ -25,8 +26,7 @@ public class CompraDAO {
      * Sirve para no cargar dos veces la misma factura.
      */
     public boolean existeFactura(Integer proveedorId, String numeroFactura) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en existeFactura", em -> {
             Long n = em.createQuery(
                 "SELECT COUNT(c) FROM Compra c " +
                 "WHERE c.proveedor.id = :prov AND c.numeroFactura = :factura " +
@@ -36,26 +36,16 @@ public class CompraDAO {
                 .setParameter("cancelada", com.kiosco.constants.EstadoCompra.CANCELADA)
                 .getSingleResult();
             return n > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en existeFactura: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /** Todas las compras, con proveedor y usuario. */
     public List<Compra> findAll() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findAll compras", em ->
+            em.createQuery(
                 "SELECT c FROM Compra c " +
                 "LEFT JOIN FETCH c.proveedor LEFT JOIN FETCH c.usuario " +
-                "ORDER BY c.fechaCompraDate DESC", Compra.class).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findAll compras: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                "ORDER BY c.fechaCompraDate DESC", Compra.class).getResultList());
     }
 
     /**
@@ -64,21 +54,15 @@ public class CompraDAO {
      * hora de {@code fechaInicio} y {@code fechaFin}.
      */
     public List<Compra> findByFecha(LocalDateTime fechaInicio, LocalDateTime fechaFin) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findByFecha compras", em ->
+            em.createQuery(
                 "SELECT c FROM Compra c " +
                 "LEFT JOIN FETCH c.proveedor LEFT JOIN FETCH c.usuario " +
                 "WHERE c.fechaCompraDate BETWEEN :desde AND :hasta " +
                 "ORDER BY c.fechaCompraDate DESC", Compra.class)
                 .setParameter("desde", fechaInicio.toLocalDate())
                 .setParameter("hasta", fechaFin.toLocalDate())
-                .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByFecha compras: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getResultList());
     }
 
     /**
@@ -119,20 +103,14 @@ public class CompraDAO {
 
     /** Todas las compras de un proveedor (para el historial), más reciente primero. */
     public List<Compra> findByProveedor(int proveedorId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findByProveedor compras", em ->
+            em.createQuery(
                 "SELECT c FROM Compra c " +
                 "LEFT JOIN FETCH c.proveedor LEFT JOIN FETCH c.usuario " +
                 "WHERE c.proveedor.id = :provId " +
                 "ORDER BY c.fechaCompraDate DESC", Compra.class)
                 .setParameter("provId", proveedorId)
-                .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByProveedor compras: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getResultList());
     }
 
     // -----------------------------------------------------------------
@@ -146,14 +124,8 @@ public class CompraDAO {
      * @return la compra, o null si no existe ese id.
      */
     public Compra findById(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.find(Compra.class, id);
-        } catch (Exception e) {
-            throw new SQLException("Error en findById compra: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        return BaseDeDatos.leer("Error en findById compra", em ->
+            em.find(Compra.class, id));
     }
 
 }

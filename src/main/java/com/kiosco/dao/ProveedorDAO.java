@@ -1,11 +1,13 @@
 package com.kiosco.dao;
 
-import com.kiosco.model.Proveedor;
+import com.kiosco.infra.BaseDeDatos;
 import com.kiosco.infra.HibernateUtil;
+import com.kiosco.model.Proveedor;
 
-import javax.persistence.EntityManager;
 import java.sql.SQLException;
 import java.util.List;
+
+import javax.persistence.EntityManager;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de los proveedores, es
@@ -28,16 +30,10 @@ public class ProveedorDAO {
 
     /** Todos los proveedores (activos o no), ordenados por nombre. */
     public List<Proveedor> findAll() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findAll proveedores", em ->
+            em.createQuery(
                 "SELECT p FROM Proveedor p ORDER BY p.nombre", Proveedor.class
-            ).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findAll proveedores: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            ).getResultList());
     }
 
     /**
@@ -50,8 +46,7 @@ public class ProveedorDAO {
      * @throws SQLException si falla la consulta
      */
     public List<Proveedor> findByFiltro(String filtro) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en findByFiltro proveedores", em -> {
             String patron = "%" + filtro + "%";
             return em.createQuery(
                 "SELECT p FROM Proveedor p WHERE " +
@@ -59,11 +54,7 @@ public class ProveedorDAO {
                 "OR p.email LIKE :patron OR p.direccion LIKE :patron " +
                 "ORDER BY p.nombre", Proveedor.class
             ).setParameter("patron", patron).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByFiltro proveedores: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -73,14 +64,8 @@ public class ProveedorDAO {
      * @throws SQLException si falla la consulta
      */
     public Proveedor findById(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.find(Proveedor.class, id);
-        } catch (Exception e) {
-            throw new SQLException("Error en findById proveedor: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        return BaseDeDatos.leer("Error en findById proveedor", em ->
+            em.find(Proveedor.class, id));
     }
 
     /**
@@ -161,19 +146,14 @@ public class ProveedorDAO {
      * @throws SQLException si falla la consulta
      */
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en existeNombre proveedor", em -> {
             String jpql = idExcluir == null
                 ? "SELECT COUNT(p) FROM Proveedor p WHERE LOWER(p.nombre) = LOWER(:nombre)"
                 : "SELECT COUNT(p) FROM Proveedor p WHERE LOWER(p.nombre) = LOWER(:nombre) AND p.id <> :id";
             var q = em.createQuery(jpql, Long.class).setParameter("nombre", nombre.trim());
             if (idExcluir != null) q.setParameter("id", idExcluir);
             return q.getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en existeNombre proveedor: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -188,18 +168,13 @@ public class ProveedorDAO {
      * @throws SQLException si falla la consulta
      */
     public boolean existeCUIT(String cuit, Integer idExcluir) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en existeCUIT proveedor", em -> {
             String jpql = "SELECT COUNT(p) FROM Proveedor p WHERE FUNCTION('REPLACE', p.cuit, '-', '') = :cuit"
                 + (idExcluir != null ? " AND p.id <> :id" : "");
             var q = em.createQuery(jpql, Long.class).setParameter("cuit", cuit.replace("-", ""));
             if (idExcluir != null) q.setParameter("id", idExcluir);
             return q.getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en existeCUIT proveedor: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -221,8 +196,7 @@ public class ProveedorDAO {
      * @throws SQLException si falla la consulta
      */
     public boolean tieneHistorial(Integer proveedorId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en tieneHistorial proveedor", em -> {
             // 1) Compras registradas a este proveedor.
             long compras = em.createQuery(
                 "SELECT COUNT(c) FROM Compra c WHERE c.proveedor.id = :id", Long.class)
@@ -235,11 +209,7 @@ public class ProveedorDAO {
                 "SELECT COUNT(p) FROM Producto p WHERE p.proveedor.id = :id", Long.class)
                 .setParameter("id", proveedorId)
                 .getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en tieneHistorial proveedor: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -251,17 +221,11 @@ public class ProveedorDAO {
      * @throws SQLException si falla la consulta
      */
     public boolean tieneComprasPendientes(Integer proveedorId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en tieneComprasPendientes proveedor", em ->
+            em.createQuery(
                 "SELECT COUNT(c) FROM Compra c WHERE c.proveedor.id = :id AND c.estadoCompra = 'PENDIENTE'", Long.class)
                 .setParameter("id", proveedorId)
-                .getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en tieneComprasPendientes proveedor: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getSingleResult() > 0);
     }
 
     /**

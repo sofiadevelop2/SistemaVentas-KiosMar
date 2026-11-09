@@ -1,11 +1,13 @@
 package com.kiosco.dao;
 
-import com.kiosco.model.Categoria;
+import com.kiosco.infra.BaseDeDatos;
 import com.kiosco.infra.HibernateUtil;
+import com.kiosco.model.Categoria;
 
-import javax.persistence.EntityManager;
 import java.sql.SQLException;
 import java.util.List;
+
+import javax.persistence.EntityManager;
 
 /**
  * DAO de las categorías de productos (rubros como bebidas, golosinas, cigarrillos) que
@@ -17,16 +19,10 @@ public class CategoriaDAO {
 
     /** Todas las categorías, ordenadas por nombre. */
     public List<Categoria> findAll() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findAll categorias", em ->
+            em.createQuery(
                 "SELECT c FROM Categoria c ORDER BY c.nombre", Categoria.class
-            ).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findAll categorias: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            ).getResultList());
     }
 
     /**
@@ -35,33 +31,22 @@ public class CategoriaDAO {
      * parámetro y no concatenado a la consulta, para evitar inyección SQL.
      */
     public List<Categoria> findByFiltro(String texto) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en findByFiltro categorias", em -> {
             String patron = "%" + texto + "%";
             return em.createQuery(
                 "SELECT c FROM Categoria c " +
                 "WHERE c.nombre LIKE :patron OR c.descripcion LIKE :patron " +
                 "ORDER BY c.nombre", Categoria.class
             ).setParameter("patron", patron).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByFiltro categorias: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
      * @return la categoria, o null si no existe ese id.
      */
     public Categoria findById(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.find(Categoria.class, id);
-        } catch (Exception e) {
-            throw new SQLException("Error en findById categoria: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        return BaseDeDatos.leer("Error en findById categoria", em ->
+            em.find(Categoria.class, id));
     }
 
     /**
@@ -70,19 +55,14 @@ public class CategoriaDAO {
      * @param idExcluir id que NO cuenta como duplicado. Se pasa al EDITAR, para que la categoria no choque consigo misma; null al crear.
      */
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en existeNombre categoria", em -> {
             String jpql = idExcluir == null
                 ? "SELECT COUNT(c) FROM Categoria c WHERE LOWER(c.nombre) = LOWER(:nombre)"
                 : "SELECT COUNT(c) FROM Categoria c WHERE LOWER(c.nombre) = LOWER(:nombre) AND c.id <> :id";
             var q = em.createQuery(jpql, Long.class).setParameter("nombre", nombre.trim());
             if (idExcluir != null) q.setParameter("id", idExcluir);
             return q.getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en existeNombre categoria: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /** Indica si la categoría tiene al menos un producto (activo o no). */
@@ -97,8 +77,7 @@ public class CategoriaDAO {
 
     /** Cuántos productos tiene cada categoría: {@code [activos, total]} por id. */
     public java.util.Map<Integer, int[]> contarProductosPorCategoria() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en contarProductosPorCategoria", em -> {
             // Una sola consulta agrupada para todas las categorías, en lugar de una consulta
             // por fila al llenar la tabla (evita el problema N+1).
             List<Object[]> filas = em.createQuery(
@@ -113,26 +92,17 @@ public class CategoriaDAO {
                 out.put((Integer) f[0], new int[]{activos, total});
             }
             return out;
-        } catch (Exception e) {
-            throw new SQLException("Error en contarProductosPorCategoria: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     private boolean contarProductos(Integer categoriaId, boolean soloActivos) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error contando productos de categoria", em -> {
             String jpql = "SELECT COUNT(p) FROM Producto p WHERE p.categoria.id = :catId"
                 + (soloActivos ? " AND p.activo = true" : "");
             return em.createQuery(jpql, Long.class)
                      .setParameter("catId", categoriaId)
                      .getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error contando productos de categoria: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**

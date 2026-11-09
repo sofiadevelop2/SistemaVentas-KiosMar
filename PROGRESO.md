@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 162: infra/BaseDeDatos.leer (execute-around): las lecturas de Productos, Proveedores, Clientes, Categorias y Compras ya no repiten abrir/try/catch/cerrar (35 lecturas, -183 lineas)
 - 161: MovimientoStock hereda de EntidadBase: las 20 entidades con id autonumerico comparten id e igualdad (unas -550 lineas en total, tandas 157-161)
 - 160: Compra, CompraDetalle, CompraPago, CuentaCorriente y CcMovimiento heredan de EntidadBase
 - 159: Venta, VentaDetalle, VentaPago, CajaTurno y CajaMovimiento heredan de EntidadBase

@@ -1,12 +1,14 @@
 package com.kiosco.dao;
 
-import com.kiosco.model.Producto;
+import com.kiosco.infra.BaseDeDatos;
 import com.kiosco.infra.HibernateUtil;
+import com.kiosco.model.Producto;
 
-import javax.persistence.EntityManager;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+
+import javax.persistence.EntityManager;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de los productos del
@@ -36,20 +38,14 @@ public class ProductoDAO {
 
     /** Todos los productos (activos o no), ordenados por nombre. */
     public List<Producto> findAll() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findAll productos", em ->
+            em.createQuery(
                 "SELECT p FROM Producto p " +
                 "LEFT JOIN FETCH p.categoria " +
                 "LEFT JOIN FETCH p.proveedor " +
                 "ORDER BY p.nombre",
                 Producto.class
-            ).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findAll productos: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            ).getResultList());
     }
 
     /**
@@ -158,14 +154,8 @@ public class ProductoDAO {
      * @throws SQLException si falla la consulta
      */
     public Producto findById(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.find(Producto.class, id);
-        } catch (Exception e) {
-            throw new SQLException("Error en findById producto: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        return BaseDeDatos.leer("Error en findById producto", em ->
+            em.find(Producto.class, id));
     }
 
     /**
@@ -189,9 +179,8 @@ public class ProductoDAO {
      * @throws SQLException si falla la consulta
      */
     public List<Producto> buscarActivosParaPOS(String texto, int max) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en buscarActivosParaPOS productos", em ->
+            em.createQuery(
                 "SELECT p FROM Producto p " +
                 "LEFT JOIN FETCH p.categoria " +
                 "LEFT JOIN FETCH p.proveedor " +
@@ -202,12 +191,7 @@ public class ProductoDAO {
             )
             .setParameter("patron", "%" + texto.trim() + "%")
             .setMaxResults(max)
-            .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en buscarActivosParaPOS productos: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            .getResultList());
     }
 
     /**
@@ -217,20 +201,14 @@ public class ProductoDAO {
      * @throws SQLException si falla la consulta
      */
     public List<Producto> findByCategoria(Integer categoriaId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findByCategoria", em ->
+            em.createQuery(
                 "SELECT p FROM Producto p " +
                 "LEFT JOIN FETCH p.categoria c " +
                 "LEFT JOIN FETCH p.proveedor " +
                 "WHERE c.id = :catId",
                 Producto.class
-            ).setParameter("catId", categoriaId).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByCategoria: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            ).setParameter("catId", categoriaId).getResultList());
     }
 
     /**
@@ -247,21 +225,15 @@ public class ProductoDAO {
      * @throws SQLException si falla la consulta
      */
     public List<Producto> findBajoStockMinimo() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findBajoStockMinimo", em ->
+            em.createQuery(
                 "SELECT p FROM Producto p " +
                 "LEFT JOIN FETCH p.categoria " +
                 "LEFT JOIN FETCH p.proveedor " +
                 "WHERE p.activo = true AND p.stockActual <= p.stockMinimo " +
                 "ORDER BY p.stockActual ASC",
                 Producto.class
-            ).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findBajoStockMinimo: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            ).getResultList());
     }
 
     /**
@@ -272,8 +244,7 @@ public class ProductoDAO {
      * @throws SQLException si falla la consulta
      */
     public List<Producto> findPorVencer() throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en findPorVencer", em -> {
             LocalDate hoy = LocalDate.now();
             LocalDate limite = hoy.plusDays(30);
             return em.createQuery(
@@ -287,11 +258,7 @@ public class ProductoDAO {
             .setParameter("hoy", hoy)
             .setParameter("limite", limite)
             .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findPorVencer: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -305,19 +272,14 @@ public class ProductoDAO {
      * @throws SQLException si falla la consulta
      */
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en existeNombre", em -> {
             String jpql = idExcluir == null
                 ? "SELECT COUNT(p) FROM Producto p WHERE LOWER(p.nombre) = LOWER(:nombre)"
                 : "SELECT COUNT(p) FROM Producto p WHERE LOWER(p.nombre) = LOWER(:nombre) AND p.id <> :id";
             var q = em.createQuery(jpql, Long.class).setParameter("nombre", nombre.trim());
             if (idExcluir != null) q.setParameter("id", idExcluir);
             return q.getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en existeNombre: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -331,19 +293,14 @@ public class ProductoDAO {
      * @throws SQLException si falla la consulta
      */
     public boolean existeBarcode(String barcode, Integer idExcluir) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en existeBarcode", em -> {
             String jpql = idExcluir == null
                 ? "SELECT COUNT(p) FROM Producto p WHERE p.codigoBarras = :bc"
                 : "SELECT COUNT(p) FROM Producto p WHERE p.codigoBarras = :bc AND p.id <> :id";
             var q = em.createQuery(jpql, Long.class).setParameter("bc", barcode.trim());
             if (idExcluir != null) q.setParameter("id", idExcluir);
             return q.getSingleResult() > 0;
-        } catch (Exception e) {
-            throw new SQLException("Error en existeBarcode: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -370,8 +327,7 @@ public class ProductoDAO {
      * @throws SQLException si falla la consulta
      */
     public boolean tieneHistorial(Integer productoId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en tieneHistorial", em -> {
             // Se revisa cada entidad de líneas y se corta apenas se encuentra una. Los nombres
             // de entidad son fijos (no vienen del usuario), así que concatenarlos es seguro;
             // el id sí va como parámetro.
@@ -383,11 +339,7 @@ public class ProductoDAO {
                 if (lineas > 0) return true;
             }
             return false;
-        } catch (Exception e) {
-            throw new SQLException("Error en tieneHistorial: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -513,8 +465,7 @@ public class ProductoDAO {
      */
     public List<Producto> findActivosPorCategoriaYProveedor(Integer categoriaId,
                                                             Integer proveedorId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error en findActivosPorCategoriaYProveedor", em -> {
             // La consulta se arma por partes: cada filtro informado agrega una condición
             // con parámetro (nunca se pega el valor dentro del texto de la consulta).
             StringBuilder jpql = new StringBuilder(
@@ -529,11 +480,7 @@ public class ProductoDAO {
             if (categoriaId != null) q.setParameter("catId", categoriaId);
             if (proveedorId != null) q.setParameter("provId", proveedorId);
             return q.getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findActivosPorCategoriaYProveedor: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
