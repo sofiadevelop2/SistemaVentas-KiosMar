@@ -1,26 +1,27 @@
 package com.kiosco.service;
 
 import com.kiosco.constants.AccionAuditoria;
-import com.kiosco.dao.*;
-import com.kiosco.model.*;
-import com.kiosco.infra.HibernateUtil;
+import com.kiosco.constants.EstadoCaja;
+import com.kiosco.constants.EstadoVenta;
 import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
-import com.kiosco.constants.EstadoVenta;
-import com.kiosco.constants.EstadoCaja;
-import com.kiosco.constants.TipoMovimientoCaja;
-import com.kiosco.constants.TipoMovimientoCC;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
-import com.kiosco.constants.TipoMovimientoStock;
 import com.kiosco.constants.SinPermisoException;
-
-import javax.persistence.EntityManager;
+import com.kiosco.constants.TipoMovimientoCC;
+import com.kiosco.constants.TipoMovimientoCaja;
+import com.kiosco.constants.TipoMovimientoStock;
+import com.kiosco.dao.*;
+import com.kiosco.infra.HibernateUtil;
+import com.kiosco.model.*;
+import com.kiosco.util.Montos;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+
+import javax.persistence.EntityManager;
 
 /**
  * Reglas de negocio de las ventas del POS (punto de venta, la pantalla de cobro).
@@ -115,8 +116,7 @@ public class VentaService {
         boolean esAdmin = usuario != null && usuario.isAdmin();
         int pct = porcentajeDescuentoMaximo();
         if (esAdmin || pct >= 100) return null;
-        return subtotal.multiply(BigDecimal.valueOf(pct))
-            .divide(new BigDecimal("100"), 2, java.math.RoundingMode.HALF_UP);
+        return Montos.porcentaje(subtotal, BigDecimal.valueOf(pct));
     }
 
     /** Porcentaje de tope que rige para este usuario (100 = sin tope), para mostrarlo en mensajes. */
@@ -241,7 +241,7 @@ public class VentaService {
         for (Pago p : venta.getPagos()) {
             if (p.getMonto() == null || p.getMonto().signum() <= 0)
                 throw new IllegalArgumentException("Cada pago debe tener un monto mayor a cero.");
-            com.kiosco.util.Montos.validarEscalaYMaximo(p.getMonto(), "El monto del pago", com.kiosco.util.Montos.MAXIMO);
+            Montos.validarEscalaYMaximo(p.getMonto(), "El monto del pago", Montos.MAXIMO);
         }
         // Los pagos deben sumar el total: misma regla que usa la pantalla para habilitar
         // COBRAR (tolerancia de 1 centavo, tanto por falta como por exceso).

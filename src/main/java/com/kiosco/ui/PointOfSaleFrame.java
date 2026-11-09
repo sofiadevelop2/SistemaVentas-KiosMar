@@ -12,6 +12,7 @@ import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.Formato;
+import com.kiosco.util.Montos;
 
 import java.awt.*;
 import java.awt.event.FocusAdapter;
@@ -512,7 +513,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
             if (!porcentaje.isEmpty()) {
                 BigDecimal porc = Formato.parsearImporte(porcentaje);
                 if (porc.compareTo(BigDecimal.ZERO) <= 0) { mostrarError("El descuento debe ser mayor a cero."); return; }
-                monto = subtotalActual.multiply(porc).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+                monto = Montos.porcentaje(subtotalActual, porc);
             } else if (!importe.isEmpty()) {
                 monto = Formato.parsearImporte(importe).setScale(2, RoundingMode.HALF_UP);
                 if (monto.compareTo(BigDecimal.ZERO) <= 0) { mostrarError("El descuento debe ser mayor a cero."); return; }

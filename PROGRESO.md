@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 153: Montos.porcentaje (una sola cuenta de porcentaje con redondeo, la usan POS y VentaService); Historial de Ventas abre el detalle con la venta ya cargada (fuera la Venta armada con textos de la tabla y un campo sin uso). Suite 315
 - 152: enum Modulo: cada pantalla del menu (grupo, titulo, atajo, permiso, encabezado, como se crea) en una linea; MainWindow arma menu, atajos y encabezados recorriendolo (fuera 6 metodos de grupo y la cadena de 13 instanceof, -180 lineas); el POS inicial solo se abre si el rol puede vender. Menu, pantallas, encabezados, F1/F2 y capturas identicos
 - 151: Ventas, ResetPasswordEmergencia y Reporte de Stock auditan con el enum (suma EXPORTAR_REPORTE_STOCK_CSV/TXT con frase); AuditoriaService solo acepta AccionAuditoria: ya no se puede escribir un codigo suelto
 - 150: Cuenta Corriente, Cuentas a Pagar, Productos, Proveedores y Usuarios auditan con AccionAuditoria

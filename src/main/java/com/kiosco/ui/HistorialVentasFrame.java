@@ -91,7 +91,8 @@ public class HistorialVentasFrame extends JInternalFrame {
     /** Datos de la tabla; la columna ID (0) está oculta pero se usa para identificar la venta elegida. */
     private DefaultTableModel modelVentas;
 
-    private List<Venta> ventas;
+    /** Las ventas que muestra la tabla, tal como las trajo la búsqueda. */
+    private List<Venta> ventasMostradas = new ArrayList<>();
 
     /**
      * Construye la pantalla y carga las ventas del período por defecto (último mes).
@@ -248,13 +249,9 @@ public class HistorialVentasFrame extends JInternalFrame {
         }
         int modelRow = tblVentas.convertRowIndexToModel(row);
 
-        // Venta liviana para el diálogo (id + datos de display); el detalle se carga por el Service.
-        // Se arma con lo que ya muestra la tabla en vez de volver a leer la venta completa.
-        Venta v = new Venta();
-        v.setId((Integer) modelVentas.getValueAt(modelRow, 0));
-        v.setNumeroVenta(String.valueOf(modelVentas.getValueAt(modelRow, 1)));
-        v.setClienteNombre(String.valueOf(modelVentas.getValueAt(modelRow, 3)));
-        v.setEstadoVenta(String.valueOf(modelVentas.getValueAt(modelRow, 5)));
+        // La venta elegida, de las que ya trajo la búsqueda (el detalle lo carga el service).
+        Venta v = ventaConId((Integer) modelVentas.getValueAt(modelRow, 0));
+        if (v == null) return;
 
         Window w = SwingUtilities.getWindowAncestor(this);
         Frame owner = (w instanceof Frame) ? (Frame) w : null;
@@ -308,12 +305,21 @@ public class HistorialVentasFrame extends JInternalFrame {
         c.setMinWidth(0); c.setMaxWidth(0); c.setPreferredWidth(0); c.setWidth(0);
     }
 
+    /** La venta mostrada con ese id, o null si ya no está en la tabla. */
+    private Venta ventaConId(Integer id) {
+        for (Venta venta : ventasMostradas) {
+            if (venta != null && id.equals(venta.getId())) return venta;
+        }
+        return null;
+    }
+
     /**
      * Vuelca las ventas en la tabla. Los pagos llegan ya leídos (una consulta por lote, en
      * segundo plano) para mostrar la forma de pago principal.
      */
     private void mostrarEnTabla(List<Venta> ventas,
                              Map<Integer, List<VentaPago>> pagosPorVenta) {
+        ventasMostradas = ventas;
         modelVentas.setRowCount(0);
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 

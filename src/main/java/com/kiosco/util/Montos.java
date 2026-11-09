@@ -1,6 +1,7 @@
 package com.kiosco.util;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Validación común de importes que llegan a los services (capa de lógica de negocio):
@@ -24,7 +25,17 @@ public final class Montos {
     /** Techo de un precio de producto: DECIMAL(10,2). */
     public static final BigDecimal MAXIMO_PRECIO = new BigDecimal("99999999.99");
 
+    private static final BigDecimal CIEN = new BigDecimal("100");
+
     private Montos() {}
+
+    /**
+     * El porcentaje de un monto, redondeado a centavos como cualquier importe ("de escuela":
+     * 0,5 sube). Ejemplo: el 10 % de $1.234,56 es $123,46.
+     */
+    public static BigDecimal porcentaje(BigDecimal monto, BigDecimal porcentaje) {
+        return monto.multiply(porcentaje).divide(CIEN, 2, RoundingMode.HALF_UP);
+    }
 
     /**
      * Obligatorio, no negativo, (opcionalmente) mayor a cero, hasta 2 decimales y dentro del techo.

@@ -59,4 +59,11 @@ public class MontosTest {
     @Test public void nullSeIgnoraEnLaVersionParcial() {
         Montos.validarEscalaYMaximo(null, "El monto", Montos.MAXIMO);
     }
+
+    @Test
+    public void porcentaje_redondeaACentavosHaciaArribaEnLaMitad() {
+        assertEquals(new BigDecimal("123.46"), Montos.porcentaje(new BigDecimal("1234.56"), new BigDecimal("10")));
+        assertEquals(new BigDecimal("0.01"), Montos.porcentaje(new BigDecimal("0.10"), new BigDecimal("5")));
+        assertEquals(new BigDecimal("33.33"), Montos.porcentaje(new BigDecimal("100"), new BigDecimal("33.333")));
+    }
 }
