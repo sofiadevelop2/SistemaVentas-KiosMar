@@ -2,7 +2,6 @@ package com.kiosco.model;
 
 import javax.persistence.*;
 import java.time.LocalDateTime;
-import org.hibernate.Hibernate;
 
 /**
  * Registro de auditoría: deja constancia de quién hizo qué acción sobre qué
@@ -30,13 +29,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "auditoria")
-public class Auditoria {
-
-    // Clave primaria; la genera la base con AUTO_INCREMENT (IDENTITY).
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class Auditoria extends EntidadBase {
 
     // Usuario que realizó la acción.
     @ManyToOne(fetch = FetchType.EAGER)
@@ -91,9 +84,6 @@ public class Auditoria {
         this.fechaAccion = LocalDateTime.now();
     }
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
@@ -121,28 +111,5 @@ public class Auditoria {
         return String.format("%s - %s en %s (ID: %d) - %s",
             accion, tablaAfectada, fechaAccion, registroId,
             usuario != null ? usuario.getUsername() : "Usuario");
-    }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((Auditoria) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return Auditoria.class.hashCode();
     }
 }

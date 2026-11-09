@@ -2,9 +2,6 @@ package com.kiosco.model;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
 import javax.persistence.Table;
 import java.time.LocalDateTime;
 
@@ -17,12 +14,7 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "configuracion")
-public class Configuracion {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class Configuracion extends EntidadBase {
 
     // Nombre de la opción; es único (una fila por opción).
     @Column(name = "clave", nullable = false, unique = true, length = 100)
@@ -47,8 +39,6 @@ public class Configuracion {
         this.valor = valor;
         this.descripcion = descripcion;
     }
-
-    public Integer getId() { return id; }
 
     public String getClave() { return clave; }
 

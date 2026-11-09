@@ -2,9 +2,6 @@ package com.kiosco.model;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
 import javax.persistence.Table;
 import java.time.LocalDateTime;
 
@@ -17,12 +14,7 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "permisos")
-public class Permiso {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class Permiso extends EntidadBase {
 
     // Nombre del permiso, el que se compara en el código (ver constants.Permisos); es único.
     @Column(name = "nombre", nullable = false, unique = true, length = 100)
@@ -41,8 +33,6 @@ public class Permiso {
 
     /** Constructor vacío que JPA necesita para crear instancias al leer filas de la base. */
     public Permiso() {}
-
-    public Integer getId() { return id; }
 
     public String getNombre() { return nombre; }
 

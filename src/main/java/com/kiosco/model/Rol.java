@@ -2,10 +2,7 @@ package com.kiosco.model;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
 import javax.persistence.FetchType;
-import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.JoinTable;
 import javax.persistence.ManyToMany;
@@ -13,7 +10,6 @@ import javax.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
-import org.hibernate.Hibernate;
 
 /**
  * Rol de usuario (por ejemplo administrador o cajero): un nombre que agrupa los permisos
@@ -28,12 +24,7 @@ import org.hibernate.Hibernate;
  */
 @Entity
 @Table(name = "roles")
-public class Rol {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+public class Rol extends EntidadBase {
 
     // Nombre del rol; es único (no puede haber dos roles con el mismo nombre).
     @Column(name = "nombre", nullable = false, unique = true, length = 50)
@@ -59,14 +50,12 @@ public class Rol {
     public Rol() {}
 
     public Rol(Integer id, String nombre, String descripcion) {
-        this.id = id;
+        setId(id);
         this.nombre = nombre;
         this.descripcion = descripcion;
     }
 
     // Getters y setters
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
@@ -78,28 +67,5 @@ public class Rol {
     @Override
     public String toString() {
         return nombre;
-    }
-
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id
-     * null (entidad aún no persistida) sólo es igual a sí misma.
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-        Integer otroId = ((Rol) o).getId();
-        return id != null && id.equals(otroId);
-    }
-
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al persistir
-     * (null -> valor) y la entidad se perdería dentro de un HashSet. Se usa la clase
-     * literal porque getClass() de un proxy daría otro hash.
-     */
-    @Override
-    public int hashCode() {
-        return Rol.class.hashCode();
     }
 }
