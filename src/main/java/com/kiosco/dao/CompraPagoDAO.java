@@ -1,12 +1,11 @@
 package com.kiosco.dao;
 
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.model.CompraPago;
+
 import java.sql.SQLException;
 import java.util.List;
 
-import com.kiosco.model.CompraPago;
-import com.kiosco.infra.HibernateUtil;
-
-import javax.persistence.EntityManager;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de los pagos que el
@@ -37,19 +36,13 @@ public class CompraPagoDAO {
      */
     public List<CompraPago> findByCompra(Integer compraId) throws SQLException {
         // El EntityManager se abre por consulta y siempre se cierra en el finally.
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findByCompra pagos", em ->
+            em.createQuery(
                 "SELECT cp FROM CompraPago cp " +
                 "LEFT JOIN FETCH cp.usuario " +
                 "WHERE cp.compra.id = :compraId " +
                 "ORDER BY cp.fechaPago DESC",
                 CompraPago.class
-            ).setParameter("compraId", compraId).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByCompra pagos: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            ).setParameter("compraId", compraId).getResultList());
     }
 }

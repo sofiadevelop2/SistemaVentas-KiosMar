@@ -1,9 +1,8 @@
 package com.kiosco.dao;
 
+import com.kiosco.infra.BaseDeDatos;
 import com.kiosco.model.CompraDetalle;
-import com.kiosco.infra.HibernateUtil;
 
-import javax.persistence.EntityManager;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -38,19 +37,13 @@ public class CompraDetalleDAO {
      */
     public List<CompraDetalle> findByCompra(Integer compraId) throws SQLException {
         // El EntityManager se abre por consulta y siempre se cierra en el finally.
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findByCompra detalles", em ->
+            em.createQuery(
                 "SELECT d FROM CompraDetalle d " +
                 "JOIN FETCH d.producto " +
                 "WHERE d.compra.id = :compraId " +
                 "ORDER BY d.id",
                 CompraDetalle.class
-            ).setParameter("compraId", compraId).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByCompra detalles: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            ).setParameter("compraId", compraId).getResultList());
     }
 }

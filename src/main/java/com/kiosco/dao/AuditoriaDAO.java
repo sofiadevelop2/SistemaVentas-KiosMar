@@ -1,14 +1,16 @@
 package com.kiosco.dao;
 
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.Auditoria;
 import com.kiosco.model.Usuario;
-import com.kiosco.infra.HibernateUtil;
 
-import javax.persistence.EntityManager;
-import javax.persistence.TypedQuery;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+
+import javax.persistence.EntityManager;
+import javax.persistence.TypedQuery;
 
 /**
  * DAO (Data Access Object: clase que concentra el acceso a la base de una tabla) de la
@@ -96,8 +98,7 @@ public class AuditoriaDAO {
         if (desde == null || hasta == null) {
             throw new IllegalArgumentException("El rango de fechas es obligatorio.");
         }
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
+        return BaseDeDatos.leer("Error al listar auditoría", em -> {
             StringBuilder jpql = new StringBuilder(
                 "SELECT a FROM Auditoria a LEFT JOIN FETCH a.usuario u " +
                 "WHERE a.fechaAccion >= :desde AND a.fechaAccion < :hasta");
@@ -112,10 +113,6 @@ public class AuditoriaDAO {
             if (usuarioId != null) q.setParameter("usuarioId", usuarioId);
 
             return q.setMaxResults(max).getResultList();
-        } catch (RuntimeException e) {
-            throw new SQLException("Error al listar auditoría: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 }

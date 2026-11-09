@@ -1,14 +1,16 @@
 package com.kiosco.dao;
 
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.MovimientoStock;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Usuario;
-import com.kiosco.infra.HibernateUtil;
 
-import javax.persistence.EntityManager;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+
+import javax.persistence.EntityManager;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) del historial de
@@ -40,9 +42,8 @@ public class MovimientoStockDAO {
      * @throws SQLException si falla la consulta (se envuelve cualquier error de JPA)
      */
     public List<MovimientoStock> findByFecha(LocalDateTime desde, LocalDateTime hasta) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findByFecha movimientos", em ->
+            em.createQuery(
                 "SELECT ms FROM MovimientoStock ms " +
                 // También la categoría, el proveedor y el rol: son EAGER y, si no vienen en
                 // esta misma consulta, Hibernate hace una consulta extra por cada producto y
@@ -53,12 +54,7 @@ public class MovimientoStockDAO {
                 "ORDER BY ms.fechaMovimiento DESC", MovimientoStock.class)
                 .setParameter("desde", desde)
                 .setParameter("hasta", hasta)
-                .getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByFecha movimientos: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+                .getResultList());
     }
 
     /**

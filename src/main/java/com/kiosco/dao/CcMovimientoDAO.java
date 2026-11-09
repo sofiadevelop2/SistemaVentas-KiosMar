@@ -1,10 +1,10 @@
 package com.kiosco.dao;
 
+import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.model.CcMovimiento;
+
 import java.sql.SQLException;
 import java.util.List;
-
-import com.kiosco.model.CcMovimiento;
-import com.kiosco.infra.HibernateUtil;
 
 import javax.persistence.EntityManager;
 
@@ -50,9 +50,8 @@ public class CcMovimientoDAO {
      * el EntityManager.
      */
     public List<CcMovimiento> findByCuentaCorriente(Integer ccId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            return em.createQuery(
+        return BaseDeDatos.leer("Error en findByCuentaCorriente", em ->
+            em.createQuery(
                 "SELECT cm FROM CcMovimiento cm " +
                 "LEFT JOIN FETCH cm.cuentaCorriente cc " +
                 "LEFT JOIN FETCH cc.cliente " +
@@ -61,11 +60,6 @@ public class CcMovimientoDAO {
                 "WHERE cm.cuentaCorriente.id = :ccId " +
                 "ORDER BY cm.fechaMovimiento DESC",
                 CcMovimiento.class
-            ).setParameter("ccId", ccId).getResultList();
-        } catch (Exception e) {
-            throw new SQLException("Error en findByCuentaCorriente: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+            ).setParameter("ccId", ccId).getResultList());
     }
 }
