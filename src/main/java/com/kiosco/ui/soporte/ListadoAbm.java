@@ -114,7 +114,37 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     protected final void construir() {
         setLayout(new BorderLayout());
 
-        // Fila de filtros
+        JPanel filtros = armarFiltros();
+
+        armarBotonera();
+
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(filtros, BorderLayout.NORTH);
+        arriba.add(botonera, BorderLayout.CENTER);
+        add(arriba, BorderLayout.NORTH);
+
+        crearTabla();
+        add(Theme.tablaConEstadoVacio(tabla, "No hay " + entidadPlural() + " para mostrar",
+            "Probá limpiar el filtro, o creá uno nuevo con \"" + textoNuevo() + "\""), BorderLayout.CENTER);
+
+        // Eventos de la tabla
+        tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotones());
+        tabla.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) {
+                T item = seleccionado();
+                if (e.getClickCount() == 2 && item != null)
+                    ejecutar("guardar los cambios", () -> { editar(item); recargar(); });
+            }
+        });
+        actualizarBotones();
+        SwingUtilities.invokeLater(this::recargar);
+    }
+
+    /**
+     * Fila de filtros: búsqueda por texto, los filtros propios de la pantalla, Buscar, Limpiar y
+     * "mostrar inactivos". Limpiar deja todo como al abrir.
+     */
+    private JPanel armarFiltros() {
         JPanel filtros = FilaDeControles.panel();
         filtros.add(new JLabel("Buscar:"));
         filtros.add(txtBuscar);
@@ -125,7 +155,21 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         filtros.add(btnLimpiar);
         filtros.add(chkMostrarInactivos);
 
-        // Botonera
+        btnBuscar.addActionListener(e -> recargar());
+        txtBuscar.addActionListener(e -> recargar());
+        // Limpiar deja todo como al abrir: sin texto, sin inactivos y sin los filtros propios.
+        btnLimpiar.addActionListener(e -> {
+            txtBuscar.setText("");
+            chkMostrarInactivos.setSelected(false);
+            limpiarFiltrosExtra();
+            recargar();
+        });
+        chkMostrarInactivos.addActionListener(e -> recargar());
+        return filtros;
+    }
+
+    /** Botonera: Nuevo, Eliminar/Reactivar (de ancho fijo), la ayuda y las acciones propias. */
+    private void armarBotonera() {
         JButton btnNuevo = new JButton(textoNuevo());
         btnNuevo.addActionListener(e -> ejecutar("crear el registro", this::nuevoYRecargar));
         botonera.agregarAccion(btnNuevo);
@@ -141,13 +185,13 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         ayuda.setForeground(Theme.TEXT_INACTIVE);
         botonera.agregarAccion(ayuda);
         accionesExtra();
+    }
 
-        JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(filtros, BorderLayout.NORTH);
-        arriba.add(botonera, BorderLayout.CENTER);
-        add(arriba, BorderLayout.NORTH);
-
-        // Tabla (columna 0 = id, oculta)
+    /**
+     * Tabla con la columna 0 = id (oculta), la columna de estado como badge y el renderer que
+     * marca las filas inactivas.
+     */
+    private void crearTabla() {
         String[] visibles = columnas();
         String[] todas = new String[visibles.length + 1];
         todas[0] = "ID";
@@ -167,30 +211,6 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         TableColumn colId = tabla.getColumnModel().getColumn(0);
         colId.setMinWidth(0); colId.setMaxWidth(0); colId.setPreferredWidth(0); colId.setWidth(0);
         configurarTabla(tabla);
-        add(Theme.tablaConEstadoVacio(tabla, "No hay " + entidadPlural() + " para mostrar",
-            "Probá limpiar el filtro, o creá uno nuevo con \"" + textoNuevo() + "\""), BorderLayout.CENTER);
-
-        // Eventos
-        btnBuscar.addActionListener(e -> recargar());
-        txtBuscar.addActionListener(e -> recargar());
-        // Limpiar deja todo como al abrir: sin texto, sin inactivos y sin los filtros propios.
-        btnLimpiar.addActionListener(e -> {
-            txtBuscar.setText("");
-            chkMostrarInactivos.setSelected(false);
-            limpiarFiltrosExtra();
-            recargar();
-        });
-        chkMostrarInactivos.addActionListener(e -> recargar());
-        tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotones());
-        tabla.addMouseListener(new MouseAdapter() {
-            @Override public void mouseClicked(MouseEvent e) {
-                T item = seleccionado();
-                if (e.getClickCount() == 2 && item != null)
-                    ejecutar("guardar los cambios", () -> { editar(item); recargar(); });
-            }
-        });
-        actualizarBotones();
-        SwingUtilities.invokeLater(this::recargar);
     }
 
     /** Para que Limpiar también vuelva atrás los filtros propios de la pantalla. */

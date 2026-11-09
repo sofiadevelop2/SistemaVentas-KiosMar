@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 139: molde ListadoAbm y tabla del reporte de stock partidos; ya no quedan metodos de 80 lineas o mas (salvo la carga de datos demo)
 - 138: pantallas largas partidas (login, producto rapido, ficha de producto, historial de proveedor); executeLogin pasa a ingresar; capturas identicas pixel a pixel
 - 137: anular una venta con regla incumplida avisa como Atencion; se parten anularVenta, validarPrevioATransaccion, procesarVentaCompleta, autenticar, save de usuario y guardar de producto; AGENTS.md al dia
 - 136: ReporteDAO sin JDBC: caja, morosos y antiguedad del fiado con JPQL; reportes de ventas con em.createNativeQuery; README actualizado

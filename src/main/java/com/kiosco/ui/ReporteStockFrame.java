@@ -221,37 +221,7 @@ public class ReporteStockFrame extends JInternalFrame {
     private JPanel armarTabla() {
         JPanel panelTabla = new JPanel(new BorderLayout());
         
-        // Tabla: solo lectura (ninguna celda se edita).
-        tableModel = new DefaultTableModel() {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-            
-            /**
-             * Declara el tipo real de cada columna del modelo.
-             *
-             * El tipo declarado debe coincidir con el valor guardado: el ordenador de
-             * filas (RowSorter) lo usa para comparar, y con un tipo equivocado (por
-             * ejemplo String para un Integer) lanzaría ClassCastException al ordenar.
-             *
-             * La columna 9 (Vencimiento) guarda un String, por lo que ordena
-             * alfabéticamente; tiparla como fecha obligaría a adaptar las dos
-             * exportaciones, que leen del modelo y castean.
-             */
-            @Override
-            public Class<?> getColumnClass(int columnIndex) {
-                switch (columnIndex) {
-                    case 0:                      // ID
-                    case 4: case 5: case 6:      // Stock actual / mínimo / máximo
-                        return Integer.class;
-                    case 7: case 8:              // Precio Venta / Valor Total
-                        return BigDecimal.class;
-                    default:
-                        return String.class;
-                }
-            }
-        };
+        tableModel = new ModeloDeStock();
         table = new JTable(tableModel);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getTableHeader().setReorderingAllowed(false);
@@ -274,18 +244,7 @@ public class ReporteStockFrame extends JInternalFrame {
         // Render personalizado para estado: etiqueta de color según el texto del estado
         table.getColumnModel().getColumn(10).setCellRenderer(Theme.badgeRenderer());
 
-        // Las columnas de dinero se muestran con Formato.moneda, el mismo formato
-        // del resto del sistema. Es sólo presentación: las exportaciones leen del
-        // modelo, que guarda el BigDecimal sin formatear.
-        DefaultTableCellRenderer moneda =
-            new DefaultTableCellRenderer() {
-                @Override
-                protected void setValue(Object value) {
-                    setHorizontalAlignment(RIGHT);
-                    setText(value instanceof BigDecimal
-                        ? Formato.moneda((BigDecimal) value) : "");
-                }
-            };
+        DefaultTableCellRenderer moneda = rendererDeMoneda();
         table.getColumnModel().getColumn(7).setCellRenderer(moneda);
         table.getColumnModel().getColumn(8).setCellRenderer(moneda);
         
@@ -297,6 +256,54 @@ public class ReporteStockFrame extends JInternalFrame {
         
         panelTabla.add(scrollPane, BorderLayout.CENTER);
         return panelTabla;
+    }
+
+    /**
+     * Las columnas de dinero se muestran con Formato.moneda, el mismo formato del resto del
+     * sistema. Es sólo presentación: las exportaciones leen del modelo, que guarda el
+     * BigDecimal sin formatear.
+     */
+    private static DefaultTableCellRenderer rendererDeMoneda() {
+        return new DefaultTableCellRenderer() {
+            @Override
+            protected void setValue(Object value) {
+                setHorizontalAlignment(RIGHT);
+                setText(value instanceof BigDecimal
+                    ? Formato.moneda((BigDecimal) value) : "");
+            }
+        };
+    }
+
+    /** Modelo de la tabla de stock: solo lectura (ninguna celda se edita) y con el tipo real de cada columna. */
+    private static final class ModeloDeStock extends DefaultTableModel {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+        
+        /**
+         * Declara el tipo real de cada columna del modelo.
+         *
+         * El tipo declarado debe coincidir con el valor guardado: el ordenador de
+         * filas (RowSorter) lo usa para comparar, y con un tipo equivocado (por
+         * ejemplo String para un Integer) lanzaría ClassCastException al ordenar.
+         *
+         * La columna 9 (Vencimiento) guarda un String, por lo que ordena
+         * alfabéticamente; tiparla como fecha obligaría a adaptar las dos
+         * exportaciones, que leen del modelo y castean.
+         */
+        @Override
+        public Class<?> getColumnClass(int columnIndex) {
+            switch (columnIndex) {
+                case 0:                      // ID
+                case 4: case 5: case 6:      // Stock actual / mínimo / máximo
+                    return Integer.class;
+                case 7: case 8:              // Precio Venta / Valor Total
+                    return BigDecimal.class;
+                default:
+                    return String.class;
+            }
+        }
     }
 
     /** Buscar, limpiar, exportar; Enter y cualquier cambio de filtro vuelven a buscar. */
