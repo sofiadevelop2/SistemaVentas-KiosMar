@@ -366,7 +366,6 @@ public class ProductoService {
         
         boolean esNuevo = producto.getId() == null;
 
-
         // 5. Producto + MovimientoStock en UNA SOLA transacción (todo o nada): si fallara el
         //    insert del movimiento, el stock no puede quedar cambiado sin rastro. Mismo
         //    patrón que CajaService.abrirCaja y VentaService.procesarVentaCompleta.
@@ -397,16 +396,7 @@ public class ProductoService {
 
             resultado = productoDAO.save(producto, em);
 
-            if (esNuevo) {
-                if (stockNuevo > 0) {
-                    registrarMovimiento(resultado, TipoMovimientoStock.ENTRADA, stockNuevo,
-                        0, stockNuevo, "STOCK INICIAL", usuario, em);
-                }
-            } else if (stockAnterior != stockNuevo) {
-                String tipo = (stockNuevo > stockAnterior) ? TipoMovimientoStock.ENTRADA : TipoMovimientoStock.SALIDA;
-                registrarMovimiento(resultado, tipo, Math.abs(stockNuevo - stockAnterior),
-                    stockAnterior, stockNuevo, "AJUSTE MANUAL / EDICIÓN", usuario, em);
-            }
+            registrarMovimientoDelCambio(resultado, esNuevo, stockAnterior, stockNuevo, usuario, em);
 
             em.getTransaction().commit();
         } catch (IllegalArgumentException e) {
@@ -427,6 +417,24 @@ public class ProductoService {
             "productos", "Producto: " + producto.getNombre());
 
         return resultado;
+    }
+
+    /**
+     * Deja el movimiento de stock del alta (STOCK INICIAL) o de la edición (ENTRADA o SALIDA
+     * por la diferencia), dentro de la misma transacción que guarda el producto.
+     */
+    private void registrarMovimientoDelCambio(Producto producto, boolean esNuevo, int stockAnterior,
+                                              int stockNuevo, Usuario usuario, EntityManager em) {
+        if (esNuevo) {
+            if (stockNuevo > 0) {
+                registrarMovimiento(producto, TipoMovimientoStock.ENTRADA, stockNuevo,
+                    0, stockNuevo, "STOCK INICIAL", usuario, em);
+            }
+        } else if (stockAnterior != stockNuevo) {
+            String tipo = (stockNuevo > stockAnterior) ? TipoMovimientoStock.ENTRADA : TipoMovimientoStock.SALIDA;
+            registrarMovimiento(producto, tipo, Math.abs(stockNuevo - stockAnterior),
+                stockAnterior, stockNuevo, "AJUSTE MANUAL / EDICIÓN", usuario, em);
+        }
     }
     
     

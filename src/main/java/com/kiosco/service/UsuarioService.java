@@ -118,6 +118,37 @@ public class UsuarioService {
             throw new IllegalArgumentException("Usuario o contraseña incorrectos.");
         }
 
+        exigirQueNoEsteBloqueado(usuario);
+
+        // 3) Solo se acepta BCrypt: un valor guardado que no sea hash BCrypt NO autentica y
+        // hay que restablecer la contraseña (no se compara texto plano).
+        //
+        // El chequeo de prefijo usa PasswordUtils.esHashBCrypt ("$2") y no un
+        // startsWith("$2a$") propio, porque las variantes $2b$/$2y$ también son BCrypt válido.
+        String hashAlmacenado = usuario.getPasswordHash();
+
+        if (!PasswordUtils.esHashBCrypt(hashAlmacenado))
+            throw new IllegalStateException(
+                "La contraseña de este usuario debe restablecerse. " +
+                "Pedile a un administrador que te asigne una nueva.");
+
+        verificarContrasenia(usuario, passwordIngresado, hashAlmacenado);
+
+        // 5) Ingreso correcto: la racha de fallos se pone en cero y queda quién entró y cuándo.
+        usuarioDAO.limpiarIntentosFallidos(usuario.getId());
+        auditoriaService.registrarAccion(usuario, "INICIO_SESION", "usuarios", "Usuario: " + usuario.getUsername());
+
+        actualizarHashSiEsViejo(usuario, passwordIngresado, hashAlmacenado);
+        return usuario;
+    }
+
+    /**
+     * Si la cuenta sigue bloqueada por intentos fallidos, la rechaza; si el bloqueo ya venció,
+     * lo limpia.
+     *
+     * @throws IllegalStateException si el bloqueo sigue vigente
+     */
+    private void exigirQueNoEsteBloqueado(Usuario usuario) throws Exception {
         // Bloqueo por intentos fallidos: se chequea ANTES de verificar la
         // contraseña, para que ni una contraseña correcta desbloquee antes de
         // tiempo (evita que alguien use el "por las dudas, quizás ya pasó el
@@ -136,19 +167,17 @@ public class UsuarioService {
             usuario.setBloqueadoHasta(null);
             usuario.setIntentosFallidos(0);
         }
+    }
 
-        // 3) Solo se acepta BCrypt: un valor guardado que no sea hash BCrypt NO autentica y
-        // hay que restablecer la contraseña (no se compara texto plano).
-        //
-        // El chequeo de prefijo usa PasswordUtils.esHashBCrypt ("$2") y no un
-        // startsWith("$2a$") propio, porque las variantes $2b$/$2y$ también son BCrypt válido.
-        String hashAlmacenado = usuario.getPasswordHash();
-
-        if (!PasswordUtils.esHashBCrypt(hashAlmacenado))
-            throw new IllegalStateException(
-                "La contraseña de este usuario debe restablecerse. " +
-                "Pedile a un administrador que te asigne una nueva.");
-
+    /**
+     * Compara la contraseña con el hash guardado. Si no coincide, suma el intento fallido y,
+     * al llegar al máximo, bloquea la cuenta.
+     *
+     * @throws IllegalArgumentException si la contraseña es incorrecta
+     * @throws IllegalStateException    si con este intento la cuenta quedó bloqueada
+     */
+    private void verificarContrasenia(Usuario usuario, String passwordIngresado, String hashAlmacenado)
+            throws Exception {
         // 4) Contraseña incorrecta: registrarIntentoFallido suma el intento y devuelve la
         //    hora de fin de bloqueo si con este intento se alcanzó el máximo (si no, null).
         if (!PasswordUtils.verificar(passwordIngresado, hashAlmacenado)) {
@@ -161,11 +190,10 @@ public class UsuarioService {
             }
             throw new IllegalArgumentException("Usuario o contraseña incorrectos.");
         }
+    }
 
-        // 5) Ingreso correcto: la racha de fallos se pone en cero y queda quién entró y cuándo.
-        usuarioDAO.limpiarIntentosFallidos(usuario.getId());
-        auditoriaService.registrarAccion(usuario, "INICIO_SESION", "usuarios", "Usuario: " + usuario.getUsername());
-
+    /** Recalcula el hash si fue generado con un costo menor al actual (mejor esfuerzo). */
+    private void actualizarHashSiEsViejo(Usuario usuario, String passwordIngresado, String hashAlmacenado) {
         // Hash de costo viejo: se recalcula ahora que se conoce la contraseña en claro. Si falla
         // no se afecta el ingreso (el hash viejo sigue siendo válido). Se conserva la marca de
         // "debe cambiar contraseña" porque updatePassword(id, hash) la borraría.
@@ -177,7 +205,6 @@ public class UsuarioService {
                 // mejor esfuerzo: si falla, el ingreso sigue igual
             }
         }
-        return usuario;
     }
     
     /**
@@ -286,10 +313,44 @@ public class UsuarioService {
         validarFormato(usuario, passwordNuevo);
         
         // Reglas de cambio de rol (solo aplican al editar un usuario existente)
-        boolean esEdicion = usuario.getId() != null;
+        boolean cambiandoRol = validarCambioDeRol(usuario, usuarioActual);
+
+        // Duplicados
+        validarDuplicados(usuario);
+        
+        // Hash de contraseña: nunca se guarda el texto, solo su hash BCrypt
+        boolean esNuevo = usuario.getId() == null;
+        asignarHashDeContrasenia(usuario, passwordNuevo, esNuevo);
+
+        usuarioDAO.save(usuario);
+
+        // Los permisos se guardan en una caché por unos minutos; se invalida para que un
+        // cambio de rol o de datos rija de inmediato.
+        PermissionManager.getInstance().invalidateUserCache(usuario.getId());
+
+        auditoriaService.registrarAccion(usuarioActual,
+            esNuevo ? "CREAR_USUARIO" : "EDITAR_USUARIO",
+            "usuarios", "Usuario: " + usuario.getUsername());
+
+        // Si cambió el rol, registrar
+        if (cambiandoRol) {
+            auditoriaService.registrarAccion(usuarioActual, "CAMBIO_ROL",
+                "usuarios", "Usuario " + usuario.getUsername() + " cambió de rol.");
+        }
+
+        return usuario;
+    }
+
+    /**
+     * Al editar: nadie cambia su propio rol, y no se cambia el rol de quien tiene la caja abierta.
+     *
+     * @return {@code true} si el rol guardado es distinto del nuevo (para auditarlo)
+     * @throws IllegalStateException si el cambio de rol no está permitido
+     */
+    private boolean validarCambioDeRol(Usuario usuario, Usuario usuarioActual) throws Exception {
         boolean cambiandoRol = false;
         
-        if (esEdicion) {
+        if (usuario.getId() != null) {
             // No puede cambiar su propio rol
             if (usuario.getId().equals(usuarioActual.getId())) {
                 Usuario original = usuarioDAO.findById(usuario.getId());
@@ -315,12 +376,17 @@ public class UsuarioService {
                 }
             }
         }
-        
-        // Duplicados
-        validarDuplicados(usuario);
-        
-        // Hash de contraseña: nunca se guarda el texto, solo su hash BCrypt
-        boolean esNuevo = usuario.getId() == null;
+        return cambiandoRol;
+    }
+
+    /**
+     * Pone el hash BCrypt de la contraseña nueva o, al editar sin contraseña nueva, conserva el
+     * que ya estaba guardado. Nunca se guarda el texto de la contraseña.
+     *
+     * @throws IllegalArgumentException si es un usuario nuevo sin contraseña
+     */
+    private void asignarHashDeContrasenia(Usuario usuario, String passwordNuevo, boolean esNuevo)
+            throws Exception {
         if (esNuevo) {
             // Nuevo usuario: contraseña obligatoria
             if (passwordNuevo == null || passwordNuevo.isEmpty())
@@ -342,24 +408,6 @@ public class UsuarioService {
                 usuario.setDebeCambiarPassword(original.isDebeCambiarPassword());
             }
         }
-        
-        usuarioDAO.save(usuario);
-
-        // Los permisos se guardan en una caché por unos minutos; se invalida para que un
-        // cambio de rol o de datos rija de inmediato.
-        PermissionManager.getInstance().invalidateUserCache(usuario.getId());
-
-        auditoriaService.registrarAccion(usuarioActual,
-            esNuevo ? "CREAR_USUARIO" : "EDITAR_USUARIO",
-            "usuarios", "Usuario: " + usuario.getUsername());
-
-        // Si cambió el rol, registrar
-        if (cambiandoRol) {
-            auditoriaService.registrarAccion(usuarioActual, "CAMBIO_ROL",
-                "usuarios", "Usuario " + usuario.getUsername() + " cambió de rol.");
-        }
-
-        return usuario;
     }
 
     /**

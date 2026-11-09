@@ -23,8 +23,8 @@ REGLAS:
 - Si tocás service o dao: mvn test al cerrar la tanda. La suite (307 tests) corre
   contra H2 en memoria (-Dkiosco.env=test) e incluye tests de punta a punta de los
   services. Los tests de ui/ necesitan pantalla: sin entorno gráfico, correr con
-  `xvfb-run -a mvn test -Dkiosco.env=test`. Fuera de la suite quedan ReporteDAO,
-  ConfiguracionDAO y la racha de CuentaCorrienteDAO (SQL propio de MySQL): si se
+  `xvfb-run -a mvn test -Dkiosco.env=test`. Fuera de la suite quedan solo los
+  reportes de ventas de ReporteDAO (consultas nativas propias de MySQL): si se
   tocan, verificarlos a mano contra un MySQL de prueba.
 - Leé solo los archivos o métodos que se indiquen. No recorras todo el proyecto salvo
   que la tarea sea explícitamente una auditoría o búsqueda amplia.

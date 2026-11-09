@@ -145,6 +145,37 @@ public class VentaService {
         if (venta.getDetalles() == null || venta.getDetalles().isEmpty())
             throw new IllegalArgumentException("La venta no tiene productos.");
 
+        validarRenglones(venta);
+
+        validarDeudaPrevia(venta);
+        validarDescuento(venta, usuario);
+        validarPagos(venta);
+
+        // 1. Caja abierta: toda venta se imputa a un turno de caja (arqueo).
+        CajaTurno turno = cajaService.getTurnoActivo();
+        if (turno == null)
+            throw new IllegalStateException(
+                "Debe abrir la caja antes de registrar ventas.");
+        
+        // 2. Stock suficiente para cada producto (el administrador puede vender en negativo)
+        for (VentaDetalle d : venta.getDetalles()) {
+            validarStockSuficiente(d, usuario);
+        }
+        
+        // 3. Solo medios que se ofrecen al vender.
+        normalizarMediosDePago(venta);
+
+        // 4. Cuenta corriente (CC) válida si algún pago es a fiado
+        boolean tienePagoCC = venta.getPagos().stream()
+            .anyMatch(p -> MedioPago.generaDeuda(p.getFormaPago()));
+        
+        if (tienePagoCC) {
+            validarCuentaCorriente(venta);
+        }
+    }
+
+    /** Cada renglón tiene producto, cantidad mayor a cero, precio no negativo y descuento entre 0 % y 100 %. */
+    private static void validarRenglones(Venta venta) {
         // El service no confía en lo que armó la pantalla: las reglas se validan acá
         // para que cualquier otro llamador no pueda registrar una venta con cantidad
         // negativa (sumaría stock de la nada), pago insuficiente o sin pagos.
@@ -162,7 +193,10 @@ public class VentaService {
                 throw new IllegalArgumentException(
                     "El descuento de '" + d.getProducto().getNombre() + "' debe estar entre 0 % y 100 %.");
         }
+    }
 
+    /** La deuda vieja que se cobra con la venta no es negativa y solo se cobra a un cliente con cuenta corriente. */
+    private void validarDeudaPrevia(Venta venta) throws SQLException {
         // Deuda previa (deuda vieja del cliente que se cobra junto con esta venta): nunca
         // negativa (sería un descuento escondido que esquiva el tope) y solo con un cliente
         // que tenga cuenta corriente. Que no supere la deuda real se controla dentro de la
@@ -176,7 +210,10 @@ public class VentaService {
             if (cuentaCorrienteDAO.findByClienteId(venta.getCliente().getId()) == null)
                 throw new IllegalArgumentException("El cliente no tiene cuenta corriente: no hay deuda anterior que cobrar.");
         }
+    }
 
+    /** El descuento no es negativo, no supera el subtotal y respeta el tope del rol. */
+    private void validarDescuento(Venta venta, Usuario usuario) {
         // Descuento: no negativo (sería un recargo escondido), no mayor al subtotal, y
         // dentro del tope que el administrador fijó en Configuración (salvo que el
         // que vende sea administrador). Se valida acá y no solo en la pantalla.
@@ -191,7 +228,10 @@ public class VentaService {
                 "El descuento ($" + com.kiosco.util.Formato.numero(descuento) + ") supera el máximo permitido ("
                 + porcentajeDescuentoMaximo() + " % = $" + com.kiosco.util.Formato.numero(maximo)
                 + "). Pedile a un administrador que lo autorice o que cambie el tope en Configuración.");
+    }
 
+    /** El total es mayor a cero y los pagos, cada uno positivo, suman el total. */
+    private static void validarPagos(Venta venta) {
         if (venta.getTotalFinal() == null || venta.getTotalFinal().compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El total de la venta debe ser mayor a $0.");
 
@@ -208,20 +248,13 @@ public class VentaService {
             throw new IllegalArgumentException(
                 "Los pagos ($" + com.kiosco.util.Formato.numero(venta.getTotalPagado()) +
                 ") no coinciden con el total ($" + com.kiosco.util.Formato.numero(venta.getTotalFinal()) + ").");
+    }
 
-        // 1. Caja abierta: toda venta se imputa a un turno de caja (arqueo).
-        CajaTurno turno = cajaService.getTurnoActivo();
-        if (turno == null)
-            throw new IllegalStateException(
-                "Debe abrir la caja antes de registrar ventas.");
-        
-        // 2. Stock suficiente para cada producto (el administrador puede vender en negativo)
-        for (VentaDetalle d : venta.getDetalles()) {
-            validarStockSuficiente(d, usuario);
-        }
-        
-        // 3. Solo medios que se ofrecen al vender (los códigos viejos, como DEBITO, quedan
-        //    para el historial pero no se aceptan en una venta nueva).
+    /**
+     * Cada pago usa un medio que se ofrece al vender (los códigos viejos, como DEBITO, quedan
+     * para el historial pero no se aceptan en una venta nueva) y se guarda con su código exacto.
+     */
+    private static void normalizarMediosDePago(Venta venta) {
         for (Pago p : venta.getPagos()) {
             MedioPago medio = MedioPago.desdeCodigo(p.getFormaPago());
             if (medio == null || !MedioPago.paraVentas().contains(medio))
@@ -230,14 +263,6 @@ public class VentaService {
             // Se guarda el código exacto: un "efectivo" en minúscula sería una fila aparte en
             // reportes y arqueo.
             p.setFormaPago(medio.getCodigo());
-        }
-
-        // 4. Cuenta corriente (CC) válida si algún pago es a fiado
-        boolean tienePagoCC = venta.getPagos().stream()
-            .anyMatch(p -> MedioPago.generaDeuda(p.getFormaPago()));
-        
-        if (tienePagoCC) {
-            validarCuentaCorriente(venta);
         }
     }
     
@@ -369,11 +394,32 @@ public class VentaService {
         venta.setCajaTurno(turnoActual);
         venta.setCajaTurnoId(turnoActual.getId()); // se mantiene por compatibilidad con campos @Transient (no persistidos)
 
+        guardarEnTransaccion(venta, usuario, turnoActual, esAdmin);
+        Integer ventaId = venta.getId();
+
+        // 7. Ticket DESPUÉS del commit (un fallo no revierte la venta)
+        String textoTicket = null;
+        if (ventaId != null) {
+            textoTicket = construirTextoTicket(ventaId, venta, usuario);
+        }
+
+        // 8. Auditoría
+        auditoriaService.registrarAccion(usuario, "PROCESAR_VENTA",
+            "ventas", "VentaId: " + ventaId);
+
+        return textoTicket;
+    }
+
+    /**
+     * Guarda la venta en una sola transacción: cabecera, renglones con su descuento de stock,
+     * pagos y cobro de deuda vieja. Si algo falla se deshace todo y se re-lanza el error.
+     * Los avisos de stock negativo quedan en la venta después del commit.
+     */
+    private void guardarEnTransaccion(Venta venta, Usuario usuario, CajaTurno turnoActual,
+                                      boolean esAdmin) throws Exception {
         // EntityManager: objeto de JPA que representa la "conversación" con la base; la
         // transacción se abre sobre él y se cierra siempre en el finally.
         EntityManager em = HibernateUtil.getEntityManager();
-        Integer ventaId = null;
-
         try {
             em.getTransaction().begin();
 
@@ -388,7 +434,6 @@ public class VentaService {
             prepararCabecera(venta, usuarioGestionado, turnoGestionado, em);
             bloquearProductos(venta, em);
             ventaDAO.insert(venta, em);   // persist + flush → venta.id queda seteado
-            ventaId = venta.getId();
 
             // 3. Renglones + stock. Los avisos de stock negativo se acumulan en "advertencias".
             StringBuilder advertencias = new StringBuilder();
@@ -423,18 +468,6 @@ public class VentaService {
         } finally {
             em.close();
         }
-
-        // 7. Ticket DESPUÉS del commit (un fallo no revierte la venta)
-        String textoTicket = null;
-        if (ventaId != null) {
-            textoTicket = construirTextoTicket(ventaId, venta, usuario);
-        }
-
-        // 8. Auditoría
-        auditoriaService.registrarAccion(usuario, "PROCESAR_VENTA",
-            "ventas", "VentaId: " + ventaId);
-
-        return textoTicket;
     }
 
     /**
@@ -785,11 +818,10 @@ public class VentaService {
      *
      * @param motivo texto libre que explica por qué se anula
      * @throws SinPermisoException      si el usuario no tiene el permiso VENTAS_ANULAR
-     * @throws IllegalArgumentException si falta el id de la venta o el usuario
-     * @throws SQLException             si falla la operación; se hace rollback y no cambia nada.
-     *                                  También se informa así (con el motivo en el mensaje) que
-     *                                  la venta no existe, ya estaba anulada, es de un turno
-     *                                  cerrado o tiene ítems devueltos
+     * @throws IllegalArgumentException si falta el id de la venta o el usuario, o la venta no existe
+     * @throws IllegalStateException    si la venta ya estaba anulada, es de un turno cerrado o
+     *                                  tiene ítems devueltos; se hace rollback y no cambia nada
+     * @throws SQLException             si falla la base; se hace rollback y no cambia nada
      */
     public void anularVenta(Integer ventaId, Usuario usuario, String motivo) throws SQLException {
         if (ventaId == null || usuario == null) {
@@ -804,78 +836,106 @@ public class VentaService {
             em.getTransaction().begin();
 
             Venta venta = em.find(Venta.class, ventaId);
-            if (venta == null) throw new IllegalArgumentException("Venta no encontrada: " + ventaId);
-            if (EstadoVenta.ANULADA.equals(venta.getEstadoVenta())) {
-                throw new IllegalStateException("La venta ya está anulada.");
-            }
-
-            // REGLA: solo se puede anular una venta cuyo turno de caja siga ABIERTO (el único
-            // turno abierto es el actual). Anular reembolsa el dinero (egreso en caja o baja
-            // de deuda) y eso solo puede imputarse a un turno abierto. Para ventas de turnos
-            // cerrados corresponde "Devolver".
-            CajaTurno turnoVenta = venta.getCajaTurno();
-            if (turnoVenta == null || !EstadoCaja.ABIERTO.equals(turnoVenta.getEstado())) {
-                throw new IllegalStateException(
-                    "No se puede anular una venta de un turno de caja cerrado. " +
-                    "Para ventas de turnos cerrados, usá 'Devolver'.");
-            }
-
-            // Guarda anti doble reembolso: si la venta ya tiene ítems devueltos, sus pagos NO
-            // reflejan lo ya reembolsado, así que revertirlos enteros pagaría de más. Se
-            // bloquea; los ítems restantes se manejan con "Devolver".
-            boolean tieneDevoluciones = venta.getDetalles().stream()
-                .anyMatch(d -> d.getCantidadDevuelta() != null && d.getCantidadDevuelta() > 0);
-            if (tieneDevoluciones) {
-                throw new IllegalStateException(
-                    "No se puede anular una venta que ya tiene ítems devueltos. " +
-                    "Completá la devolución de los ítems restantes con 'Devolver'.");
-            }
-
-            // Revertir el DINERO de cada pago (contempla pago mixto: efectivo + fiado), con el
-            // mismo criterio que al cobrar: el medio de cada pago decide si toca caja o deuda.
-            // Reutiliza las mismas primitivas que devolverItem.
-            String desc = "Anulación - Venta #" + venta.getNumeroVenta();
-            for (VentaPago vp : venta.getVentaPagos()) {
-                if (MedioPago.afectaCaja(vp.getFormaPago()))
-                    reembolsarEfectivo(venta, vp.getMonto(), usuario, desc, ReferenciaTipo.ANULACION, em);
-                if (MedioPago.generaDeuda(vp.getFormaPago()))
-                    reembolsarFiado(venta, vp.getMonto(), usuario, desc, em);
-            }
-
-            // El cobro de deuda vieja hecho con la venta viaja en el mismo pago: al devolver
-            // todo el efectivo, esa deuda tiene que volver a la cuenta del cliente.
-            BigDecimal deudaPrevia = ccMovimientoDAO.sumarPagosPorDescripcion(
-                venta.getId(), DESCRIPCION_COBRO_DEUDA_PREVIA, em);
-            if (deudaPrevia.signum() > 0) {
-                restaurarDeudaPrevia(venta, deudaPrevia, usuario, em);
-            }
+            validarQueSePuedaAnular(venta, ventaId);
+            revertirPagosDeLaVenta(venta, usuario, em);
 
             venta.setEstadoVenta(EstadoVenta.ANULADA);
             venta.setMotivoAnulacion(motivo);
             venta.setUsuarioAnulacion(em.getReference(Usuario.class, usuario.getId()));
 
-            // Revertir SOLO el stock no devuelto previamente de cada ítem. La guarda de arriba
-            // ya impide anular con devoluciones; el cálculo protege de sumar stock dos veces.
-            for (VentaDetalle d : venta.getDetalles()) {
-                int yaDevuelto = d.getCantidadDevuelta() != null ? d.getCantidadDevuelta() : 0;
-                int aRevertir = d.getCantidad() - yaDevuelto;
-                if (aRevertir > 0) {
-                    int stockAntes = productoDAO.getStockActual(d.getProducto().getId(), em);
-                    productoDAO.sumarStock(d.getProducto().getId(), aRevertir, em);
-                    registrarMovimientoStock(d.getProducto().getId(), TipoMovimientoStock.ENTRADA, aRevertir,
-                        stockAntes, "Anulación venta " + venta.getNumeroVenta(), venta.getId(),
-                        ReferenciaTipo.ANULACION, usuario, em);
-                }
-            }
+            devolverStockDeLaVenta(venta, usuario, em);
 
             em.getTransaction().commit();
             // Queda en la auditoría siempre que se anula, desde cualquier pantalla.
             auditoriaService.registrarAnulacionVenta(usuario, ventaId, motivo);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            // Regla de negocio (ya anulada, turno cerrado, ítems devueltos...): se deshace y
+            // llega tal cual, para que la pantalla la muestre como aviso con su motivo.
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw e;
         } catch (RuntimeException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw new SQLException("Error al anular la venta: " + e.getMessage(), e);
         } finally {
             em.close();
+        }
+    }
+
+    /**
+     * Reglas para anular: la venta existe, no está anulada, su turno de caja sigue abierto y no
+     * tiene ítems devueltos.
+     *
+     * @throws IllegalArgumentException si la venta no existe
+     * @throws IllegalStateException    si no se cumple alguna de las otras reglas
+     */
+    private static void validarQueSePuedaAnular(Venta venta, Integer ventaId) {
+        if (venta == null) throw new IllegalArgumentException("Venta no encontrada: " + ventaId);
+        if (EstadoVenta.ANULADA.equals(venta.getEstadoVenta())) {
+            throw new IllegalStateException("La venta ya está anulada.");
+        }
+
+        // REGLA: solo se puede anular una venta cuyo turno de caja siga ABIERTO (el único
+        // turno abierto es el actual). Anular reembolsa el dinero (egreso en caja o baja
+        // de deuda) y eso solo puede imputarse a un turno abierto. Para ventas de turnos
+        // cerrados corresponde "Devolver".
+        CajaTurno turnoVenta = venta.getCajaTurno();
+        if (turnoVenta == null || !EstadoCaja.ABIERTO.equals(turnoVenta.getEstado())) {
+            throw new IllegalStateException(
+                "No se puede anular una venta de un turno de caja cerrado. " +
+                "Para ventas de turnos cerrados, usá 'Devolver'.");
+        }
+
+        // Guarda anti doble reembolso: si la venta ya tiene ítems devueltos, sus pagos NO
+        // reflejan lo ya reembolsado, así que revertirlos enteros pagaría de más. Se
+        // bloquea; los ítems restantes se manejan con "Devolver".
+        boolean tieneDevoluciones = venta.getDetalles().stream()
+            .anyMatch(d -> d.getCantidadDevuelta() != null && d.getCantidadDevuelta() > 0);
+        if (tieneDevoluciones) {
+            throw new IllegalStateException(
+                "No se puede anular una venta que ya tiene ítems devueltos. " +
+                "Completá la devolución de los ítems restantes con 'Devolver'.");
+        }
+    }
+
+    /**
+     * Devuelve el dinero de cada pago de la venta y, si con ella se cobró deuda vieja, se la
+     * vuelve a cargar al cliente.
+     */
+    private void revertirPagosDeLaVenta(Venta venta, Usuario usuario, EntityManager em) {
+        // Revertir el DINERO de cada pago (contempla pago mixto: efectivo + fiado), con el
+        // mismo criterio que al cobrar: el medio de cada pago decide si toca caja o deuda.
+        // Reutiliza las mismas primitivas que devolverItem.
+        String desc = "Anulación - Venta #" + venta.getNumeroVenta();
+        for (VentaPago vp : venta.getVentaPagos()) {
+            if (MedioPago.afectaCaja(vp.getFormaPago()))
+                reembolsarEfectivo(venta, vp.getMonto(), usuario, desc, ReferenciaTipo.ANULACION, em);
+            if (MedioPago.generaDeuda(vp.getFormaPago()))
+                reembolsarFiado(venta, vp.getMonto(), usuario, desc, em);
+        }
+
+        // El cobro de deuda vieja hecho con la venta viaja en el mismo pago: al devolver
+        // todo el efectivo, esa deuda tiene que volver a la cuenta del cliente.
+        BigDecimal deudaPrevia = ccMovimientoDAO.sumarPagosPorDescripcion(
+            venta.getId(), DESCRIPCION_COBRO_DEUDA_PREVIA, em);
+        if (deudaPrevia.signum() > 0) {
+            restaurarDeudaPrevia(venta, deudaPrevia, usuario, em);
+        }
+    }
+
+    /** Devuelve al stock las unidades vendidas que no se habían devuelto antes. */
+    private void devolverStockDeLaVenta(Venta venta, Usuario usuario, EntityManager em) {
+        // Revertir SOLO el stock no devuelto previamente de cada ítem. La guarda de arriba
+        // ya impide anular con devoluciones; el cálculo protege de sumar stock dos veces.
+        for (VentaDetalle d : venta.getDetalles()) {
+            int yaDevuelto = d.getCantidadDevuelta() != null ? d.getCantidadDevuelta() : 0;
+            int aRevertir = d.getCantidad() - yaDevuelto;
+            if (aRevertir > 0) {
+                int stockAntes = productoDAO.getStockActual(d.getProducto().getId(), em);
+                productoDAO.sumarStock(d.getProducto().getId(), aRevertir, em);
+                registrarMovimientoStock(d.getProducto().getId(), TipoMovimientoStock.ENTRADA, aRevertir,
+                    stockAntes, "Anulación venta " + venta.getNumeroVenta(), venta.getId(),
+                    ReferenciaTipo.ANULACION, usuario, em);
+            }
         }
     }
 

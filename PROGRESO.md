@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 137: anular una venta con regla incumplida avisa como Atencion; se parten anularVenta, validarPrevioATransaccion, procesarVentaCompleta, autenticar, save de usuario y guardar de producto; AGENTS.md al dia
 - 136: ReporteDAO sin JDBC: caja, morosos y antiguedad del fiado con JPQL; reportes de ventas con em.createNativeQuery; README actualizado
 - 135: chequeos de historial (usuario, cliente, producto) y CUIT repetido pasan de SQL nativo a JPQL sobre las entidades
 - 134: venta_secuencia como entidad JPA (VentaSecuencia); VentaDAO numera con find + PESSIMISTIC_WRITE en vez de SQL nativo

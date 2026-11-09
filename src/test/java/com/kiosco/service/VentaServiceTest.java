@@ -560,12 +560,18 @@ public class VentaServiceTest {
         Integer ventaId = registrarVentaEfectivoSimple(admin, producto, 1);
 
         ventaService.anularVenta(ventaId, admin, "primera anulación");
+        BigDecimal cajaTrasAnular = cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo());
         try {
             ventaService.anularVenta(ventaId, admin, "segunda anulación");
             fail("No se puede anular dos veces");
-        } catch (SQLException e) {
+        } catch (IllegalStateException e) {
+            // Regla de negocio: llega tal cual, para que la pantalla la muestre como aviso.
             assertTrue(e.getMessage().contains("ya está anulada"));
         }
+        assertEquals("La caja no se movió", 0,
+            cajaTrasAnular.compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+        assertEquals("El stock volvió una sola vez", 10,
+            stockActualDe(producto.getId()).intValue());
     }
 
     /**
@@ -584,7 +590,7 @@ public class VentaServiceTest {
         try {
             ventaService.anularVenta(ventaId, admin, "motivo");
             fail("No se puede anular una venta de un turno cerrado");
-        } catch (SQLException e) {
+        } catch (IllegalStateException e) {
             assertTrue(e.getMessage().contains("turno de caja cerrado"));
         }
     }
