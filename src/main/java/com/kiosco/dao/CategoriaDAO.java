@@ -1,13 +1,11 @@
 package com.kiosco.dao;
 
 import com.kiosco.infra.BaseDeDatos;
-import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.Categoria;
 
 import java.sql.SQLException;
 import java.util.List;
 
-import javax.persistence.EntityManager;
 
 /**
  * DAO de las categorías de productos (rubros como bebidas, golosinas, cigarrillos) que
@@ -111,9 +109,7 @@ public class CategoriaDAO {
      * {@code SQLException}.
      */
     public void save(Categoria c) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error al guardar categoria", em -> {
             if (c.getId() == null) {
                 em.persist(c);
                 em.flush();          // asigna el id generado al objeto recibido
@@ -127,13 +123,7 @@ public class CategoriaDAO {
                 enBase.setCodigoRapido(c.getCodigoRapido());
                 enBase.setActiva(c.isActiva());
             }
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al guardar categoria: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -142,18 +132,10 @@ public class CategoriaDAO {
      * hace el service. Si el id no existe, no hace nada.
      */
     public void delete(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error al eliminar categoria", em -> {
             Categoria c = em.find(Categoria.class, id);
             if (c != null) em.remove(c);
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al eliminar categoria: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -161,17 +143,9 @@ public class CategoriaDAO {
      * borrado cuando la categoría ya tiene productos. Si el id no existe, no hace nada.
      */
     public void cambiarEstado(Integer id, boolean activa) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error en cambiarEstado categoria", em -> {
             Categoria c = em.find(Categoria.class, id);
             if (c != null) c.setActiva(activa);
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error en cambiarEstado categoria: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 }

@@ -5,12 +5,14 @@ import java.sql.SQLException;
 import javax.persistence.EntityManager;
 
 /**
- * Lecturas a la base sin repetir el "abrir, consultar, cerrar" en cada DAO (patrón
- * execute-around: este método hace lo de alrededor y el DAO pone solo la consulta).
+ * Acceso a la base sin repetir el "abrir, (transacción), cerrar" en cada DAO (patrón
+ * execute-around: estos métodos hacen lo de alrededor y el DAO pone solo lo suyo).
  *
  * <pre>
  * return BaseDeDatos.leer("Error en findAll categorias", em -&gt;
  *     em.createQuery("SELECT c FROM Categoria c", Categoria.class).getResultList());
+ *
+ * BaseDeDatos.enTransaccion("Error al guardar cliente", em -&gt; em.persist(cliente));
  * </pre>
  */
 public final class BaseDeDatos {
@@ -21,6 +23,12 @@ public final class BaseDeDatos {
     @FunctionalInterface
     public interface Consulta<T> {
         T con(EntityManager em) throws SQLException;
+    }
+
+    /** Un trabajo que escribe en la base con el EntityManager que le prestan. */
+    @FunctionalInterface
+    public interface Trabajo {
+        void con(EntityManager em) throws SQLException;
     }
 
     /**
@@ -36,6 +44,27 @@ public final class BaseDeDatos {
             return consulta.con(em);
         } catch (Exception e) {
             throw new SQLException(errorAlLeer + ": " + e.getMessage(), e);
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Hace el trabajo dentro de una transacción: se guarda todo o nada. Si algo falla, deshace
+     * lo hecho (rollback) y avisa; el EntityManager se cierra siempre.
+     *
+     * @param errorAlGuardar comienzo del mensaje si falla, por ejemplo "Error al guardar cliente"
+     * @throws SQLException si el trabajo falla; el mensaje es {@code errorAlGuardar: causa}
+     */
+    public static void enTransaccion(String errorAlGuardar, Trabajo trabajo) throws SQLException {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            trabajo.con(em);
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw new SQLException(errorAlGuardar + ": " + e.getMessage(), e);
         } finally {
             em.close();
         }

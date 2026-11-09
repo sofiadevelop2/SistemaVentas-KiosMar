@@ -1,7 +1,6 @@
 package com.kiosco.dao;
 
 import com.kiosco.infra.BaseDeDatos;
-import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.Producto;
 
 import java.sql.SQLException;
@@ -127,9 +126,7 @@ public class ProductoDAO {
      * @throws SQLException si falla el borrado; antes se hace rollback y no se borra nada
      */
     public void delete(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error al eliminar producto", em -> {
             Producto p = em.find(Producto.class, id);
             if (p != null) {
                 em.createQuery("DELETE FROM MovimientoStock m WHERE m.producto.id = :id")
@@ -137,13 +134,7 @@ public class ProductoDAO {
                     .executeUpdate();
                 em.remove(p);
             }
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al eliminar producto: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -352,18 +343,10 @@ public class ProductoDAO {
      * @throws SQLException si falla el guardado; antes se hace rollback
      */
     public void cambiarEstado(Integer productoId, boolean activar) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error en cambiarEstado", em -> {
             Producto p = em.find(Producto.class, productoId);
             if (p != null) p.setActivo(activar);
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error en cambiarEstado: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -502,21 +485,13 @@ public class ProductoDAO {
      * @throws SQLException si falla la escritura; antes se hace rollback
      */
     public void aplicarPrecios(java.util.Map<Integer, java.math.BigDecimal> nuevosPrecios) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error en aplicarPrecios", em -> {
             for (java.util.Map.Entry<Integer, java.math.BigDecimal> e : nuevosPrecios.entrySet()) {
                 em.createQuery("UPDATE Producto p SET p.precioVenta = :precio WHERE p.id = :id")
                     .setParameter("precio", e.getValue())
                     .setParameter("id", e.getKey())
                     .executeUpdate();
             }
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error en aplicarPrecios: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 }

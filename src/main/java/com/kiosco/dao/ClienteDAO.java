@@ -84,9 +84,7 @@ public class ClienteDAO {
      * @param usuarioId quien registra el cliente (queda en la cuenta); obligatorio al crear
      */
     public void save(Cliente cliente, Integer usuarioId) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error al guardar cliente", em -> {
             if (cliente.getId() == null) {
                 if (usuarioId == null)
                     throw new IllegalArgumentException("Falta el usuario que registra el cliente.");
@@ -114,13 +112,7 @@ public class ClienteDAO {
                 enBase.setDireccion(cliente.getDireccion());
                 enBase.setActivo(cliente.isActivo());
             }
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al guardar cliente: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**

@@ -1,13 +1,11 @@
 package com.kiosco.dao;
 
 import com.kiosco.infra.BaseDeDatos;
-import com.kiosco.infra.HibernateUtil;
 import com.kiosco.model.Proveedor;
 
 import java.sql.SQLException;
 import java.util.List;
 
-import javax.persistence.EntityManager;
 
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de los proveedores, es
@@ -81,9 +79,7 @@ public class ProveedorDAO {
      * @throws SQLException si falla el guardado; antes se hace rollback
      */
     public void save(Proveedor p) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error al guardar proveedor", em -> {
             if (p.getId() == null) {
                 em.persist(p);
                 em.flush();          // asigna el id generado al objeto recibido
@@ -99,13 +95,7 @@ public class ProveedorDAO {
                 enBase.setDireccion(p.getDireccion());
                 enBase.setActivo(p.isActivo());
             }
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al guardar proveedor: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     /**
@@ -118,18 +108,10 @@ public class ProveedorDAO {
      * @throws SQLException si falla el borrado; antes se hace rollback
      */
     public void delete(Integer id) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error al eliminar proveedor", em -> {
             Proveedor p = em.find(Proveedor.class, id);
             if (p != null) em.remove(p);
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error al eliminar proveedor: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     // -----------------------------------------------------------------
@@ -238,17 +220,9 @@ public class ProveedorDAO {
      * @throws SQLException si falla el guardado; antes se hace rollback
      */
     public void cambiarEstado(Integer proveedorId, boolean activar) throws SQLException {
-        EntityManager em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
+        BaseDeDatos.enTransaccion("Error en cambiarEstado proveedor", em -> {
             Proveedor p = em.find(Proveedor.class, proveedorId);
             if (p != null) p.setActivo(activar);
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw new SQLException("Error en cambiarEstado proveedor: " + e.getMessage(), e);
-        } finally {
-            em.close();
-        }
+        });
     }
 }
