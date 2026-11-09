@@ -452,7 +452,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         String estado = (String) modelVentas.getValueAt(modelRow, 5);
 
         if (EstadoVenta.ANULADA.equalsIgnoreCase(estado)) {
-            Avisos.info(this, "La venta ya está anulada");
+            Avisos.advertencia(this, "La venta ya está anulada.");
             return;
         }
 

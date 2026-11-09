@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 174: menu lateral: con pocos modulos (vendedor) la lista queda arriba y Cerrar Sesion abajo de su tamano (lineas separadoras y boton con alto fijo); anular una venta ya anulada avisa como Atencion
 - 173: comentarios, README y GUIA-EXPOSICION al dia: GestorDePermisos, EntidadBase, BaseDeDatos, exigirPermiso, enums AccionAuditoria y Modulo, excepciones estandar; ejemplos de codigo de la guia iguales al codigo real; 324 tests
 - 172: nombres: PermissionManager pasa a GestorDePermisos (instancia, tienePermiso, permisosDe, olvidarPermisosDe; campos internos en castellano); Historial de ventas usa tienePermiso y se borra el alias hasPermission
 - 171: nombres: UsuarioService.tienePermiso (antes hasPermission); lo usan Menu principal, Reportes, Exportacion y Detalle de venta

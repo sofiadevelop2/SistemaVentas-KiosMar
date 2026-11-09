@@ -186,12 +186,10 @@ public class MainWindow extends JFrame {
         sidebar.setPreferredSize(new Dimension(250, 0));
 
         sidebar.add(armarCabecera());
-        sidebar.add(new JSeparator());
+        sidebar.add(lineaSeparadora());
         sidebar.add(Box.createVerticalStrut(8));
-        sidebar.add(armarListaDeModulos());
-
-        sidebar.add(Box.createVerticalGlue());
-        sidebar.add(new JSeparator());
+        sidebar.add(armarListaDeModulos());   // ocupa el alto libre; "Cerrar Sesión" queda abajo
+        sidebar.add(lineaSeparadora());
         sidebar.add(crearItemCerrarSesion());
 
         tiraMenu = armarTiraMenu();
@@ -253,7 +251,11 @@ public class MainWindow extends JFrame {
             scrollContent.add(sinModulos);
         }
 
-        JScrollPane scroll = new JScrollPane(scrollContent);
+        // Pegado arriba: con pocos módulos la lista conserva su alto natural y no se estira.
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.setBackground(Theme.CARD_WHITE);
+        arriba.add(scrollContent, BorderLayout.NORTH);
+        JScrollPane scroll = new JScrollPane(arriba);
         scroll.setBorder(null);
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
@@ -448,6 +450,16 @@ public class MainWindow extends JFrame {
         botonSidebarActivo = boton;
     }
 
+    /**
+     * Línea fina entre zonas del menú. Alto fijo: en un BoxLayout un JSeparator sin tope se
+     * estira y deja huecos cuando el rol tiene pocos módulos.
+     */
+    private static JSeparator lineaSeparadora() {
+        JSeparator linea = new JSeparator();
+        linea.setMaximumSize(new Dimension(Integer.MAX_VALUE, linea.getPreferredSize().height));
+        return linea;
+    }
+
     /** Botón "Cerrar Sesión", fijo abajo del todo: siempre visible, no se desplaza con el resto del menú. */
     private JPanel crearItemCerrarSesion() {
         JPanel cont = new JPanel(new BorderLayout());
@@ -470,6 +482,9 @@ public class MainWindow extends JFrame {
             @Override public void mouseExited(MouseEvent e) { boton.setBackground(Theme.CARD_WHITE); }
         });
         cont.add(boton, BorderLayout.CENTER);
+        // Alto fijo, como la cabecera: con pocos módulos (un vendedor) el espacio libre lo
+        // toma el relleno de arriba y el botón queda abajo, del tamaño normal.
+        cont.setMaximumSize(new Dimension(Integer.MAX_VALUE, cont.getPreferredSize().height));
         return cont;
     }
 
