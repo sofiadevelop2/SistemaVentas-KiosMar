@@ -42,7 +42,7 @@ public class UiErroresTest {
         try {
             // El diálogo es modal: se abre aparte para no trabar el test.
             SwingUtilities.invokeLater(() -> UiErrores.operacion(marco[0].getContentPane(), "probar", e));
-            JDialog ventana = esperarDialogo();
+            JDialog ventana = esperarDialogoDe(marco[0]);
             assertNotNull("Tiene que aparecer un diálogo", ventana);
             String titulo = ventana.getTitle();
             SwingUtilities.invokeAndWait(ventana::dispose);
@@ -52,11 +52,16 @@ public class UiErroresTest {
         }
     }
 
-    /** Busca, durante unos segundos, un diálogo visible. */
-    private static JDialog esperarDialogo() throws Exception {
+    /**
+     * Busca, durante unos segundos, un diálogo visible que pertenezca a esa ventana (y no uno
+     * que haya quedado abierto de otro test).
+     */
+    private static JDialog esperarDialogoDe(JFrame duenio) throws Exception {
         for (int intento = 0; intento < 50; intento++) {
             for (Window ventana : Window.getWindows()) {
-                if (ventana instanceof JDialog && ventana.isShowing()) return (JDialog) ventana;
+                if (ventana instanceof JDialog && ventana.isShowing() && ventana.getOwner() == duenio) {
+                    return (JDialog) ventana;
+                }
             }
             Thread.sleep(100);
         }
