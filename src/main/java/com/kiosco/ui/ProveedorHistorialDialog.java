@@ -82,43 +82,9 @@ public class ProveedorHistorialDialog extends JDialog {
         getContentPane().setBackground(Theme.PAGE_BACKGROUND);
         ((JComponent) getContentPane()).setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
 
-        // Encabezado: nombre + saldo total
-        JPanel header = new JPanel(new BorderLayout());
-        header.setOpaque(false);
-        JLabel lblTit = new JLabel(proveedor.getNombre());
-        lblTit.setFont(Theme.FONT_TITULO_GRANDE);
-        lblTit.setForeground(Theme.TEXT_PRIMARY);
-        header.add(lblTit, BorderLayout.WEST);
-        lblSaldoTotal = new JLabel(" ");
-        lblSaldoTotal.setFont(Theme.FONT_TITULO);
-        header.add(lblSaldoTotal, BorderLayout.EAST);
-        add(header, BorderLayout.NORTH);
+        add(armarEncabezado(), BorderLayout.NORTH);
 
-        // Tabla de compras. Cada fila se pinta de rojo si su saldo es mayor que cero (deuda
-        // pendiente) y en gris tenue si ya está saldada; la fila seleccionada conserva el color
-        // de selección.
-        comprasModel = new DefaultTableModel(
-            new String[]{"Fecha", "Factura", "Total", "Saldo", "Vencimiento", "Estado", "Estado Pago"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
-        };
-        tblCompras = new JTable(comprasModel);
-        tblCompras.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tblCompras.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
-            @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int row, int col) {
-                Component c = super.getTableCellRendererComponent(t, v, s, f, row, col);
-                if (!s) {
-                    boolean conSaldo = false;
-                    try {
-                        Object sv = t.getValueAt(row, 3); // Saldo
-                        BigDecimal sal = (sv instanceof BigDecimal) ? (BigDecimal) sv : new BigDecimal(sv.toString());
-                        conSaldo = sal.compareTo(BigDecimal.ZERO) > 0;
-                    } catch (Exception e) { conSaldo = false; }
-                    c.setBackground(conSaldo ? Theme.BADGE_DANGER_BG : Theme.ROW_BACKGROUND);
-                    c.setForeground(conSaldo ? Theme.BADGE_DANGER_TEXT : Theme.TEXT_SECONDARY);
-                }
-                return c;
-            }
-        });
+        crearTablaCompras();
 
         // Tabla de pagos de la compra seleccionada
         pagosModel = new DefaultTableModel(
@@ -148,16 +114,65 @@ public class ProveedorHistorialDialog extends JDialog {
         split.setResizeWeight(0.62);
         add(split, BorderLayout.CENTER);
 
+        add(armarBotonCerrar(), BorderLayout.SOUTH);
+
+        tblCompras.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) cargarPagos();
+        });
+    }
+
+    /** Encabezado: nombre del proveedor a la izquierda y saldo total a la derecha. */
+    private JPanel armarEncabezado() {
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        JLabel lblTit = new JLabel(proveedor.getNombre());
+        lblTit.setFont(Theme.FONT_TITULO_GRANDE);
+        lblTit.setForeground(Theme.TEXT_PRIMARY);
+        header.add(lblTit, BorderLayout.WEST);
+        lblSaldoTotal = new JLabel(" ");
+        lblSaldoTotal.setFont(Theme.FONT_TITULO);
+        header.add(lblSaldoTotal, BorderLayout.EAST);
+        return header;
+    }
+
+    /**
+     * Tabla de compras. Cada fila se pinta de rojo si su saldo es mayor que cero (deuda
+     * pendiente) y en gris tenue si ya está saldada; la fila seleccionada conserva el color
+     * de selección.
+     */
+    private void crearTablaCompras() {
+        comprasModel = new DefaultTableModel(
+            new String[]{"Fecha", "Factura", "Total", "Saldo", "Vencimiento", "Estado", "Estado Pago"}, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        tblCompras = new JTable(comprasModel);
+        tblCompras.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tblCompras.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int row, int col) {
+                Component c = super.getTableCellRendererComponent(t, v, s, f, row, col);
+                if (!s) {
+                    boolean conSaldo = false;
+                    try {
+                        Object sv = t.getValueAt(row, 3); // Saldo
+                        BigDecimal sal = (sv instanceof BigDecimal) ? (BigDecimal) sv : new BigDecimal(sv.toString());
+                        conSaldo = sal.compareTo(BigDecimal.ZERO) > 0;
+                    } catch (Exception e) { conSaldo = false; }
+                    c.setBackground(conSaldo ? Theme.BADGE_DANGER_BG : Theme.ROW_BACKGROUND);
+                    c.setForeground(conSaldo ? Theme.BADGE_DANGER_TEXT : Theme.TEXT_SECONDARY);
+                }
+                return c;
+            }
+        });
+    }
+
+    /** Barra inferior con el botón Cerrar a la derecha. */
+    private JPanel armarBotonCerrar() {
         JButton btnCerrar = new JButton("Cerrar");
         btnCerrar.addActionListener(e -> dispose());
         JPanel pSouth = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pSouth.setOpaque(false);
         pSouth.add(btnCerrar);
-        add(pSouth, BorderLayout.SOUTH);
-
-        tblCompras.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) cargarPagos();
-        });
+        return pSouth;
     }
 
     /**

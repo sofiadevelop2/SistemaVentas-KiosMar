@@ -31,6 +31,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -178,71 +179,30 @@ public class ProductoEditFrame extends JDialog {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         
         // Filas del formulario (GridBagLayout)
-        // 0: Código
-        gbc.gridx = 0; gbc.gridy = 0;
-        panelForm.add(Accesibilidad.etiqueta("Código Barras (*):", txtCodigoBarras, KeyEvent.VK_C), gbc);
-        gbc.gridx = 1;
-        panelForm.add(txtCodigoBarras, gbc);
-        
-        // 1: Nombre
-        gbc.gridx = 0; gbc.gridy = 1;
-        panelForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), gbc);
-        gbc.gridx = 1;
-        panelForm.add(txtNombre, gbc);
-        
-        // 2: Categoría
-        gbc.gridx = 0; gbc.gridy = 2;
-        panelForm.add(Accesibilidad.etiqueta("Categoría:", cmbCategoria, KeyEvent.VK_A), gbc);
-        gbc.gridx = 1;
-        JPanel pnlCat = new JPanel(new BorderLayout(5, 0));
-        pnlCat.add(cmbCategoria, BorderLayout.CENTER);
-        pnlCat.add(btnNuevaCategoria, BorderLayout.EAST);
-        panelForm.add(pnlCat, gbc);
-        
-        // 3: Proveedor
-        gbc.gridx = 0; gbc.gridy = 3;
-        panelForm.add(Accesibilidad.etiqueta("Proveedor:", cmbProveedor, KeyEvent.VK_P), gbc);
-        gbc.gridx = 1;
-        JPanel pnlProv = new JPanel(new BorderLayout(5, 0));
-        pnlProv.add(cmbProveedor, BorderLayout.CENTER);
-        pnlProv.add(btnNuevoProveedor, BorderLayout.EAST);
-        panelForm.add(pnlProv, gbc);
-        
-        // 4: Precio Venta
-        gbc.gridx = 0; gbc.gridy = 4;
-        panelForm.add(Accesibilidad.etiqueta("Precio Venta (*):", txtPrecioVenta, KeyEvent.VK_V), gbc);
-        gbc.gridx = 1;
-        panelForm.add(txtPrecioVenta, gbc);
+        agregarFila(panelForm, gbc, 0, Accesibilidad.etiqueta("Código Barras (*):", txtCodigoBarras, KeyEvent.VK_C), txtCodigoBarras);
+        agregarFila(panelForm, gbc, 1, Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), txtNombre);
+        agregarFila(panelForm, gbc, 2, Accesibilidad.etiqueta("Categoría:", cmbCategoria, KeyEvent.VK_A),
+            conBotonAlLado(cmbCategoria, btnNuevaCategoria));
+        agregarFila(panelForm, gbc, 3, Accesibilidad.etiqueta("Proveedor:", cmbProveedor, KeyEvent.VK_P),
+            conBotonAlLado(cmbProveedor, btnNuevoProveedor));
+        agregarFila(panelForm, gbc, 4, Accesibilidad.etiqueta("Precio Venta (*):", txtPrecioVenta, KeyEvent.VK_V), txtPrecioVenta);
+        agregarFila(panelForm, gbc, 5, Accesibilidad.etiqueta("Precio Costo:", txtPrecioCompra, KeyEvent.VK_O), txtPrecioCompra);
 
-        // 5: Precio Costo
-        gbc.gridx = 0; gbc.gridy = 5;
-        panelForm.add(Accesibilidad.etiqueta("Precio Costo:", txtPrecioCompra, KeyEvent.VK_O), gbc);
-        gbc.gridx = 1;
-        panelForm.add(txtPrecioCompra, gbc);
-
-        // 6: Stocks
-        gbc.gridx = 0; gbc.gridy = 6;
-        panelForm.add(Accesibilidad.etiqueta("Stock Actual / Mín:", txtStockActual, KeyEvent.VK_S), gbc);
-        gbc.gridx = 1;
         JPanel pnlStock = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         pnlStock.add(txtStockActual);
         pnlStock.add(new JLabel(" / "));
         pnlStock.add(txtStockMinimo);
-        panelForm.add(pnlStock, gbc);
+        agregarFila(panelForm, gbc, 6, Accesibilidad.etiqueta("Stock Actual / Mín:", txtStockActual, KeyEvent.VK_S), pnlStock);
 
-        // 7: Vencimiento
-        gbc.gridx = 0; gbc.gridy = 7;
-        panelForm.add(Accesibilidad.etiqueta("Vencimiento (dd/MM/yyyy):", txtFechaVencimiento, KeyEvent.VK_E), gbc);
-        gbc.gridx = 1;
         JPanel pnlVenc = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         pnlVenc.add(txtFechaVencimiento);
         pnlVenc.add(chkControlaVencimiento);
-        panelForm.add(pnlVenc, gbc);
+        agregarFila(panelForm, gbc, 7, Accesibilidad.etiqueta("Vencimiento (dd/MM/yyyy):", txtFechaVencimiento, KeyEvent.VK_E), pnlVenc);
 
-        // 8: Activo
+        // 8: Activo, debajo de los campos
         gbc.gridx = 1; gbc.gridy = 8;
         panelForm.add(chkActivo, gbc);
-        
+
         // Panel de botones
         JPanel panelBtn = new JPanel(new BorderLayout());
         panelBtn.setBorder(BorderFactory.createEmptyBorder(10, 8, 8, 8));
@@ -252,6 +212,22 @@ public class ProductoEditFrame extends JDialog {
 
         add(panelForm, BorderLayout.CENTER);
         add(panelBtn, BorderLayout.SOUTH);
+    }
+
+    /** Agrega en la fila indicada la etiqueta (columna 0) y su campo (columna 1). */
+    private static void agregarFila(JPanel form, GridBagConstraints gbc, int fila, JComponent etiqueta, JComponent campo) {
+        gbc.gridx = 0; gbc.gridy = fila;
+        form.add(etiqueta, gbc);
+        gbc.gridx = 1;
+        form.add(campo, gbc);
+    }
+
+    /** Combo que ocupa el ancho, con el botón "+" para dar de alta uno nuevo a su derecha. */
+    private static JPanel conBotonAlLado(JComponent combo, JButton boton) {
+        JPanel panel = new JPanel(new BorderLayout(5, 0));
+        panel.add(combo, BorderLayout.CENTER);
+        panel.add(boton, BorderLayout.EAST);
+        return panel;
     }
     
     /**

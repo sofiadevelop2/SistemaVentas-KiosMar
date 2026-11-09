@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 138: pantallas largas partidas (login, producto rapido, ficha de producto, historial de proveedor); executeLogin pasa a ingresar; capturas identicas pixel a pixel
 - 137: anular una venta con regla incumplida avisa como Atencion; se parten anularVenta, validarPrevioATransaccion, procesarVentaCompleta, autenticar, save de usuario y guardar de producto; AGENTS.md al dia
 - 136: ReporteDAO sin JDBC: caja, morosos y antiguedad del fiado con JPQL; reportes de ventas con em.createNativeQuery; README actualizado
 - 135: chequeos de historial (usuario, cliente, producto) y CUIT repetido pasan de SQL nativo a JPQL sobre las entidades

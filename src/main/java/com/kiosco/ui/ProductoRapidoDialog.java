@@ -25,6 +25,7 @@ import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -140,17 +141,10 @@ public class ProductoRapidoDialog extends JDialog {
         }
 
         int y = 0;
-        g.gridx = 0; g.gridy = y; form.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), g);
-        g.gridx = 1; form.add(txtNombre, g); y++;
-
-        g.gridx = 0; g.gridy = y; form.add(Accesibilidad.etiqueta("Código de barras:", txtCodigo, KeyEvent.VK_C), g);
-        g.gridx = 1; form.add(txtCodigo, g); y++;
-
-        g.gridx = 0; g.gridy = y; form.add(Accesibilidad.etiqueta("Precio de venta (*):", txtPrecioVenta, KeyEvent.VK_P), g);
-        g.gridx = 1; form.add(txtPrecioVenta, g); y++;
-
-        g.gridx = 0; g.gridy = y; form.add(Accesibilidad.etiqueta("Categoría:", cmbCategoria, KeyEvent.VK_A), g);
-        g.gridx = 1; form.add(cmbCategoria, g); y++;
+        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), txtNombre);
+        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Código de barras:", txtCodigo, KeyEvent.VK_C), txtCodigo);
+        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Precio de venta (*):", txtPrecioVenta, KeyEvent.VK_P), txtPrecioVenta);
+        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Categoría:", cmbCategoria, KeyEvent.VK_A), cmbCategoria);
 
         JLabel lblProveedor = new JLabel("Proveedor:");
         lblProveedor.setDisplayedMnemonic(KeyEvent.VK_R);
@@ -163,23 +157,7 @@ public class ProductoRapidoDialog extends JDialog {
             lblProveedor.setLabelFor(lblProv);
             g.gridx = 1; form.add(lblProv, g); y++;
         } else {
-            // Opcional, como en el resto del sistema: ni ProductoService ni la columna
-            // proveedor_id lo exigen. La primera opción es "(ninguno)".
-            cmbProveedor = new JComboBox<>();
-            cmbProveedor.addItem(null);
-            try {
-                for (Proveedor pr : proveedorService.findAll()) cmbProveedor.addItem(pr);
-            } catch (Exception e) {
-                UiErrores.carga(this, "los proveedores", e);
-            }
-            cmbProveedor.setRenderer(new DefaultListCellRenderer() {
-                @Override public Component getListCellRendererComponent(
-                        JList<?> l, Object v, int i, boolean s, boolean f) {
-                    super.getListCellRendererComponent(l, v, i, s, f);
-                    setText(v == null ? "(ninguno)" : ((Proveedor) v).getNombre());
-                    return this;
-                }
-            });
+            cmbProveedor = crearComboProveedor();
             lblProveedor.setLabelFor(cmbProveedor);
             Accesibilidad.nombre(cmbProveedor, "Proveedor");
             g.gridx = 1; form.add(cmbProveedor, g); y++;
@@ -187,8 +165,7 @@ public class ProductoRapidoDialog extends JDialog {
             // Sin este campo el producto entraría en 0 y no se podría vender:
             // VentaService rechaza el stock negativo salvo para el administrador.
             txtStockInicial = new JTextField("0", 22);
-            g.gridx = 0; g.gridy = y; form.add(Accesibilidad.etiqueta("Stock inicial:", txtStockInicial, KeyEvent.VK_S), g);
-            g.gridx = 1; form.add(txtStockInicial, g); y++;
+            y = agregarFila(form, g, y, Accesibilidad.etiqueta("Stock inicial:", txtStockInicial, KeyEvent.VK_S), txtStockInicial);
         }
 
         g.gridx = 0; g.gridy = y; g.gridwidth = 2;
@@ -199,6 +176,42 @@ public class ProductoRapidoDialog extends JDialog {
         nota.setForeground(Theme.TEXT_INACTIVE);   // color con contraste de al menos 4,6:1 (accesibilidad)
         form.add(nota, g);
 
+        add(form, BorderLayout.CENTER);
+        add(armarBotones(), BorderLayout.SOUTH);
+    }
+
+    /** Agrega una fila etiqueta + campo en la fila {@code y} y devuelve la fila siguiente. */
+    private static int agregarFila(JPanel form, GridBagConstraints g, int y, JComponent etiqueta, JComponent campo) {
+        g.gridx = 0; g.gridy = y; form.add(etiqueta, g);
+        g.gridx = 1; form.add(campo, g);
+        return y + 1;
+    }
+
+    /**
+     * Combo de proveedores. Es opcional, como en el resto del sistema: ni ProductoService ni la
+     * columna proveedor_id lo exigen. La primera opción es "(ninguno)".
+     */
+    private JComboBox<Proveedor> crearComboProveedor() {
+        JComboBox<Proveedor> combo = new JComboBox<>();
+        combo.addItem(null);
+        try {
+            for (Proveedor pr : proveedorService.findAll()) combo.addItem(pr);
+        } catch (Exception e) {
+            UiErrores.carga(this, "los proveedores", e);
+        }
+        combo.setRenderer(new DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(
+                    JList<?> l, Object v, int i, boolean s, boolean f) {
+                super.getListCellRendererComponent(l, v, i, s, f);
+                setText(v == null ? "(ninguno)" : ((Proveedor) v).getNombre());
+                return this;
+            }
+        });
+        return combo;
+    }
+
+    /** Barra inferior: Limpiar a la izquierda y Guardar (botón por defecto, con Enter) a la derecha. */
+    private JPanel armarBotones() {
         JButton btnGuardar = new JButton("Guardar");
         JButton btnLimpiar = new JButton("Limpiar Campos");
         btnGuardar.setMnemonic(KeyEvent.VK_G);
@@ -210,10 +223,8 @@ public class ProductoRapidoDialog extends JDialog {
         pBot.setBorder(BorderFactory.createEmptyBorder(8, 14, 12, 14));
         pBot.add(btnLimpiar, BorderLayout.WEST);
         pBot.add(btnGuardar, BorderLayout.EAST);
-
-        add(form, BorderLayout.CENTER);
-        add(pBot, BorderLayout.SOUTH);
         getRootPane().setDefaultButton(btnGuardar);
+        return pBot;
     }
 
     /** Vacía los campos y deja los valores iniciales (stock inicial en 0, primera categoría, sin proveedor). */

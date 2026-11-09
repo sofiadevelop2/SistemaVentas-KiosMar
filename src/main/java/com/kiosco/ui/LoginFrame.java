@@ -135,44 +135,51 @@ public class LoginFrame extends JFrame {
         // Campos de entrada con bordes redondeados y fondo claro.
         gbc.gridwidth = 1;
 
-        gbc.gridx = 0; gbc.gridy = y; gbc.weightx = 0;
-        JLabel lblUser = new JLabel("Usuario:");
-        lblUser.setForeground(Theme.TEXT_PRIMARY);
-        panel.add(lblUser, gbc);
-
         txtUser = new JTextField(16);
-        txtUser.setBorder(BorderFactory.createCompoundBorder(
+        agregarCampo(panel, gbc, y++, "Usuario:", KeyEvent.VK_U, txtUser, "Usuario");
+        txtPass = new JPasswordField(16);
+        agregarCampo(panel, gbc, y++, "Contraseña:", KeyEvent.VK_C, txtPass, "Contraseña");
+
+        btnLogin = crearBotonIngresar();
+        gbc.gridx = 0; gbc.gridy = y; gbc.gridwidth = 2; gbc.weightx = 0;
+        gbc.ipady = 15; // Más alto para look moderno
+        panel.add(btnLogin, gbc);
+
+        add(panel);
+        pack();                       // tamaño según contenido (incluye logo si hay)
+        setLocationRelativeTo(null);
+    }
+
+    /**
+     * Agrega una fila etiqueta + campo con borde redondeado y fondo claro. La etiqueta queda
+     * asociada al campo (atajo Alt+letra) y el campo lleva nombre accesible.
+     */
+    private static void agregarCampo(JPanel panel, GridBagConstraints gbc, int fila, String etiqueta,
+                                     int atajo, JTextField campo, String nombreAccesible) {
+        gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+        JLabel lbl = new JLabel(etiqueta);
+        lbl.setForeground(Theme.TEXT_PRIMARY);
+        panel.add(lbl, gbc);
+
+        campo.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(Theme.BORDER_INPUT, 1, true), // Borde redondeado
             BorderFactory.createEmptyBorder(5, 10, 5, 10)
         ));
-        txtUser.setBackground(Theme.CARD_WHITE);
-        lblUser.setLabelFor(txtUser);
-        lblUser.setDisplayedMnemonic(KeyEvent.VK_U);
-        txtUser.getAccessibleContext().setAccessibleName("Usuario");
-        gbc.gridx = 1; gbc.gridy = y++; gbc.weightx = 1.0; // Permitir que el campo se expanda horizontalmente
-        panel.add(txtUser, gbc);
+        campo.setBackground(Theme.CARD_WHITE);
+        lbl.setLabelFor(campo);
+        lbl.setDisplayedMnemonic(atajo);
+        campo.getAccessibleContext().setAccessibleName(nombreAccesible);
+        gbc.gridx = 1; gbc.gridy = fila; gbc.weightx = 1.0; // Permitir que el campo se expanda horizontalmente
+        panel.add(campo, gbc);
+    }
 
-        gbc.gridx = 0; gbc.gridy = y; gbc.weightx = 0;
-        JLabel lblPass = new JLabel("Contraseña:");
-        lblPass.setForeground(Theme.TEXT_PRIMARY);
-        panel.add(lblPass, gbc);
-
-        txtPass = new JPasswordField(16);
-        txtPass.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(Theme.BORDER_INPUT, 1, true),
-            BorderFactory.createEmptyBorder(5, 10, 5, 10)
-        ));
-        txtPass.setBackground(Theme.CARD_WHITE);
-        lblPass.setLabelFor(txtPass);
-        lblPass.setDisplayedMnemonic(KeyEvent.VK_C);
-        txtPass.getAccessibleContext().setAccessibleName("Contraseña");
-        gbc.gridx = 1; gbc.gridy = y++; gbc.weightx = 1.0; // Permitir que el campo se expanda horizontalmente
-        panel.add(txtPass, gbc);
-
-        // Botón de ingreso redondeado. Se redefine paintComponent para dibujar el fondo con
-        // esquinas redondeadas; por eso contentAreaFilled y opaque quedan en false (si no, Swing
-        // pintaría encima su propio fondo rectangular).
-        btnLogin = new JButton("INGRESAR") {
+    /**
+     * Botón de ingreso redondeado. Se redefine paintComponent para dibujar el fondo con
+     * esquinas redondeadas; por eso contentAreaFilled y opaque quedan en false (si no, Swing
+     * pintaría encima su propio fondo rectangular).
+     */
+    private static JButton crearBotonIngresar() {
+        JButton boton = new JButton("INGRESAR") {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -183,23 +190,16 @@ public class LoginFrame extends JFrame {
                 g2.dispose();
             }
         };
-        btnLogin.getAccessibleContext().setAccessibleDescription("Ingresar al sistema con el usuario y la contraseña indicados");
-        btnLogin.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnLogin.setBackground(Theme.BTN_PRIMARY_BG);
-        btnLogin.setForeground(Theme.TEXTO_SOBRE_OSCURO);
-        btnLogin.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        btnLogin.setFocusPainted(false);
-        btnLogin.setBorderPainted(false);
-        btnLogin.setContentAreaFilled(false); // Para custom paint
-        btnLogin.setOpaque(false);
-        
-        gbc.gridx = 0; gbc.gridy = y; gbc.gridwidth = 2; gbc.weightx = 0;
-        gbc.ipady = 15; // Más alto para look moderno
-        panel.add(btnLogin, gbc);
-
-        add(panel);
-        pack();                       // tamaño según contenido (incluye logo si hay)
-        setLocationRelativeTo(null);
+        boton.getAccessibleContext().setAccessibleDescription("Ingresar al sistema con el usuario y la contraseña indicados");
+        boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        boton.setBackground(Theme.BTN_PRIMARY_BG);
+        boton.setForeground(Theme.TEXTO_SOBRE_OSCURO);
+        boton.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        boton.setFocusPainted(false);
+        boton.setBorderPainted(false);
+        boton.setContentAreaFilled(false); // Para custom paint
+        boton.setOpaque(false);
+        return boton;
     }
 
     /**
@@ -246,15 +246,15 @@ public class LoginFrame extends JFrame {
 
     /**
      * Conecta el botón y la tecla Enter (en cualquiera de los dos campos) con
-     * {@link #executeLogin()}, y deja el foco inicial en el campo de usuario cuando la ventana se abre.
+     * {@link #ingresar()}, y deja el foco inicial en el campo de usuario cuando la ventana se abre.
      */
     private void conectarEventos() {
-        btnLogin.addActionListener(e -> executeLogin());
+        btnLogin.addActionListener(e -> ingresar());
 
         KeyAdapter enterKey = new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_ENTER) executeLogin();
+                if (e.getKeyCode() == KeyEvent.VK_ENTER) ingresar();
             }
         };
         txtUser.addKeyListener(enterKey);
@@ -290,7 +290,7 @@ public class LoginFrame extends JFrame {
      * estado "AUTENTICANDO..." antes de empezar; igualmente corre en el hilo de la interfaz (EDT),
      * así que la ventana queda sin responder durante la consulta.
      */
-    private void executeLogin() {
+    private void ingresar() {
         String user = txtUser.getText();
         String pass = new String(txtPass.getPassword());
 
@@ -313,61 +313,13 @@ public class LoginFrame extends JFrame {
 
             @Override
             protected void done() {
-            try {
-                // La autenticación verifica la contraseña contra el hash BCrypt.
-                Usuario usuario = resultado();
-
-                if (usuario != null) {
-                    // Cambio de contraseña obligatorio ANTES de entrar: cuando se
-                    // resetea una contraseña queda marcada debe_cambiar_password y la
-                    // temporal no debe usarse de forma permanente. El diálogo se muestra
-                    // antes de iniciar sesión y de abrir MainWindow: si no se completa,
-                    // no se ingresa.
-                    if (usuario.isDebeCambiarPassword()) {
-                        CambiarPasswordDialog dlg =
-                            new CambiarPasswordDialog(LoginFrame.this, usuario, usuarioService, pass);
-                        dlg.setVisible(true);   // modal: bloquea acá hasta que se cierre
-
-                        if (!dlg.isCambiada()) {
-                            // Canceló: se aborta el login y se vuelve a esta pantalla.
-                            // No se inicia sesión ni se abre MainWindow. La temporal
-                            // sigue vigente, así que el próximo intento vuelve a pedirlo.
-                            setLoading(false);
-                            txtPass.setText("");
-                            txtPass.requestFocusInWindow();
-                            Avisos.advertencia(LoginFrame.this, "Tenés que cambiar la contraseña para poder entrar.");
-                            return;
-                        }
-                        // Se sigue con el usuario releído: debe_cambiar_password en false.
-                        usuario = dlg.getUsuarioActualizado();
-                    }
-
-                    // Se inicia la sesión global (SesionActual) y se abre la ventana principal.
-                    final Usuario autenticado = usuario;
-                    SesionActual.iniciar(autenticado);
-                    SwingUtilities.invokeLater(() -> {
-                        LoginFrame.this.dispose();
-                        new MainWindow(autenticado).setVisible(true);
-                    });
+                try {
+                    // La autenticación verifica la contraseña contra el hash BCrypt.
+                    Usuario usuario = resultado();
+                    if (usuario != null) entrar(usuario, pass);
+                } catch (Exception e) {
+                    mostrarFalloDeIngreso(e, user);
                 }
-            } catch (IllegalArgumentException e) {
-                setLoading(false);
-                Avisos.error(LoginFrame.this, e.getMessage());
-            } catch (IllegalStateException e) {
-                // Cubre dos casos del Service: usuario inactivo y contraseña que debe
-                // restablecerse (password guardado que no es un hash BCrypt válido).
-                setLoading(false);
-                Avisos.advertencia(LoginFrame.this, e.getMessage());
-            } catch (Exception e) {
-                setLoading(false);
-                // Nivel ERROR: si el login falla por algo técnico (base caída, driver,
-                // etc.) el usuario no puede trabajar y hace falta poder diagnosticarlo
-                // después. Se registra el nombre de usuario, NUNCA la contraseña.
-                log.error("Fallo técnico al autenticar al usuario '{}': {}",
-                        user, e.getMessage(), e);
-                String mensajeConexion = MensajesDeError.siEsFalloDeConexion(e);
-                Avisos.error(LoginFrame.this, mensajeConexion != null ? mensajeConexion : "Error técnico: " + e.getMessage());
-            }
             }
 
             /** Resultado de la autenticación; relanza la excepción original del service (no la envoltura). */
@@ -384,6 +336,69 @@ public class LoginFrame extends JFrame {
                 }
             }
         }.execute();
+    }
+
+    /**
+     * Ingreso correcto: si la contraseña es temporal pide cambiarla antes de entrar; después
+     * inicia la sesión y abre la ventana principal.
+     */
+    private void entrar(Usuario usuario, String pass) {
+        // Cambio de contraseña obligatorio ANTES de entrar: cuando se
+        // resetea una contraseña queda marcada debe_cambiar_password y la
+        // temporal no debe usarse de forma permanente. El diálogo se muestra
+        // antes de iniciar sesión y de abrir MainWindow: si no se completa,
+        // no se ingresa.
+        if (usuario.isDebeCambiarPassword()) {
+            CambiarPasswordDialog dlg =
+                new CambiarPasswordDialog(this, usuario, usuarioService, pass);
+            dlg.setVisible(true);   // modal: bloquea acá hasta que se cierre
+
+            if (!dlg.isCambiada()) {
+                // Canceló: se aborta el login y se vuelve a esta pantalla.
+                // No se inicia sesión ni se abre MainWindow. La temporal
+                // sigue vigente, así que el próximo intento vuelve a pedirlo.
+                setLoading(false);
+                txtPass.setText("");
+                txtPass.requestFocusInWindow();
+                Avisos.advertencia(this, "Tenés que cambiar la contraseña para poder entrar.");
+                return;
+            }
+            // Se sigue con el usuario releído: debe_cambiar_password en false.
+            usuario = dlg.getUsuarioActualizado();
+        }
+
+        // Se inicia la sesión global (SesionActual) y se abre la ventana principal.
+        final Usuario autenticado = usuario;
+        SesionActual.iniciar(autenticado);
+        SwingUtilities.invokeLater(() -> {
+            dispose();
+            new MainWindow(autenticado).setVisible(true);
+        });
+    }
+
+    /**
+     * Muestra por qué no se pudo entrar: contraseña incorrecta (error), cuenta bloqueada o
+     * contraseña a restablecer (aviso), o una falla técnica (error, y queda en el log).
+     */
+    private void mostrarFalloDeIngreso(Exception e, String user) {
+        if (e instanceof IllegalArgumentException) {
+            setLoading(false);
+            Avisos.error(this, e.getMessage());
+        } else if (e instanceof IllegalStateException) {
+            // Cuenta bloqueada por intentos fallidos, o contraseña que debe restablecerse
+            // (lo guardado no es un hash BCrypt válido).
+            setLoading(false);
+            Avisos.advertencia(this, e.getMessage());
+        } else {
+            setLoading(false);
+            // Nivel ERROR: si el login falla por algo técnico (base caída, driver,
+            // etc.) el usuario no puede trabajar y hace falta poder diagnosticarlo
+            // después. Se registra el nombre de usuario, NUNCA la contraseña.
+            log.error("Fallo técnico al autenticar al usuario '{}': {}",
+                    user, e.getMessage(), e);
+            String mensajeConexion = MensajesDeError.siEsFalloDeConexion(e);
+            Avisos.error(this, mensajeConexion != null ? mensajeConexion : "Error técnico: " + e.getMessage());
+        }
     }
 
     /**

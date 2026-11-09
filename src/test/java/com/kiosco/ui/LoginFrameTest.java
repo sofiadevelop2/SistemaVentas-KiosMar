@@ -138,7 +138,7 @@ public class LoginFrameTest {
 
     /**
      * Espera (bombeando el EDT) hasta que la condición se cumpla o pase el
-     * timeout. executeLogin() encadena dos SwingUtilities.invokeLater (uno
+     * timeout. ingresar() encadena dos SwingUtilities.invokeLater (uno
      * para autenticar, otro para abrir MainWindow), así que un solo
      * invokeAndWait no alcanza para esperar el resultado final.
      */
@@ -226,7 +226,7 @@ public class LoginFrameTest {
                 txtPass.setText("claveIncorrecta");
             });
 
-            // No se usa invokeAndWait acá: executeLogin() termina mostrando un
+            // No se usa invokeAndWait acá: ingresar() termina mostrando un
             // JOptionPane modal (showMessageDialog), que abre su propio loop de
             // eventos y no devuelve el control hasta que se cierra. invokeAndWait
             // se quedaría esperando ese retorno para siempre. Con invokeLater el
