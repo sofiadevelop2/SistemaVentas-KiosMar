@@ -140,7 +140,7 @@ public class VentaService {
      * @throws IllegalArgumentException si los datos de la venta son inválidos
      * @throws IllegalStateException    si no hay caja abierta, no alcanza el stock o la cuenta corriente no lo permite
      */
-    private void validarPrevioATransaccion(Venta venta, Usuario usuario) throws Exception {
+    private void validarPrevioATransaccion(Venta venta, Usuario usuario) throws SQLException {
         // 0. Datos mínimos de la venta
         if (venta.getDetalles() == null || venta.getDetalles().isEmpty())
             throw new IllegalArgumentException("La venta no tiene productos.");
@@ -276,7 +276,7 @@ public class VentaService {
      * @throws IllegalArgumentException si el producto no existe
      * @throws IllegalStateException    si no alcanza el stock y el usuario no es administrador
      */
-    private void validarStockSuficiente(VentaDetalle detalle, Usuario usuario) throws Exception {
+    private void validarStockSuficiente(VentaDetalle detalle, Usuario usuario) throws SQLException {
         Producto producto = productoDAO.findById(detalle.getProducto().getId());
         
         if (producto == null)
@@ -307,7 +307,7 @@ public class VentaService {
      * @throws IllegalArgumentException si no se eligió cliente
      * @throws IllegalStateException    si no tiene cuenta, está inactiva o se supera el límite
      */
-    private void validarCuentaCorriente(Venta venta) throws Exception {
+    private void validarCuentaCorriente(Venta venta) throws SQLException {
         // Primero verificar que hay cliente
         if (venta.getCliente() == null || venta.getCliente().getId() == null)
             throw new IllegalArgumentException(
@@ -372,7 +372,7 @@ public class VentaService {
      * @throws IllegalArgumentException si los datos de la venta no son válidos
      * @throws IllegalStateException    si no hay caja abierta, no alcanza el stock o falla la regla de cuenta corriente
      */
-    public String procesarVentaCompleta(Venta venta, Usuario usuario) throws Exception {
+    public String procesarVentaCompleta(Venta venta, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.VENTAS_NUEVA)) {
             throw new SinPermisoException(Permisos.VENTAS_NUEVA,
                 "No tiene permiso para registrar ventas.");
@@ -416,7 +416,7 @@ public class VentaService {
      * Los avisos de stock negativo quedan en la venta después del commit.
      */
     private void guardarEnTransaccion(Venta venta, Usuario usuario, CajaTurno turnoActual,
-                                      boolean esAdmin) throws Exception {
+                                      boolean esAdmin) throws SQLException {
         // EntityManager: objeto de JPA que representa la "conversación" con la base; la
         // transacción se abre sobre él y se cierra siempre en el finally.
         EntityManager em = HibernateUtil.getEntityManager();
@@ -1014,7 +1014,7 @@ public class VentaService {
      *                                  o falta caja abierta para un reembolso en efectivo
      */
     public String devolverItem(Integer ventaId, Integer detalleId, Integer cantidadADevolver,
-                             Usuario usuario) throws Exception {
+                             Usuario usuario) throws SQLException {
         if (cantidadADevolver == null || cantidadADevolver <= 0) {
             throw new IllegalArgumentException("La cantidad a devolver debe ser mayor a cero.");
         }

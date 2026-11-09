@@ -128,7 +128,7 @@ public class CuentaCorrienteService {
      * @throws IllegalArgumentException si el monto es inválido, la cuenta no existe o el monto supera la deuda
      * @throws IllegalStateException si el pago es en efectivo y la caja está cerrada
      */
-    public void registrarPagoDeuda(Integer ccId, BigDecimal monto, String formaPago, Usuario usuario) throws Exception {
+    public void registrarPagoDeuda(Integer ccId, BigDecimal monto, String formaPago, Usuario usuario) throws SQLException {
         exigirGestionCC(usuario, "cobrar deuda de cuenta corriente");
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto debe ser mayor a cero.");

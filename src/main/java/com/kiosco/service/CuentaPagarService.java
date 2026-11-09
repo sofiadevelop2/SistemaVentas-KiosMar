@@ -100,7 +100,7 @@ public class CuentaPagarService {
      * @throws IllegalArgumentException si el monto es inválido, la compra no existe o el pago excede la deuda
      * @throws IllegalStateException    si el pago es en efectivo y no hay un turno de caja abierto
      */
-    public void registrarPago(Integer compraId, BigDecimal monto, String formaPago, String referencia, Usuario usuario) throws Exception {
+    public void registrarPago(Integer compraId, BigDecimal monto, String formaPago, String referencia, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.CUENTAS_PAGAR)) {
             throw new SinPermisoException(Permisos.CUENTAS_PAGAR,
                 "No tiene permiso para registrar pagos a proveedores.");
@@ -180,7 +180,7 @@ public class CuentaPagarService {
      * @throws IllegalStateException    si el pago no tiene compra asociada, o si fue en
      *                                  efectivo y no hay turno de caja abierto
      */
-    public void anularPago(Integer pagoId, Usuario usuario) throws Exception {
+    public void anularPago(Integer pagoId, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.CUENTAS_PAGAR)) {
             throw new SinPermisoException(Permisos.CUENTAS_PAGAR,
                 "No tiene permiso para anular pagos a proveedores.");

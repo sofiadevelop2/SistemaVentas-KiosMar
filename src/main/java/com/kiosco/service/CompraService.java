@@ -92,7 +92,7 @@ public class CompraService {
      * @throws IllegalArgumentException si falta un dato o el proveedor o un producto no existe
      * @throws IllegalStateException si el proveedor o un producto está inactivo
      */
-    private void validarPrevioAGuardar(Compra compra) throws Exception {
+    private void validarPrevioAGuardar(Compra compra) throws SQLException {
         // Al menos un producto
         if (compra.getDetalles() == null || compra.getDetalles().isEmpty())
             throw new IllegalArgumentException(
@@ -181,7 +181,7 @@ public class CompraService {
      * @throws IllegalArgumentException si la compra no existe
      * @throws IllegalStateException si ya estaba cancelada
      */
-    public BigDecimal cancelarCompra(Integer compraId, Usuario usuario) throws Exception {
+    public BigDecimal cancelarCompra(Integer compraId, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.COMPRAS_ANULAR)) {
             throw new SinPermisoException(Permisos.COMPRAS_ANULAR,
                 "No tiene permiso para cancelar compras.");
@@ -401,7 +401,7 @@ public class CompraService {
      * @throws IllegalStateException si el proveedor o un producto está inactivo, o si hay un pago
      *         en efectivo y la caja está cerrada
      */
-    public void registrarCompra(Compra compra, List<CompraPago> pagos, Usuario usuario) throws Exception {
+    public void registrarCompra(Compra compra, List<CompraPago> pagos, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.COMPRAS_NUEVA)) {
             throw new SinPermisoException(Permisos.COMPRAS_NUEVA,
                 "No tiene permiso para registrar compras.");

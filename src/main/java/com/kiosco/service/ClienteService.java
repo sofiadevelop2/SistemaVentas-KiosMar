@@ -83,7 +83,7 @@ public class ClienteService {
      * @throws SinPermisoException si el usuario no tiene el permiso CLIENTES_ELIMINAR
      * @throws IllegalStateException si se quiere desactivar y tiene saldo de deuda en cuenta corriente
      */
-    public void cambiarEstado(Integer id, boolean activar, Usuario usuario) throws Exception {
+    public void cambiarEstado(Integer id, boolean activar, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.CLIENTES_ELIMINAR)) {
             throw new SinPermisoException(Permisos.CLIENTES_ELIMINAR,
                 "No tiene permiso para activar o desactivar clientes.");
@@ -117,7 +117,7 @@ public class ClienteService {
      * @throws SinPermisoException si el usuario no tiene el permiso CLIENTES_ELIMINAR
      * @throws IllegalStateException si el cliente tiene historial de ventas o de cuenta corriente
      */
-    public void deleteFisico(Integer id, Usuario usuario) throws Exception {
+    public void deleteFisico(Integer id, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.CLIENTES_ELIMINAR)) {
             throw new SinPermisoException(Permisos.CLIENTES_ELIMINAR,
                 "No tiene permiso para eliminar clientes.");
@@ -199,7 +199,7 @@ public class ClienteService {
      * @throws SinPermisoException si el usuario no tiene el permiso CLIENTES_GESTION
      * @throws IllegalArgumentException si algún dato es inválido o está duplicado
      */
-    public Cliente save(Cliente cliente, Usuario usuario) throws Exception {
+    public Cliente save(Cliente cliente, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.CLIENTES_GESTION)) {
             throw new SinPermisoException(Permisos.CLIENTES_GESTION,
                 "No tiene permiso para crear o editar clientes.");
