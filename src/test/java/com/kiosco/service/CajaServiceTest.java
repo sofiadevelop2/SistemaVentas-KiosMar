@@ -221,6 +221,36 @@ public class CajaServiceTest {
         cajaService.abrirCaja(sinPermisos, new BigDecimal("1000.00"));
     }
 
+    /**
+     * Dos aperturas al mismo tiempo (dos PCs o dos clics): abre una sola. La otra recibe
+     * "Ya existe una caja abierta" aunque haya pasado la pregunta previa, porque la base
+     * no admite dos turnos ABIERTO (índice uq_una_sola_caja_abierta).
+     */
+    @Test
+    public void abrirCaja_dosAlMismoTiempo_abreUnaSola() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_dos_aperturas");
+        java.util.concurrent.CyclicBarrier largada = new java.util.concurrent.CyclicBarrier(2);
+        java.util.List<String> resultados = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        Runnable abrir = () -> {
+            try {
+                largada.await();
+                new CajaService().abrirCaja(admin, new BigDecimal("1000.00"));
+                resultados.add("abrió");
+            } catch (IllegalStateException e) {
+                resultados.add(e.getMessage());
+            } catch (Exception e) {
+                resultados.add("inesperado: " + e);
+            }
+        };
+        Thread primera = new Thread(abrir);
+        Thread segunda = new Thread(abrir);
+        primera.start(); segunda.start();
+        primera.join(); segunda.join();
+
+        assertTrue("Una sola abre: " + resultados, resultados.contains("abrió"));
+        assertTrue("La otra se rechaza: " + resultados, resultados.contains("Ya existe una caja abierta."));
+    }
+
     /** No se puede cerrar una caja que no está abierta. */
     @Test
     public void cerrarCaja_sinTurnoAbierto_rechaza() throws Exception {

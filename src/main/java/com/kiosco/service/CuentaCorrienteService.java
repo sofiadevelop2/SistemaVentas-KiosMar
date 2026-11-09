@@ -218,9 +218,11 @@ public class CuentaCorrienteService {
      *
      * @param venta venta que lo origina, o null (cobro o cargo manual)
      * @return el movimiento guardado
+     * <p>Sin {@code public} a propósito: mueve dinero o deuda sin pedir permiso, así que solo
+     * lo pueden llamar los services de este paquete, que ya exigieron el permiso de su operación.</p>
      */
-    public CcMovimiento aplicarMovimiento(CuentaCorriente cc, String tipo, BigDecimal monto, Venta venta,
-                                          String descripcion, Usuario usuario, EntityManager em) {
+    CcMovimiento aplicarMovimiento(CuentaCorriente cc, String tipo, BigDecimal monto, Venta venta,
+                                   String descripcion, Usuario usuario, EntityManager em) {
         boolean esDeuda = TipoMovimientoCC.DEUDA.equals(tipo) || TipoMovimientoCC.COMPRA.equals(tipo);
         em.flush(); // que el refresh no descarte cambios todavía no enviados de esta transacción
         em.refresh(cc, LockModeType.PESSIMISTIC_WRITE);

@@ -11,6 +11,11 @@
 -- default con hbm2ddl.auto) parte por línea, no entiende una sentencia
 -- multilínea — por eso cada sentencia va en una sola línea acá.
 
+-- Una sola caja abierta a la vez, como en la base real
+-- (database/migrations/2026-11-09_una_sola_caja_abierta.sql).
+ALTER TABLE caja_turnos ADD COLUMN abierta_unica INT GENERATED ALWAYS AS (CASE WHEN estado = 'ABIERTO' THEN 1 ELSE NULL END);
+CREATE UNIQUE INDEX uq_una_sola_caja_abierta ON caja_turnos(abierta_unica);
+
 -- Fila única del contador de números de venta (VentaSecuencia).
 INSERT INTO venta_secuencia (id, valor) VALUES (1, 0);
 

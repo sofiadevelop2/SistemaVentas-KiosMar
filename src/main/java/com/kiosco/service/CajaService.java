@@ -168,6 +168,9 @@ public class CajaService {
         } catch (RuntimeException e) {
             // rollback: deshace lo hecho en la transacción para no dejar datos a medias.
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            // Dos aperturas casi al mismo tiempo: la base deja abrir una sola (índice
+            // uq_una_sola_caja_abierta) y la otra llega acá. Es una regla, no una falla.
+            if (esChoqueDeClaveUnica(e)) throw new IllegalStateException("Ya existe una caja abierta.");
             // Se envuelve para preservar el contrato throws SQLException que capturan los diálogos
             throw new SQLException("Error al abrir caja: " + e.getMessage(), e);
         } finally {
@@ -175,6 +178,16 @@ public class CajaService {
         }
 
         auditoriaService.registrarAccion(usuario, "ABRIR_CAJA", "caja_turnos", "Monto inicial: " + montoInicial);
+    }
+
+    /** Indica si el error de la base fue por repetir un valor que tiene que ser único. */
+    private static boolean esChoqueDeClaveUnica(Throwable error) {
+        for (Throwable causa = error; causa != null; causa = causa.getCause()) {
+            if (causa instanceof java.sql.SQLIntegrityConstraintViolationException) return true;
+            if (causa instanceof java.sql.SQLException
+                    && "23000".equals(((java.sql.SQLException) causa).getSQLState())) return true;
+        }
+        return false;
     }
     
     /**
@@ -625,10 +638,12 @@ public class CajaService {
      * @param referenciaTipo de qué tipo es esa referencia ({@code ReferenciaTipo}), o null
      * @param accion         qué se está haciendo, para los avisos: "devolver", "pagar"...
      * @throws IllegalStateException si la caja está cerrada o no alcanza el efectivo
+     * <p>Sin {@code public} a propósito: mueve dinero o deuda sin pedir permiso, así que solo
+     * lo pueden llamar los services de este paquete, que ya exigieron el permiso de su operación.</p>
      */
-    public void asentar(String tipo, BigDecimal monto, String descripcion, Integer referenciaId,
-                        String referenciaTipo, String accion, Usuario usuario,
-                        EntityManager em) throws SQLException {
+    void asentar(String tipo, BigDecimal monto, String descripcion, Integer referenciaId,
+                 String referenciaTipo, String accion, Usuario usuario,
+                 EntityManager em) throws SQLException {
         CajaTurno activo = getTurnoActivo();
         if (activo == null)
             throw new IllegalStateException("Caja cerrada: abrí la caja para " + accion + ".");
