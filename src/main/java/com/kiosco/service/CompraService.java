@@ -1,5 +1,6 @@
 package com.kiosco.service;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.dao.CompraDAO;
 import com.kiosco.dao.CompraDetalleDAO;
 import com.kiosco.dao.ProductoDAO;
@@ -232,7 +233,7 @@ public class CompraService {
             em.close();
         }
 
-        auditoriaService.registrarAccion(usuario, "CANCELAR_COMPRA",
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.CANCELAR_COMPRA,
             "compras", "Compra #" + compraId +
             (fueRecibida ? " (stock revertido)" : "") +
             (pagado.signum() > 0 ? " | pagado $" + pagado + ": pendiente de reintegro por el proveedor" : ""));
@@ -461,7 +462,7 @@ public class CompraService {
         }
 
         // 8) Auditoría, ya con la transacción confirmada.
-        auditoriaService.registrarAccion(usuario, "REGISTRAR_COMPRA",
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.REGISTRAR_COMPRA,
             "compras", "Compra #" + compra.getId() +
             " | Total: $" + total + " | Abonado: $" + abono + " | Saldo: $" + saldo +
             " | Pagos: " + pagos.size());

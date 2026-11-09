@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.dao.CajaMovimientoDAO;
 import com.kiosco.dao.CajaTurnoDAO;
 import com.kiosco.dao.VentaPagoDAO;
@@ -156,7 +157,7 @@ public class CajaService {
             em.close();
         }
 
-        auditoriaService.registrarAccion(usuario, "ABRIR_CAJA", "caja_turnos", "Monto inicial: " + montoInicial);
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.ABRIR_CAJA, "caja_turnos", "Monto inicial: " + montoInicial);
     }
 
     /** Indica si el error de la base fue por repetir un valor que tiene que ser único. */
@@ -253,7 +254,7 @@ public class CajaService {
             em.close();
         }
 
-        auditoriaService.registrarAccion(usuario, "CERRAR_CAJA", "caja_turnos",
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.CERRAR_CAJA, "caja_turnos",
             "Cierre ID: " + turno.getId() + 
             " | Sistema: $" + com.kiosco.util.Formato.numero(saldoEsperado) +
             " | Reportado: $" + com.kiosco.util.Formato.numero(montoFisico) +
@@ -588,7 +589,7 @@ public class CajaService {
             asentar(tipo, monto, desc, null, null, accion, usr, em);
             em.getTransaction().commit();
             auditoriaService.registrarAccion(usr,
-                TipoMovimientoCaja.INGRESO.equals(tipo) ? "INGRESO_CAJA" : "RETIRO_CAJA", "caja_movimientos",
+                TipoMovimientoCaja.INGRESO.equals(tipo) ? AccionAuditoria.INGRESO_CAJA : AccionAuditoria.RETIRO_CAJA, "caja_movimientos",
                 "Monto: " + com.kiosco.util.Formato.moneda(monto) + " | " + desc);
         } catch (IllegalStateException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();

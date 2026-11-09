@@ -1,5 +1,6 @@
 package com.kiosco.service;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import java.sql.SQLException;
@@ -102,7 +103,7 @@ public class ClienteService {
             c.setActivo(activar);
             clienteDAO.save(c);
             if(usuario != null) {
-                String accion = activar ? "ACTIVAR_CLIENTE" : "DESACTIVAR_CLIENTE";
+                AccionAuditoria accion = activar ? AccionAuditoria.ACTIVAR_CLIENTE : AccionAuditoria.DESACTIVAR_CLIENTE;
                 auditoriaService.registrarAccion(usuario, accion, "clientes", "ID: " + id);
             }
         }
@@ -129,7 +130,7 @@ public class ClienteService {
         }
         
         clienteDAO.delete(id);
-        if(usuario != null) auditoriaService.registrarAccion(usuario, "ELIMINAR_CLIENTE", "clientes", "ID: " + id);
+        if(usuario != null) auditoriaService.registrarAccion(usuario, AccionAuditoria.ELIMINAR_CLIENTE, "clientes", "ID: " + id);
         
     }
     
@@ -242,7 +243,7 @@ public class ClienteService {
         
         // 5. Auditoría
         if (usuario != null) {
-            String accion = esNuevo ? "CREAR_CLIENTE" : "EDITAR_CLIENTE";
+            AccionAuditoria accion = esNuevo ? AccionAuditoria.CREAR_CLIENTE : AccionAuditoria.EDITAR_CLIENTE;
             auditoriaService.registrarAccion(usuario, accion, "clientes", 
                 "Cliente: " + cliente.getNombreCompleto());
         }

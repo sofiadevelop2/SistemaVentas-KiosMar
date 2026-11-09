@@ -1,5 +1,6 @@
 package com.kiosco.service;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import com.kiosco.dao.ConfiguracionDAO;
@@ -135,7 +136,7 @@ public class ConfiguracionService {
         if (!java.util.Objects.equals(anterior, valor)) {
             // Las rutas de archivos se nombran sin su valor (llevan el usuario de Windows).
             boolean esRuta = clave.contains("path") || clave.contains("ruta") || clave.contains("carpeta");
-            auditoriaService.registrarAccion(usuario, "CAMBIO_CONFIGURACION", "configuracion",
+            auditoriaService.registrarAccion(usuario, AccionAuditoria.CAMBIO_CONFIGURACION, "configuracion",
                 esRuta ? clave + " (cambiada)" : clave + ": " + anterior + " → " + valor);
         }
     }

@@ -1,5 +1,6 @@
 package com.kiosco.service;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import com.kiosco.dao.CategoriaDAO;
@@ -136,7 +137,7 @@ public class CategoriaService {
         categoriaDAO.save(categoria);
 
         auditoriaService.registrarAccion(usuario,
-            esNueva ? "CREAR_CATEGORIA" : "EDITAR_CATEGORIA",
+            esNueva ? AccionAuditoria.CREAR_CATEGORIA : AccionAuditoria.EDITAR_CATEGORIA,
             "categorias", "Categoría: " + categoria.getNombre());
 
         return categoria;
@@ -167,7 +168,7 @@ public class CategoriaService {
 
         categoriaDAO.cambiarEstado(categoriaId, activar);
         auditoriaService.registrarAccion(usuario,
-            activar ? "ACTIVAR_CATEGORIA" : "DESACTIVAR_CATEGORIA",
+            activar ? AccionAuditoria.ACTIVAR_CATEGORIA : AccionAuditoria.DESACTIVAR_CATEGORIA,
             "categorias", "CategoríaId: " + categoriaId);
 
     }
@@ -190,7 +191,7 @@ public class CategoriaService {
                 "No se puede eliminar: la categoría tiene productos asociados.");
 
         categoriaDAO.delete(categoriaId);
-        auditoriaService.registrarAccion(usuario, "ELIMINAR_CATEGORIA",
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.ELIMINAR_CATEGORIA,
             "categorias", "CategoríaId: " + categoriaId);
 
     }
