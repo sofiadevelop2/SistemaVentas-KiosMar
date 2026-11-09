@@ -627,7 +627,7 @@ public class MainWindow extends JFrame {
      */
     private void abrirPuntoDeVenta() {
         try {
-            if (!cajaService.isCajaAbierta()) {
+            if (!cajaService.hayCajaAbierta()) {
                 int resp = JOptionPane.showConfirmDialog(this, 
                     "La caja está cerrada. ¿Desea abrirla ahora?", 
                     "Caja Cerrada", JOptionPane.YES_NO_OPTION);

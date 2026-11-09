@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 141: CajaService con un solo metodo por pregunta (fuera alias hayCajaAbierta/isCajaAbierta, hayCajaAbiertaHoy, getTurnoActivoHoy); CajaTurno.seAbrioHoy; Apertura de caja con 1 consulta en vez de 3
 - 140: una sola caja abierta a la vez: migracion con indice UNIQUE (reproducido: 2 aperturas simultaneas dejaban 2 cajas abiertas); asentar y aplicarMovimiento dejan de ser publicos
 - 139: molde ListadoAbm y tabla del reporte de stock partidos; ya no quedan metodos de 80 lineas o mas (salvo la carga de datos demo)
 - 138: pantallas largas partidas (login, producto rapido, ficha de producto, historial de proveedor); executeLogin pasa a ingresar; capturas identicas pixel a pixel

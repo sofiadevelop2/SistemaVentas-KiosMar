@@ -185,12 +185,13 @@ public class AperturaCajaDialog extends JDialog {
      */
     private void verificarEstadoCaja() {
         try {
-            if (cajaService.hayCajaAbiertaHoy()) {
+            // Una sola consulta: el turno abierto (si hay) dice él mismo si es de hoy.
+            CajaTurno turnoAbierto = cajaService.getTurnoActivo();
+            if (turnoAbierto != null && turnoAbierto.seAbrioHoy()) {
                 // Caso 1: ya hay caja abierta hoy. Se informa quién y cuándo, y no se permite abrir otra.
-                CajaTurno turnoHoy = cajaService.getTurnoActivoHoy();
                 lblEstado.setText(Theme.OK + " Caja ya abierta hoy a las " + 
-                    turnoHoy.getFechaApertura().format(DateTimeFormatter.ofPattern("HH:mm")) + 
-                    " por " + turnoHoy.getUsuario().getNombreCompleto());
+                    turnoAbierto.getFechaApertura().format(DateTimeFormatter.ofPattern("HH:mm")) + 
+                    " por " + turnoAbierto.getUsuario().getNombreCompleto());
                 lblEstado.setForeground(Theme.BADGE_ACTIVE_TEXT);
                 btnAbrirCaja.setEnabled(false);
                 txtMontoApertura.setEnabled(false);
@@ -203,7 +204,7 @@ public class AperturaCajaDialog extends JDialog {
                 });
                 cierreAutomatico.setRepeats(false);
                 cierreAutomatico.start();
-            } else if (cajaService.hayCajaAbierta()) {
+            } else if (turnoAbierto != null) {
                 // Caso 2: hay un turno abierto de días anteriores; debe cerrarse antes de abrir uno nuevo.
                 lblEstado.setText(Theme.AVISO + " Existe caja abierta de días anteriores. Debe cerrarla primero.");
                 lblEstado.setForeground(Theme.BADGE_WARNING_TEXT);

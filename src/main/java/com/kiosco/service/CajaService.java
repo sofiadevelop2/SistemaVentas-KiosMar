@@ -77,33 +77,12 @@ public class CajaService {
         return cajaTurnoDAO.findTurnoActivo();
     }
 
-    /** @return true si hay un turno abierto (de hoy o de un día anterior que nunca se cerró). */
-    public boolean isCajaAbierta() throws SQLException {
-        return getTurnoActivo() != null;
-    }
-
-    /** Mismo resultado que {@link #isCajaAbierta()}; es un nombre alternativo que usan algunas pantallas. */
-    public boolean hayCajaAbierta() throws SQLException {
-        return isCajaAbierta();
-    }
-
     /**
-     * @return true si hay un turno abierto Y se abrió en la fecha de hoy. Un turno que quedó
-     *         abierto de un día anterior devuelve false, lo que permite avisar que falta cerrarlo.
+     * @return true si hay un turno abierto (de hoy o de un día anterior que nunca se cerró).
+     *         Para saber cuál de los dos, se usa {@link #getTurnoActivo()} y {@link CajaTurno#seAbrioHoy()}.
      */
-    public boolean hayCajaAbiertaHoy() throws SQLException {
-        CajaTurno turno = getTurnoActivo();
-        if (turno == null) return false;
-        return turno.getFechaApertura().toLocalDate().equals(LocalDate.now());
-    }
-
-    /** @return el turno abierto solo si se abrió hoy; null si no hay turno o es de un día anterior. */
-    public CajaTurno getTurnoActivoHoy() throws SQLException {
-        CajaTurno turno = getTurnoActivo();
-        if (turno != null && turno.getFechaApertura().toLocalDate().equals(LocalDate.now())) {
-            return turno;
-        }
-        return null;
+    public boolean hayCajaAbierta() throws SQLException {
+        return getTurnoActivo() != null;
     }
     
 
@@ -138,7 +117,7 @@ public class CajaService {
                 "No tiene permiso para abrir caja.");
         }
         validarMonto(montoInicial, "El monto de apertura", true);
-        if (isCajaAbierta()) {
+        if (hayCajaAbierta()) {
             throw new IllegalStateException("Ya existe una caja abierta.");
         }
 

@@ -90,6 +90,14 @@ public class CajaTurno {
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
     public LocalDateTime getFechaApertura() { return fechaApertura; }
+
+    /**
+     * Indica si el turno se abrió en la fecha de hoy. Un turno abierto de un día anterior
+     * quedó sin cerrar: abrir otro mezclaría dos jornadas en un mismo arqueo.
+     */
+    public boolean seAbrioHoy() {
+        return fechaApertura != null && fechaApertura.toLocalDate().equals(java.time.LocalDate.now());
+    }
     public void setFechaApertura(LocalDateTime fechaApertura) { this.fechaApertura = fechaApertura; }
 
     public LocalDateTime getFechaCierre() { return fechaCierre; }
