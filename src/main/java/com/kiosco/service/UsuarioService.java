@@ -571,9 +571,14 @@ public class UsuarioService {
      * Un usuario nulo (sin sesión) nunca tiene permisos. Es la consulta que usan todos los
      * services antes de una operación protegida; la respuesta sale de una caché breve.
      */
-    public boolean hasPermission(Usuario usuario, String permiso) {
+    public boolean tienePermiso(Usuario usuario, String permiso) {
         if (usuario == null) return false;
         return PermissionManager.getInstance().hasPermission(usuario, permiso);
+    }
+
+    /** Nombre anterior de {@link #tienePermiso}; se borra cuando ninguna pantalla lo use. */
+    public boolean hasPermission(Usuario usuario, String permiso) {
+        return tienePermiso(usuario, permiso);
     }
 
     /**
@@ -584,6 +589,6 @@ public class UsuarioService {
      * @throws SinPermisoException si no lo tiene
      */
     public void exigirPermiso(Usuario usuario, String permiso, String mensaje) {
-        if (!hasPermission(usuario, permiso)) throw new SinPermisoException(permiso, mensaje);
+        if (!tienePermiso(usuario, permiso)) throw new SinPermisoException(permiso, mensaje);
     }
 }

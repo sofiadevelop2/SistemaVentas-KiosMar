@@ -70,7 +70,7 @@ public class DetalleVentaDialog extends JDialog {
         // que el usuario no lo apriete y reciba un error.
         boolean estaAnulada = EstadoVenta.ANULADA.equals(venta.getEstadoVenta());
         this.puedeDevolver = !estaAnulada &&
-            new UsuarioService().hasPermission(usuarioActual, Permisos.DEVOLVER_VENTAS);
+            new UsuarioService().tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS);
 
         // 1) construir la interfaz  2) cargar los ítems  3) dimensionar y centrar.
         construirPantalla();

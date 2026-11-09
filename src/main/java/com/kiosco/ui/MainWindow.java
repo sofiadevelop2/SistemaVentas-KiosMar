@@ -172,7 +172,7 @@ public class MainWindow extends JFrame {
      * Los atajos F1 / F2 / Ctrl+Shift+L se registran sobre el root pane en construirAtajosTeclado(),
      * con la misma guarda de permiso que su botón correspondiente.
      *
-     * Los permisos provienen de roles_permisos vía UsuarioService.hasPermission()
+     * Los permisos provienen de roles_permisos vía UsuarioService.tienePermiso()
      * (PermissionManager, con caché).
      *
      * Ocultar un ítem es solo una comodidad de la interfaz: la seguridad real la aplican los
@@ -506,7 +506,7 @@ public class MainWindow extends JFrame {
      * @return true si hay usuario y su rol tiene el permiso indicado
      */
     private boolean tienePermiso(String permiso) {
-        return usuarioActual != null && usuarioService.hasPermission(usuarioActual, permiso);
+        return usuarioActual != null && usuarioService.tienePermiso(usuarioActual, permiso);
     }
 
     /**

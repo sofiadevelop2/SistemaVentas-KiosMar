@@ -243,7 +243,7 @@ public class ExportacionFrame extends JInternalFrame {
      */
     private void exportarTablaActual() {
         // Exportar saca datos del sistema: exige REPORTES_EXPORTAR.
-        if (!new UsuarioService().hasPermission(usuarioActual,
+        if (!new UsuarioService().tienePermiso(usuarioActual,
                 Permisos.REPORTES_EXPORTAR)) {
             UiErrores.sinPermiso(this, new SinPermisoException(
                 Permisos.REPORTES_EXPORTAR, "No tiene permiso para exportar reportes."));
