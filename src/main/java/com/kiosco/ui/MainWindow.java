@@ -86,8 +86,8 @@ public class MainWindow extends JFrame {
 
         // Ventas es la primera pantalla: es donde se pasa el turno. Entrar a un
         // escritorio vacío obliga a ir a buscar al menú lo que se debería ver de
-        // entrada. Si la caja está cerrada, abrirPuntoDeVenta() ofrece abrirla.
-        abrirPuntoDeVenta();
+        // entrada. Si la caja está cerrada, se ofrece abrirla. Solo si el rol puede vender.
+        if (tienePermiso(Modulo.PUNTO_DE_VENTA.getPermiso())) abrir(Modulo.PUNTO_DE_VENTA);
         iniciarBloqueoPorInactividad();
     }
 
@@ -229,12 +229,18 @@ public class MainWindow extends JFrame {
         scrollContent.setBackground(Theme.CARD_WHITE);
         scrollContent.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        agregarSiTieneItems(scrollContent, grupoOperacionDiaria());
-        agregarSiTieneItems(scrollContent, grupoCatalogo());
-        agregarSiTieneItems(scrollContent, grupoClientes());
-        agregarSiTieneItems(scrollContent, grupoCompras());
-        agregarSiTieneItems(scrollContent, grupoReportes());
-        agregarSiTieneItems(scrollContent, grupoSistema());
+        // Un grupo se crea con su primer módulo permitido: un grupo sin ítems no aparece.
+        java.util.Map<String, JPanel> grupos = new java.util.LinkedHashMap<>();
+        for (Modulo modulo : Modulo.values()) {
+            if (!tienePermiso(modulo.getPermiso())) continue;
+            JPanel grupo = grupos.computeIfAbsent(modulo.getGrupo(), this::crearGrupo);
+            grupo.add(crearItem(modulo.getTitulo(), modulo.getAtajo(), () -> abrir(modulo),
+                modulo == Modulo.PUNTO_DE_VENTA));
+        }
+        for (JPanel grupo : grupos.values()) {
+            grupo.setAlignmentX(Component.LEFT_ALIGNMENT);
+            scrollContent.add(grupo);
+        }
 
         // Un rol sin ningún permiso de pantalla dejaría la barra vacía y parecería una falla:
         // se explica qué pasa y a quién acudir.
@@ -253,106 +259,6 @@ public class MainWindow extends JFrame {
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         scroll.getViewport().setBackground(Theme.CARD_WHITE);
         return scroll;
-    }
-
-    /** Caja y ventas: lo que se usa todos los días. Solo con los ítems que el rol tiene permitidos. */
-    private JPanel grupoOperacionDiaria() {
-        JPanel grupoOperacion = crearGrupo("Operación diaria");
-        if (tienePermiso(Permisos.VENTAS_NUEVA)) {
-            grupoOperacion.add(crearItem("Punto de Venta", "F1", this::abrirPuntoDeVenta, true));
-        }
-        if (tienePermiso(Permisos.CAJA_APERTURA_CIERRE)) {
-            grupoOperacion.add(crearItem("Control de Caja", "F2", this::abrirControlCaja, false));
-        }
-        if (tienePermiso(Permisos.VENTAS_HISTORIAL)) {
-            grupoOperacion.add(crearItem("Historial de Ventas", null,
-                () -> abrirInternalFrame(new HistorialVentasFrame(usuarioActual)), false));
-        }
-        if (tienePermiso(Permisos.CAJA_REPORTES)) {
-            grupoOperacion.add(crearItem("Historial de Caja", null,
-                () -> abrirInternalFrame(new HistorialCajaFrame(usuarioActual)), false));
-        }
-        return grupoOperacion;
-    }
-
-    /** Lo que se prepara, no lo que se vende hoy. Solo con los ítems que el rol tiene permitidos. */
-    private JPanel grupoCatalogo() {
-        JPanel grupoCatalogo = crearGrupo("Catálogo");
-        if (tienePermiso(Permisos.PRODUCTOS_GESTION)) {
-            grupoCatalogo.add(crearItem("Productos", null,
-                () -> abrirInternalFrame(new ProductManagementFrame(usuarioActual)), false));
-        }
-        if (tienePermiso(Permisos.CATEGORIAS_GESTION)) {
-            grupoCatalogo.add(crearItem("Categorías", null,
-                () -> abrirInternalFrame(new CategoriasFrame(usuarioActual)), false));
-        }
-        if (tienePermiso(Permisos.PRODUCTOS_STOCK)) {
-            grupoCatalogo.add(crearItem("Movimientos de Stock", null,
-                () -> abrirInternalFrame(new MovimientosStockFrame(usuarioActual)), false));
-        }
-        if (tienePermiso(Permisos.PROVEEDORES_GESTION)) {
-            grupoCatalogo.add(crearItem("Proveedores", null,
-                () -> abrirInternalFrame(new ProveedoresFrame(usuarioActual)), false));
-        }
-        return grupoCatalogo;
-    }
-
-    /** Clientes y sus cuentas de fiado. Solo con los ítems que el rol tiene permitidos. */
-    private JPanel grupoClientes() {
-        JPanel grupoClientes = crearGrupo("Clientes");
-        if (tienePermiso(Permisos.CLIENTES_GESTION)) {
-            grupoClientes.add(crearItem("Clientes", null,
-                () -> abrirInternalFrame(new ClientesFrame(this.usuarioActual)), false));
-            grupoClientes.add(crearItem("Cuentas Corrientes (Fiado)", null,
-                () -> abrirInternalFrame(new CuentasCorrientesFrame(usuarioActual)), false));
-        }
-        return grupoClientes;
-    }
-
-    /** Compras a proveedores y lo que se les debe. Solo con los ítems que el rol tiene permitidos. */
-    private JPanel grupoCompras() {
-        JPanel grupoCompras = crearGrupo("Compras");
-        if (tienePermiso(Permisos.COMPRAS_NUEVA)) {
-            grupoCompras.add(crearItem("Nueva Compra (Stock)", null,
-                () -> abrirInternalFrame(new NuevaCompraFrame(usuarioActual)), false));
-        }
-        if (tienePermiso(Permisos.COMPRAS_HISTORIAL)) {
-            grupoCompras.add(crearItem("Historial de Compras", null,
-                () -> abrirInternalFrame(new HistorialComprasFrame(usuarioActual)), false));
-        }
-        if (tienePermiso(Permisos.CUENTAS_PAGAR)) {
-            grupoCompras.add(crearItem("Cuentas a Pagar", null,
-                () -> abrirInternalFrame(new CuentasPagarFrame(usuarioActual)), false));
-        }
-        return grupoCompras;
-    }
-
-    /** Reportes de ventas, caja, fiado y rentabilidad. Solo con los ítems que el rol tiene permitidos. */
-    private JPanel grupoReportes() {
-        JPanel grupoReportes = crearGrupo("Reportes");
-        if (tienePermiso(Permisos.REPORTES_VER)) {
-            grupoReportes.add(crearItem("Reportes", null,
-                () -> abrirInternalFrame(new ReportesFrame(usuarioActual)), false));
-        }
-        return grupoReportes;
-    }
-
-    /** Administración y auditoría: no es del día a día de un cajero. Solo con los ítems que el rol tiene permitidos. */
-    private JPanel grupoSistema() {
-        JPanel grupoSistema = crearGrupo("Sistema");
-        if (tienePermiso(Permisos.USUARIOS_GESTION)) {
-            grupoSistema.add(crearItem("Usuarios", null,
-                () -> abrirInternalFrame(new UsuariosFrame(this.usuarioActual)), false));
-        }
-        if (tienePermiso(Permisos.AUDITORIA_VER)) {
-            grupoSistema.add(crearItem("Auditoría / Logs", null,
-                () -> abrirInternalFrame(new LogsActividadFrame(usuarioActual)), false));
-        }
-        if (tienePermiso(Permisos.CONFIGURACION_SISTEMA)) {
-            grupoSistema.add(crearItem("Configuración del Sistema", null,
-                () -> abrirInternalFrame(new ConfiguracionFrame(usuarioActual)), false));
-        }
-        return grupoSistema;
     }
 
     /** Con el menú oculto queda solo esta tira angosta, con el botón para volver a mostrarlo. */
@@ -462,17 +368,6 @@ public class MainWindow extends JFrame {
         lblTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
         grupo.add(lblTitulo);
         return grupo;
-    }
-
-    /**
-     * Un grupo entero se descarta si, después de filtrar por permiso, no le quedó ningún ítem
-     * (el JLabel de título no cuenta).
-     */
-    private void agregarSiTieneItems(JPanel contenedor, JPanel grupo) {
-        if (grupo.getComponentCount() > 1) {
-            grupo.setAlignmentX(Component.LEFT_ALIGNMENT);
-            contenedor.add(grupo);
-        }
     }
 
     /**
@@ -587,16 +482,11 @@ public class MainWindow extends JFrame {
         InputMap im = root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap am = root.getActionMap();
 
-        if (tienePermiso(Permisos.VENTAS_NUEVA)) {
-            im.put(KeyStroke.getKeyStroke("F1"), "kiosco.puntoDeVenta");
-            am.put("kiosco.puntoDeVenta", new AbstractAction() {
-                public void actionPerformed(ActionEvent e) { abrirPuntoDeVenta(); }
-            });
-        }
-        if (tienePermiso(Permisos.CAJA_APERTURA_CIERRE)) {
-            im.put(KeyStroke.getKeyStroke("F2"), "kiosco.controlCaja");
-            am.put("kiosco.controlCaja", new AbstractAction() {
-                public void actionPerformed(ActionEvent e) { abrirControlCaja(); }
+        for (Modulo modulo : Modulo.values()) {
+            if (modulo.getAtajo() == null || !tienePermiso(modulo.getPermiso())) continue;
+            im.put(KeyStroke.getKeyStroke(modulo.getAtajo()), "kiosco." + modulo.name());
+            am.put("kiosco." + modulo.name(), new AbstractAction() {
+                public void actionPerformed(ActionEvent e) { abrir(modulo); }
             });
         }
         im.put(KeyStroke.getKeyStroke("ctrl B"), "kiosco.menuLateral");
@@ -620,51 +510,42 @@ public class MainWindow extends JFrame {
     }
 
     /**
-     * Abre el Punto de Venta (F1). Una venta solo se puede registrar con la caja abierta, así que
-     * primero se consulta el estado: si está cerrada se ofrece abrirla (lleva a Control de Caja) y
-     * no se abre el POS. Si la consulta falla, se informa el error y se abre el POS de todos modos;
-     * la validación definitiva de la caja la hace el service al cobrar.
+     * Abre la pantalla del módulo con su encabezado. El Punto de Venta pide antes la caja
+     * abierta: sin turno no hay a qué imputar las ventas.
      */
-    private void abrirPuntoDeVenta() {
+    private void abrir(Modulo modulo) {
+        if (modulo == Modulo.PUNTO_DE_VENTA && !cajaListaParaVender()) return;
+        JInternalFrame pantalla = modulo.crearPantalla(usuarioActual);
+        pantalla.putClientProperty("kiosco.modulo", modulo.getEncabezado());
+        abrirInternalFrame(pantalla);
+    }
+
+    /**
+     * Si la caja está cerrada, ofrece abrirla (lleva a Control de Caja) y devuelve false. Si
+     * no se puede consultar la caja, avisa y deja seguir: el service vuelve a controlarlo al cobrar.
+     */
+    private boolean cajaListaParaVender() {
         try {
             if (!cajaService.hayCajaAbierta()) {
                 int resp = JOptionPane.showConfirmDialog(this, 
                     "La caja está cerrada. ¿Desea abrirla ahora?", 
                     "Caja Cerrada", JOptionPane.YES_NO_OPTION);
-                if (resp == JOptionPane.YES_OPTION) abrirControlCaja();
-                return;
+                if (resp == JOptionPane.YES_OPTION) abrir(Modulo.CONTROL_DE_CAJA);
+                return false;
             }
         } catch (SQLException e) {
             UiErrores.carga(this, "el estado de la caja", e);
         }
-        abrirInternalFrame(new PointOfSaleFrame(usuarioActual));
+        return true;
     }
 
-    /**
-     * Abre Control de Caja (F2) en una ventana interna: apertura y cierre del turno, movimientos
-     * manuales y arqueo. También se invoca desde {@link #abrirPuntoDeVenta()} cuando la caja está cerrada y el usuario acepta abrirla.
-     */
-    public void abrirControlCaja() {
-        JInternalFrame frame = new JInternalFrame("Control de Caja", true, true, true, true);
-        frame.putClientProperty("kiosco.modulo", "Caja");
-        frame.setContentPane(new ControlCajaPanel(usuarioActual));
-        frame.setSize(850, 650);
-        abrirInternalFrame(frame);
-    }
-
-    /**
-     * Lleva al usuario a Cuentas a Pagar desde otra pantalla.
-     *
-     * Lo usa el diálogo de retiro de caja para ofrecer el camino correcto cuando alguien va a sacar
-     * plata para pagarle a un proveedor: un retiro de caja mueve el efectivo pero no descuenta el
-     * saldo de la factura, mientras que Cuentas a Pagar registra ambas cosas.
-     */
+    /** Lo usa Movimiento manual de caja para ir a pagarle a un proveedor. */
     public void abrirCuentasAPagar() {
         if (!tienePermiso(Permisos.CUENTAS_PAGAR)) {
             Avisos.advertencia(this, "No tiene permiso para usar Cuentas a Pagar. Pida a un administrador que registre el pago.");
             return;
         }
-        abrirInternalFrame(new CuentasPagarFrame(usuarioActual));
+        abrir(Modulo.CUENTAS_A_PAGAR);
     }
 
     // ── Navegación entre pantallas ───────────────────────────
@@ -705,16 +586,13 @@ public class MainWindow extends JFrame {
      * el nombre del módulo y le quita botones de cerrar, minimizar y maximizar, borde y barra de
      * título. El encabezado se agrega una sola vez (se marca con la propiedad
      * {@code kiosco.headerWrapped}). El nombre sale de la propiedad {@code kiosco.modulo} de la
-     * ventana, o de {@link #inferirModulo(JInternalFrame)}, o por último de su título.
+     * ventana (la pone {@link #abrir(Modulo)}) o, si no tiene, de su título.
      */
     private void configurarComoVistaPrincipal(JInternalFrame frame) {
         if (!Boolean.TRUE.equals(frame.getClientProperty("kiosco.headerWrapped"))) {
             Container originalContent = frame.getContentPane();
             JPanel wrapper = new JPanel(new BorderLayout());
             String modulo = (String) frame.getClientProperty("kiosco.modulo");
-            if (modulo == null || modulo.isBlank()) {
-                modulo = inferirModulo(frame);
-            }
             String headerText = (modulo != null && !modulo.isBlank())
                 ? ("  " + modulo)
                 : ("  " + frame.getTitle());
@@ -747,67 +625,6 @@ public class MainWindow extends JFrame {
             // Si falla, solo quitamos borde y dejamos sin título
             frame.putClientProperty("JInternalFrame.isPalette", Boolean.TRUE);
         }
-    }
-
-    /**
-     * Deduce el nombre del módulo que se muestra en el encabezado según la clase de la pantalla.
-     *
-     * @return el nombre, o {@code null} si la pantalla no está contemplada (entonces se usa su título)
-     */
-    private String inferirModulo(JInternalFrame frame) {
-        if (frame instanceof PointOfSaleFrame || frame instanceof HistorialVentasFrame) {
-            return "Ventas";
-        }
-
-        if (frame instanceof ProductManagementFrame) {
-            return "Productos";
-        }
-
-        if (frame instanceof MovimientosStockFrame) {
-            return "Movimientos de Stock";
-        }
-
-        if (frame instanceof CategoriasFrame) {
-            return "Categorías";
-        }
-
-        if (frame instanceof ProveedoresFrame) {
-            return "Proveedores";
-        }
-
-        if (frame instanceof HistorialComprasFrame) {
-            return "Historial de Compras";
-        }
-
-        if (frame instanceof NuevaCompraFrame) {
-            return "Compras";
-        }
-
-        if (frame instanceof HistorialCajaFrame) {
-            return "Historial de Caja";
-        }
-
-        if (frame instanceof ClientesFrame) {
-            return "Clientes";
-        }
-
-        if (frame instanceof CuentasCorrientesFrame) {
-            return "Cuentas Corrientes";
-        }
-
-        if (frame instanceof CuentasPagarFrame) {
-            return "Cuentas a Pagar Proveedores";
-        }
-
-        if (frame instanceof UsuariosFrame) {
-            return "Usuarios";
-        }
-
-        if (frame instanceof LogsActividadFrame) {
-            return "Logs";
-        }
-
-        return null;
     }
 
     /** Ubica la pantalla en la esquina del escritorio y la estira al tamaño completo del escritorio. */

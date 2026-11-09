@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 152: enum Modulo: cada pantalla del menu (grupo, titulo, atajo, permiso, encabezado, como se crea) en una linea; MainWindow arma menu, atajos y encabezados recorriendolo (fuera 6 metodos de grupo y la cadena de 13 instanceof, -180 lineas); el POS inicial solo se abre si el rol puede vender. Menu, pantallas, encabezados, F1/F2 y capturas identicos
 - 151: Ventas, ResetPasswordEmergencia y Reporte de Stock auditan con el enum (suma EXPORTAR_REPORTE_STOCK_CSV/TXT con frase); AuditoriaService solo acepta AccionAuditoria: ya no se puede escribir un codigo suelto
 - 150: Cuenta Corriente, Cuentas a Pagar, Productos, Proveedores y Usuarios auditan con AccionAuditoria
 - 149: Caja, Categorias, Clientes, Compras y Configuracion auditan con AccionAuditoria (constantes del enum) en vez de texto suelto
