@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
  * se le habilita a un {@link Rol}. Entidad JPA mapeada a la tabla {@code permisos}.
  *
  * <p>Qué rol tiene qué permiso lo guarda {@code Rol.permisos} (tabla
- * {@code roles_permisos}); quien lo consulta es {@code PermissionManager}.</p>
+ * {@code roles_permisos}); quien lo consulta es {@code GestorDePermisos}.</p>
  */
 @Entity
 @Table(name = "permisos")

@@ -20,7 +20,7 @@ public final class MensajesDeError {
     private MensajesDeError() {}
 
     /**
-     * Texto para un rechazo por permiso. Con la base caída, {@code PermissionManager} no puede
+     * Texto para un rechazo por permiso. Con la base caída, {@code GestorDePermisos} no puede
      * leer los permisos y niega por seguridad: sin esta verificación el usuario vería "Acción no
      * autorizada" y buscaría un problema de permisos que no existe.
      *

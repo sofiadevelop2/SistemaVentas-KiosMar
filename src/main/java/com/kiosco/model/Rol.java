@@ -19,7 +19,7 @@ import java.util.Set;
  * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
  * mapeada a la tabla 'roles'. Cada {@code Usuario} tiene exactamente un rol. Sus permisos
  * están en {@link #permisos} (tabla intermedia {@code roles_permisos}); quien los consulta
- * es {@code PermissionManager}. La decisión de si un rol es el de administrador la toma
+ * es {@code GestorDePermisos}. La decisión de si un rol es el de administrador la toma
  * {@code Roles.esAdministrador} comparando el nombre.
  */
 @Entity
@@ -39,7 +39,7 @@ public class Rol extends EntidadBase {
     private LocalDateTime fechaCreacion;
 
     // Permisos que habilita este rol. LAZY: no se cargan al leer un usuario o llenar un
-    // combo de roles; solo los recorre la consulta JPQL de PermissionManager.
+    // combo de roles; solo los recorre la consulta JPQL de GestorDePermisos.
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "roles_permisos",
         joinColumns = @JoinColumn(name = "rol_id"),

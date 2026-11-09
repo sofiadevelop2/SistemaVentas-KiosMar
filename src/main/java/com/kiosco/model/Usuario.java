@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
  *
  * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
  * mapeada a la tabla 'usuarios'. Colabora con Rol (qué tipo de usuario es) y con
- * PermissionManager (qué puede hacer). La contraseña se guarda como hash BCrypt
+ * GestorDePermisos (qué puede hacer). La contraseña se guarda como hash BCrypt
  * (algoritmo que convierte la contraseña en un texto irreversible y le agrega una "sal"
  * aleatoria), nunca en texto plano: ni siquiera quien mira la base puede leerla.
  *

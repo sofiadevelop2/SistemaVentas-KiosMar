@@ -28,7 +28,7 @@ Además hay paquetes de apoyo:
 | `constants` | Valores fijos y enums (`MedioPago`, `Permisos`, `EstadoVenta`) | `MedioPago.EFECTIVO` |
 | `session` | El usuario logueado (`SesionActual`) | `SesionActual.getUsuario()` |
 | `ui/soporte` | Ayudas de pantalla: colores, avisos, errores, tareas en segundo plano | `Theme`, `UiErrores` |
-| `infra` | Conexión a la base y permisos | `HibernateUtil`, `PermissionManager` |
+| `infra` | Conexión a la base y permisos | `HibernateUtil`, `BaseDeDatos`, `GestorDePermisos` |
 | `util` | Funciones puras (no guardan estado ni tocan la base) | `Formato`, `Fechas`, `Montos` |
 | `herramientas` | Programas de consola (datos de prueba, crear admin, resetear clave) | `CargarDatosDemo` |
 
@@ -201,12 +201,7 @@ pide) y `HibernateUtil.getEntityManager`.
 ```java
 @Entity                         // esta clase se guarda en la base
 @Table(name = "clientes")       // en la tabla "clientes"
-public class Cliente {
-
-    @Id                                                  // clave primaria
-    @GeneratedValue(strategy = GenerationType.IDENTITY)  // la genera MySQL (AUTO_INCREMENT)
-    @Column(name = "id")
-    private Integer id;
+public class Cliente extends EntidadBase {   // hereda el id y la igualdad (ver abajo)
 
     @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
@@ -218,17 +213,31 @@ public class Cliente {
     private Boolean activo;      // ← la baja lógica es este campo
 ```
 
+Lo que todas las entidades repetían (el `id` autonumérico y el `equals`/`hashCode` por id)
+está una sola vez en `model/EntidadBase`, una clase abstracta con `@MappedSuperclass`:
+
+```java
+@MappedSuperclass                       // no es una tabla: le pasa sus campos a cada subclase
+public abstract class EntidadBase {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)   // la genera MySQL (AUTO_INCREMENT)
+    @Column(name = "id")
+    private Integer id;
+    ...  // getId/setId, equals y hashCode por id
+}
+```
+
 **Frase:** *"JPA es el estándar de Java para guardar objetos en tablas, y Hibernate es la
 implementación que uso. Con las anotaciones le digo qué tabla y qué columna es cada cosa, y no
-escribo los INSERT ni los UPDATE a mano."*
+escribo los INSERT ni los UPDATE a mano. Lo común a todas las entidades lo heredan de
+`EntidadBase`: eso es herencia de POO aplicada a JPA."*
 
 ### 4.3 DAO: las consultas — `dao/ClienteDAO.java`
 
 ```java
 public List<Cliente> buscarActivosParaPOS(String texto, int max) throws SQLException {
-    EntityManager em = HibernateUtil.getEntityManager();      // 1. abro la conversación
-    try {
-        return em.createQuery(
+    return BaseDeDatos.leer("Error en buscarActivosParaPOS clientes", em ->   // 1. abre y cierra solo
+        em.createQuery(
             "SELECT c FROM Cliente c " +                       // 2. JPQL: consulta sobre la CLASE
             "WHERE c.activo = true AND (" +                    //    solo activos
             "     c.nombre LIKE :patron " +                    //    :patron es un PARÁMETRO
@@ -238,14 +247,13 @@ public List<Cliente> buscarActivosParaPOS(String texto, int max) throws SQLExcep
         )
         .setParameter("patron", "%" + texto.trim() + "%")     // 3. el texto va como parámetro
         .setMaxResults(max)                                    //    (evita inyección SQL)
-        .getResultList();
-    } catch (Exception e) {
-        throw new SQLException("Error en buscarActivosParaPOS clientes: " + e.getMessage(), e);
-    } finally {
-        em.close();                                            // 4. siempre se cierra
-    }
+        .getResultList());
 }
 ```
+
+`BaseDeDatos.leer` (en `infra`) hace lo de alrededor que todos los DAO repetían: abrir el
+EntityManager, convertir el error en `SQLException` y cerrarlo siempre. Para escribir está
+`BaseDeDatos.enTransaccion`, que además abre la transacción y la deshace si algo falla.
 
 **Frase:** *"El DAO solo sabe consultar y guardar; no decide nada. Uso JPQL, que se escribe sobre
 las clases y no sobre las tablas, y lo que tipea el usuario siempre va como parámetro, nunca
@@ -254,9 +262,9 @@ pegado en la consulta."*
 ### 4.4 Service: las reglas — `service/ProductoService.java` (la baja)
 
 ```java
-public void cambiarEstado(Integer productoId, boolean activar, Usuario usuario) throws Exception {
-    if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION))      // 1. permiso
-        throw new SinPermisoException(...);
+public void cambiarEstado(Integer productoId, boolean activar, Usuario usuario) throws SQLException {
+    usuarioService.exigirPermiso(usuario, Permisos.PRODUCTOS_GESTION,           // 1. permiso
+        "No tiene permiso para activar o desactivar productos.");
     if (!activar) {
         Producto producto = productoDAO.findById(productoId);
         if (producto.getStockActual() != null && producto.getStockActual() > 0)   // 2. regla
@@ -264,7 +272,8 @@ public void cambiarEstado(Integer productoId, boolean activar, Usuario usuario) 
     }
     productoDAO.cambiarEstado(productoId, activar);                              // 3. DAO
     auditoriaService.registrarAccion(usuario,                                    // 4. auditoría
-        activar ? "ACTIVAR_PRODUCTO" : "DESACTIVAR_PRODUCTO", "productos", "ProductoId: " + productoId);
+        activar ? AccionAuditoria.ACTIVAR_PRODUCTO : AccionAuditoria.DESACTIVAR_PRODUCTO,
+        "productos", "ProductoId: " + productoId);
 }
 ```
 
@@ -609,7 +618,7 @@ mismas bases que KiosMar:
 |---|---|
 | **Maven** (`pom.xml`) | Descarga las librerías y compila. `mvnw.cmd clean package` arma el `.jar`. |
 | **`.jar`** | El programa empaquetado; `jar-with-dependencies` trae todas las librerías adentro. |
-| **JUnit** | Librería de tests automáticos (`@Test`). Hay 307 tests en `src/test`. |
+| **JUnit** | Librería de tests automáticos (`@Test`). Hay 324 tests en `src/test`. |
 | **Git / rama / commit** | Control de versiones: cada cambio queda registrado con su explicación. |
 | **logback / log** | Registro de errores en archivo (`log.error(...)`), para investigar sin mostrar detalles técnicos al cajero. |
 | **`.env`** | Archivo con usuario y clave de la base, **fuera del proyecto** (`~/.kiosco-sistema/.env`) para que nunca termine en GitHub ni dentro del `.jar`. |
@@ -624,12 +633,15 @@ mismas bases que KiosMar:
 | **MVP** (Model-View-Presenter) | La pantalla (View) es "tonta"; la lógica está en el Presenter, que habla con la pantalla por una interfaz. | `VentaView` + `PointOfSaleFrame` + `VentaPresenter`. |
 | **DAO** (Data Access Object) | Una clase por tabla que sabe consultar/guardar. | `dao/ProductoDAO`, `dao/VentaDAO`... |
 | **Strategy / enum con comportamiento** | Cada medio de pago sabe cómo se comporta; nadie hace `if (forma.equals("EFECTIVO"))`. | `MedioPago`: `afectaCaja()`, `generaDeuda()`, `requiereCliente()`. |
-| **Singleton** | Una sola instancia para toda la app. | `PermissionManager.getInstance()` (con caché de permisos). |
+| **Singleton** | Una sola instancia para toda la app. | `GestorDePermisos.instancia()` (con caché de permisos). |
+| **Herencia (POO) con JPA** | Lo común se escribe una vez en una clase base abstracta. | `model/EntidadBase` (`@MappedSuperclass`): id e igualdad de las 20 entidades. |
+| **Execute-around** | Un método hace "lo de alrededor" (abrir, transacción, cerrar) y recibe lo de adentro como lambda. | `infra/BaseDeDatos.leer` y `enTransaccion`: los DAO solo escriben su consulta. |
 | **Template Method** | Una clase base arma todo lo común y deja "huecos" (métodos abstractos) que cada subclase completa. | `ui/soporte/ListadoAbm`: filtros, botonera, tabla, baja y errores de los 5 ABM. Cada pantalla (`CategoriasFrame`, `ClientesFrame`…) solo dice sus columnas, cómo busca y qué service llama. Cambiar algo de todos los ABM es tocar un archivo. |
 | **Inyección por constructor** | Una clase recibe lo que necesita en vez de crearlo adentro: se puede testear con otra cosa. | `new LoginFrame(usuarioService)`, `VentaPresenter(view, ...)`. |
 | **SRP** (una responsabilidad) | Un solo dueño por tarea. | Plata en caja: sólo `CajaService.asentar`. Deuda de cliente: sólo `CuentaCorrienteService.aplicarMovimiento`. |
-| **DRY** (no repetir) | Lo mismo no se escribe dos veces. | Antes cada operación armaba su movimiento de caja; ahora todas usan `asentar`. |
-| **Open/Closed** | Se agrega sin modificar lo que anda. | Medio de pago nuevo = una línea en `MedioPago`. |
+| **DRY** (no repetir) | Lo mismo no se escribe dos veces. | Movimientos de caja: todos por `asentar`. Permisos: `usuarioService.exigirPermiso(...)`, una línea. Acceso a la base: `BaseDeDatos`. |
+| **Open/Closed** | Se agrega sin modificar lo que anda. | Medio de pago nuevo = una línea en `MedioPago`. Pantalla nueva en el menú = una línea en `ui/Modulo`. Acción de auditoría nueva = una línea en `AccionAuditoria` (código + frase). |
+| **Excepciones estándar** | Se reusan las de Java en vez de inventar (Effective Java, ítem 72). | Regla de negocio = `IllegalArgumentException` / `IllegalStateException`; `UiErrores` las muestra siempre como "Atención". |
 | **KISS / YAGNI** | Simple, y no programar lo que no se pidió. | Sin frameworks extra (sin Spring): los services se crean con `new`. Se borró código que nadie usaba (tanda 58). |
 | **Funciones puras** | Mismo dato de entrada → mismo resultado, sin tocar base ni pantalla. Fáciles de testear. | `ArmadoPagos.armar`, `Fechas`, `Montos`, `Formato`. |
 
@@ -646,7 +658,7 @@ mismas bases que KiosMar:
 - **Inyección de fórmulas en Excel:** al exportar CSV, `CsvUtil` neutraliza celdas que empiezan
   con `=`, `+`, `-`, `@`.
 - **Permisos por rol:** cada operación del service chequea su permiso (`Permisos`,
-  `PermissionManager`), no sólo la pantalla. Aunque alguien habilite un botón, el service dice
+  `GestorDePermisos`), no sólo la pantalla. Aunque alguien habilite un botón, el service dice
   que no.
 - **Credenciales fuera del código:** `~/.kiosco-sistema/.env`; en GitHub sólo está la plantilla
   `.env.example`.
@@ -673,7 +685,7 @@ estos son los equivalentes."*
 | 3 | Validar también en el backend | **Cumple.** Las pantallas validan para avisar rápido, pero las reglas y los permisos se vuelven a chequear en el service. Aunque alguien habilite un botón, el service rechaza. | `ClienteService` (DNI, contacto, duplicados), `ValidationUtils`, `SinPermisoException` |
 | 4 | Sanitizar los inputs | **Cumple.** Las consultas usan parámetros (`setParameter`) y no hay ninguna que pegue texto del usuario. Nombres validados con listas de caracteres permitidos. CSV protegido contra fórmulas. Texto escapado antes de mostrarlo como HTML. | `ClienteDAO`, `ValidationUtils`, `CsvUtil.celda`, `Formato.htmlSeguro` |
 | 5 | Rate limiting | **Cumple el equivalente.** No hay endpoints públicos. Lo que sí se puede abusar es el login: 5 claves mal seguidas bloquean la cuenta unos minutos, y BCrypt hace lento cada intento. | `UsuarioService` (`MAX_INTENTOS_FALLIDOS`), `PasswordUtils.COSTO` |
-| 6 | Row level security | **Equivalente por rol.** En un kiosco los datos son del negocio, no de cada empleado: lo que cambia es *qué puede hacer* cada rol. El permiso se chequea en el service, así que no alcanza con cambiar un id. | `Permisos`, `infra/PermissionManager` |
+| 6 | Row level security | **Equivalente por rol.** En un kiosco los datos son del negocio, no de cada empleado: lo que cambia es *qué puede hacer* cada rol. El permiso se chequea en el service, así que no alcanza con cambiar un id. | `Permisos`, `infra/GestorDePermisos` |
 | 7 | Content Security Policy | **No aplica:** no hay navegador ni JavaScript. El riesgo parecido es que Swing interpreta como HTML un texto que empieza con `<html>`. Los nombres de personas no admiten `<` (validación). Donde se arma HTML con datos, se escapan. | `Formato.htmlSeguro`, `ValidationUtils` |
 | 8 | No guardar datos que no se necesitan | **Casi.** Del cliente se pide DNI y un contacto (teléfono o email) porque hacen falta para cobrar el fiado. La auditoría guarda el id afectado, no los datos personales. Ver mejoras abajo. | `ClienteService`, `AuditoriaService` |
 
@@ -721,7 +733,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 
 ## 8. Evidencia de calidad (números para citar)
 
-- **307 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
+- **324 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
   compras, permisos, login, fechas y montos.
 - **Reportes validados en MySQL 9.1:** los 5 reportes dan el mismo total ($4.920.850 en
   1060 ventas).
@@ -775,11 +787,11 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
     lenta corre ahí, la ventana se congela; por eso los historiales usan
     `TareaEnSegundoPlano`.
 17. **¿Qué es un Singleton y dónde lo usás?** Una única instancia compartida:
-    `PermissionManager.getInstance()`, que además guarda los permisos en caché 5 minutos.
+    `GestorDePermisos.instancia()`, que además guarda los permisos en caché 5 minutos.
 18. **¿Qué es MVP?** La pantalla de venta (`PointOfSaleFrame`) sólo muestra; la lógica está en
     `VentaPresenter`, que le habla por la interfaz `VentaView`. Así la lógica se testea sin abrir
     ventanas.
-19. **¿Cómo probás que funciona?** 307 tests automáticos (`mvnw.cmd test`), datos de prueba
+19. **¿Cómo probás que funciona?** 324 tests automáticos (`mvnw.cmd test`), datos de prueba
     realistas (`CargarDatosDemo`) y pruebas manuales con checklist en cada cambio.
 20. **¿Cómo trabajaste? ¿Scrum?** Por iteraciones cortas ("tandas") con un backlog priorizado:
     cada tanda tiene un objetivo, se prueba, se registra en `PROGRESO.md` y se integra a `main`
@@ -811,7 +823,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
    agregar uno real: con explicarlo alcanza.
 3. **Base caída:** con la app abierta, detener MySQL desde WampServer y apretar COBRAR → aviso
    inmediato, carrito intacto. Volver a iniciar MySQL y cobrar normal.
-4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 307,
+4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 324,
    Failures: 0".
 5. **Venta completa:** escanear, pagar mitad efectivo y mitad fiado a un cliente, mostrar el
    ticket y después la deuda en Cuentas corrientes y el ingreso en Caja.
@@ -837,7 +849,10 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 | Fiado y cobro de deudas | `service/CuentaCorrienteService.java` |
 | Compras a proveedores | `service/CompraService.java`, `service/CuentaPagarService.java` |
 | Medios de pago | `constants/MedioPago.java` |
-| Permisos | `constants/Permisos.java`, `infra/PermissionManager.java` |
+| Permisos | `constants/Permisos.java`, `infra/GestorDePermisos.java` |
+| Menú principal (pantallas, permisos, atajos) | `ui/Modulo.java` |
+| Acciones de auditoría y sus frases | `constants/AccionAuditoria.java` |
+| Una sola caja abierta (índice en la base) | `database/migrations/2026-11-09_una_sola_caja_abierta.sql` |
 | Conexión a la base | `infra/HibernateUtil.java` |
 | Colores y estilos | `ui/soporte/Theme.java` |
 | Mensajes de error al usuario | `util/MensajesDeError.java` (el texto) y `ui/soporte/UiErrores.java` (la ventana) |

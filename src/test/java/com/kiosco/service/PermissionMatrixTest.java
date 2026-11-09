@@ -230,7 +230,7 @@ public class PermissionMatrixTest {
      * responde con los NUEVOS.
      */
     @Test
-    public void invalidateUserCache_reflejaCambioDeRolAntesDeQueExpireElTTL() throws Exception {
+    public void olvidarPermisosDe_reflejaCambioDeRolAntesDeQueExpireElTTL() throws Exception {
         Usuario u = crearUsuario(VENDEDOR, "cache_test");
         GestorDePermisos pm = GestorDePermisos.instancia();
 

@@ -5,7 +5,7 @@ package com.kiosco.util;
  * Conviene usarlas en lugar de textos escritos a mano para evitar errores de tipeo.
  * <p>
  * Un rol agrupa permisos (qué puede hacer quien lo tiene); cada usuario tiene un solo rol.
- * Esta clase sólo da nombres; quién puede qué lo resuelve {@link PermissionManager} con las
+ * Esta clase sólo da nombres; quién puede qué lo resuelve {@link GestorDePermisos} con las
  * tablas de la base.
  */
 public final class Roles {

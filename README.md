@@ -234,7 +234,7 @@ sin tocar MySQL:
   de arqueo, bloqueo de login, entre otros).
 - `PermissionMatrixTest`: la matriz de permisos por rol contra los datos
   reales de `schema.sql` (no una lista inventada), mas la mecanica de cache
-  de `PermissionManager` (invalidacion al cambiar de rol).
+  de `GestorDePermisos` (invalidacion al cambiar de rol).
 - Utilidades (`util/`, `ui/soporte/`, `infra/`): montos, fechas, CSV, formato,
   politica de contrasenas, contraste del tema, accesibilidad, cargas en segundo
   plano, conexion y permisos de archivos privados.
