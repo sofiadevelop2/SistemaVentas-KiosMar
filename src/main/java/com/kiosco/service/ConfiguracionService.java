@@ -126,10 +126,8 @@ public class ConfiguracionService {
      */
     public void set(String clave, String valor, String descripcion, Usuario usuario)
             throws SQLException {
-        if (!usuarioService.hasPermission(usuario, Permisos.CONFIGURACION_SISTEMA)) {
-            throw new SinPermisoException(Permisos.CONFIGURACION_SISTEMA,
-                "No tiene permiso para cambiar la configuración del sistema.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CONFIGURACION_SISTEMA,
+            "No tiene permiso para cambiar la configuración del sistema.");
         // Solo se audita lo que cambió (Guardar escribe todas las opciones, cambien o no).
         String anterior = getString(clave, null);
         configuracionDAO.upsert(clave, valor, descripcion);

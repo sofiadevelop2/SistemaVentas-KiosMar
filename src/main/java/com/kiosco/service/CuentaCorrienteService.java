@@ -85,10 +85,8 @@ public class CuentaCorrienteService {
      * trabajo. Lo que se restringe es cobrar, ajustar el límite y dar de baja cuentas.
      */
     private void exigirGestionCC(Usuario usuario, String accion) {
-        if (!usuarioService.hasPermission(usuario, Permisos.CUENTAS_CORRIENTES_GESTION)) {
-            throw new SinPermisoException(Permisos.CUENTAS_CORRIENTES_GESTION,
-                "No tiene permiso para " + accion + ".");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_CORRIENTES_GESTION,
+            "No tiene permiso para " + accion + ".");
     }
 
     /** @return todas las cuentas corrientes. */

@@ -71,10 +71,8 @@ public class BackupService {
      * @throws SinPermisoException si el usuario no tiene el permiso
      */
     private void exigirConfiguracionSistema(Usuario usuario) {
-        if (!usuarioService.hasPermission(usuario, Permisos.CONFIGURACION_SISTEMA)) {
-            throw new SinPermisoException(Permisos.CONFIGURACION_SISTEMA,
-                "No tiene permiso para hacer backups ni configurar el sistema.");
-        }
+        usuarioService.exigirPermiso(usuario, Permisos.CONFIGURACION_SISTEMA,
+            "No tiene permiso para hacer backups ni configurar el sistema.");
     }
 
     /**

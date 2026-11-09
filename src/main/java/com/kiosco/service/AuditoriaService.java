@@ -65,10 +65,8 @@ public class AuditoriaService {
      * @throws SinPermisoException si el usuario es null o no tiene el permiso
      */
     private void exigirVerAuditoria(Usuario usuario) {
-        if (!usuarios().hasPermission(usuario, Permisos.AUDITORIA_VER)) {
-            throw new SinPermisoException(Permisos.AUDITORIA_VER,
-                "No tiene permiso para ver la auditoría del sistema.");
-        }
+        usuarios().exigirPermiso(usuario, Permisos.AUDITORIA_VER,
+            "No tiene permiso para ver la auditoría del sistema.");
     }
     
     /**

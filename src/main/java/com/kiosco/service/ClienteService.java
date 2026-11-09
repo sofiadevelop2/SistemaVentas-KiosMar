@@ -220,13 +220,12 @@ public class ClienteService {
         // 4. Persistencia
         boolean esNuevo = (cliente.getId() == null);
         // Destildar "Activo" en la ficha es dar de baja al cliente: mismas reglas que el
-        // botón de baja (permiso propio y sin deuda pendiente). Antes la ficha las salteaba.
+        // botón de baja (permiso propio y sin deuda pendiente).
         if (!esNuevo && !cliente.isActivo()) {
             Cliente enBase = clienteDAO.findById(cliente.getId());
             if (enBase != null && enBase.isActivo()) {
-                if (!usuarioService.hasPermission(usuario, Permisos.CLIENTES_ELIMINAR))
-                    throw new SinPermisoException(Permisos.CLIENTES_ELIMINAR,
-                        "No tiene permiso para desactivar clientes.");
+                usuarioService.exigirPermiso(usuario, Permisos.CLIENTES_ELIMINAR,
+                    "No tiene permiso para desactivar clientes.");
                 if (clienteDAO.tieneDeudaActiva(cliente.getId()))
                     throw new IllegalStateException(
                         "No se puede desactivar: el cliente tiene deuda pendiente en cuenta corriente.");
