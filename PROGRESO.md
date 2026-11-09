@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 146: ningun service declara throws Exception (Usuario, Producto, Categoria pasan a SQLException); ABM de Usuarios y Proveedores igual
 - 145: Cliente, Cuentas a Pagar, Cuenta Corriente, Compra y Venta declaran SQLException en vez de Exception (la firma dice que puede fallar la base; lo demas son reglas de negocio)
 - 144: fuera los ultimos catches repetidos de permiso (Detalle de venta, Historial de ventas y compras); CategoriaService y ProveedorService declaran SQLException en vez de Exception
 - 143: fuera catches repetidos (permiso y reglas de negocio) en Nueva Compra, POS, molde ABM, Cuentas Corrientes y Cuentas a Pagar: los resuelve UiErrores en un solo lugar. -30 lineas

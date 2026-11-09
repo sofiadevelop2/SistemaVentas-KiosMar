@@ -324,11 +324,11 @@ public class ProductoService {
      * @param stockAlAbrir stock que mostraba la pantalla al abrirse; {@code null} para un alta
      * @throws IllegalArgumentException si el stock cambió en la base y también en la pantalla
      */
-    public Producto save(Producto producto, Integer stockAlAbrir, Usuario usuario) throws Exception {
+    public Producto save(Producto producto, Integer stockAlAbrir, Usuario usuario) throws SQLException {
         return guardar(producto, stockAlAbrir, usuario);
     }
 
-    public Producto save(Producto producto, Usuario usuario) throws Exception {
+    public Producto save(Producto producto, Usuario usuario) throws SQLException {
         return guardar(producto, null, usuario);
     }
 
@@ -348,7 +348,7 @@ public class ProductoService {
         return stockPantalla;
     }
 
-    private Producto guardar(Producto producto, Integer stockAlAbrir, Usuario usuario) throws Exception {
+    private Producto guardar(Producto producto, Integer stockAlAbrir, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION)) {
             throw new SinPermisoException(Permisos.PRODUCTOS_GESTION,
                 "No tiene permiso para crear o editar productos.");
@@ -481,7 +481,7 @@ public class ProductoService {
      * @throws IllegalArgumentException si al desactivar el producto no existe
      * @throws IllegalStateException    si al desactivar el stock actual es mayor a cero
      */
-    public void cambiarEstado(Integer productoId, boolean activar, Usuario usuario) throws Exception {
+    public void cambiarEstado(Integer productoId, boolean activar, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION)) {
             throw new SinPermisoException(Permisos.PRODUCTOS_GESTION,
                 "No tiene permiso para activar o desactivar productos.");
@@ -522,7 +522,7 @@ public class ProductoService {
      * @throws SinPermisoException   si el usuario no tiene el permiso PRODUCTOS_GESTION
      * @throws IllegalStateException si el producto tiene ventas o compras registradas
      */
-    public void delete(Integer productoId, Usuario usuario) throws Exception {
+    public void delete(Integer productoId, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.PRODUCTOS_GESTION)) {
             throw new SinPermisoException(Permisos.PRODUCTOS_GESTION,
                 "No tiene permiso para eliminar productos.");

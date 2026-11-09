@@ -7,6 +7,7 @@ import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.ListadoAbm;
 
 import java.awt.Window;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -43,7 +44,7 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
     @Override protected int columnaEstado() { return 5; }
 
     @Override
-    protected List<Proveedor> buscar(String texto, boolean mostrarInactivos) throws Exception {
+    protected List<Proveedor> buscar(String texto, boolean mostrarInactivos) throws SQLException {
         List<Proveedor> lista = texto.isEmpty() ? proveedorService.findAll() : proveedorService.findByFiltro(texto);
         return lista.stream().filter(p -> mostrarInactivos || p.isActivo()).collect(Collectors.toList());
     }
@@ -71,7 +72,7 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
     }
 
     @Override
-    protected void nuevo() throws Exception {
+    protected void nuevo() throws SQLException {
         ProveedorDialog dialog = new ProveedorDialog(ventana(), "Nuevo Proveedor", null);
         dialog.setVisible(true);
         if (dialog.isConfirmed()) {
@@ -82,17 +83,17 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
 
     /** Edición: se relee por id para editar el dato vigente y no la copia de la tabla. */
     @Override
-    protected void editar(Proveedor fila) throws Exception {
+    protected void editar(Proveedor fila) throws SQLException {
         ProveedorDialog dialog = new ProveedorDialog(ventana(), "Editar Proveedor", leer(fila));
         dialog.setVisible(true);
         if (dialog.isConfirmed()) proveedorService.save(dialog.getProveedor(), usuarioActual);
     }
 
-    @Override protected void desactivar(Proveedor p) throws Exception { proveedorService.cambiarEstado(p.getId(), false, usuarioActual); }
-    @Override protected void reactivar(Proveedor p) throws Exception { proveedorService.cambiarEstado(p.getId(), true, usuarioActual); }
-    @Override protected void eliminar(Proveedor p) throws Exception { proveedorService.delete(p.getId(), usuarioActual); }
+    @Override protected void desactivar(Proveedor p) throws SQLException { proveedorService.cambiarEstado(p.getId(), false, usuarioActual); }
+    @Override protected void reactivar(Proveedor p) throws SQLException { proveedorService.cambiarEstado(p.getId(), true, usuarioActual); }
+    @Override protected void eliminar(Proveedor p) throws SQLException { proveedorService.delete(p.getId(), usuarioActual); }
 
-    private Proveedor leer(Proveedor fila) throws Exception {
+    private Proveedor leer(Proveedor fila) throws SQLException {
         Proveedor p = proveedorService.findById(fila.getId());
         if (p == null) throw new IllegalStateException("No se encontró el proveedor.");
         return p;

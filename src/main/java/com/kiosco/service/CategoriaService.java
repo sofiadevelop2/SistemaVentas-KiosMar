@@ -152,7 +152,7 @@ public class CategoriaService {
      * @throws IllegalStateException si se quiere desactivar y tiene productos activos
      */
     public void cambiarEstado(Integer categoriaId, boolean activar, Usuario usuario)
-            throws Exception {
+            throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.CATEGORIAS_GESTION)) {
             throw new SinPermisoException(Permisos.CATEGORIAS_GESTION,
                 "No tiene permiso para activar o desactivar categorias.");

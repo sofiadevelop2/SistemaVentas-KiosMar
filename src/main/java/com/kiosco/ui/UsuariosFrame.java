@@ -9,6 +9,7 @@ import com.kiosco.util.Formato;
 
 import java.awt.BorderLayout;
 import java.awt.Window;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -45,7 +46,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     @Override protected int columnaEstado() { return 4; }
 
     @Override
-    protected List<Usuario> buscar(String texto, boolean mostrarInactivos) throws Exception {
+    protected List<Usuario> buscar(String texto, boolean mostrarInactivos) throws SQLException {
         List<Usuario> lista = texto.isEmpty() ? usuarioService.findAll() : usuarioService.findByFiltro(texto);
         return lista.stream().filter(u -> mostrarInactivos || u.isActivo()).collect(Collectors.toList());
     }
@@ -71,7 +72,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     }
 
     @Override
-    protected void nuevo() throws Exception {
+    protected void nuevo() throws SQLException {
         UsuarioDialog dialog = new UsuarioDialog(ventana(), "Nuevo Usuario", null);
         dialog.setVisible(true);
         if (dialog.isConfirmed()) {
@@ -85,7 +86,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
      * el service mantiene el hash existente.
      */
     @Override
-    protected void editar(Usuario fila) throws Exception {
+    protected void editar(Usuario fila) throws SQLException {
         Usuario u = usuarioService.findById(fila.getId());
         if (u == null) throw new IllegalStateException("No se encontró el usuario.");
         UsuarioDialog dialog = new UsuarioDialog(ventana(), "Editar Usuario", u);
@@ -94,12 +95,12 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
             usuarioService.save(dialog.getUsuario(), dialog.getPasswordIngresado(), usuarioActual);
     }
 
-    @Override protected void desactivar(Usuario u) throws Exception { usuarioService.toggleActivo(u.getId(), false, usuarioActual); }
-    @Override protected void reactivar(Usuario u) throws Exception { usuarioService.toggleActivo(u.getId(), true, usuarioActual); }
-    @Override protected void eliminar(Usuario u) throws Exception { usuarioService.delete(u.getId(), usuarioActual); }
+    @Override protected void desactivar(Usuario u) throws SQLException { usuarioService.toggleActivo(u.getId(), false, usuarioActual); }
+    @Override protected void reactivar(Usuario u) throws SQLException { usuarioService.toggleActivo(u.getId(), true, usuarioActual); }
+    @Override protected void eliminar(Usuario u) throws SQLException { usuarioService.delete(u.getId(), usuarioActual); }
 
     /** Pide confirmación, genera la contraseña temporal y la muestra una sola vez. */
-    private void resetearPassword(Usuario u) throws Exception {
+    private void resetearPassword(Usuario u) throws SQLException {
         int confirma = JOptionPane.showConfirmDialog(this,
             "Se va a generar una contraseña temporal para \"" + u.getUsername() + "\".\n\n" +
             "La contraseña actual dejará de funcionar y el usuario tendrá que\n" +

@@ -99,7 +99,7 @@ public class UsuarioService {
      * @throws IllegalStateException    si la cuenta está bloqueada, o si su contraseña
      *                                  guardada no es un hash válido y debe restablecerse
      */
-    public Usuario autenticar(String username, String passwordIngresado) throws Exception {
+    public Usuario autenticar(String username, String passwordIngresado) throws SQLException {
         if (username == null || username.trim().isEmpty())
             throw new IllegalArgumentException("Usuario o contraseña incorrectos.");
         
@@ -148,7 +148,7 @@ public class UsuarioService {
      *
      * @throws IllegalStateException si el bloqueo sigue vigente
      */
-    private void exigirQueNoEsteBloqueado(Usuario usuario) throws Exception {
+    private void exigirQueNoEsteBloqueado(Usuario usuario) throws SQLException {
         // Bloqueo por intentos fallidos: se chequea ANTES de verificar la
         // contraseña, para que ni una contraseña correcta desbloquee antes de
         // tiempo (evita que alguien use el "por las dudas, quizás ya pasó el
@@ -177,7 +177,7 @@ public class UsuarioService {
      * @throws IllegalStateException    si con este intento la cuenta quedó bloqueada
      */
     private void verificarContrasenia(Usuario usuario, String passwordIngresado, String hashAlmacenado)
-            throws Exception {
+            throws SQLException {
         // 4) Contraseña incorrecta: registrarIntentoFallido suma el intento y devuelve la
         //    hora de fin de bloqueo si con este intento se alcanzó el máximo (si no, null).
         if (!PasswordUtils.verificar(passwordIngresado, hashAlmacenado)) {
@@ -302,7 +302,7 @@ public class UsuarioService {
      * @throws IllegalStateException    si intenta cambiar su propio rol o el de alguien con caja abierta
      * @throws SQLException             si falla el guardado
      */
-    public Usuario save(Usuario usuario, String passwordNuevo, Usuario usuarioActual) throws Exception {
+    public Usuario save(Usuario usuario, String passwordNuevo, Usuario usuarioActual) throws SQLException {
         exigirGestionUsuarios(usuarioActual, "crear o editar usuarios");
         // Normalización
         usuario.setUsername(usuario.getUsername().trim().toLowerCase());
@@ -347,7 +347,7 @@ public class UsuarioService {
      * @return {@code true} si el rol guardado es distinto del nuevo (para auditarlo)
      * @throws IllegalStateException si el cambio de rol no está permitido
      */
-    private boolean validarCambioDeRol(Usuario usuario, Usuario usuarioActual) throws Exception {
+    private boolean validarCambioDeRol(Usuario usuario, Usuario usuarioActual) throws SQLException {
         boolean cambiandoRol = false;
         
         if (usuario.getId() != null) {
@@ -386,7 +386,7 @@ public class UsuarioService {
      * @throws IllegalArgumentException si es un usuario nuevo sin contraseña
      */
     private void asignarHashDeContrasenia(Usuario usuario, String passwordNuevo, boolean esNuevo)
-            throws Exception {
+            throws SQLException {
         if (esNuevo) {
             // Nuevo usuario: contraseña obligatoria
             if (passwordNuevo == null || passwordNuevo.isEmpty())
@@ -432,7 +432,7 @@ public class UsuarioService {
      * @throws IllegalArgumentException si falta el usuario, la actual es incorrecta o la nueva no es válida
      */
     public Usuario cambiarPasswordPropia(Usuario usuario, String passwordActual,
-                                         String passwordNueva) throws Exception {
+                                         String passwordNueva) throws SQLException {
         if (usuario == null || usuario.getId() == null)
             throw new IllegalArgumentException("No hay usuario para cambiar la contraseña.");
 
@@ -474,7 +474,7 @@ public class UsuarioService {
      * @throws SinPermisoException      si el administrador no tiene el permiso USUARIOS_GESTION
      * @throws IllegalArgumentException si el usuario no existe
      */
-    public String resetearPassword(Integer usuarioId, Usuario admin) throws Exception {
+    public String resetearPassword(Integer usuarioId, Usuario admin) throws SQLException {
         exigirGestionUsuarios(admin, "resetear contraseñas");
 
         Usuario usuario = usuarioDAO.findById(usuarioId);
@@ -526,7 +526,7 @@ public class UsuarioService {
      * @throws SinPermisoException   si el usuario actual no tiene el permiso USUARIOS_GESTION
      * @throws IllegalStateException si se intenta borrar a sí mismo o al usuario con historial
      */
-    public void delete(Integer usuarioId, Usuario usuarioActual) throws Exception {
+    public void delete(Integer usuarioId, Usuario usuarioActual) throws SQLException {
         exigirGestionUsuarios(usuarioActual, "eliminar usuarios");
         // No puede eliminarse a sí mismo
         if (usuarioId.equals(usuarioActual.getId()))
