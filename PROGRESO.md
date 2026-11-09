@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 144: fuera los ultimos catches repetidos de permiso (Detalle de venta, Historial de ventas y compras); CategoriaService y ProveedorService declaran SQLException en vez de Exception
 - 143: fuera catches repetidos (permiso y reglas de negocio) en Nueva Compra, POS, molde ABM, Cuentas Corrientes y Cuentas a Pagar: los resuelve UiErrores en un solo lugar. -30 lineas
 - 142: UiErrores muestra toda regla de negocio (IllegalArgument/IllegalState) como aviso Atencion y no la registra como falla; Reportes y Apertura de caja dejan de mostrarlas en rojo; fuera catches repetidos en Historial de ventas y compras. UiErroresTest (2). Suite 310
 - 141: CajaService con un solo metodo por pregunta (fuera alias hayCajaAbierta/isCajaAbierta, hayCajaAbiertaHoy, getTurnoActivoHoy); CajaTurno.seAbrioHoy; Apertura de caja con 1 consulta en vez de 3

@@ -118,7 +118,7 @@ public class CategoriaService {
      * @throws SinPermisoException si el usuario no tiene el permiso CATEGORIAS_GESTION
      * @throws IllegalArgumentException si el nombre falta, es demasiado largo o está duplicado
      */
-    public Categoria save(Categoria categoria, Usuario usuario) throws Exception {
+    public Categoria save(Categoria categoria, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.CATEGORIAS_GESTION)) {
             throw new SinPermisoException(Permisos.CATEGORIAS_GESTION,
                 "No tiene permiso para crear o editar categorias.");
@@ -180,7 +180,7 @@ public class CategoriaService {
      * @throws SinPermisoException si el usuario no tiene el permiso CATEGORIAS_GESTION
      * @throws IllegalStateException si la categoría tiene productos asociados
      */
-    public void delete(Integer categoriaId, Usuario usuario) throws Exception {
+    public void delete(Integer categoriaId, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.CATEGORIAS_GESTION)) {
             throw new SinPermisoException(Permisos.CATEGORIAS_GESTION,
                 "No tiene permiso para eliminar categorias.");

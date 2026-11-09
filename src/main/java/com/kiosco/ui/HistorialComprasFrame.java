@@ -408,8 +408,6 @@ private void cargarDatos() {
                     ? "Compra anulada. El stock fue devuelto."
                     : "Compra anulada.") + aviso);
             buscarCompras(null);
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
             UiErrores.operacion(this, "anular la compra", ex);
         }

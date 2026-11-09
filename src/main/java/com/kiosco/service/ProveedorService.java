@@ -113,7 +113,7 @@ public class ProveedorService {
      * @throws IllegalArgumentException si falla alguna validación o hay duplicados
      * @throws SQLException             si falla el guardado
      */
-    public Proveedor save(Proveedor proveedor, Usuario usuario) throws Exception {
+    public Proveedor save(Proveedor proveedor, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.PROVEEDORES_GESTION)) {
             throw new SinPermisoException(Permisos.PROVEEDORES_GESTION,
                 "No tiene permiso para crear o editar proveedores.");
@@ -152,7 +152,7 @@ public class ProveedorService {
      * @throws SinPermisoException   si el usuario no tiene el permiso PROVEEDORES_GESTION
      * @throws IllegalStateException si al desactivar tiene compras pendientes
      */
-    public void cambiarEstado(Integer proveedorId, boolean activar, Usuario usuario) throws Exception {
+    public void cambiarEstado(Integer proveedorId, boolean activar, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.PROVEEDORES_GESTION)) {
             throw new SinPermisoException(Permisos.PROVEEDORES_GESTION,
                 "No tiene permiso para activar o desactivar proveedores.");
@@ -181,7 +181,7 @@ public class ProveedorService {
      * @throws SinPermisoException   si el usuario no tiene el permiso PROVEEDORES_GESTION
      * @throws IllegalStateException si el proveedor tiene compras o productos asociados
      */
-    public void delete(Integer proveedorId, Usuario usuario) throws Exception {
+    public void delete(Integer proveedorId, Usuario usuario) throws SQLException {
         if (!usuarioService.hasPermission(usuario, Permisos.PROVEEDORES_GESTION)) {
             throw new SinPermisoException(Permisos.PROVEEDORES_GESTION,
                 "No tiene permiso para eliminar proveedores.");

@@ -2,7 +2,6 @@ package com.kiosco.ui;
 
 import com.kiosco.constants.EstadoVenta;
 import com.kiosco.constants.Permisos;
-import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
 import com.kiosco.model.VentaDetalle;
@@ -217,8 +216,6 @@ public class DetalleVentaDialog extends JDialog {
             // Dice cuánto sale de la caja y cuánto hay que devolver por transferencia.
             Avisos.info(this, resumen);
             cargarDetalles();
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
             UiErrores.operacion(this, "registrar la devolucion", ex);
         }

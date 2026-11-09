@@ -465,8 +465,6 @@ public class HistorialVentasFrame extends JInternalFrame {
             ventaService.anularVenta(ventaId, usuarioActual, motivo);
             buscarVentas();
             Avisos.exito(this, "Venta anulada");
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
         } catch (Exception ex) {
             UiErrores.operacion(this, "anular la venta", ex);
         }
