@@ -536,7 +536,7 @@ public final class Theme {
      * <p>
      * Un {@code Boolean} da verde si es true y rojo si es false. Un texto se pasa a
      * mayúsculas y se busca por coincidencia en este orden: rojo (inactivo, cerrado,
-     * pendiente, anulado, bloqueado, sin stock), verde (activo, al día, abierto, pagado,
+     * pendiente, anulado, bloqueado, sin stock), verde (activo, vigente, al día, abierto, pagado,
      * normal, recibida), amarillo (vencido, por vencer, stock bajo), azul (cuenta
      * corriente, confirmado). Cualquier otro valor queda gris neutro.
      *
@@ -557,7 +557,7 @@ public final class Theme {
         // estado bueno y terminado de una compra, no una alerta: va con ACTIVO/PAGADA y no
         // con "STOCK BAJO"/"POR VENCER". Casi todas las compras del historial terminan en
         // RECIBIDA, y pintarlas con el color de aviso lo dejaría sin significado.
-        if (m(s, "ACTIVO", "ACTIVA", "AL DÍA", "AL DIA", "ABIERTO", "ABIERTA", "PAGADA", "PAGADO", "NORMAL", "RECIBIDA"))
+        if (m(s, "ACTIVO", "ACTIVA", "VIGENTE", "AL DÍA", "AL DIA", "ABIERTO", "ABIERTA", "PAGADA", "PAGADO", "NORMAL", "RECIBIDA"))
             return new Color[]{BADGE_ACTIVE_BG, BADGE_ACTIVE_TEXT};
         if (m(s, "VENCIDO", "VENCIDA", "POR VENCER", "STOCK BAJO", "BAJO"))
             return new Color[]{BADGE_WARNING_BG, BADGE_WARNING_TEXT};

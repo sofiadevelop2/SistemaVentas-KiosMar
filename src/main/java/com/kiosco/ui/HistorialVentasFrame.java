@@ -183,8 +183,19 @@ public class HistorialVentasFrame extends JInternalFrame {
         barraResumen.agregarAccion(btnDetalle);
         barraResumen.agregarAccion(btnAnular);
 
+        // Qué significa cada estado, a la vista (igual que en Historial de Compras).
+        JPanel leyenda = FilaDeControles.panel();
+        leyenda.add(new JLabel("Estados:"));
+        agregarALeyenda(leyenda, EstadoVenta.etiqueta(EstadoVenta.ACTIVA), Theme.TEXT_OK,
+            "cuenta en la caja y en los reportes (puede tener ítems devueltos)");
+        agregarALeyenda(leyenda, EstadoVenta.etiqueta(EstadoVenta.ANULADA), Theme.TEXT_DANGER,
+            "sin efecto: el stock volvió y la plata se reintegró");
+        JPanel filtrosYLeyenda = new JPanel(new BorderLayout());
+        filtrosYLeyenda.add(filtros, BorderLayout.NORTH);
+        filtrosYLeyenda.add(leyenda, BorderLayout.SOUTH);
+
         JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(filtros, BorderLayout.NORTH);
+        arriba.add(filtrosYLeyenda, BorderLayout.NORTH);
         arriba.add(barraResumen, BorderLayout.CENTER);
 
         add(arriba, BorderLayout.NORTH);
@@ -298,6 +309,18 @@ public class HistorialVentasFrame extends JInternalFrame {
         return formas.size() > 1 ? FormaPago.etiqueta(FormaPago.MIXTO) : FormaPago.etiqueta(formas.iterator().next());
     }
 
+    /** Agrega a la leyenda un estado (en negrita y con su color) y qué significa. */
+    private static void agregarALeyenda(JPanel leyenda, String estado, java.awt.Color color, String significado) {
+        JLabel l = new JLabel(estado);
+        l.setFont(Theme.FONT_HEADER);
+        l.setForeground(color);
+        leyenda.add(l);
+        JLabel que = new JLabel(significado + "   ");
+        que.setFont(Theme.FONT_AYUDA);
+        que.setForeground(Theme.TEXT_SECONDARY);
+        leyenda.add(que);
+    }
+
     /** Oculta una columna del JTable manteniéndola accesible en el modelo. */
     private void ocultarColumna(JTable tabla, int col) {
         TableColumn c = tabla.getColumnModel().getColumn(col);
@@ -351,7 +374,7 @@ public class HistorialVentasFrame extends JInternalFrame {
                 fechaStr,
                 clienteStr,
                 totalStr,
-                v.getEstadoVenta() != null ? v.getEstadoVenta() : "N/A",
+                EstadoVenta.etiqueta(v.getEstadoVenta()), // "Vigente" / "Anulada"
                 formaPagoParaMostrar(pagosPorVenta.get(v.getId())),
                 usuarioStr
             });
@@ -413,7 +436,7 @@ public class HistorialVentasFrame extends JInternalFrame {
             if ((v.getNumeroVenta() != null && v.getNumeroVenta().toLowerCase().contains(busquedaLower)) ||
                 (v.getClienteNombre() != null && v.getClienteNombre().toLowerCase().contains(busquedaLower)) ||
                 (v.getTotalVenta() != null && Formato.moneda(v.getTotalVenta()).contains(busquedaLower)) ||
-                (v.getEstadoVenta() != null && v.getEstadoVenta().toLowerCase().contains(busquedaLower)) ||
+                EstadoVenta.etiqueta(v.getEstadoVenta()).toLowerCase().contains(busquedaLower) ||
                 pago.contains(busquedaLower) ||
                 (v.getUsuario() != null && v.getUsuario().getNombreCompleto().toLowerCase().contains(busquedaLower))) {
                 filtradas.add(v);
@@ -456,7 +479,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         Integer ventaId = (Integer) modelVentas.getValueAt(modelRow, 0);
         String estado = (String) modelVentas.getValueAt(modelRow, 5);
 
-        if (EstadoVenta.ANULADA.equalsIgnoreCase(estado)) {
+        if (EstadoVenta.etiqueta(EstadoVenta.ANULADA).equals(estado)) { // la tabla muestra la etiqueta
             Avisos.advertencia(this, "La venta ya está anulada.");
             return;
         }

@@ -13,4 +13,14 @@ public final class EstadoVenta {
 
     public static final String ACTIVA  = "ACTIVA";   // vigente: suma a reportes y caja
     public static final String ANULADA = "ANULADA";  // sin efecto: se conserva solo para consulta y auditoria
+
+    /**
+     * Texto para el usuario: "Vigente" (ACTIVA) o "Anulada". En la base se sigue guardando el
+     * código; esto es solo lo que se muestra, en un único lugar (como {@code FormaPago.etiqueta}).
+     */
+    public static String etiqueta(String estado) {
+        if (ACTIVA.equalsIgnoreCase(estado)) return "Vigente";
+        if (ANULADA.equalsIgnoreCase(estado)) return "Anulada";
+        return estado != null ? estado : "-";
+    }
 }

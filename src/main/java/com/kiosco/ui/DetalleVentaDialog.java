@@ -101,7 +101,7 @@ public class DetalleVentaDialog extends JDialog {
         String cliente = (venta.getClienteNombre() != null && !venta.getClienteNombre().isEmpty())
             ? venta.getClienteNombre() : "Consumidor Final";
         // El número de la venta ya está en el título de la ventana: acá no se repite.
-        JLabel lbl = new JLabel("Cliente: " + cliente + "    Estado: " + venta.getEstadoVenta());
+        JLabel lbl = new JLabel("Cliente: " + cliente + "    Estado: " + EstadoVenta.etiqueta(venta.getEstadoVenta()));
         pHeader.add(lbl);
         add(pHeader, BorderLayout.NORTH);
 
