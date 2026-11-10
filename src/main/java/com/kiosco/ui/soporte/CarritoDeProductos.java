@@ -91,11 +91,11 @@ public final class CarritoDeProductos {
         fila.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER_LIGHT),
             BorderFactory.createEmptyBorder(4, 6, 4, 6)));
-        fila.add(ColumnaDeCobro.tituloDeSeccion("Producto"), BorderLayout.CENTER);
+        fila.add(tituloDeColumna("Producto"), BorderLayout.CENTER);
         JPanel derecha = columnasDerecha(
-            centrado(ColumnaDeCobro.tituloDeSeccion("Cantidad"), ANCHO_CANTIDAD),
-            aLaDerecha(ColumnaDeCobro.tituloDeSeccion("Precio u."), ANCHO_PRECIO),
-            aLaDerecha(ColumnaDeCobro.tituloDeSeccion("Subtotal"), ANCHO_SUBTOTAL),
+            centrado(tituloDeColumna("Cantidad"), ANCHO_CANTIDAD),
+            aLaDerecha(tituloDeColumna("Precio u."), ANCHO_PRECIO),
+            aLaDerecha(tituloDeColumna("Subtotal"), ANCHO_SUBTOTAL),
             conAncho(new JLabel(), ANCHO_QUITAR));
         fila.add(derecha, BorderLayout.EAST);
         return fila;
@@ -176,6 +176,14 @@ public final class CarritoDeProductos {
             // Con pocos renglones ocupa todo el alto (fondo blanco); con muchos, aparece la barra vertical.
             return getParent() instanceof JViewport && getParent().getHeight() > getPreferredSize().height;
         }
+    }
+
+    /** Título de columna en negrita, igual que los encabezados de las tablas. */
+    private static JLabel tituloDeColumna(String texto) {
+        JLabel l = new JLabel(texto);
+        l.setFont(Theme.FONT_HEADER);
+        l.setForeground(Theme.TABLE_HEADER_FORE);
+        return l;
     }
 
     private static JPanel columnasDerecha(JComponent... columnas) {

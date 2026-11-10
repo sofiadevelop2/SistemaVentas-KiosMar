@@ -236,6 +236,10 @@ public class HistorialComprasFrame extends JInternalFrame {
         pFiltros.add(btnBuscar);
         pFiltros.add(btnLimpiar);
 
+        // Mismo orden que Historial de Ventas: la acción irreversible (Anular) al final.
+        barraResumen.agregarAccion(btnVerDetalle);
+        barraResumen.agregarAccion(btnAnular);
+
         JPanel arriba = new JPanel(new BorderLayout());
         arriba.add(pFiltros, BorderLayout.NORTH);
         arriba.add(barraResumen, BorderLayout.CENTER);

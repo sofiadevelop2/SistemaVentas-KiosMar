@@ -58,7 +58,7 @@ public class DetalleCompraDialog extends JDialog {
     /** Tabla de productos; sus datos viven en {@code model}. */
     private JTable table;
     private DefaultTableModel model;
-    /** Tabla de pagos y el resumen "Pagado · Saldo pendiente" que va debajo. */
+    /** Tabla de pagos y, debajo, el saldo pendiente (solo si queda algo por pagar). */
     private JTable tablePagos;
     private DefaultTableModel modelPagos;
     private JLabel lblResumenPagos;
@@ -101,7 +101,10 @@ public class DetalleCompraDialog extends JDialog {
         JLabel cabecera = new JLabel("Proveedor: " + valor(compra.getNombreProveedor())
             + "    N° Factura: " + valor(compra.getNumeroFactura())
             + "    Fecha: " + (compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "-"));
-        cabecera.setBorder(BorderFactory.createEmptyBorder(8, 10, 6, 10));
+        cabecera.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+        // Franja crema, como el encabezado del carrito en Venta y Compra.
+        cabecera.setOpaque(true);
+        cabecera.setBackground(Theme.COOL_CREAM);
         add(cabecera, BorderLayout.NORTH);
 
         // --- PRODUCTOS ---
@@ -174,12 +177,10 @@ public class DetalleCompraDialog extends JDialog {
     }
 
     /**
-     * Lee los pagos de la compra y arma el resumen: lo pagado (la suma de los pagos) y el saldo
-     * pendiente que guarda la compra (lo que quedó "A cuenta" o falta pagar). Una compra
-     * cancelada ya no se debe: lo dice en lugar del saldo.
+     * Lee los pagos de la compra. Debajo, solo si queda algo por pagar, el saldo pendiente (lo
+     * que quedó "A cuenta" o falta pagar); una compra cancelada dice que ya no se debe.
      */
     private void cargarPagos() {
-        BigDecimal pagado = BigDecimal.ZERO;
         try {
             List<CompraPago> pagos = cuentaPagarService.getPagosDeCompra(compra.getId());
             modelPagos.setRowCount(0);
@@ -190,20 +191,21 @@ public class DetalleCompraDialog extends JDialog {
                     p.getMonto(),
                     p.getReferencia() != null ? p.getReferencia() : ""
                 });
-                if (p.getMonto() != null) pagado = pagado.add(p.getMonto());
             }
         } catch (Exception e) {
             UiErrores.carga(this, "los pagos de la compra", e);
         }
+        // Solo lo que el TOTAL no dice: cuánto queda por pagar (si queda algo). "Pagado" no se
+        // muestra porque, sumado al saldo, repite el total.
         String resumen;
         if ("Cancelada".equals(compra.getEstadoPago())) {
-            resumen = "Pagado: " + Formato.moneda(pagado) + "  ·  Compra cancelada: no se debe nada";
-        } else if (modelPagos.getRowCount() == 0) {
-            resumen = "Sin pagos: se debe todo (" + Formato.moneda(compra.getSaldoPendienteOCero()) + ")";
+            resumen = "Compra cancelada: no se debe nada";
+        } else if (compra.tieneSaldoPendiente()) {
+            resumen = "Saldo pendiente: " + Formato.moneda(compra.getSaldoPendienteOCero());
         } else {
-            resumen = "Pagado: " + Formato.moneda(pagado)
-                + "  ·  Saldo pendiente: " + Formato.moneda(compra.getSaldoPendienteOCero());
+            resumen = null;
         }
-        lblResumenPagos.setText(resumen);
+        lblResumenPagos.setVisible(resumen != null);
+        if (resumen != null) lblResumenPagos.setText(resumen);
     }
 }

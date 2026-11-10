@@ -8,6 +8,7 @@ import com.kiosco.model.VentaDetalle;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.service.VentaService;
 import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.Formato;
 
@@ -99,7 +100,9 @@ public class DetalleVentaDialog extends JDialog {
         // Cabecera: datos a la izquierda y "Devolver ítem" a la derecha, arriba de la tabla.
         // Sin botón Cerrar: la ventana ya tiene la X.
         JPanel pHeader = new JPanel(new BorderLayout());
-        pHeader.setBorder(BorderFactory.createEmptyBorder(6, 8, 2, 8));
+        pHeader.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+        // Franja crema, como el encabezado del carrito en Venta y Compra.
+        pHeader.setBackground(Theme.COOL_CREAM);
         String cliente = (venta.getClienteNombre() != null && !venta.getClienteNombre().isEmpty())
             ? venta.getClienteNombre() : "Consumidor Final";
         // El número de la venta ya está en el título de la ventana: acá no se repite.
