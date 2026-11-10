@@ -26,7 +26,8 @@ import javax.swing.table.DefaultTableModel;
  * de proveedores ({@code ProveedoresFrame}) para responder "qué le compré y cuánto le debo".
  * <p>Qué ve el usuario:</p>
  * <ul>
- *   <li>Arriba, el nombre del proveedor y el "Saldo total a pagar" (rojo si hay deuda, verde si no).</li>
+ *   <li>El nombre del proveedor va en la barra de la ventana; al pie, el "Saldo total a pagar"
+ *       (rojo si hay deuda, verde si no), con la misma letra que el TOTAL de los detalles.</li>
  *   <li>Una tabla con todas sus compras (fecha, factura, total, saldo, vencimiento y un solo estado,
  *       con los mismos colores que el Historial de Compras; el saldo pendiente en rojo).</li>
  *   <li>Debajo, los pagos de la compra que se elija (fecha, forma de pago, monto, referencia y quién
@@ -86,7 +87,12 @@ public class ProveedorHistorialDialog extends JDialog {
         getContentPane().setBackground(Theme.PAGE_BACKGROUND);
         ((JComponent) getContentPane()).setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
 
-        add(armarEncabezado(), BorderLayout.NORTH);
+        // El nombre del proveedor ya está en la barra de la ventana: no se repite. El saldo total va
+        // al pie, con la misma letra que el TOTAL de los detalles de venta y compra.
+        lblSaldoTotal = new JLabel(" ");
+        lblSaldoTotal.setFont(Theme.FONT_TITULO);
+        lblSaldoTotal.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
+        add(lblSaldoTotal, BorderLayout.SOUTH);
 
         crearTablaCompras();
 
@@ -108,8 +114,7 @@ public class ProveedorHistorialDialog extends JDialog {
         spCompras.setBorder(BorderFactory.createTitledBorder("Compras"));
         JScrollPane spPagos = new JScrollPane(tblPagos);
 
-        // Aviso arriba de los pagos: "Elegí una compra…" mientras no hay ninguna elegida, o que el
-        // proveedor no tiene compras. Con una compra elegida se oculta (sus pagos pueden ser cero).
+        // Aviso solo si el proveedor no tiene ninguna compra (si no, las dos tablas vacías confunden).
         lblSinCompras = new JLabel("Este proveedor no tiene compras registradas.");
         lblSinCompras.setForeground(Theme.TEXT_SECONDARY);
         lblSinCompras.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
@@ -127,25 +132,8 @@ public class ProveedorHistorialDialog extends JDialog {
         // Sin botón Cerrar: la ventana ya tiene la X.
 
         tblCompras.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                cargarPagos();
-                lblSinCompras.setVisible(tblCompras.getSelectedRow() < 0);
-            }
+            if (!e.getValueIsAdjusting()) cargarPagos();
         });
-    }
-
-    /** Encabezado: nombre del proveedor a la izquierda y saldo total a la derecha. */
-    private JPanel armarEncabezado() {
-        JPanel header = new JPanel(new BorderLayout());
-        header.setOpaque(false);
-        JLabel lblTit = new JLabel(proveedor.getNombre());
-        lblTit.setFont(Theme.FONT_TITULO_GRANDE);
-        lblTit.setForeground(Theme.TEXT_PRIMARY);
-        header.add(lblTit, BorderLayout.WEST);
-        lblSaldoTotal = new JLabel(" ");
-        lblSaldoTotal.setFont(Theme.FONT_TITULO);
-        header.add(lblSaldoTotal, BorderLayout.EAST);
-        return header;
     }
 
     /**
@@ -199,8 +187,7 @@ public class ProveedorHistorialDialog extends JDialog {
      *       se deben, aunque conserven un saldo viejo. Se usa {@code BigDecimal} porque es el tipo
      *       exacto para dinero.</li>
      *   <li>3) Muestra el saldo total y lo pinta rojo si es mayor que cero, verde si no.</li>
-     *   <li>4) Deja la tabla sin compra elegida, con un aviso: "Elegí una compra para ver sus
-     *       pagos" o, si no hay ninguna, que el proveedor no tiene compras.</li>
+     *   <li>4) Deja la tabla sin compra elegida; si no hay ninguna compra, muestra el aviso.</li>
      * </ul>
      * Si la consulta falla, se informa el error y el diálogo queda vacío.
      */
@@ -229,10 +216,7 @@ public class ProveedorHistorialDialog extends JDialog {
                 ? Theme.BADGE_DANGER_TEXT : Theme.BADGE_ACTIVE_TEXT);
 
             // Sin compra elegida: los pagos aparecen al elegir una, como en Cuentas a Pagar.
-            lblSinCompras.setText(comprasModel.getRowCount() == 0
-                ? "Este proveedor no tiene compras registradas."
-                : "Elegí una compra para ver sus pagos.");
-            lblSinCompras.setVisible(true);
+            lblSinCompras.setVisible(comprasModel.getRowCount() == 0);
         } catch (Exception ex) {
             UiErrores.carga(this, "el historial del proveedor", ex);
         }

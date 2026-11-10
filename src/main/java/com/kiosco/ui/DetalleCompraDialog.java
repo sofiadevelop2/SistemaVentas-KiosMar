@@ -58,7 +58,7 @@ public class DetalleCompraDialog extends JDialog {
     /** Tabla de productos; sus datos viven en {@code model}. */
     private JTable table;
     private DefaultTableModel model;
-    /** Tabla de pagos y, debajo, el saldo pendiente (solo si queda algo por pagar). */
+    /** Tabla de pagos; el saldo pendiente va en el pie, al lado del TOTAL (solo con pago parcial). */
     private JTable tablePagos;
     private DefaultTableModel modelPagos;
     private JLabel lblResumenPagos;
@@ -124,12 +124,9 @@ public class DetalleCompraDialog extends JDialog {
         };
         tablePagos = new JTable(modelPagos);
         tablePagos.getColumnModel().getColumn(2).setCellRenderer(moneda());
-        lblResumenPagos = new JLabel(" ");
-        lblResumenPagos.setBorder(BorderFactory.createEmptyBorder(6, 4, 2, 4));
         JPanel pPagos = new JPanel(new BorderLayout());
         pPagos.setBorder(BorderFactory.createTitledBorder("Pagos"));
         pPagos.add(new JScrollPane(tablePagos), BorderLayout.CENTER);
-        pPagos.add(lblResumenPagos, BorderLayout.SOUTH);
 
         JPanel centro = new JPanel(new BorderLayout(0, 6));
         centro.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
@@ -139,10 +136,18 @@ public class DetalleCompraDialog extends JDialog {
 
         // --- PIE (TOTAL) --- El total es el que quedó guardado en la compra (no se recalcula acá).
         // Sin botón Cerrar: la ventana ya tiene la X.
+        // Pie en una línea, con la misma letra: TOTAL a la izquierda y, solo si se pagó una
+        // parte, el saldo pendiente a la derecha (sin pagos, el saldo sería el mismo total).
         JLabel lblTotal = new JLabel("TOTAL: " + Formato.moneda(compra.getTotalCompra()));
         lblTotal.setFont(Theme.FONT_TITULO);
-        lblTotal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        add(lblTotal, BorderLayout.SOUTH);
+        lblResumenPagos = new JLabel(" ");
+        lblResumenPagos.setFont(Theme.FONT_TITULO);
+        lblResumenPagos.setForeground(Theme.TEXT_DANGER);
+        JPanel pie = new JPanel(new BorderLayout());
+        pie.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        pie.add(lblTotal, BorderLayout.WEST);
+        pie.add(lblResumenPagos, BorderLayout.EAST);
+        add(pie, BorderLayout.SOUTH);
     }
 
     /** "<b>Rótulo:</b> valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
@@ -182,8 +187,8 @@ public class DetalleCompraDialog extends JDialog {
     }
 
     /**
-     * Lee los pagos de la compra. Debajo, solo si queda algo por pagar, el saldo pendiente (lo
-     * que quedó "A cuenta" o falta pagar); una compra cancelada dice que ya no se debe.
+     * Lee los pagos de la compra. Si se pagó una parte, muestra en el pie el saldo pendiente
+     * (lo que quedó "A cuenta" o falta pagar).
      */
     private void cargarPagos() {
         try {
@@ -200,17 +205,10 @@ public class DetalleCompraDialog extends JDialog {
         } catch (Exception e) {
             UiErrores.carga(this, "los pagos de la compra", e);
         }
-        // Solo lo que el TOTAL no dice: cuánto queda por pagar (si queda algo). "Pagado" no se
-        // muestra porque, sumado al saldo, repite el total.
-        String resumen;
-        if ("Cancelada".equals(compra.getEstadoPago())) {
-            resumen = "Compra cancelada: no se debe nada";
-        } else if (compra.tieneSaldoPendiente()) {
-            resumen = "Saldo pendiente: " + Formato.moneda(compra.getSaldoPendienteOCero());
-        } else {
-            resumen = null;
-        }
-        lblResumenPagos.setVisible(resumen != null);
-        if (resumen != null) lblResumenPagos.setText(resumen);
+        // Saldo pendiente solo si se pagó una parte: si no hubo pagos, sería el mismo número que
+        // el TOTAL (la tabla Pagos vacía ya lo dice); pagada o cancelada, no se debe nada.
+        boolean pagoParcial = "Pago parcial".equals(compra.getEstadoPago());
+        lblResumenPagos.setVisible(pagoParcial);
+        if (pagoParcial) lblResumenPagos.setText("Saldo pendiente: " + Formato.moneda(compra.getSaldoPendienteOCero()));
     }
 }

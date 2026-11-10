@@ -109,6 +109,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private JTable table;
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
+    /** true mientras "Buscar" vuelve a elegir el mismo cliente: no se pisan las fechas puestas. */
+    private boolean mantenerFechas = false;
     private JButton btnConfig;
     private JButton btnPago;
     private JButton btnEditarCliente;
@@ -155,23 +157,30 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         add(split, BorderLayout.CENTER);
     }
 
-    /** Arriba: búsqueda de cliente y los botones que actúan sobre la cuenta elegida. */
+    /**
+     * Arriba, una sola fila de búsqueda para toda la pantalla: cliente, tipo de movimiento y
+     * fechas, con un único Buscar / Limpiar. Debajo, los botones que actúan sobre la cuenta elegida.
+     */
     private JPanel armarBusquedaYAcciones() {
         JPanel pTop = FilaDeControles.panel();
         pTop.add(new JLabel("Buscar Cliente:"));
         txtBuscar = new JTextField(20);
         pTop.add(txtBuscar);
-        // Buscar y Limpiar, como en los demás listados.
+        cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoCC.DEUDA, TipoMovimientoCC.PAGO});
+        // Al elegir una cuenta, el rango se ajusta solo: desde su primer movimiento hasta hoy.
+        spnDesde = Theme.dateSpinner(LocalDate.now());
+        spnHasta = Theme.dateSpinner(LocalDate.now());
+        cmbTipo.addActionListener(e -> filtrarMovimientos());
+        pTop.add(new JLabel("Tipo:"));  pTop.add(cmbTipo);
+        pTop.add(new JLabel("Desde:")); pTop.add(spnDesde);
+        pTop.add(new JLabel("Hasta:")); pTop.add(spnHasta);
         JButton btnBuscar = new JButton("Buscar");
-        btnBuscar.addActionListener(e -> cargarDatos());
+        btnBuscar.addActionListener(e -> buscar());
         pTop.add(btnBuscar);
         JButton btnLimpiar = new JButton("Limpiar");
-        btnLimpiar.addActionListener(e -> {
-            txtBuscar.setText("");
-            cargarDatos();
-        });
+        btnLimpiar.addActionListener(e -> limpiar());
         pTop.add(btnLimpiar);
-        txtBuscar.addActionListener(e -> cargarDatos());
+        txtBuscar.addActionListener(e -> buscar());
 
         JPanel pAcc = FilaDeControles.panel();
         pAcc.setBorder(BorderFactory.createEmptyBorder(2, 6, 6, 6)); // mismo espacio que la barra de acciones de los otros listados
@@ -237,26 +246,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         JPanel pMov = new JPanel(new BorderLayout(5, 5));
         pMov.setBorder(BorderFactory.createTitledBorder("Historial de movimientos del cliente seleccionado"));
 
-        cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoCC.DEUDA, TipoMovimientoCC.PAGO});
-        // Al elegir una cuenta, el rango se ajusta solo: desde su primer movimiento hasta hoy.
-        spnDesde = Theme.dateSpinner(LocalDate.now());
-        spnHasta = Theme.dateSpinner(LocalDate.now());
-        JButton btnAplicar = new JButton("Buscar");
-        btnAplicar.addActionListener(e -> filtrarMovimientos());
-        JButton btnLimpiarMov = new JButton("Limpiar");
-        btnLimpiarMov.addActionListener(e -> {
-            ajustarRangoFechas();
-            cmbTipo.setSelectedIndex(0); // si ya estaba en "Todos" no dispara el filtro: se llama abajo
-            filtrarMovimientos();
-        });
-        cmbTipo.addActionListener(e -> filtrarMovimientos());
-        // Filtros a la izquierda y el resumen (Saldo · Límite · Disponible) a la derecha, en la
-        // misma fila: la barra pone sus "acciones" a la izquierda y sus datos a la derecha.
-        barraResumen.agregarAccion(new JLabel("Tipo:"));  barraResumen.agregarAccion(cmbTipo);
-        barraResumen.agregarAccion(new JLabel("Desde:")); barraResumen.agregarAccion(spnDesde);
-        barraResumen.agregarAccion(new JLabel("Hasta:")); barraResumen.agregarAccion(spnHasta);
-        barraResumen.agregarAccion(btnAplicar);
-        barraResumen.agregarAccion(btnLimpiarMov);
+        // Los filtros están arriba, en la fila de búsqueda; acá queda solo el resumen de la cuenta.
         barraResumen.usarLetraChica();
 
         modelMov = new DefaultTableModel(
@@ -338,10 +328,46 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         mostrarSinCuentaElegida();
     }
 
+    /** "Saldo · Límite · Disponible": las palabras en negrita y los montos en letra normal. */
+    private void mostrarResumen(String saldo, String limite, String disponible) {
+        barraResumen.setDatos("<html><b>Saldo</b> " + saldo, "<b>Límite</b> " + limite,
+            "<b>Disponible</b> " + disponible + "</html>");
+    }
+
+    /**
+     * Buscar: filtra los clientes por el texto. Si el cliente que estaba elegido sigue en la
+     * lista, lo vuelve a elegir sin tocar las fechas, y le aplica Tipo, Desde y Hasta.
+     */
+    private void buscar() {
+        int filaElegida = table.getSelectedRow();
+        Integer idElegido = filaElegida >= 0 ? (Integer) valorFila(filaElegida, COL_ID) : null;
+        cargarDatos();
+        if (idElegido == null) return;
+        for (int i = 0; i < table.getRowCount(); i++) {
+            if (idElegido.equals(valorFila(i, COL_ID))) {
+                mantenerFechas = true; // las fechas que puso el usuario se respetan
+                try {
+                    table.setRowSelectionInterval(i, i);
+                } finally {
+                    mantenerFechas = false;
+                }
+                filtrarMovimientos();
+                return;
+            }
+        }
+    }
+
+    /** Limpiar: sin texto, Tipo en "Todos" y la lista completa; las fechas vuelven al elegir un cliente. */
+    private void limpiar() {
+        txtBuscar.setText("");
+        cmbTipo.setSelectedIndex(0);
+        cargarDatos();
+    }
+
     /** Sin cuenta elegida, el resumen queda fijo en su lugar con los tres valores en cero. */
     private void mostrarSinCuentaElegida() {
         String cero = Formato.moneda(BigDecimal.ZERO);
-        barraResumen.setDatos("Saldo " + cero, "Límite " + cero, "Disponible " + cero);
+        mostrarResumen(cero, cero, cero);
         barraResumen.setAlerta(null);
     }
 
@@ -367,16 +393,16 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         } catch (Exception ex) {
             UiErrores.carga(this, "los movimientos de la cuenta", ex);
         }
-        ajustarRangoFechas();
+        if (!mantenerFechas) ajustarRangoFechas();
 
         // El resumen se arma con los valores de la fila seleccionada.
         BigDecimal limite = (BigDecimal) valorFila(row, COL_LIMITE);
         BigDecimal deuda  = (BigDecimal) valorFila(row, COL_DEUDA);
         BigDecimal disp   = (BigDecimal) valorFila(row, COL_DISPONIBLE);
         boolean conTope = limite != null && limite.signum() > 0;
-        barraResumen.setDatos("Saldo " + Formato.moneda(deuda),
-            "Límite " + (conTope ? Formato.moneda(limite) : SIN_TOPE),
-            "Disponible " + (conTope ? Formato.moneda(disp) : SIN_TOPE));
+        mostrarResumen(Formato.moneda(deuda),
+            conTope ? Formato.moneda(limite) : SIN_TOPE,
+            conTope ? Formato.moneda(disp) : SIN_TOPE);
         // Etiqueta solo si ya no le queda crédito: es lo que hay que mirar antes de fiarle.
         boolean sinCredito = limite != null && limite.signum() > 0 && disp != null && disp.signum() <= 0;
         barraResumen.setAlerta(sinCredito ? "Llegó al límite de fiado" : null);

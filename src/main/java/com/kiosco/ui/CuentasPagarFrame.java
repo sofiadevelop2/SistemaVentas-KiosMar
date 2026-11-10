@@ -76,8 +76,6 @@ public class CuentasPagarFrame extends JInternalFrame {
 
     /** Tabla de abajo: pagos de la factura seleccionada. */
     private JTable tblPagos;
-    /** Aviso de "no hay nada elegido"; se esconde apenas hay una factura. */
-    private JLabel lblSinSeleccion;    
     private DefaultTableModel pagosModel;
 
     /** Se habilita al elegir una factura. */
@@ -241,15 +239,8 @@ public class CuentasPagarFrame extends JInternalFrame {
         JPanel pnlDetalle = new JPanel(new BorderLayout());
         pnlDetalle.setBorder(BorderFactory.createTitledBorder("Historial de Pagos de la Factura Seleccionada"));
         
-        // Aviso para que una tabla vacía no se interprete como un error. Se muestra
-        // solo cuando no hay ninguna factura elegida: una factura elegida sin pagos
-        // sí muestra la tabla vacía, porque la columna Estado ya dice "Sin pagos".
-        lblSinSeleccion = new JLabel("Seleccioná una factura para ver su historial de pagos.");
-        lblSinSeleccion.setForeground(Theme.TEXT_SECONDARY);
-        lblSinSeleccion.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         // "Anular pago" va acá, junto a la tabla sobre la que actúa (se habilita al elegir un pago).
         JPanel cabeceraPagos = new JPanel(new BorderLayout());
-        cabeceraPagos.add(lblSinSeleccion, BorderLayout.CENTER);
         JPanel pBtnAnular = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
         pBtnAnular.add(btnAnularPago);
         cabeceraPagos.add(pBtnAnular, BorderLayout.EAST);
@@ -427,7 +418,6 @@ public class CuentasPagarFrame extends JInternalFrame {
         tblCompras.clearSelection();
         pagosModel.setRowCount(0);
         btnRegistrarPago.setEnabled(false);
-        actualizarAvisoSinSeleccion();
     }
 
     /** Devuelve la compra de la fila seleccionada (convirtiendo de vista a modelo) o null si no hay selección. */
@@ -441,16 +431,8 @@ public class CuentasPagarFrame extends JInternalFrame {
         return compras.get(modelRow);
     }
 
-    /** Muestra el aviso solo cuando no hay ninguna factura elegida. */
-    private void actualizarAvisoSinSeleccion() {
-        if (lblSinSeleccion != null) {
-            lblSinSeleccion.setVisible(tblCompras.getSelectedRow() < 0);
-        }
-    }
-
     /** Carga en la tabla inferior los pagos de la factura seleccionada; si el pago no tiene usuario, se muestra "Sistema". */
     private void cargarPagosSeleccionado() {
-        actualizarAvisoSinSeleccion();
         Compra compra = getCompraSeleccionada();
         if (compra == null) {
             pagosModel.setRowCount(0);
