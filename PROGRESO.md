@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 178: Nueva Compra: formas de pago chicas como en el POS (con X visible y montos que se reajustan solos), aviso de que lo no pagado queda como deuda en Cuentas a Pagar, costo unitario precargado y montos con formato.
 - 177: lo que esta en uso no se desactiva, ni por el boton ni por la ficha: categoria con productos activos, proveedor con productos activos o deuda, usuario uno mismo o con caja abierta (validarQueSePuedaDesactivar en cada service). Suite 331
 - 176: categorias y proveedores desactivados ya no se ofrecen para elegir en la ficha de producto, el producto rapido y Nueva Compra (CategoriaService.findActivas, ProveedorService.findActivos); un producto que ya tenia uno desactivado lo sigue mostrando. Suite 327
 - 175: POS: el monto sugerido de una forma de pago se reajusta solo al quitar otra forma o al cambiar su monto (antes Fiado quedaba con el faltante viejo); lo tipeado a mano no se pisa. Test nuevo, suite 325

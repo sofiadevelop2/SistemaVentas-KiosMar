@@ -82,6 +82,8 @@ public class NuevaCompraFrame extends JInternalFrame {
     // togglesPago: un botón por forma de pago, indexado por el código de la forma.
     // metodosActivos: las formas hoy seleccionadas, cada una con su fila de monto (en orden de selección).
     private final Map<String, JToggleButton> togglesPago = new LinkedHashMap<>();
+    // true mientras el sistema escribe un monto sugerido, para no tomarlo como tipeado a mano.
+    private boolean suprimirListenerMonto = false;
     private final Map<String, MetodoRow> metodosActivos = new LinkedHashMap<>();
     private JPanel pMetodosContainer;
 
@@ -119,7 +121,6 @@ public class NuevaCompraFrame extends JInternalFrame {
     // Colores de estado: verde = sin deuda / pago completo, rojo = hay deuda o el pago se excede.
     private static final Color VERDE_OK   = Theme.TEXT_OK;
     private static final Color ROJO_DEUDA = Theme.TEXT_DANGER;
-    private static final Color AZUL_SEL   = Theme.TEXT_INFO;
 
     /**
      * Crea la ventana (redimensionable, cerrable, maximizable e iconificable) y carga los proveedores.
@@ -251,6 +252,15 @@ public class NuevaCompraFrame extends JInternalFrame {
         // Ocultar columna ID (el usuario no la necesita): igual queda disponible en el modelo de la tabla.
         TableColumn colId = tableDetalles.getColumnModel().getColumn(0);
         colId.setMinWidth(0); colId.setMaxWidth(0); colId.setPreferredWidth(0); colId.setWidth(0);
+        // Costo y subtotal con formato de moneda; el modelo guarda el BigDecimal sin formatear.
+        javax.swing.table.DefaultTableCellRenderer moneda = new javax.swing.table.DefaultTableCellRenderer() {
+            @Override protected void setValue(Object valor) {
+                setHorizontalAlignment(RIGHT);
+                setText(valor instanceof BigDecimal ? Formato.moneda((BigDecimal) valor) : String.valueOf(valor));
+            }
+        };
+        tableDetalles.getColumnModel().getColumn(3).setCellRenderer(moneda);
+        tableDetalles.getColumnModel().getColumn(4).setCellRenderer(moneda);
         configurarAutocompleteProducto();
         prod.add(new JScrollPane(tableDetalles), BorderLayout.CENTER);
 
@@ -347,28 +357,29 @@ public class NuevaCompraFrame extends JInternalFrame {
      */
     private JComponent armarBotonesDePago() {
         List<MedioPago> medios = MedioPago.paraCompras();
-        JPanel grid = new JPanel(new GridLayout(1, medios.size(), 8, 8));
+        JPanel grid = new JPanel(new GridLayout(1, medios.size(), 6, 0));
         grid.setOpaque(false);
-        grid.setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
         for (MedioPago medio : medios) {
             String forma = medio.getCodigo();
             JToggleButton b = new JToggleButton(medio.getEtiqueta());
-            b.setFocusPainted(false);
             b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            pintarBotonDePago(b, false);
             b.addActionListener(e -> activarMedioDePago(forma, b.isSelected()));
             togglesPago.put(forma, b);
             grid.add(b);
         }
-        return grid;
-    }
-
-    /** Pinta el botón de forma de pago: fondo y borde resaltados si está seleccionado. */
-    private void pintarBotonDePago(JToggleButton b, boolean sel) {
-        b.setOpaque(true);
-        b.setBackground(sel ? Theme.SELECTION_BACK : Theme.CARD_WHITE);
-        b.setForeground(Theme.TEXT_PRIMARY);
-        b.setBorder(BorderFactory.createLineBorder(sel ? AZUL_SEL : Theme.BORDER_LIGHT, sel ? 2 : 1));
+        // Botones chicos como en el Punto de Venta, y abajo la explicación de la deuda: lo que no
+        // se paga ahora no se pierde, queda "a cuenta" con el proveedor.
+        JLabel lblDeuda = new JLabel("<html>Lo que no pagues ahora queda como deuda con el proveedor."
+            + " La pagás después desde Cuentas a Pagar.</html>");
+        lblDeuda.setFont(Theme.FONT_AYUDA);
+        lblDeuda.setForeground(Theme.TEXT_SECONDARY);
+        lblDeuda.setBorder(BorderFactory.createEmptyBorder(4, 2, 0, 0));
+        JPanel bloque = new JPanel(new BorderLayout());
+        bloque.setOpaque(false);
+        bloque.add(grid, BorderLayout.NORTH);
+        bloque.add(lblDeuda, BorderLayout.CENTER);
+        bloque.setMaximumSize(new Dimension(Integer.MAX_VALUE, bloque.getPreferredSize().height + 20));
+        return bloque;
     }
 
     /**
@@ -385,12 +396,15 @@ public class NuevaCompraFrame extends JInternalFrame {
             MetodoRow m = construirMedioDePago(forma);
             metodosActivos.put(forma, m);
             pMetodosContainer.add(m.panel);
+            suprimirListenerMonto = true;
             m.txtMonto.setText(restanteSugerido().toPlainString());
+            suprimirListenerMonto = false;
         } else {
             MetodoRow m = metodosActivos.remove(forma);
             if (m != null) pMetodosContainer.remove(m.panel);
+            // Lo que cubría la forma quitada lo vuelven a cubrir las sugeridas (no tipeadas a mano).
+            actualizarMontosAutomaticos();
         }
-        pintarBotonDePago(togglesPago.get(forma), on);
         pMetodosContainer.revalidate();
         pMetodosContainer.repaint();
         actualizarEstadoDelPago();
@@ -402,9 +416,9 @@ public class NuevaCompraFrame extends JInternalFrame {
         m.forma = forma;
         m.txtMonto = new JTextField(8);
         m.txtMonto.setHorizontalAlignment(JTextField.RIGHT);
-        m.txtMonto.getDocument().addDocumentListener(alCambiar(this::actualizarEstadoDelPago));
+        m.txtMonto.getDocument().addDocumentListener(alCambiar(() -> alCambiarMonto(m)));
 
-        JButton btnX = new JButton("✕");
+        JButton btnX = new JButton("X");   // letra común: el símbolo ✕ no está en todas las fuentes
         btnX.setMargin(new Insets(0, 6, 0, 6));
         btnX.addActionListener(e -> { togglesPago.get(forma).setSelected(false); activarMedioDePago(forma, false); });
 
@@ -429,6 +443,39 @@ public class NuevaCompraFrame extends JInternalFrame {
         BigDecimal s = BigDecimal.ZERO;
         for (MetodoRow m : metodosActivos.values()) s = s.add(Formato.importeOCero(m.txtMonto.getText()));
         return s;
+    }
+
+    /**
+     * Cambio en el monto de una forma. Si lo tipeó el usuario (y no el sistema), se marca como
+     * editado a mano y las demás formas sugeridas se reajustan para cubrir el resto del total.
+     */
+    private void alCambiarMonto(MetodoRow m) {
+        if (!suprimirListenerMonto) {
+            m.editadoManualmente = true;
+            actualizarMontosAutomaticos();
+        }
+        actualizarEstadoDelPago();
+    }
+
+    /**
+     * Vuelve a sugerir el monto de cada forma que el usuario no tocó a mano: el total menos lo
+     * cargado en las otras. Se llama al cambiar el total, al quitar una forma o al tipear otra.
+     */
+    private void actualizarMontosAutomaticos() {
+        for (MetodoRow m : metodosActivos.values()) {
+            if (m.editadoManualmente) continue;
+            BigDecimal otros = BigDecimal.ZERO;
+            for (MetodoRow otro : metodosActivos.values()) {
+                if (otro != m) otros = otros.add(Formato.importeOCero(otro.txtMonto.getText()));
+            }
+            BigDecimal sugerido = totalActual.subtract(otros).max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP);
+            String texto = sugerido.toPlainString();
+            if (!texto.equals(m.txtMonto.getText())) {
+                suprimirListenerMonto = true;
+                m.txtMonto.setText(texto);
+                suprimirListenerMonto = false;
+            }
+        }
     }
 
     /** Lo que falta pagar según lo ya cargado (nunca negativo); es el monto que se propone al activar otra forma. */
@@ -613,8 +660,20 @@ public class NuevaCompraFrame extends JInternalFrame {
     private void ocultarSugerenciasDeProducto() { if (winBuscarProd != null) winBuscarProd.setVisible(false); }
 
     /**
+     * Costo que se propone al agregar un producto: el que ya tiene en esta compra (si se agrega
+     * de nuevo), si no su último costo de compra; null si no hay ninguno (producto recién creado).
+     */
+    private BigDecimal costoSugerido(Producto p) {
+        for (CompraDetalle d : detallesList) {
+            if (p.getId() != null && p.getId().equals(d.getProductoId())) return d.getPrecioUnitario();
+        }
+        BigDecimal ultimo = p.getPrecioCompra();
+        return ultimo != null && ultimo.signum() > 0 ? ultimo : null;
+    }
+
+    /**
      * Agrega un renglón a la compra: pide cantidad y costo unitario en un cuadro de diálogo.
-     * El costo se propone con el último precio de compra del producto. Valida que la cantidad sea un
+     * El costo se propone con {@link #costoSugerido}; si no hay, queda vacío para escribirlo. Valida que la cantidad sea un
      * entero mayor a cero y el costo mayor a $0 (se acepta coma o punto decimal). El costo se maneja
      * como {@code BigDecimal} para no perder centavos con la aritmética de coma flotante.
      * El renglón se guarda en {@code detallesList} y en la tabla, y se recalcula el total.
@@ -623,8 +682,8 @@ public class NuevaCompraFrame extends JInternalFrame {
      */
     private void agregarProducto(Producto p) {
         JTextField txtCant   = new JTextField("1", 6);
-        JTextField txtPrecio = new JTextField(
-            p.getPrecioCompra() != null ? p.getPrecioCompra().toPlainString() : "0.00", 10);
+        BigDecimal costoSugerido = costoSugerido(p);
+        JTextField txtPrecio = new JTextField(costoSugerido != null ? costoSugerido.toPlainString() : "", 10);
 
         JPanel panel = new JPanel(new GridLayout(2, 2, 6, 6));
         panel.add(Accesibilidad.etiqueta("Cantidad:", txtCant, KeyEvent.VK_C));
@@ -705,6 +764,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         totalActual = total;
         lblSubtotal.setText(Formato.moneda(total));
         lblTotal.setText(Formato.moneda(total));
+        actualizarMontosAutomaticos();
         actualizarEstadoDelPago();
     }
 
@@ -880,5 +940,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         String forma;
         JPanel panel;
         JTextField txtMonto;
+        // true si el usuario escribió el monto: entonces el sistema ya no lo reajusta solo.
+        boolean editadoManualmente = false;
     }
 }
