@@ -266,7 +266,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         tblMov = new JTable(modelMov);
         tblMov.getColumnModel().getColumn(2).setCellRenderer(new MontoRenderer());
 
-        barraResumen.setDatos(); // sin cuenta elegida no se muestra nada
+        mostrarSinCuentaElegida(); // fijo: en cero hasta que se elige una cuenta
         pMov.add(barraResumen, BorderLayout.NORTH);
         pMov.add(new JScrollPane(tblMov), BorderLayout.CENTER);
         return pMov;
@@ -338,9 +338,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         mostrarSinCuentaElegida();
     }
 
-    /** Sin cuenta elegida, el resumen queda vacío (no hay saldo que mostrar). */
+    /** Sin cuenta elegida, el resumen queda fijo en su lugar con los tres valores en cero. */
     private void mostrarSinCuentaElegida() {
-        barraResumen.setDatos();
+        String cero = Formato.moneda(BigDecimal.ZERO);
+        barraResumen.setDatos("Saldo " + cero, "Límite " + cero, "Disponible " + cero);
         barraResumen.setAlerta(null);
     }
 

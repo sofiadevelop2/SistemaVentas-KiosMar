@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 194: Cuentas Corrientes: resumen fijo en cero sin cuenta elegida; Cuentas a Pagar e historial del proveedor arrancan sin fila marcada; fila elegida siempre celeste; historial del proveedor con un solo Estado, montos con formato y sin botón Cerrar.
 - 193: Estados con mayúscula inicial en todo el sistema; Cuentas a Pagar: check sin negrita y Anular pago junto a la tabla de pagos; Cuentas Corrientes: resumen en la fila de filtros y vacío sin cuenta elegida.
 - 192: Estados sin negrita en todo el sistema (solo color); Cuentas a Pagar con un solo Estado; Historial de Caja muestra Ingresos y Egresos.
 - 191: Detalle de Venta con Pagos (fecha, forma, monto, referencia) y TOTAL, igual que el Detalle de Compra; tabla de Pagos sin crema en los dos.

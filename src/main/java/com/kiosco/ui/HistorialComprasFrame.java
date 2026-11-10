@@ -167,8 +167,8 @@ public class HistorialComprasFrame extends JInternalFrame {
         tbl.setDefaultRenderer(Object.class, new FilaCompraRenderer());
     }
 
-    /** Color de cada estado en la tabla. */
-    private static Color colorDeEstado(String estado) {
+    /** Color de cada estado en la tabla (también lo usa el historial de un proveedor). */
+    static Color colorDeEstado(String estado) {
         switch (estado) {
             case "Pagada":       return Theme.TEXT_OK;
             case "Pago parcial": return Theme.BADGE_WARNING_TEXT;

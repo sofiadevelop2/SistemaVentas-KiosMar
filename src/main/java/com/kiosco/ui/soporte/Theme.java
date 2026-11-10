@@ -288,6 +288,9 @@ public final class Theme {
         UIManager.put("Table.gridColor",             GRID_LINE);
         UIManager.put("Table.selectionBackground",   SELECTION_BACK);
         UIManager.put("Table.selectionForeground",   TEXT_PRIMARY);
+        // La fila elegida se ve celeste aunque la tabla no tenga el foco (sin esto, FlatLaf la pinta gris).
+        UIManager.put("Table.selectionInactiveBackground", SELECTION_BACK);
+        UIManager.put("Table.selectionInactiveForeground", TEXT_PRIMARY);
         UIManager.put("TableHeader.background",       TABLE_HEADER_BACK);
         UIManager.put("TableHeader.foreground",       TABLE_HEADER_FORE);
         UIManager.put("TableHeader.font",             FONT_HEADER);

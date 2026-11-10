@@ -371,17 +371,8 @@ public class CuentasPagarFrame extends JInternalFrame {
                 });
             }
 
+            // Filtra y deja la tabla sin nada elegido, como las demás pantallas.
             aplicarFiltros();
-
-            // Auto-selección: Si hay datos, seleccionar el primero para ver sus pagos
-            if (comprasModel.getRowCount() > 0) {
-                tblCompras.setRowSelectionInterval(0, 0);
-                cargarPagosSeleccionado();
-            } else {
-                pagosModel.setRowCount(0);
-                btnRegistrarPago.setEnabled(false);
-                actualizarAvisoSinSeleccion();
-            }
 
         } catch (SQLException ex) {
             UiErrores.carga(this, "los datos de cuentas a pagar", ex);
@@ -398,7 +389,7 @@ public class CuentasPagarFrame extends JInternalFrame {
      * <p>
      * Criterios: "Solo con saldo" deja las filas con saldo mayor a cero; el texto buscado se
      * compara, sin distinguir mayúsculas, contra el proveedor y el número de factura. Al terminar
-     * selecciona la primera fila visible (o deja sin selección si no quedó ninguna).
+     * deja la tabla sin fila elegida (los pagos aparecen al elegir una compra).
      */
     private void aplicarFiltros() {
         String texto = txtBuscar.getText().trim().toLowerCase();
@@ -428,14 +419,14 @@ public class CuentasPagarFrame extends JInternalFrame {
         }
 
 
-        if (tblCompras.getRowCount() > 0) {
-            tblCompras.setRowSelectionInterval(0, 0);
-        } else {
-            // Si el filtro no trae nada, la tabla de pagos queda en blanco y se
-            // muestra el aviso de "sin selección".
-            pagosModel.setRowCount(0);
-            btnRegistrarPago.setEnabled(false);
-        }
+        limpiarSeleccion();
+    }
+
+    /** Deja la tabla sin fila elegida: pagos en blanco, con el aviso, y Registrar Pago gris. */
+    private void limpiarSeleccion() {
+        tblCompras.clearSelection();
+        pagosModel.setRowCount(0);
+        btnRegistrarPago.setEnabled(false);
         actualizarAvisoSinSeleccion();
     }
 
