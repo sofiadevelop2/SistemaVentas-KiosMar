@@ -43,6 +43,11 @@ public class BarraResumen extends JPanel {
         add(datosArriba, BorderLayout.EAST);
     }
 
+    /** Datos en letra más chica (la del resto del sistema, en negrita), para que entren junto a los filtros. */
+    public void usarLetraChica() {
+        lblDatos.setFont(Theme.FONT_HEADER);
+    }
+
     /** Datos del listado, unidos con " · " (ej. "43 productos", "2 bajo mínimo"). */
     public void setDatos(String... partes) {
         lblDatos.setText(String.join("  ·  ", partes));

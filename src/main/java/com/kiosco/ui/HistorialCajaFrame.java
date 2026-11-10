@@ -656,14 +656,14 @@ public class HistorialCajaFrame extends JInternalFrame {
 
                 String estado = (String) value;
                 if (EstadoCaja.ABIERTO.equals(estado)) {
-                    label.setText(EstadoCaja.ABIERTO);
+                    label.setText(Theme.textoDeEstado(EstadoCaja.ABIERTO)); // "Abierto"
                     label.setBackground(Theme.BADGE_ACTIVE_BG);
                     label.setForeground(Theme.BADGE_ACTIVE_TEXT);
                 } else if (EstadoCaja.CERRADO.equals(estado)) {
                     // CERRADO es el estado normal de un turno terminado, no un problema:
                     // por eso usa un color neutro. La diferencia de caja ya tiene su
                     // propio color en la columna "Diferencia".
-                    label.setText(EstadoCaja.CERRADO);
+                    label.setText(Theme.textoDeEstado(EstadoCaja.CERRADO)); // "Cerrado"
                     label.setBackground(Theme.BADGE_NEUTRAL_BG);
                     label.setForeground(Theme.BADGE_NEUTRAL_TEXT);
                 } else {

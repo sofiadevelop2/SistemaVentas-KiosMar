@@ -510,6 +510,18 @@ public final class Theme {
 
     // ── Badges de estado para celdas de tabla ───────────────────────────────
     /**
+     * Texto de un estado como se muestra: con mayúscula inicial y el resto en minúscula
+     * ("AL DÍA" → "Al día", "STOCK BAJO" → "Stock bajo"). Solo cambia los textos que vienen
+     * todos en mayúsculas (los códigos guardados); "Pago parcial" o "Vigente" quedan igual.
+     */
+    public static String textoDeEstado(String estado) {
+        if (estado == null || estado.isEmpty()) return "";
+        if (!estado.equals(estado.toUpperCase())) return estado;
+        String minuscula = estado.toLowerCase();
+        return Character.toUpperCase(minuscula.charAt(0)) + minuscula.substring(1);
+    }
+
+    /**
      * Renderizador (objeto que dibuja una celda) para columnas de estado de una JTable.
      * Escribe el texto (sin negrita) con el color que corresponde al valor según
      * {@link #coloresPara(Object)}. Un {@code Boolean} se muestra como "Activo" o "Inactivo".
@@ -523,6 +535,7 @@ public final class Theme {
                     boolean foc, int row, int col) {
                 Component c = super.getTableCellRendererComponent(t, value, sel, foc, row, col);
                 if (value instanceof Boolean) setText(((Boolean) value) ? "Activo" : "Inactivo");
+                else if (value instanceof String) setText(textoDeEstado((String) value)); // "AL DÍA" -> "Al día"
                 Color[] cols = coloresPara(value);
                 if (!sel) c.setForeground(cols[1]); // sólo texto en color, sin fondo
                 return c;

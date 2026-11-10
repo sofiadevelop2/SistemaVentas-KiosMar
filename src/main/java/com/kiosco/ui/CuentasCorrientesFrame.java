@@ -237,7 +237,6 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         JPanel pMov = new JPanel(new BorderLayout(5, 5));
         pMov.setBorder(BorderFactory.createTitledBorder("Historial de movimientos del cliente seleccionado"));
 
-        JPanel pFiltros = FilaDeControles.panel();
         cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoCC.DEUDA, TipoMovimientoCC.PAGO});
         // Al elegir una cuenta, el rango se ajusta solo: desde su primer movimiento hasta hoy.
         spnDesde = Theme.dateSpinner(LocalDate.now());
@@ -251,11 +250,14 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             filtrarMovimientos();
         });
         cmbTipo.addActionListener(e -> filtrarMovimientos());
-        pFiltros.add(new JLabel("Tipo:"));  pFiltros.add(cmbTipo);
-        pFiltros.add(new JLabel("Desde:")); pFiltros.add(spnDesde);
-        pFiltros.add(new JLabel("Hasta:")); pFiltros.add(spnHasta);
-        pFiltros.add(btnAplicar);
-        pFiltros.add(btnLimpiarMov);
+        // Filtros a la izquierda y el resumen (Saldo · Límite · Disponible) a la derecha, en la
+        // misma fila: la barra pone sus "acciones" a la izquierda y sus datos a la derecha.
+        barraResumen.agregarAccion(new JLabel("Tipo:"));  barraResumen.agregarAccion(cmbTipo);
+        barraResumen.agregarAccion(new JLabel("Desde:")); barraResumen.agregarAccion(spnDesde);
+        barraResumen.agregarAccion(new JLabel("Hasta:")); barraResumen.agregarAccion(spnHasta);
+        barraResumen.agregarAccion(btnAplicar);
+        barraResumen.agregarAccion(btnLimpiarMov);
+        barraResumen.usarLetraChica();
 
         modelMov = new DefaultTableModel(
             new String[]{"Fecha", "Tipo", "Monto", "Saldo Ant.", "Saldo Nuevo", "Descripción", "Venta", "Usuario"}, 0) {
@@ -264,12 +266,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         tblMov = new JTable(modelMov);
         tblMov.getColumnModel().getColumn(2).setCellRenderer(new MontoRenderer());
 
-        barraResumen.setDatos(SIN_CUENTA_ELEGIDA);
-
-        JPanel pMovArriba = new JPanel(new BorderLayout());
-        pMovArriba.add(pFiltros, BorderLayout.NORTH);
-        pMovArriba.add(barraResumen, BorderLayout.CENTER);
-        pMov.add(pMovArriba, BorderLayout.NORTH);
+        barraResumen.setDatos(); // sin cuenta elegida no se muestra nada
+        pMov.add(barraResumen, BorderLayout.NORTH);
         pMov.add(new JScrollPane(tblMov), BorderLayout.CENTER);
         return pMov;
     }
@@ -340,11 +338,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         mostrarSinCuentaElegida();
     }
 
-    private static final String SIN_CUENTA_ELEGIDA = "Seleccioná una cuenta para ver su historial.";
-
-    /** Pie del historial cuando no hay ninguna cuenta elegida. */
+    /** Sin cuenta elegida, el resumen queda vacío (no hay saldo que mostrar). */
     private void mostrarSinCuentaElegida() {
-        barraResumen.setDatos(SIN_CUENTA_ELEGIDA);
+        barraResumen.setDatos();
         barraResumen.setAlerta(null);
     }
 

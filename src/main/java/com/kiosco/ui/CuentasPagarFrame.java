@@ -198,12 +198,12 @@ public class CuentasPagarFrame extends JInternalFrame {
         btnRegistrarPago = new JButton("Registrar Pago");
         btnRegistrarPago.setEnabled(false);
 
-        btnAnularPago = new JButton("Anular Pago Seleccionado");
+        btnAnularPago = new JButton("Anular pago");
+        btnAnularPago.setToolTipText("Elegí un pago de esta lista para anularlo");
         btnAnularPago.setEnabled(false);
         Theme.destructive(btnAnularPago); // no se deshace: mismo estilo que Eliminar
 
         chkVerHistorial = new JCheckBox("Ver Historial Completo (Pagadas)");
-        chkVerHistorial.setFont(Theme.FONT_HEADER);
 
         // Búsqueda por proveedor o factura y filtro de facturas con saldo, para
         // ubicar rápido una deuda en una lista larga.
@@ -232,7 +232,6 @@ public class CuentasPagarFrame extends JInternalFrame {
         filtros.add(chkVerHistorial);
 
         barraResumen.agregarAccion(btnRegistrarPago);
-        barraResumen.agregarAccion(btnAnularPago);
 
         JPanel top = new JPanel(new BorderLayout());
         top.add(filtros, BorderLayout.NORTH);
@@ -248,7 +247,13 @@ public class CuentasPagarFrame extends JInternalFrame {
         lblSinSeleccion = new JLabel("Seleccioná una factura para ver su historial de pagos.");
         lblSinSeleccion.setForeground(Theme.TEXT_SECONDARY);
         lblSinSeleccion.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        pnlDetalle.add(lblSinSeleccion, BorderLayout.NORTH);
+        // "Anular pago" va acá, junto a la tabla sobre la que actúa (se habilita al elegir un pago).
+        JPanel cabeceraPagos = new JPanel(new BorderLayout());
+        cabeceraPagos.add(lblSinSeleccion, BorderLayout.CENTER);
+        JPanel pBtnAnular = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+        pBtnAnular.add(btnAnularPago);
+        cabeceraPagos.add(pBtnAnular, BorderLayout.EAST);
+        pnlDetalle.add(cabeceraPagos, BorderLayout.NORTH);
         pnlDetalle.add(new JScrollPane(tblPagos), BorderLayout.CENTER);
 
         // Split Central
