@@ -530,9 +530,15 @@ public class MainWindow extends JFrame {
      */
     private void abrir(Modulo modulo) {
         if (modulo == Modulo.PUNTO_DE_VENTA && !cajaListaParaVender()) return;
-        JInternalFrame pantalla = modulo.crearPantalla(usuarioActual);
-        pantalla.putClientProperty("kiosco.modulo", modulo.getEncabezado());
-        abrirInternalFrame(pantalla);
+        // Si una pantalla falla al armarse (por ejemplo, con un dato inesperado de la base), se avisa
+        // y queda en el log. Sin esto el error se perdía y el clic parecía no hacer nada.
+        try {
+            JInternalFrame pantalla = modulo.crearPantalla(usuarioActual);
+            pantalla.putClientProperty("kiosco.modulo", modulo.getEncabezado());
+            abrirInternalFrame(pantalla);
+        } catch (RuntimeException e) {
+            UiErrores.carga(this, "los datos de la pantalla " + modulo.getTitulo(), e);
+        }
     }
 
     /**

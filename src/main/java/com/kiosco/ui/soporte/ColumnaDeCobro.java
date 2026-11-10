@@ -8,6 +8,7 @@ import java.awt.Font;
 import java.awt.Insets;
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -34,6 +35,43 @@ public final class ColumnaDeCobro {
             BorderFactory.createLineBorder(Theme.BORDER_LIGHT),
             BorderFactory.createEmptyBorder(14, 16, 14, 16)));
         return p;
+    }
+
+    /**
+     * Columna de cobro completa: arriba lo que se va completando (importes, descuento, formas de
+     * pago) y abajo, siempre fijo al pie, lo abonado, el vuelto o saldo y el botón principal.
+     * Así el botón queda en el mismo lugar en Venta y en Compra, por más formas que se agreguen.
+     */
+    public static JPanel columna(JPanel arriba, JPanel pie) {
+        arriba.setOpaque(false);
+        pie.setOpaque(false);
+        JPanel pegadoArriba = new JPanel(new BorderLayout());
+        pegadoArriba.setOpaque(false);
+        pegadoArriba.add(arriba, BorderLayout.NORTH);
+        JPanel col = tarjeta();
+        col.setLayout(new BorderLayout(0, 12));
+        col.add(pegadoArriba, BorderLayout.CENTER);
+        col.add(pie, BorderLayout.SOUTH);
+        return col;
+    }
+
+    /** Panel transparente que apila sus filas de arriba hacia abajo (para armar una {@link #columna}). */
+    public static JPanel pila() {
+        JPanel p = new JPanel();
+        p.setOpaque(false);
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        return p;
+    }
+
+    /** Botón principal de la columna (COBRAR, Registrar compra): oscuro, a todo el ancho y de 48 px de alto. */
+    public static JButton botonPrincipal(String texto) {
+        JButton b = new JButton(texto);
+        Theme.primary(b);
+        b.setFont(Theme.FONT_DESTACADO);
+        b.setPreferredSize(new Dimension(0, 48));
+        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
+        b.setEnabled(false); // se habilita cuando hay algo que cobrar o registrar
+        return b;
     }
 
     /** Título chico en gris ("FORMA DE PAGO", "ABONADO:"). */

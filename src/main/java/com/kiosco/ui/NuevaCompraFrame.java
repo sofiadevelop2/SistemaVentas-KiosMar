@@ -60,7 +60,7 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
  *   <li>Arriba: proveedor (con un botón "+" para darlo de alta sin salir), número de factura y
  *       fecha de vencimiento de la deuda.</li>
  *   <li>Izquierda: buscador de productos con sugerencias mientras se escribe, botón "Nuevo (+)" para
- *       crear un producto en el momento, tabla del detalle y observaciones.</li>
+ *       crear un producto en el momento y tabla del detalle (lo último agregado, arriba).</li>
  *   <li>Derecha: subtotal, total y forma de pago. Se pueden combinar varias formas (pago mixto);
  *       lo que no se abona queda como saldo a deber al proveedor (cuenta corriente).</li>
  * </ul>
@@ -122,7 +122,6 @@ public class NuevaCompraFrame extends JInternalFrame {
     // Total de la compra (suma de subtotales). Es la base para calcular lo abonado y el saldo.
     private BigDecimal totalActual = BigDecimal.ZERO;
 
-    private JTextArea txtObservaciones;
 
     // Renglones de la compra (producto, cantidad, costo unitario) que se envían al service al guardar.
     private List<CompraDetalle> detallesList;
@@ -214,7 +213,7 @@ public class NuevaCompraFrame extends JInternalFrame {
     }
 
     /**
-     * Columna izquierda: buscador de productos, tabla del detalle y observaciones.
+     * Columna izquierda: buscador de productos y tabla del detalle.
      * La tabla no es editable: para corregir un renglón se lo quita y se vuelve a agregar.
      */
     private JComponent armarPanelIzquierdo() {
@@ -273,48 +272,32 @@ public class NuevaCompraFrame extends JInternalFrame {
         configurarAutocompleteProducto();
         prod.add(new JScrollPane(tableDetalles), BorderLayout.CENTER);
 
-        // Card OBSERVACIONES
-        JPanel obs = tarjeta();
-        obs.setLayout(new BorderLayout(0, 8));
-        JLabel lblObs = tituloDeSeccion("OBSERVACIONES");
-        obs.add(lblObs, BorderLayout.NORTH);
-        txtObservaciones = new JTextArea(3, 20);
-        lblObs.setLabelFor(txtObservaciones);
-        lblObs.setDisplayedMnemonic(KeyEvent.VK_O);
-        Accesibilidad.nombreExplicito(txtObservaciones, "Observaciones");
-        txtObservaciones.setLineWrap(true);
-        txtObservaciones.setWrapStyleWord(true);
-        obs.add(new JScrollPane(txtObservaciones), BorderLayout.CENTER);
-
         btnNuevoProducto.addActionListener(e -> crearProducto());
         btnQuitar.addActionListener(e -> eliminarFila());
 
         left.add(prod, BorderLayout.CENTER);
-        left.add(obs, BorderLayout.SOUTH);
         return left;
     }
 
     /**
      * Columna derecha: subtotal, total, botones de forma de pago, una fila de monto por cada forma
-     * elegida, lo abonado, el saldo (deuda) y los botones Registrar / Cancelar.
+     * elegida y, fijos al pie, lo abonado, el saldo (deuda) y el botón Registrar.
      */
     private JComponent armarPanelDerecho() {
-        JPanel right = tarjeta();
-        right.setLayout(new BoxLayout(right, BoxLayout.Y_AXIS));
-        right.setPreferredSize(new Dimension(340, 10));
+        JPanel right = ColumnaDeCobro.pila();
 
         lblSubtotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
         agregarFila(right, filaEtiquetaValor(tituloDeSeccion("Subtotal:"), lblSubtotal));
-        right.add(Box.createVerticalStrut(10));
+        right.add(Box.createVerticalStrut(8));
         agregarFila(right, separador());
-        right.add(Box.createVerticalStrut(10));
+        right.add(Box.createVerticalStrut(8));
 
         JLabel capTotal = tituloDeSeccion("TOTAL:");
         capTotal.setFont(Theme.FONT_RESUMEN);
         capTotal.setForeground(Theme.TEXT_PRIMARY);
         lblTotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 24, Theme.TEXT_PRIMARY);
         agregarFila(right, filaEtiquetaValor(capTotal, lblTotal));
-        right.add(Box.createVerticalStrut(16));
+        right.add(Box.createVerticalStrut(12));
 
         agregarFila(right, alinearIzquierda(tituloDeSeccion("FORMA DE PAGO")));
         right.add(Box.createVerticalStrut(6));
@@ -326,31 +309,28 @@ public class NuevaCompraFrame extends JInternalFrame {
         pMetodosContainer.setOpaque(false);
         pMetodosContainer.setLayout(new BoxLayout(pMetodosContainer, BoxLayout.Y_AXIS));
         agregarFila(right, pMetodosContainer);
-        right.add(Box.createVerticalStrut(10));
 
+        // Pie fijo: abonado, saldo, estado y Registrar (igual que en el Punto de Venta).
+        JPanel pie = ColumnaDeCobro.pila();
         lblAbonado = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
-        agregarFila(right, filaEtiquetaValor(tituloDeSeccion("ABONADO:"), lblAbonado));
-        right.add(Box.createVerticalStrut(6));
-
+        agregarFila(pie, filaEtiquetaValor(tituloDeSeccion("ABONADO:"), lblAbonado));
+        pie.add(Box.createVerticalStrut(6));
         lblSaldo = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 22, VERDE_OK);
-        agregarFila(right, filaEtiquetaValor(tituloDeSeccion("SALDO (DEUDA)"), lblSaldo));
-        right.add(Box.createVerticalStrut(8));
-
+        agregarFila(pie, filaEtiquetaValor(tituloDeSeccion("SALDO (DEUDA)"), lblSaldo));
+        pie.add(Box.createVerticalStrut(8));
         lblHintPago = new JLabel(" ");
         lblHintPago.setFont(Theme.FONT_HEADER);
         lblHintPago.setForeground(Theme.TEXT_PRIMARY);
-        agregarFila(right, alinearIzquierda(lblHintPago));
-        right.add(Box.createVerticalStrut(18));
-
-        btnGuardar = new JButton("Registrar compra · " + Formato.moneda(BigDecimal.ZERO));
-        btnGuardar.setFont(Theme.FONT_DESTACADO);
-        Theme.primary(btnGuardar);
-        btnGuardar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
-        agregarFila(right, btnGuardar);
-
+        agregarFila(pie, alinearIzquierda(lblHintPago));
+        pie.add(Box.createVerticalStrut(12));
         // Sin botón Cancelar: la ventana ya tiene el suyo para cerrar.
+        btnGuardar = ColumnaDeCobro.botonPrincipal("Registrar compra · " + Formato.moneda(BigDecimal.ZERO));
         btnGuardar.addActionListener(this::guardarCompra);
-        return right;
+        agregarFila(pie, btnGuardar);
+
+        JPanel columna = ColumnaDeCobro.columna(right, pie);
+        columna.setPreferredSize(new Dimension(400, 10)); // mismo ancho que en el Punto de Venta
+        return columna;
     }
 
     /**
@@ -512,6 +492,8 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
 
         btnGuardar.setText("Registrar compra · " + Formato.moneda(totalActual));
+        // Igual que COBRAR: solo con productos cargados y sin pagar de más.
+        btnGuardar.setEnabled(!detallesList.isEmpty() && !abonaDeMas);
     }
 
     /** Llena el combo con los proveedores activos (a uno desactivado no se le compra); si falla la lectura, informa el error. */
@@ -705,8 +687,9 @@ public class NuevaCompraFrame extends JInternalFrame {
             det.setPrecioUnitario(precio);
             det.setCantidad(cant);
 
-            detallesList.add(det);
-            tableModel.addRow(new Object[]{
+            // Lo último agregado arriba, en la lista y en la tabla (quedan alineadas por índice).
+            detallesList.add(0, det);
+            tableModel.insertRow(0, new Object[]{
                 p.getId(), p.getNombre(), cant, precio, det.getSubtotal()
             });
             calcularTotal();
@@ -728,10 +711,9 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
     }
 
-    /** Suma los subtotales de los renglones, actualiza los rótulos de subtotal y total, y recalcula el pago. */
     /**
      * Deja la pantalla lista para la próxima compra, sin cerrarla: sin productos ni formas de
-     * pago, con la factura y las observaciones vacías. El proveedor queda elegido (suele cargarse
+     * pago, con la factura vacía. El proveedor queda elegido (suele cargarse
      * más de una factura del mismo).
      */
     private void prepararNuevaCompra() {
@@ -742,11 +724,11 @@ public class NuevaCompraFrame extends JInternalFrame {
             activarMedioDePago(forma, false);
         }
         txtFactura.setText("");
-        txtObservaciones.setText("");
         calcularTotal();
         txtFactura.requestFocusInWindow();
     }
 
+    /** Suma los subtotales de los renglones, actualiza los rótulos de subtotal y total, y recalcula el pago. */
     private void calcularTotal() {
         BigDecimal total = BigDecimal.ZERO;
         for (CompraDetalle d : detallesList) total = total.add(d.getSubtotal());
@@ -763,7 +745,7 @@ public class NuevaCompraFrame extends JInternalFrame {
      *   <li>1) Exige al menos un producto y el N° de factura.</li>
      *   <li>2) Arma un {@code CompraPago} por cada forma activa; cada monto debe ser mayor a cero.</li>
      *   <li>3) Verifica que lo abonado no supere el total.</li>
-     *   <li>4) Completa la compra (proveedor, factura, observaciones, total, detalles).</li>
+     *   <li>4) Completa la compra (proveedor, factura, total, detalles).</li>
      *   <li>5) Si queda saldo a deber, exige una fecha de vencimiento no anterior a hoy; si no hay
      *       saldo, la compra no lleva vencimiento.</li>
      *   <li>6) Llama a {@code CompraService.registrarCompra}, que suma el stock y los pagos en una
@@ -813,7 +795,6 @@ public class NuevaCompraFrame extends JInternalFrame {
             compra.setProveedor((Proveedor) cmbProveedor.getSelectedItem());
             if (compra.getProveedor() != null) compra.setProveedorId(compra.getProveedor().getId());
             compra.setNumeroFactura(txtFactura.getText().trim());
-            compra.setObservaciones(txtObservaciones.getText().trim());
             compra.setTotalCompra(totalActual);
             compra.setDetalles(detallesList);
 
