@@ -5,6 +5,7 @@ import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.kiosco.dao.ProveedorDAO;
 import com.kiosco.model.Proveedor;
@@ -51,6 +52,14 @@ public class ProveedorService {
     /** Todos los proveedores, activos e inactivos, ordenados por nombre. */
     public List<Proveedor> findAll() throws SQLException {
         return proveedorDAO.findAll();
+    }
+
+    /**
+     * Los proveedores que se pueden elegir al cargar un producto o una compra: solo los
+     * activos. Uno desactivado sigue en la base (y en su historial), pero no se ofrece.
+     */
+    public List<Proveedor> findActivos() throws SQLException {
+        return findAll().stream().filter(Proveedor::isActivo).collect(Collectors.toList());
     }
     
     /**

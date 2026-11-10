@@ -197,4 +197,16 @@ public class ProveedorServiceEstadoTest {
         }
         assertTrue(estaActivo(p.getId()));
     }
+
+    @Test
+    public void findActivos_noOfreceLosDesactivados() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_prov_activos");
+        Proveedor activo = crearProveedor("Proveedor para elegir");
+        Proveedor deBaja = crearProveedor("Proveedor de baja");
+        proveedorService.cambiarEstado(deBaja.getId(), false, admin);
+
+        java.util.List<Proveedor> activos = proveedorService.findActivos();
+        assertTrue(activos.contains(activo));
+        assertFalse("Un proveedor desactivado no se ofrece para elegir", activos.contains(deBaja));
+    }
 }

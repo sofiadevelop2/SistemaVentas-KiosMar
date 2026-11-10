@@ -257,8 +257,8 @@ public class ProductoEditFrame extends JDialog {
         if (producto != null) {
             txtCodigoBarras.setText(producto.getCodigoBarras());
             txtNombre.setText(producto.getNombre());
-            seleccionarItemPorId(cmbCategoria, producto.getCategoria() != null ? producto.getCategoria().getId() : null);
-            seleccionarItemPorId(cmbProveedor, producto.getProveedor() != null ? producto.getProveedor().getId() : null);
+            seleccionarOAgregar(cmbCategoria, producto.getCategoria());
+            seleccionarOAgregar(cmbProveedor, producto.getProveedor());
             txtPrecioVenta.setText(producto.getPrecioVenta().toString());
             txtPrecioCompra.setText(producto.getPrecioCompra() != null ? producto.getPrecioCompra().toString() : "0.00");
             txtStockActual.setText(producto.getStockActual().toString());
@@ -455,23 +455,28 @@ public class ProductoEditFrame extends JDialog {
     public void refrescarCombos() {
         try {
             cmbCategoria.removeAllItems(); cmbCategoria.addItem(null);
-            for(Categoria c : categoriaService.findAll()) cmbCategoria.addItem(c);
+            for(Categoria c : categoriaService.findActivas()) cmbCategoria.addItem(c);
             
             cmbProveedor.removeAllItems(); cmbProveedor.addItem(null);
-            for(Proveedor p : proveedorService.findAll()) cmbProveedor.addItem(p);
+            for(Proveedor p : proveedorService.findActivos()) cmbProveedor.addItem(p);
         } catch (Exception e) {
             UiErrores.carga(this, "las categorias y proveedores", e);
         }
     }
     
-    /** Selecciona en el combo la categoría o proveedor con ese id; si el id es null o no está, no cambia nada. */
-    private void seleccionarItemPorId(JComboBox<?> combo, Integer id) {
-        if (id == null) return;
-        for (int i=0; i<combo.getItemCount(); i++) {
-            Object item = combo.getItemAt(i);
-            if (item instanceof Categoria && ((Categoria)item).getId().equals(id)) { combo.setSelectedIndex(i); return; }
-            if (item instanceof Proveedor && ((Proveedor)item).getId().equals(id)) { combo.setSelectedIndex(i); return; }
+    /**
+     * Deja seleccionada la categoría o proveedor que ya tiene el producto. El combo ofrece solo
+     * los activos; si el del producto fue desactivado, se lo agrega para este producto, así
+     * guardar la ficha no se lo cambia sin que nadie lo vea. Las entidades se comparan por id.
+     */
+    private static <T> void seleccionarOAgregar(JComboBox<T> combo, T actual) {
+        if (actual == null) return;
+        boolean esta = false;
+        for (int i = 0; i < combo.getItemCount(); i++) {
+            if (actual.equals(combo.getItemAt(i))) esta = true;
         }
+        if (!esta) combo.addItem(actual);
+        combo.setSelectedItem(actual);
     }
     
     /** Registra quién será avisado cuando se guarde el producto. */

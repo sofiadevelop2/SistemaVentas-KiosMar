@@ -135,7 +135,7 @@ public class ProductoRapidoDialog extends JDialog {
         txtPrecioVenta = new JTextField(22);
         cmbCategoria = new JComboBox<>();
         try {
-            for (Categoria c : categoriaService.findAll()) cmbCategoria.addItem(c);
+            for (Categoria c : categoriaService.findActivas()) cmbCategoria.addItem(c);
         } catch (Exception e) {
             UiErrores.carga(this, "las categorías", e);
         }
@@ -195,7 +195,7 @@ public class ProductoRapidoDialog extends JDialog {
         JComboBox<Proveedor> combo = new JComboBox<>();
         combo.addItem(null);
         try {
-            for (Proveedor pr : proveedorService.findAll()) combo.addItem(pr);
+            for (Proveedor pr : proveedorService.findActivos()) combo.addItem(pr);
         } catch (Exception e) {
             UiErrores.carga(this, "los proveedores", e);
         }

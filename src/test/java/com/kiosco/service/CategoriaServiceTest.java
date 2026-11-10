@@ -142,4 +142,16 @@ public class CategoriaServiceTest {
         c.setNombre("Sin permiso");
         categoriaService.save(c, vendedor);
     }
+
+    @Test
+    public void findActivas_noOfreceLasDesactivadas() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_cat5");
+        Categoria activa = crearCategoria("Para elegir", admin);
+        Categoria deBaja = crearCategoria("De baja", admin);
+        categoriaService.cambiarEstado(deBaja.getId(), false, admin);
+
+        java.util.List<Categoria> activas = categoriaService.findActivas();
+        assertTrue(activas.contains(activa));
+        assertFalse("Una categoría desactivada no se ofrece para elegir", activas.contains(deBaja));
+    }
 }

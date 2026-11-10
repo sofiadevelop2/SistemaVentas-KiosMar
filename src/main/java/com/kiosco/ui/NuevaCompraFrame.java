@@ -478,10 +478,10 @@ public class NuevaCompraFrame extends JInternalFrame {
         btnGuardar.setText("Registrar compra · " + Formato.moneda(totalActual));
     }
 
-    /** Llena el combo con los proveedores existentes; si falla la lectura, informa el error. */
+    /** Llena el combo con los proveedores activos (a uno desactivado no se le compra); si falla la lectura, informa el error. */
     private void cargarProveedores() {
          try {
-            List<Proveedor> lista = proveedorService.findAll();
+            List<Proveedor> lista = proveedorService.findActivos();
             cmbProveedor.removeAllItems();
             for (Proveedor p : lista) cmbProveedor.addItem(p);
         } catch (SQLException ex) {

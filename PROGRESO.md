@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 176: categorias y proveedores desactivados ya no se ofrecen para elegir en la ficha de producto, el producto rapido y Nueva Compra (CategoriaService.findActivas, ProveedorService.findActivos); un producto que ya tenia uno desactivado lo sigue mostrando. Suite 327
 - 175: POS: el monto sugerido de una forma de pago se reajusta solo al quitar otra forma o al cambiar su monto (antes Fiado quedaba con el faltante viejo); lo tipeado a mano no se pisa. Test nuevo, suite 325
 - 174: menu lateral: con pocos modulos (vendedor) la lista queda arriba y Cerrar Sesion abajo de su tamano (lineas separadoras y boton con alto fijo); anular una venta ya anulada avisa como Atencion
 - 173: comentarios, README y GUIA-EXPOSICION al dia: GestorDePermisos, EntidadBase, BaseDeDatos, exigirPermiso, enums AccionAuditoria y Modulo, excepciones estandar; ejemplos de codigo de la guia iguales al codigo real; 324 tests

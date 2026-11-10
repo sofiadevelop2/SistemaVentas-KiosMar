@@ -9,6 +9,7 @@ import com.kiosco.model.Usuario;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Reglas de negocio del ABM (alta, baja y modificación) de categorías de productos.
@@ -82,6 +83,14 @@ public class CategoriaService {
     /** @return todas las categorías, activas e inactivas. */
     public List<Categoria> findAll() throws SQLException {
         return categoriaDAO.findAll();
+    }
+
+    /**
+     * Las categorías que se pueden elegir al cargar un producto: solo las activas. Una
+     * categoría desactivada sigue en la base (y en los productos viejos), pero no se ofrece.
+     */
+    public List<Categoria> findActivas() throws SQLException {
+        return findAll().stream().filter(Categoria::isActiva).collect(Collectors.toList());
     }
 
     /** @return las categorías que coinciden con el texto de búsqueda (el criterio exacto lo define el DAO). */
