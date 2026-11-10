@@ -9,6 +9,7 @@ import com.kiosco.model.*;
 import com.kiosco.service.*;
 import com.kiosco.ui.soporte.Accesibilidad;
 import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.ColumnaDeCobro;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.Formato;
@@ -35,6 +36,14 @@ import javax.swing.border.TitledBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
+import static com.kiosco.ui.soporte.ColumnaDeCobro.agregarFila;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.alinearIzquierda;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.etiquetaDeValor;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.filaEtiquetaValor;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.separador;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.tarjeta;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
+
 
 /**
  * POS (siglas de "Point Of Sale", punto de venta): la pantalla de mostrador donde se cobra. Es una
@@ -45,8 +54,9 @@ import javax.swing.event.DocumentListener;
  *   <li>Izquierda: cliente (opcional; sin cliente la venta es a "Consumidor Final"), buscador de
  *       producto por nombre o código de barras (Enter agrega si hay un único resultado), y el
  *       carrito con botones para sumar, restar, escribir la cantidad o quitar cada renglón.</li>
- *   <li>Derecha: resumen (subtotal, descuento, deuda anterior y total), descuento por porcentaje o
- *       monto, botones de forma de pago y un único botón COBRAR.</li>
+ *   <li>Derecha: la misma columna de cobro que Nueva Compra (ver {@code ColumnaDeCobro}): subtotal,
+ *       descuento y deuda anterior (si hay), TOTAL, descuento en porcentaje, formas de pago (Efectivo
+ *       ya viene marcado con el total), abonado, vuelto o faltante y un único botón COBRAR.</li>
  * </ul>
  * <p>
  * Formas de pago: efectivo, débito, transferencia, crédito y Fiado (cuenta corriente, "CC": la deuda
@@ -102,7 +112,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
     // --- Derecha (resumen) ---
     private JLabel lblSubtotal, lblDescMonto, lblDeudaMonto, lblTotal;
-    private JLabel lblDescRowLabel, lblDeudaRowLabel;
+    // Filas de descuento y de deuda anterior: solo se ven cuando hay.
+    private JComponent filaDescuento, filaDeuda;
     // Importes vigentes informados por el presenter (BigDecimal para no perder centavos): suma de
     // renglones, total a cobrar (con descuento y deuda anterior aceptada) y descuento en pesos.
     private BigDecimal subtotalActual = BigDecimal.ZERO;
@@ -110,7 +121,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     private BigDecimal descuentoActual = BigDecimal.ZERO;
 
     // --- Descuento ---
-    private JTextField txtDescPorcentaje, txtDescMonto;
+    private JTextField txtDescPorcentaje;
 
     // --- Formas de pago (toggle) ---
     // botonesMetodo: un botón por forma de pago. metodosActivos: las formas hoy elegidas, con su fila de monto
@@ -123,6 +134,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      *  editado manualmente apenas aparece. */
     private boolean suprimirListenerMonto = false;
     private JPanel pMetodosContainer;
+    // Abajo de las formas: lo abonado, el vuelto o lo que falta (con su título) y una línea de estado.
+    private JLabel lblAbonado, lblTituloVuelto, lblVuelto;
     private JLabel lblEstadoPago;
     private JButton btnCobrar;
 
@@ -156,8 +169,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     private void construirPantalla() {
         setLayout(new BorderLayout());
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, armarPanelIzquierdo(), armarPanelDerecho());
-        split.setResizeWeight(0.6);
-        split.setDividerLocation(720);
+        split.setResizeWeight(1.0); // al agrandar la ventana crece el carrito; la columna de cobro queda fija
         add(split, BorderLayout.CENTER);
     }
 
@@ -267,117 +279,110 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     /**
-     * Zona derecha: resumen de importes, descuento, formas de pago y botón COBRAR (deshabilitado hasta
-     * que haya carrito y el pago cubra el total). Las filas de descuento y de deuda anterior solo se
-     * ven cuando corresponde.
+     * Zona derecha: la columna de cobro, con el mismo diseño que Nueva Compra. De arriba a abajo:
+     * importes y TOTAL, descuento en porcentaje, formas de pago con su monto, lo abonado, el vuelto
+     * (o lo que falta), una línea de estado y COBRAR (habilitado solo si el pago cubre el total).
      */
     private JComponent armarPanelDerecho() {
-        // Arriba (CENTER) se apilan resumen, descuento y pago; COBRAR va abajo (SOUTH), a todo
-        // el ancho. Dentro de un BoxLayout el botón quedaba alineado distinto que los paneles y
-        // se dibujaba desde la mitad, cortando el total ("COBRAR · $...").
-        JPanel derecha = new JPanel(new BorderLayout());
-        derecha.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, Theme.BORDER_INPUT));
-        JPanel p = new JPanel();
-        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        JPanel right = tarjeta();
+        right.setLayout(new BoxLayout(right, BoxLayout.Y_AXIS));
+        right.setPreferredSize(new Dimension(400, 10)); // mismo ancho aproximado que en Nueva Compra
 
-        p.add(armarResumen());
-        p.add(armarDescuento());
-        p.add(armarFormasDePago());
-        p.add(Box.createVerticalGlue());
+        // Importes: las filas de descuento y de deuda anterior arrancan ocultas.
+        lblSubtotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
+        agregarFila(right, filaEtiquetaValor(tituloDeSeccion("Subtotal:"), lblSubtotal));
+        lblDescMonto = etiquetaDeValor("", 13, Theme.TEXT_OK);
+        filaDescuento = filaEtiquetaValor(tituloDeSeccion("Descuento:"), lblDescMonto);
+        filaDescuento.setVisible(false);
+        agregarFila(right, filaDescuento);
+        lblDeudaMonto = etiquetaDeValor("", 13, Theme.TEXT_DANGER);
+        filaDeuda = filaEtiquetaValor(tituloDeSeccion("Pago de deuda:"), lblDeudaMonto);
+        filaDeuda.setVisible(false);
+        agregarFila(right, filaDeuda);
+        right.add(Box.createVerticalStrut(8));
+        agregarFila(right, separador());
+        right.add(Box.createVerticalStrut(8));
 
-        derecha.add(p, BorderLayout.CENTER);
-        derecha.add(armarBotonCobrar(), BorderLayout.SOUTH);
-        return derecha;
+        JLabel capTotal = tituloDeSeccion("TOTAL:");
+        capTotal.setFont(Theme.FONT_RESUMEN);
+        capTotal.setForeground(Theme.TEXT_PRIMARY);
+        lblTotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 24, Theme.TEXT_PRIMARY);
+        agregarFila(right, filaEtiquetaValor(capTotal, lblTotal));
+        right.add(Box.createVerticalStrut(12));
+
+        agregarFila(right, alinearIzquierda(tituloDeSeccion("DESCUENTO (%)")));
+        right.add(Box.createVerticalStrut(4));
+        agregarFila(right, alinearIzquierda(armarDescuento()));
+        right.add(Box.createVerticalStrut(12));
+
+        agregarFila(right, alinearIzquierda(tituloDeSeccion("FORMA DE PAGO")));
+        right.add(Box.createVerticalStrut(6));
+        agregarFila(right, armarBotonesDePago());
+        right.add(Box.createVerticalStrut(8));
+        pMetodosContainer = new JPanel();
+        pMetodosContainer.setOpaque(false);
+        pMetodosContainer.setLayout(new BoxLayout(pMetodosContainer, BoxLayout.Y_AXIS));
+        agregarFila(right, pMetodosContainer);
+        right.add(Box.createVerticalStrut(10));
+
+        lblAbonado = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
+        agregarFila(right, filaEtiquetaValor(tituloDeSeccion("ABONADO:"), lblAbonado));
+        right.add(Box.createVerticalStrut(6));
+        lblTituloVuelto = tituloDeSeccion("VUELTO");
+        lblVuelto = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 22, Theme.TEXT_OK);
+        agregarFila(right, filaEtiquetaValor(lblTituloVuelto, lblVuelto));
+        right.add(Box.createVerticalStrut(8));
+
+        lblEstadoPago = new JLabel(" ");
+        lblEstadoPago.setFont(Theme.FONT_HEADER);
+        agregarFila(right, alinearIzquierda(lblEstadoPago));
+        right.add(Box.createVerticalStrut(18));
+
+        agregarFila(right, armarBotonCobrar());
+        right.add(Box.createVerticalGlue());
+        return right;
     }
 
-    /** Resumen: subtotal, descuento y deuda (solo si hay) y TOTAL. */
-    private JPanel armarResumen() {
-        JPanel pRes = new JPanel(new GridLayout(4, 2, 5, 4));
-        pRes.setBorder(new TitledBorder("Resumen"));
-        pRes.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
-        lblSubtotal = etiquetaDerecha(Formato.moneda(BigDecimal.ZERO));
-        lblDescMonto = etiquetaDerecha("-" + Formato.moneda(BigDecimal.ZERO)); lblDescMonto.setForeground(Theme.TEXT_OK);
-        lblDeudaMonto = etiquetaDerecha("+" + Formato.moneda(BigDecimal.ZERO)); lblDeudaMonto.setForeground(Theme.TEXT_DANGER);
-        lblTotal = etiquetaDerecha(Formato.moneda(BigDecimal.ZERO)); lblTotal.setFont(Theme.FONT_TOTAL);
-        lblDescRowLabel = new JLabel("Descuento:");
-        lblDeudaRowLabel = new JLabel("Pago de Deuda:");
-        pRes.add(new JLabel("Subtotal:")); pRes.add(lblSubtotal);
-        pRes.add(lblDescRowLabel); pRes.add(lblDescMonto);
-        pRes.add(lblDeudaRowLabel); pRes.add(lblDeudaMonto);
-        pRes.add(new JLabel("TOTAL:")); pRes.add(lblTotal);
-        lblDescRowLabel.setVisible(false); lblDescMonto.setVisible(false);
-        lblDeudaRowLabel.setVisible(false); lblDeudaMonto.setVisible(false);
-        return pRes;
-    }
-
-    /** Descuento en porcentaje o en pesos, con Aplicar y Quitar. */
+    /** Descuento en porcentaje: campo, Aplicar y Quitar en una sola fila. */
     private JPanel armarDescuento() {
-        JPanel pDesc = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 4));
-        pDesc.setBorder(new TitledBorder("Descuento"));
-        pDesc.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+        JPanel pDesc = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+        pDesc.setOpaque(false);
         txtDescPorcentaje = new JTextField(4);
-        txtDescMonto = new JTextField(6);
+        txtDescPorcentaje.setHorizontalAlignment(JTextField.RIGHT);
+        txtDescPorcentaje.addActionListener(e -> pedirDescuento());
         JButton btnAplicarDesc = new JButton("Aplicar");
         btnAplicarDesc.addActionListener(e -> pedirDescuento());
         JButton btnQuitarDesc = new JButton("Quitar");
         btnQuitarDesc.addActionListener(e -> quitarDescuento());
         Accesibilidad.nombreExplicito(txtDescPorcentaje, "Descuento en porcentaje");
-        Accesibilidad.nombreExplicito(txtDescMonto, "Descuento en pesos");
         pDesc.add(txtDescPorcentaje); pDesc.add(new JLabel("%"));
-        pDesc.add(new JLabel("o $")); pDesc.add(txtDescMonto);
         pDesc.add(btnAplicarDesc); pDesc.add(btnQuitarDesc);
         return pDesc;
     }
 
-    /** Un botón por medio de pago (se pueden combinar) y los montos de cada uno. */
-    private JPanel armarFormasDePago() {
-        JPanel pPago = new JPanel(new BorderLayout(5, 5));
-        pPago.setBorder(new TitledBorder("Forma de Pago"));
-        // Un botón por cada medio que se ofrece al vender (ver MedioPago): un medio nuevo
-        // aparece acá solo, sin tocar esta pantalla.
+    /** Un botón por medio de pago que se ofrece al vender (ver {@code MedioPago}), chicos y en una fila. */
+    private JComponent armarBotonesDePago() {
+        // Un medio nuevo en MedioPago.paraVentas() aparece acá solo, sin tocar esta pantalla.
         List<MedioPago> medios = MedioPago.paraVentas();
-        JPanel pToggles = new JPanel(new GridLayout(1, medios.size(), 3, 0));
+        JPanel pToggles = new JPanel(new GridLayout(1, medios.size(), 6, 0));
+        pToggles.setOpaque(false);
         for (MedioPago medio : medios) agregarBotonDePago(pToggles, medio);
         sincronizarBotonFiado(); // arranca sin cliente, o sea apagado
-        pMetodosContainer = new JPanel();
-        pMetodosContainer.setLayout(new BoxLayout(pMetodosContainer, BoxLayout.Y_AXIS));
-        lblEstadoPago = new JLabel(" ");
-        lblEstadoPago.setFont(Theme.FONT_DESTACADO);
-        lblEstadoPago.setBorder(BorderFactory.createEmptyBorder(5, 4, 5, 4));
-        JPanel pPagoCenter = new JPanel(new BorderLayout());
-        pPagoCenter.add(pMetodosContainer, BorderLayout.NORTH);
-        pPagoCenter.add(lblEstadoPago, BorderLayout.SOUTH);
-        // Los toggles son botones que se pueden activar a la vez (pago mixto), pero eso no se
-        // ve en pantalla y parecen opciones excluyentes: por eso se agrega un aviso. Va en un
-        // contenedor propio porque pToggles es un GridLayout de una fila; dentro de él el aviso
-        // quedaría como un botón más al lado, no debajo.
-        JLabel lblAvisoCombinar = new JLabel("Podés combinar varios medios de pago");
-        lblAvisoCombinar.setFont(Theme.FONT_AYUDA);
-        lblAvisoCombinar.setForeground(Theme.TEXT_SECONDARY);
-        lblAvisoCombinar.setBorder(BorderFactory.createEmptyBorder(3, 2, 0, 0));
-
-        JPanel pTogglesCont = new JPanel(new BorderLayout());
-        pTogglesCont.add(pToggles, BorderLayout.CENTER);
-        pTogglesCont.add(lblAvisoCombinar, BorderLayout.SOUTH);
-        pPago.add(pTogglesCont, BorderLayout.NORTH);
-        pPago.add(pPagoCenter, BorderLayout.CENTER);
-        return pPago;
+        pToggles.setMaximumSize(new Dimension(Integer.MAX_VALUE, pToggles.getPreferredSize().height));
+        return pToggles;
     }
 
-    /** COBRAR: deshabilitado hasta que haya carrito y el pago cubra el total. */
+    /** COBRAR: mismo estilo que "Registrar compra"; deshabilitado hasta que el pago cubra el total. */
     private JButton armarBotonCobrar() {
         btnCobrar = new JButton("COBRAR");
-        Theme.applyButtonStyle(btnCobrar, "primary");
-        btnCobrar.setFont(Theme.FONT_TITULO_GRANDE);
-        btnCobrar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
-        btnCobrar.setPreferredSize(new Dimension(0, 60));
+        Theme.primary(btnCobrar);
+        btnCobrar.setFont(Theme.FONT_DESTACADO);
+        btnCobrar.setPreferredSize(new Dimension(0, 48));
+        btnCobrar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
         btnCobrar.setEnabled(false);
         btnCobrar.addActionListener(e -> cobrar());
         return btnCobrar;
     }
-
-    /** Rótulo alineado a la derecha, para los importes del resumen. */
-    private JLabel etiquetaDerecha(String t) { JLabel l = new JLabel(t, SwingConstants.RIGHT); return l; }
 
     /** Botón de un medio de pago, con su etiqueta. */
     private void agregarBotonDePago(JPanel cont, MedioPago medio) {
@@ -492,12 +497,12 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
     // ════════════════════════════ DESCUENTO ════════════════════════════
     /**
-     * Aplica el descuento escrito, por porcentaje o por monto en pesos (si ambos están, rige el porcentaje).
+     * Aplica el descuento escrito en porcentaje.
      * Reglas:
      * <ul>
      *   <li>1) Debe ser mayor a cero; se acepta coma o punto decimal.</li>
-     *   <li>2) El porcentaje se convierte a pesos sobre el subtotal, redondeando a 2 decimales
-     *       (mitad hacia arriba), con la misma cuenta que usa el service.</li>
+     *   <li>2) Se convierte a pesos sobre el subtotal, redondeando a 2 decimales (mitad hacia
+     *       arriba), con la misma cuenta que usa el service.</li>
      *   <li>3) No puede superar el tope que el administrador configuró para el rol de quien vende
      *       (el administrador no tiene tope).</li>
      *   <li>4) No puede superar el subtotal.</li>
@@ -507,19 +512,11 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      */
     private void pedirDescuento() {
         try {
-            BigDecimal monto;
             String porcentaje = txtDescPorcentaje.getText().trim();
-            String importe = txtDescMonto.getText().trim();
-            if (!porcentaje.isEmpty()) {
-                BigDecimal porc = Formato.parsearImporte(porcentaje);
-                if (porc.compareTo(BigDecimal.ZERO) <= 0) { mostrarError("El descuento debe ser mayor a cero."); return; }
-                monto = Montos.porcentaje(subtotalActual, porc);
-            } else if (!importe.isEmpty()) {
-                monto = Formato.parsearImporte(importe).setScale(2, RoundingMode.HALF_UP);
-                if (monto.compareTo(BigDecimal.ZERO) <= 0) { mostrarError("El descuento debe ser mayor a cero."); return; }
-            } else {
-                mostrarError("Ingresá un porcentaje o un monto de descuento."); return;
-            }
+            if (porcentaje.isEmpty()) { mostrarError("Ingresá el porcentaje de descuento."); return; }
+            BigDecimal porc = Formato.parsearImporte(porcentaje);
+            if (porc.compareTo(BigDecimal.ZERO) <= 0) { mostrarError("El descuento debe ser mayor a cero."); return; }
+            BigDecimal monto = Montos.porcentaje(subtotalActual, porc);
             BigDecimal maximo = new VentaService().descuentoMaximoPermitido(usuarioActual, subtotalActual);
             if (maximo != null && monto.compareTo(maximo) > 0) {
                 mostrarError("El descuento máximo permitido es " + new VentaService().porcentajeTopeParaMostrar(usuarioActual)
@@ -535,10 +532,10 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         }
     }
 
-    /** Elimina el descuento y limpia los campos. */
+    /** Elimina el descuento y limpia el campo. */
     private void quitarDescuento() {
         descuentoActual = BigDecimal.ZERO;
-        txtDescPorcentaje.setText(""); txtDescMonto.setText("");
+        txtDescPorcentaje.setText("");
         presenter.aplicarDescuento(BigDecimal.ZERO);
     }
 
@@ -553,6 +550,23 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      * @param on    {@code true} si el botón quedó activado
      */
     private void activarMedioDePago(String forma, boolean on) {
+        activarMedioDePago(forma, on, true);
+    }
+
+    /**
+     * Efectivo ya marcado al empezar la venta (con el primer producto), con el total sugerido.
+     * No toma el foco: el cursor sigue en el buscador para seguir cargando productos.
+     */
+    private void activarEfectivoPorDefecto() {
+        String efectivo = MedioPago.EFECTIVO.getCodigo();
+        JToggleButton b = botonesMetodo.get(efectivo);
+        if (b == null) return;
+        b.setSelected(true);
+        activarMedioDePago(efectivo, true, false);
+    }
+
+    /** Igual que {@link #activarMedioDePago(String, boolean)}; con {@code tomarFoco} false no mueve el cursor. */
+    private void activarMedioDePago(String forma, boolean on, boolean tomarFoco) {
         if (on) {
             if (MedioPago.requiereCliente(forma) && !clienteSeleccionado) {
                 Avisos.advertencia(this, "Seleccioná un cliente para usar Fiado.");
@@ -569,8 +583,10 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
             m.editadoManualmente = false;
             // Se deja el monto seleccionado (no solo enfocado): el monto sugerido casi siempre
             // sirve; si no, tipear lo reemplaza directamente sin tener que borrarlo antes.
-            m.txtMonto.requestFocusInWindow();
-            m.txtMonto.selectAll();
+            if (tomarFoco) {
+                m.txtMonto.requestFocusInWindow();
+                m.txtMonto.selectAll();
+            }
         } else {
             MetodoPago m = metodosActivos.remove(forma);
             if (m != null) pMetodosContainer.remove(m.panel);
@@ -631,12 +647,9 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     /**
-     * Arma la fila de una forma de pago con su monto, el botón X para quitarla y los datos propios de cada una:
-     * <ul>
-     *   <li>Efectivo: muestra el vuelto en vivo.</li>
-     *   <li>Transferencia / QR: muestra CBU/alias y banco de la configuración, si están, y un campo
-     *       de referencia opcional.</li>
-     * </ul>
+     * Arma la fila de una forma de pago: nombre, monto y X (igual que en Nueva Compra). Transferencia / QR
+     * suma debajo, en letra chica, el CBU/alias y el banco de la configuración (si están) y una
+     * referencia opcional. El vuelto del efectivo se ve abajo, en la fila VUELTO.
      */
     private MetodoPago construirMedioDePago(String forma) {
         MetodoPago m = new MetodoPago();
@@ -651,51 +664,44 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         JButton btnX = new JButton("X");
         btnX.addActionListener(e -> { botonesMetodo.get(forma).setSelected(false); activarMedioDePago(forma, false); });
 
-        JPanel fila = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
-        fila.add(Accesibilidad.etiqueta("Monto " + etiqueta(forma) + ":", m.txtMonto, 0));
-        Accesibilidad.nombreExplicito(btnX, "Quitar forma de pago " + etiqueta(forma));
-        fila.add(m.txtMonto);
-        fila.add(btnX);
-
         JPanel panel = new JPanel();
+        panel.setOpaque(false);
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(BorderFactory.createEtchedBorder());
-        fila.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panel.add(fila);
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(ColumnaDeCobro.filaDeFormaDePago(etiqueta(forma), m.txtMonto, btnX));
 
         // Lo que pide cada medio sale de lo que declara en MedioPago, no de su nombre.
-        if (medio.afectaCaja()) {
-            // El que paga con billetes puede entregar de más: se muestra el vuelto.
-            m.lblVuelto = new JLabel("Vuelto: " + Formato.moneda(BigDecimal.ZERO));
-            m.lblVuelto.setForeground(Theme.TEXT_OK);
-            m.lblVuelto.setAlignmentX(Component.LEFT_ALIGNMENT);
-            panel.add(m.lblVuelto);
-        }
         if (medio.pideReferencia()) {
             // CBU/alias y banco de la configuración, para dictárselos al cliente. Son opcionales:
             // un cobro con QR o Mercado Pago no los necesita.
             String cbuMostrar = !cbuConfig.isEmpty() ? cbuConfig : aliasConfig;
-            if (!cbuMostrar.isEmpty()) {
-                JLabel lblCbu = new JLabel("CBU/Alias: " + cbuMostrar);
-                lblCbu.setAlignmentX(Component.LEFT_ALIGNMENT);
-                panel.add(lblCbu);
-            }
-            if (!bancoConfig.isEmpty()) {
-                JLabel lblBanco = new JLabel("Banco: " + bancoConfig);
-                lblBanco.setAlignmentX(Component.LEFT_ALIGNMENT);
-                panel.add(lblBanco);
-            }
+            if (!cbuMostrar.isEmpty()) panel.add(datoChico("CBU/Alias: " + cbuMostrar));
+            if (!bancoConfig.isEmpty()) panel.add(datoChico("Banco: " + bancoConfig));
             m.txtReferencia = new JTextField(10);
             panel.add(filaExtra("Referencia (opcional):", m.txtReferencia));
         }
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, panel.getPreferredSize().height));
         m.panel = panel;
         return m;
     }
 
+    /** Dato de ayuda en letra chica y gris, debajo de una forma de pago. */
+    private JLabel datoChico(String texto) {
+        JLabel l = new JLabel(texto);
+        l.setFont(Theme.FONT_AYUDA);
+        l.setForeground(Theme.TEXT_SECONDARY);
+        l.setBorder(BorderFactory.createEmptyBorder(2, 101, 0, 0)); // alineado con el campo del monto
+        l.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return l;
+    }
+
     /** Fila con una etiqueta y un campo, para los datos extra de cada forma de pago. */
     private JPanel filaExtra(String etiqueta, JComponent campo) {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 1));
-        p.add(Accesibilidad.etiqueta(etiqueta, campo, 0)); p.add(campo);
+        JPanel p = new JPanel(new BorderLayout(6, 0));
+        p.setOpaque(false);
+        p.setBorder(BorderFactory.createEmptyBorder(4, 0, 2, 0));
+        p.add(Accesibilidad.etiqueta(etiqueta, campo, 0), BorderLayout.WEST);
+        p.add(campo, BorderLayout.CENTER);
         p.setAlignmentX(Component.LEFT_ALIGNMENT);
         return p;
     }
@@ -706,47 +712,54 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     /**
-     * Recalcula el estado del pago y habilita o no el botón COBRAR.
+     * Recalcula lo abonado, el vuelto (o lo que falta) y la línea de estado, y habilita o no COBRAR.
      * <ul>
-     *   <li>Sin formas activas: informa que se cobrará todo en efectivo.</li>
-     *   <li>Con formas activas: compara la suma con el total y muestra "Monto exacto", "Faltante" o "Vuelto"
-     *       (el vuelto es el excedente, que se entrega en efectivo).</li>
-     *   <li>COBRAR se habilita si hay carrito y el pago está cubierto: sin formas activas, o si lo
-     *       tipeado cubre el total con la regla de {@link ArmadoPagos} (también con Fiado: se fía
-     *       lo tipeado, no "lo que falte").</li>
+     *   <li>VUELTO en verde si lo tipeado cubre el total (el excedente se entrega en efectivo);
+     *       FALTA en rojo si no alcanza.</li>
+     *   <li>Estado: "Pago exacto", "Dar vuelto", "Falta cobrar", "Elegí una forma de pago" o, si
+     *       sobra plata en una forma que no es efectivo (SOBRA), que esa forma no da vuelto.</li>
+     *   <li>COBRAR se habilita si hay carrito, al menos una forma de pago y lo tipeado cubre el
+     *       total con la regla de {@link ArmadoPagos} (también con Fiado: se fía lo tipeado).</li>
      * </ul>
      */
     private void actualizarEstadoDelCobro() {
         BigDecimal total = totalActual;
         boolean carritoVacio = carritoActual.isEmpty();
-        if (metodosActivos.isEmpty()) {
-            lblEstadoPago.setText("Se cobrará " + Formato.moneda(total) + " en Efectivo");
-            lblEstadoPago.setForeground(Theme.TEXT_SECONDARY);
+        BigDecimal suma = sumaMetodos();
+        BigDecimal diferencia = suma.subtract(total);
+        boolean falta = diferencia.signum() < 0;
+        ArmadoPagos.Resultado armado = metodosActivos.isEmpty() ? null : armarPagos(total);
+        boolean cubierto = armado != null && armado.esValido();
+
+        lblAbonado.setText(Formato.moneda(suma));
+        boolean sobraSinEfectivo = !falta && armado != null && !cubierto;
+        lblTituloVuelto.setText(falta ? "FALTA" : sobraSinEfectivo ? "SOBRA" : "VUELTO");
+        lblVuelto.setText(Formato.moneda(diferencia.abs()));
+        lblVuelto.setForeground(falta || sobraSinEfectivo ? Theme.TEXT_DANGER : Theme.TEXT_OK);
+
+        if (carritoVacio) {
+            estado(" ", Theme.TEXT_PRIMARY);
+        } else if (metodosActivos.isEmpty()) {
+            estado("Elegí una forma de pago", Theme.TEXT_DANGER);
+        } else if (falta) {
+            estado("Falta cobrar " + Formato.moneda(diferencia.abs()), Theme.TEXT_DANGER);
+        } else if (!cubierto) {
+            // Sobra, pero no en efectivo: no hay vuelto. El detalle completo sale al tocar COBRAR.
+            estado("Transferencia o fiado de más: no dan vuelto", Theme.TEXT_DANGER);
+        } else if (diferencia.signum() == 0) {
+            estado("Pago exacto", Theme.TEXT_OK);
         } else {
-            BigDecimal suma = sumaMetodos();
-            int cmp = suma.compareTo(total);
-            if (cmp == 0) {
-                lblEstadoPago.setText(Theme.OK + " Monto exacto " + Formato.moneda(total)); lblEstadoPago.setForeground(Theme.TEXT_OK);
-            } else if (cmp < 0) {
-                lblEstadoPago.setText("Faltante " + Formato.moneda(total.subtract(suma))); lblEstadoPago.setForeground(Theme.TEXT_DANGER);
-            } else if (!armarPagos(total).esValido()) {
-                // Sobra, pero no en efectivo (una transferencia o un fiado de más): no hay vuelto.
-                lblEstadoPago.setText(armarPagos(total).getError()); lblEstadoPago.setForeground(Theme.TEXT_DANGER);
-            } else {
-                lblEstadoPago.setText("Vuelto " + Formato.moneda(suma.subtract(total))); lblEstadoPago.setForeground(Theme.TEXT_OK);
-            }
-            // Vuelto en vivo del efectivo
-            BigDecimal vuelto = suma.subtract(total).max(BigDecimal.ZERO);
-            for (MetodoPago m : metodosActivos.values()) {
-                if (m.lblVuelto != null) m.lblVuelto.setText("Vuelto: " + Formato.moneda(vuelto));
-            }
+            estado("Dar vuelto " + Formato.moneda(diferencia), Theme.TEXT_OK);
         }
 
-        // Se puede cobrar si lo tipeado cubre el total, con la misma regla que al guardar
-        // (ArmadoPagos). El fiado ya no habilita COBRAR por sí solo: se fía lo que se tipea.
-        boolean cubierto = metodosActivos.isEmpty() || armarPagos(total).esValido();
         btnCobrar.setText("COBRAR · " + Formato.moneda(total));
         btnCobrar.setEnabled(!carritoVacio && cubierto);
+    }
+
+    /** Escribe la línea de estado del cobro con su color. */
+    private void estado(String texto, Color color) {
+        lblEstadoPago.setText(texto);
+        lblEstadoPago.setForeground(color);
     }
 
     /** Pagos que se guardarían con lo tipeado ahora (ver {@link ArmadoPagos}). */
@@ -772,16 +785,10 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         if (carritoActual.isEmpty()) return;
         presenter.setTipoVenta(TIPO_VENTA);
 
-        BigDecimal total = totalActual;
-        List<Pago> aRegistrar = new ArrayList<>();
-
-        if (metodosActivos.isEmpty()) {
-            aRegistrar.add(new Pago(MedioPago.EFECTIVO.getCodigo(), total)); // sin método → efectivo por el total
-        } else {
-            ArmadoPagos.Resultado armado = armarPagos(total);
-            if (!armado.esValido()) { mostrarError(armado.getError()); return; }
-            aRegistrar.addAll(armado.getPagos());
-        }
+        if (metodosActivos.isEmpty()) { mostrarError("Elegí una forma de pago."); return; }
+        ArmadoPagos.Resultado armado = armarPagos(totalActual);
+        if (!armado.esValido()) { mostrarError(armado.getError()); return; }
+        List<Pago> aRegistrar = armado.getPagos();
 
         // Limpiar pagos de un intento previo (un cobro rechazado deja la venta abierta) y registrar los actuales.
         while (pagoCount > 0) presenter.quitarPago(0);
@@ -837,9 +844,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         lblSubtotal.setText(Formato.moneda(BigDecimal.ZERO)); lblTotal.setText(Formato.moneda(BigDecimal.ZERO));
         subtotalActual = BigDecimal.ZERO; totalActual = BigDecimal.ZERO; descuentoActual = BigDecimal.ZERO;
         if (txtDescPorcentaje != null) txtDescPorcentaje.setText("");
-        if (txtDescMonto != null) txtDescMonto.setText("");
-        lblDescRowLabel.setVisible(false); lblDescMonto.setVisible(false);
-        lblDeudaRowLabel.setVisible(false); lblDeudaMonto.setVisible(false);
+        filaDescuento.setVisible(false);
+        filaDeuda.setVisible(false);
 
         // Reset de métodos de pago
         for (String forma : new ArrayList<>(metodosActivos.keySet())) {
@@ -882,6 +888,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     /** Redibuja el carrito con los renglones indicados, actualiza el contador de unidades y re-evalúa el cobro. */
     @Override
     public void actualizarCarrito(List<VentaDetalle> detalles) {
+        // Se mira lo dibujado antes de redibujar (el presenter puede pasar la misma lista ya modificada).
+        boolean empiezaLaVenta = pCarritoRows.getComponentCount() == 0 && !detalles.isEmpty();
         this.carritoActual = detalles;
         pCarritoRows.removeAll();
         int items = 0;
@@ -894,6 +902,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         pCarritoRows.revalidate();
         pCarritoRows.repaint();
         lblContadorItems.setText("Items: " + items);
+        // Con el primer producto, Efectivo queda marcado (el caso más común), salvo que ya haya formas elegidas.
+        if (empiezaLaVenta && metodosActivos.isEmpty()) activarEfectivoPorDefecto();
         actualizarEstadoDelCobro(); // habilita/inhabilita COBRAR según carrito
     }
 
@@ -992,11 +1002,11 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         lblTotal.setText(Formato.moneda(total));
 
         boolean hayDesc = descuentoActual != null && descuentoActual.compareTo(BigDecimal.ZERO) > 0;
-        lblDescRowLabel.setVisible(hayDesc); lblDescMonto.setVisible(hayDesc);
+        filaDescuento.setVisible(hayDesc);
         if (hayDesc) lblDescMonto.setText("-" + Formato.moneda(descuentoActual));
 
         boolean hayDeuda = deuda != null && deuda.compareTo(BigDecimal.ZERO) > 0;
-        lblDeudaRowLabel.setVisible(hayDeuda); lblDeudaMonto.setVisible(hayDeuda);
+        filaDeuda.setVisible(hayDeuda);
         if (hayDeuda) lblDeudaMonto.setText("+" + Formato.moneda(deuda));
 
         actualizarMontosAutomaticos();
@@ -1016,14 +1026,13 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         actualizarEstadoDelCobro();
     }
 
-    // Forma de pago activa en pantalla: su código, el panel visual y sus campos. Los campos opcionales
-    // (referencia, vuelto) son null si esa forma no los usa.
+    // Forma de pago activa en pantalla: su código, el panel visual y sus campos. La referencia es
+    // null si esa forma no la usa.
     private static class MetodoPago {
         String forma;
         JPanel panel;
         JTextField txtMonto;
         JTextField txtReferencia;
-        JLabel lblVuelto;
         /** false mientras el monto sea el sugerido automáticamente (recién tocado el botón, o el
          *  carrito cambió y se re-sugirió); true en cuanto el usuario escribe algo distinto a mano.
          *  Solo se re-sugiere un monto mientras siga en false: una vez que el usuario lo tocó,

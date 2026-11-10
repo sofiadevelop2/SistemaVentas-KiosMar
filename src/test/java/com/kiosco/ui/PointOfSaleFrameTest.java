@@ -182,10 +182,10 @@ public class PointOfSaleFrameTest {
             // Al no estar dentro de un JDesktopPane real, el JInternalFrame no
             // es "displayable" por sí solo; igual se puede operar sobre sus
             // componentes y su estado interno (presenter), que es lo que importa acá.
-            // De los varios JTextField de la pantalla (cliente, producto,
-            // descuento %, descuento $), el único con ActionListener propio es
-            // txtBuscarProd (dispara buscarProductoUI(true) al tocar Enter);
-            // se lo identifica por eso y no por su posición en el árbol.
+            // De los JTextField de la pantalla (cliente, producto, descuento %),
+            // el primero con ActionListener propio es txtBuscarProd (Enter agrega
+            // el producto); el del descuento también tiene uno, pero está después,
+            // en la columna de cobro.
             List<JTextField> campos = find(frame, JTextField.class);
             JTextField txtBuscarProd = campos.stream()
                 .filter(t -> !(t instanceof JPasswordField))
@@ -292,8 +292,8 @@ public class PointOfSaleFrameTest {
                 try { elegirCliente.invoke(frame, elegido); } catch (Exception e) { throw new RuntimeException(e); }
             });
 
-            // Efectivo $500 tipeado a mano; Fiado sugiere el faltante.
-            clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.EFECTIVO);
+            // Efectivo ya viene marcado con el total; se tipea $500 a mano y Fiado sugiere el faltante.
+            assertEquals("1500.00", textoDe(frame, com.kiosco.constants.FormaPago.EFECTIVO));
             SwingUtilities.invokeAndWait(() -> montoDe(frame, com.kiosco.constants.FormaPago.EFECTIVO).setText("500"));
             clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE);
             assertEquals("1000.00", textoDe(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE));
@@ -305,6 +305,50 @@ public class PointOfSaleFrameTest {
             // Quitar el efectivo deja al fiado cubriendo todo el total.
             clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.EFECTIVO);
             assertEquals("1500.00", textoDe(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE));
+        } finally {
+            SwingUtilities.invokeAndWait(frame::dispose);
+        }
+    }
+
+    /**
+     * Con el primer producto, Efectivo queda marcado con el total y se puede cobrar sin tocar nada
+     * más. Si se lo quita y no queda ninguna forma, COBRAR se apaga y se pide elegir una: ya no
+     * hay un cobro en efectivo "implícito".
+     */
+    @Test
+    public void efectivoYaMarcado_ySinFormaDePagoNoSeCobra() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_pos_efectivo");
+        crearProducto("Turron Test Efectivo", new BigDecimal("800.00"), 10);
+        PointOfSaleFrame[] holder = new PointOfSaleFrame[1];
+        SwingUtilities.invokeAndWait(() -> holder[0] = new PointOfSaleFrame(admin));
+        PointOfSaleFrame frame = holder[0];
+        try {
+            JTextField txtBuscarProd = find(frame, JTextField.class).stream()
+                .filter(t -> !(t instanceof JPasswordField))
+                .filter(t -> t.getActionListeners().length > 0 && t.getColumns() == 0)
+                .findFirst().orElseThrow(() -> new AssertionError("Sin campo de producto"));
+            JButton cobrar = find(frame, JButton.class).stream()
+                .filter(b -> b.getText() != null && b.getText().startsWith("COBRAR"))
+                .findFirst().orElseThrow(() -> new AssertionError("No se encontró COBRAR"));
+            SwingUtilities.invokeAndWait(() -> {
+                txtBuscarProd.setText("Turron Test Efectivo");
+                for (java.awt.event.ActionListener l : txtBuscarProd.getActionListeners()) {
+                    l.actionPerformed(new java.awt.event.ActionEvent(txtBuscarProd, 0, ""));
+                }
+            });
+
+            assertEquals("800.00", textoDe(frame, com.kiosco.constants.FormaPago.EFECTIVO));
+            boolean[] habilitado = new boolean[1];
+            SwingUtilities.invokeAndWait(() -> habilitado[0] = cobrar.isEnabled());
+            assertTrue("Con Efectivo ya marcado se debería poder cobrar", habilitado[0]);
+
+            clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.EFECTIVO);
+            SwingUtilities.invokeAndWait(() -> habilitado[0] = cobrar.isEnabled());
+            assertFalse("Sin forma de pago COBRAR debería quedar apagado", habilitado[0]);
+            boolean[] pide = new boolean[1];
+            SwingUtilities.invokeAndWait(() -> pide[0] = find(frame, JLabel.class).stream()
+                .anyMatch(l -> "Elegí una forma de pago".equals(l.getText())));
+            assertTrue("Debería pedir que se elija una forma de pago", pide[0]);
         } finally {
             SwingUtilities.invokeAndWait(frame::dispose);
         }

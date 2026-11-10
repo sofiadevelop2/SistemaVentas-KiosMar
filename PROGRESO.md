@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 179: Punto de Venta: la columna de cobro con el mismo diseño que Nueva Compra (ColumnaDeCobro compartida), descuento solo en %, Efectivo ya marcado con el total, VUELTO/FALTA y sin cobro implícito; Compras sin botón Cancelar.
 - 178: Nueva Compra: formas de pago chicas como en el POS (con X visible y montos que se reajustan solos), aviso de que lo no pagado queda como deuda en Cuentas a Pagar, costo unitario precargado y montos con formato.
 - 177: lo que esta en uso no se desactiva, ni por el boton ni por la ficha: categoria con productos activos, proveedor con productos activos o deuda, usuario uno mismo o con caja abierta (validarQueSePuedaDesactivar en cada service). Suite 331
 - 176: categorias y proveedores desactivados ya no se ofrecen para elegir en la ficha de producto, el producto rapido y Nueva Compra (CategoriaService.findActivas, ProveedorService.findActivos); un producto que ya tenia uno desactivado lo sigue mostrando. Suite 327

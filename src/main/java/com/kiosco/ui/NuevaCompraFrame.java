@@ -13,6 +13,7 @@ import com.kiosco.service.ProductoService;
 import com.kiosco.service.ProveedorService;
 import com.kiosco.ui.soporte.Accesibilidad;
 import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.ColumnaDeCobro;
 import com.kiosco.ui.soporte.Formularios;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
@@ -41,6 +42,14 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
+
+import static com.kiosco.ui.soporte.ColumnaDeCobro.agregarFila;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.alinearIzquierda;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.etiquetaDeValor;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.filaEtiquetaValor;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.separador;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.tarjeta;
+import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
 
 /**
  * Pantalla (ventana interna del escritorio principal) para registrar una compra de mercadería a un
@@ -307,7 +316,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         agregarFila(right, filaEtiquetaValor(capTotal, lblTotal));
         right.add(Box.createVerticalStrut(16));
 
-        agregarFila(right, alinearIzquierda(tituloDeSeccion("FORMA DE PAGO  (podés combinar varias)")));
+        agregarFila(right, alinearIzquierda(tituloDeSeccion("FORMA DE PAGO")));
         right.add(Box.createVerticalStrut(6));
         agregarFila(right, armarBotonesDePago());
         right.add(Box.createVerticalStrut(8));
@@ -338,15 +347,9 @@ public class NuevaCompraFrame extends JInternalFrame {
         Theme.primary(btnGuardar);
         btnGuardar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
         agregarFila(right, btnGuardar);
-        right.add(Box.createVerticalStrut(8));
 
-        JButton btnCancelar = new JButton("Cancelar");
-        btnCancelar.setMnemonic(KeyEvent.VK_C);
-        btnCancelar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-        agregarFila(right, btnCancelar);
-
+        // Sin botón Cancelar: la ventana ya tiene el suyo para cerrar.
         btnGuardar.addActionListener(this::guardarCompra);
-        btnCancelar.addActionListener(e -> dispose());
         return right;
     }
 
@@ -415,25 +418,11 @@ public class NuevaCompraFrame extends JInternalFrame {
         MetodoRow m = new MetodoRow();
         m.forma = forma;
         m.txtMonto = new JTextField(8);
-        m.txtMonto.setHorizontalAlignment(JTextField.RIGHT);
         m.txtMonto.getDocument().addDocumentListener(alCambiar(() -> alCambiarMonto(m)));
 
-        JButton btnX = new JButton("X");   // letra común: el símbolo ✕ no está en todas las fuentes
-        btnX.setMargin(new Insets(0, 6, 0, 6));
+        JButton btnX = new JButton("X");
         btnX.addActionListener(e -> { togglesPago.get(forma).setSelected(false); activarMedioDePago(forma, false); });
-
-        JPanel fila = new JPanel(new BorderLayout(6, 0));
-        fila.setOpaque(false);
-        fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
-        fila.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel lbl = new JLabel(FormaPago.etiqueta(forma));
-        lbl.setLabelFor(m.txtMonto);
-        Accesibilidad.nombreExplicito(m.txtMonto, "Monto " + FormaPago.etiqueta(forma));
-        Accesibilidad.nombreExplicito(btnX, "Quitar forma de pago " + FormaPago.etiqueta(forma));
-        lbl.setPreferredSize(new Dimension(95, 22));
-        fila.add(lbl, BorderLayout.WEST);
-        fila.add(m.txtMonto, BorderLayout.CENTER);
-        fila.add(btnX, BorderLayout.EAST);
+        JPanel fila = ColumnaDeCobro.filaDeFormaDePago(FormaPago.etiqueta(forma), m.txtMonto, btnX);
         m.panel = fila;
         return m;
     }
@@ -857,29 +846,6 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     // ── Helpers de UI ──────────────────────────────────────────────
     // Construyen y alinean componentes visuales; no tienen lógica de negocio, salvo el análisis de montos.
-    private JPanel tarjeta() {
-        JPanel p = new JPanel();
-        p.setBackground(Theme.CARD_WHITE);
-        p.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(Theme.BORDER_LIGHT),
-            BorderFactory.createEmptyBorder(14, 16, 14, 16)));
-        return p;
-    }
-
-    private JLabel tituloDeSeccion(String t) {
-        JLabel l = new JLabel(t);
-        l.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        l.setForeground(Theme.TEXT_SECONDARY);
-        return l;
-    }
-
-    private JLabel etiquetaDeValor(String t, int size, Color c) {
-        JLabel l = new JLabel(t);
-        l.setFont(new Font("Segoe UI", Font.BOLD, size));
-        l.setForeground(c);
-        return l;
-    }
-
     /** Igual que {@link #campo(String, JComponent)}, con la etiqueta asociada al control y Alt+tecla. */
     private JPanel campo(String label, JComponent comp, JComponent control, int tecla) {
         JPanel p = campo(label, comp);
@@ -896,35 +862,6 @@ public class NuevaCompraFrame extends JInternalFrame {
         p.add(tituloDeSeccion(label), BorderLayout.NORTH);
         p.add(comp, BorderLayout.CENTER);
         return p;
-    }
-
-    private JComponent filaEtiquetaValor(JComponent cap, JComponent val) {
-        JPanel p = new JPanel(new BorderLayout());
-        p.setOpaque(false);
-        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        p.add(cap, BorderLayout.WEST);
-        p.add(val, BorderLayout.EAST);
-        return p;
-    }
-
-    private JComponent alinearIzquierda(JComponent c) {
-        JPanel p = new JPanel(new BorderLayout());
-        p.setOpaque(false);
-        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height + 4));
-        p.add(c, BorderLayout.WEST);
-        return p;
-    }
-
-    private JComponent separador() {
-        JSeparator s = new JSeparator();
-        s.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
-        s.setForeground(Theme.BORDER_LIGHT);
-        return s;
-    }
-
-    private void agregarFila(JPanel box, JComponent c) {
-        c.setAlignmentX(Component.LEFT_ALIGNMENT);
-        box.add(c);
     }
 
     private DocumentListener alCambiar(Runnable r) {
