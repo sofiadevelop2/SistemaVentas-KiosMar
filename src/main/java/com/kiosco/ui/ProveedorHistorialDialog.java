@@ -26,8 +26,8 @@ import javax.swing.table.DefaultTableModel;
  * de proveedores ({@code ProveedoresFrame}) para responder "qué le compré y cuánto le debo".
  * <p>Qué ve el usuario:</p>
  * <ul>
- *   <li>El nombre del proveedor va en la barra de la ventana; al pie, el "Saldo total a pagar"
- *       (rojo si hay deuda, verde si no), con la misma letra que el TOTAL de los detalles.</li>
+ *   <li>Arriba, "Proveedor: nombre"; al pie, a la derecha, el "Saldo total a pagar" (rojo si hay
+ *       deuda, verde si no), con la misma letra que el TOTAL de los detalles.</li>
  *   <li>Una tabla con todas sus compras (fecha, factura, total, saldo, vencimiento y un solo estado,
  *       con los mismos colores que el Historial de Compras; el saldo pendiente en rojo).</li>
  *   <li>Debajo, los pagos de la compra que se elija (fecha, forma de pago, monto, referencia y quién
@@ -70,7 +70,7 @@ public class ProveedorHistorialDialog extends JDialog {
      * @param proveedor proveedor a consultar (no puede ser {@code null}: su nombre va en el título)
      */
     public ProveedorHistorialDialog(Window parent, Proveedor proveedor) {
-        super(parent, "Historial - " + proveedor.getNombre(), ModalityType.APPLICATION_MODAL);
+        super(parent, "Historial del proveedor", ModalityType.APPLICATION_MODAL);
         this.proveedor = proveedor;
         construirPantalla();
         cargar();
@@ -87,12 +87,19 @@ public class ProveedorHistorialDialog extends JDialog {
         getContentPane().setBackground(Theme.PAGE_BACKGROUND);
         ((JComponent) getContentPane()).setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
 
-        // El nombre del proveedor ya está en la barra de la ventana: no se repite. El saldo total va
-        // al pie, con la misma letra que el TOTAL de los detalles de venta y compra.
+        // Arriba, el proveedor como en los detalles (rótulo en negrita, dato normal); la barra de la
+        // ventana dice "Historial del proveedor", así el nombre no se repite.
+        String nombre = proveedor.getNombre() == null ? "-"
+            : proveedor.getNombre().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        add(new JLabel("<html><b>Proveedor:</b> " + nombre + "</html>"), BorderLayout.NORTH);
+        // Al pie, a la derecha, el saldo total: misma letra que el TOTAL de los detalles.
         lblSaldoTotal = new JLabel(" ");
         lblSaldoTotal.setFont(Theme.FONT_TITULO);
         lblSaldoTotal.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
-        add(lblSaldoTotal, BorderLayout.SOUTH);
+        JPanel pie = new JPanel(new BorderLayout());
+        pie.setOpaque(false);
+        pie.add(lblSaldoTotal, BorderLayout.EAST);
+        add(pie, BorderLayout.SOUTH);
 
         crearTablaCompras();
 

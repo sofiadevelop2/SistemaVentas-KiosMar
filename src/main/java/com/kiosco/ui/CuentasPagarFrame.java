@@ -85,7 +85,6 @@ public class CuentasPagarFrame extends JInternalFrame {
     /** Marcado: se consultan todas las compras; sin marcar: solo las que tienen saldo pendiente. */
     private JCheckBox chkVerHistorial;
     /** Filtro de vista: oculta las facturas con saldo cero. */
-    private JCheckBox chkSoloConSaldo;
     private JButton btnBuscar;
     private JButton btnLimpiar;
     private JTextField txtBuscar;
@@ -203,11 +202,9 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         chkVerHistorial = new JCheckBox("Ver Historial Completo (Pagadas)");
 
-        // Búsqueda por proveedor o factura y filtro de facturas con saldo, para
-        // ubicar rápido una deuda en una lista larga.
+        // Búsqueda por proveedor o factura, para ubicar rápido una deuda en una lista larga.
         txtBuscar = new JTextField(20); // mismo ancho que en los demás listados
         txtBuscar.setToolTipText("Filtra por proveedor o número de factura");
-        chkSoloConSaldo = new JCheckBox("Solo con saldo");
         // Buscar y Limpiar, como en los demás listados (el texto también filtra al tipear).
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
@@ -226,7 +223,6 @@ public class CuentasPagarFrame extends JInternalFrame {
         filtros.add(txtBuscar);
         filtros.add(btnBuscar);
         filtros.add(btnLimpiar);
-        filtros.add(chkSoloConSaldo);
         filtros.add(chkVerHistorial);
 
         barraResumen.agregarAccion(btnRegistrarPago);
@@ -267,13 +263,11 @@ public class CuentasPagarFrame extends JInternalFrame {
         // Acción: Cargar datos al cambiar el check
         chkVerHistorial.addActionListener(e -> cargarDatos());
         // Los filtros de la vista NO reconsultan: solo re-filtran lo cargado.
-        chkSoloConSaldo.addActionListener(e -> aplicarFiltros());
         txtBuscar.addActionListener(e -> aplicarFiltros());
         btnBuscar.addActionListener(e -> aplicarFiltros());
-        // Limpiar vuelve a lo que se ve al abrir: sin texto, sin "Solo con saldo" y solo las pendientes.
+        // Limpiar vuelve a lo que se ve al abrir: sin texto y solo las pendientes.
         btnLimpiar.addActionListener(e -> {
             txtBuscar.setText("");
-            chkSoloConSaldo.setSelected(false);
             if (chkVerHistorial.isSelected()) {
                 chkVerHistorial.setSelected(false);
                 cargarDatos();
@@ -378,26 +372,18 @@ public class CuentasPagarFrame extends JInternalFrame {
      * {@link #getCompraSeleccionada}. El total se suma solo sobre las filas
      * visibles, para que el rótulo coincida con lo que se ve en pantalla.
      * <p>
-     * Criterios: "Solo con saldo" deja las filas con saldo mayor a cero; el texto buscado se
-     * compara, sin distinguir mayúsculas, contra el proveedor y el número de factura. Al terminar
+     * Criterio: el texto buscado se compara, sin distinguir mayúsculas, contra el proveedor y el
+     * número de factura. Al terminar
      * deja la tabla sin fila elegida (los pagos aparecen al elegir una compra).
      */
     private void aplicarFiltros() {
         String texto = txtBuscar.getText().trim().toLowerCase();
-        boolean soloConSaldo = chkSoloConSaldo.isSelected();
-
-        if (texto.isEmpty() && !soloConSaldo) {
+        if (texto.isEmpty()) {
             sorter.setRowFilter(null);
         } else {
             sorter.setRowFilter(new RowFilter<DefaultTableModel, Integer>() {
                 @Override
                 public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> e) {
-                    if (soloConSaldo) {
-                        Object v = e.getModel().getValueAt(e.getIdentifier(), COL_SALDO);
-                        if (!(v instanceof BigDecimal)
-                            || ((BigDecimal) v).compareTo(BigDecimal.ZERO) <= 0) return false;
-                    }
-                    if (texto.isEmpty()) return true;
                     // Busca por proveedor o por número de factura, que es como se
                     // busca una deuda: "¿cuánto le debo a X?" o "la factura 1234".
                     for (int c : new int[]{COL_PROVEEDOR, COL_FACTURA}) {

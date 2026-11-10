@@ -119,7 +119,8 @@ public class DetalleVentaDialog extends JDialog {
         // El número de la venta ya está en el título de la ventana: acá no se repite.
         // Rótulos en negrita y datos en letra normal.
         JLabel lbl = new JLabel("<html>" + dato("Cliente", cliente) + "&nbsp;&nbsp;&nbsp;&nbsp;"
-            + dato("Estado", EstadoVenta.etiqueta(venta.getEstadoVenta())) + "</html>");
+            + dato("Estado", EstadoVenta.etiqueta(venta.getEstadoVenta()),
+                   Theme.coloresPara(venta.getEstadoVenta())[1]) + "</html>"); // mismo color que en el historial
         pHeader.add(lbl, BorderLayout.WEST);
         JButton btnDevolver = new JButton("Devolver ítem");
         Theme.primary(btnDevolver); // la acción de esta ventana, oscura como "Ver Ticket" o COBRAR
@@ -179,7 +180,9 @@ public class DetalleVentaDialog extends JDialog {
         JLabel lblTotal = new JLabel("TOTAL: " + Formato.moneda(venta.getTotalVenta()));
         lblTotal.setFont(Theme.FONT_TITULO);
         lblTotal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        add(lblTotal, BorderLayout.SOUTH);
+        JPanel pie = new JPanel(new BorderLayout());
+        pie.add(lblTotal, BorderLayout.EAST); // a la derecha, como en el Detalle de Compra
+        add(pie, BorderLayout.SOUTH);
 
     }
 
@@ -200,6 +203,21 @@ public class DetalleVentaDialog extends JDialog {
         } catch (Exception e) {
             UiErrores.carga(this, "los pagos de la venta", e);
         }
+        // "Referencia" (dato opcional del pago) se oculta si ningún pago la tiene: vacía confunde.
+        boolean hayReferencia = false;
+        for (int i = 0; i < modelPagos.getRowCount(); i++) {
+            Object r = modelPagos.getValueAt(i, 3);
+            if (r != null && !r.toString().isBlank()) hayReferencia = true;
+        }
+        if (!hayReferencia && tablePagos.getColumnCount() == 4) {
+            tablePagos.removeColumn(tablePagos.getColumnModel().getColumn(3));
+        }
+    }
+
+    /** Como {@link #dato(String, String)}, con el dato en ese color (el estado, igual que en el historial). */
+    private static String dato(String rotulo, String valor, java.awt.Color color) {
+        return dato(rotulo, valor).replace(":</b> ", ":</b> <font color='"
+            + String.format("#%06x", color.getRGB() & 0xFFFFFF) + "'>") + "</font>";
     }
 
     /** "<b>Rótulo:</b> valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
