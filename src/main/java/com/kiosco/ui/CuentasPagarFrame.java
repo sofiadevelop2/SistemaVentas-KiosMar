@@ -51,8 +51,8 @@ import javax.swing.table.TableRowSorter;
  */
 public class CuentasPagarFrame extends JInternalFrame {
 
-    // Índices de columna del modelo de la tabla de compras. Las columnas 7 (Estado logístico) y
-    // 8 (Estado Pago) solo se muestran; no hace falta leerlas por índice.
+    // Índices de columna del modelo de la tabla de compras. La columna 7 (Estado) solo se
+    // muestra; no hace falta leerla por índice.
     private static final int COL_ID          = 0;
     private static final int COL_FECHA       = 1;
     private static final int COL_PROVEEDOR   = 2;
@@ -162,8 +162,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         comprasModel.addColumn("Total");       // 4
         comprasModel.addColumn("Saldo Pend."); // 5
         comprasModel.addColumn("Vencimiento"); // 6
-        comprasModel.addColumn("Estado");      // 7  (logístico)
-        comprasModel.addColumn("Estado Pago"); // 8  (derivado de saldo_pendiente)
+        comprasModel.addColumn("Estado");      // 7  Pago parcial / Sin pagos / Pagada / Cancelada
 
         tblCompras = new JTable(comprasModel);
         tblCompras.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -245,7 +244,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         
         // Aviso para que una tabla vacía no se interprete como un error. Se muestra
         // solo cuando no hay ninguna factura elegida: una factura elegida sin pagos
-        // sí muestra la tabla vacía, porque la columna Estado Pago ya dice "Sin pagos".
+        // sí muestra la tabla vacía, porque la columna Estado ya dice "Sin pagos".
         lblSinSeleccion = new JLabel("Seleccioná una factura para ver su historial de pagos.");
         lblSinSeleccion.setForeground(Theme.TEXT_SECONDARY);
         lblSinSeleccion.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
@@ -363,8 +362,7 @@ public class CuentasPagarFrame extends JInternalFrame {
                     c.getTotalCompra(),
                     saldo,
                     c.getFechaVencimiento(),   // null si la compra fue al contado
-                    c.getEstadoCompra(), // PENDIENTE / RECIBIDA (logístico)
-                    c.getEstadoPago()    // Sin pagos / Pago parcial / Pagada (derivado)
+                    c.getEstadoPago()    // un solo estado, igual que en Historial de Compras
                 });
             }
 

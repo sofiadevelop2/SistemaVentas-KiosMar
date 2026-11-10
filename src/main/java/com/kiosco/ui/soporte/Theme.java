@@ -511,7 +511,7 @@ public final class Theme {
     // ── Badges de estado para celdas de tabla ───────────────────────────────
     /**
      * Renderizador (objeto que dibuja una celda) para columnas de estado de una JTable.
-     * Escribe el texto en negrita y con el color que corresponde al valor según
+     * Escribe el texto (sin negrita) con el color que corresponde al valor según
      * {@link #coloresPara(Object)}. Un {@code Boolean} se muestra como "Activo" o "Inactivo".
      * Colorea sólo el texto, sin fondo; en una fila seleccionada deja el color de selección
      * de la tabla para que se siga leyendo.
@@ -522,7 +522,6 @@ public final class Theme {
             public Component getTableCellRendererComponent(JTable t, Object value, boolean sel,
                     boolean foc, int row, int col) {
                 Component c = super.getTableCellRendererComponent(t, value, sel, foc, row, col);
-                setFont(FONT_HEADER); // negrita
                 if (value instanceof Boolean) setText(((Boolean) value) ? "Activo" : "Inactivo");
                 Color[] cols = coloresPara(value);
                 if (!sel) c.setForeground(cols[1]); // sólo texto en color, sin fondo

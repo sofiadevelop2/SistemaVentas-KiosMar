@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 192: Estados sin negrita en todo el sistema (solo color); Cuentas a Pagar con un solo Estado; Historial de Caja muestra Ingresos y Egresos.
 - 191: Detalle de Venta con Pagos (fecha, forma, monto, referencia) y TOTAL, igual que el Detalle de Compra; tabla de Pagos sin crema en los dos.
 - 190: Detalles de Venta y Compra: títulos de columna en crema (no la línea de arriba), rótulos Cliente/Estado/Proveedor/Factura/Fecha en negrita y Devolver ítem oscuro.
 - 189: Historial de Compras recupera Ver Detalle y Anular Compra; detalles con franja crema arriba; Detalle de Compra sin 'Pagado' repetido; títulos de columnas del carrito en negrita.

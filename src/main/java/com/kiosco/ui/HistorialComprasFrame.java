@@ -179,7 +179,7 @@ public class HistorialComprasFrame extends JInternalFrame {
 
     /**
      * Renderer de filas (el "pintor" de cada celda). Todas las filas en blanco: lo que distingue
-     * a cada compra es su Estado, en negrita y con su color (verde, ámbar, rojo o gris). El saldo
+     * a cada compra es su Estado, con su color (verde, ámbar, rojo o gris). El saldo
      * pendiente mayor a cero va en rojo. Una cancelada va toda en gris: ya no cuenta.
      * No pinta las filas seleccionadas, para no tapar el color de selección.
      * convertRowIndexToModel traduce la fila de la vista a la del modelo (por si se reordena).
@@ -198,7 +198,6 @@ public class HistorialComprasFrame extends JInternalFrame {
             int m = table.convertRowIndexToModel(row);
             String estado = String.valueOf(tableModel.getValueAt(m, COL_ESTADO));
             int colModelo = table.convertColumnIndexToModel(col);
-            setFont(colModelo == COL_ESTADO ? Theme.FONT_HEADER : table.getFont());
             if (!isSel) {
                 c.setBackground(Theme.ROW_BACKGROUND);
                 if ("Cancelada".equals(estado)) {

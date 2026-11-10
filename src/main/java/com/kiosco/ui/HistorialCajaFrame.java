@@ -79,11 +79,12 @@ public class HistorialCajaFrame extends JInternalFrame {
     private static final int COL_CIERRE      = 3;
     private static final int COL_MONTO_AP    = 4;
     private static final int COL_VENTAS      = 5;
-    private static final int COL_RETIROS     = 6;
-    private static final int COL_ESPERADO    = 7;
-    private static final int COL_MONTO_CIE   = 8;
-    private static final int COL_DIFERENCIA  = 9;
-    private static final int COL_ESTADO      = 10;
+    private static final int COL_INGRESOS    = 6;   // ingresos manuales (plata que se puso sin ser venta)
+    private static final int COL_EGRESOS     = 7;   // retiros, egresos manuales y pagos a proveedor
+    private static final int COL_ESPERADO    = 8;
+    private static final int COL_MONTO_CIE   = 9;
+    private static final int COL_DIFERENCIA  = 10;
+    private static final int COL_ESTADO      = 11;
 
     /** Service de caja: turnos, resúmenes y diferencias de arqueo. */
     private final CajaService cajaService;
@@ -159,7 +160,8 @@ public class HistorialCajaFrame extends JInternalFrame {
                         return LocalDateTime.class;
                     case COL_MONTO_AP:
                     case COL_VENTAS:
-                    case COL_RETIROS:
+                    case COL_INGRESOS:
+                    case COL_EGRESOS:
                     case COL_ESPERADO:
                     case COL_MONTO_CIE:
                     case COL_DIFERENCIA:
@@ -171,7 +173,7 @@ public class HistorialCajaFrame extends JInternalFrame {
         };
 
         String[] columnNames = {"ID", "Operador", "Fecha Apertura", "Fecha Cierre", "Monto Apertura",
-            "Total Ventas", "Total Retiros", "Monto Esperado", "Monto Cierre", "Diferencia", "Estado"};
+            "Total Ventas", "Ingresos", "Egresos", "Monto Esperado", "Monto Cierre", "Diferencia", "Estado"};
 
         for (String columnName : columnNames) {
             tableModel.addColumn(columnName);
@@ -240,7 +242,7 @@ public class HistorialCajaFrame extends JInternalFrame {
             return a.compareTo(b);
         };
 
-        for (int col : new int[]{COL_MONTO_AP, COL_VENTAS, COL_RETIROS,
+        for (int col : new int[]{COL_MONTO_AP, COL_VENTAS, COL_INGRESOS, COL_EGRESOS,
                                  COL_ESPERADO, COL_MONTO_CIE, COL_DIFERENCIA}) {
             sorter.setComparator(col, plataConNulos);
         }
@@ -252,7 +254,7 @@ public class HistorialCajaFrame extends JInternalFrame {
 
     /** Indica si la columna es un importe (monto) y no un dato de texto o fecha; define cuáles ordenan primero de mayor a menor. */
     private static boolean esColumnaDePlata(int col) {
-        return col == COL_MONTO_AP || col == COL_VENTAS || col == COL_RETIROS
+        return col == COL_MONTO_AP || col == COL_VENTAS || col == COL_INGRESOS || col == COL_EGRESOS
             || col == COL_ESPERADO || col == COL_MONTO_CIE || col == COL_DIFERENCIA;
     }
 
@@ -274,7 +276,7 @@ public class HistorialCajaFrame extends JInternalFrame {
         tblHistorial.getColumnModel().getColumn(9).setPreferredWidth(100);
         tblHistorial.getColumnModel().getColumn(10).setPreferredWidth(80);
 
-        for (int col : new int[]{COL_MONTO_AP, COL_VENTAS, COL_RETIROS,
+        for (int col : new int[]{COL_MONTO_AP, COL_VENTAS, COL_INGRESOS, COL_EGRESOS,
                                  COL_ESPERADO, COL_MONTO_CIE}) {
             tblHistorial.getColumnModel().getColumn(col).setCellRenderer(new MontoCellRenderer());
         }
@@ -416,6 +418,7 @@ public class HistorialCajaFrame extends JInternalFrame {
                 turno.getFechaCierre(),                       // null si sigue abierto
                 turno.getMontoApertura(),
                 ventas,
+                res.ingresosManuales,                         // sin columna propia en la base: siempre del service
                 retiros,
                 res.esperado,
                 abierto ? null : turno.getMontoCierre(),      // null: todavía no se contó
