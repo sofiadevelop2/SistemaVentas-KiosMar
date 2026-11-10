@@ -3,6 +3,7 @@ package com.kiosco.ui.soporte;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Insets;
@@ -15,6 +16,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSeparator;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 
 /**
  * Piezas de la columna de cobro (total, formas de pago, abonado, saldo y botón principal).
@@ -71,6 +73,17 @@ public final class ColumnaDeCobro {
         b.setPreferredSize(new Dimension(0, 48));
         b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
         b.setEnabled(false); // se habilita cuando hay algo que cobrar o registrar
+        return b;
+    }
+
+    /**
+     * Botón de una forma de pago (Efectivo, Transferencia / QR, Fiado, A cuenta), igual en Venta y
+     * Compra. Con poco margen interno, para que entren tres en la fila sin cortar el texto.
+     */
+    public static JToggleButton botonDeFormaDePago(String texto) {
+        JToggleButton b = new JToggleButton(texto);
+        b.setMargin(new Insets(2, 4, 2, 4));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return b;
     }
 

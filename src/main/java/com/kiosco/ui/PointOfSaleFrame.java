@@ -333,7 +333,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         agregarFila(pie, armarBotonCobrar());
 
         JPanel columna = ColumnaDeCobro.columna(right, pie);
-        columna.setPreferredSize(new Dimension(400, 10)); // mismo ancho aproximado que en Nueva Compra
+        columna.setPreferredSize(new Dimension(450, 10)); // mismo ancho que en Nueva Compra
         return columna;
     }
 
@@ -376,7 +376,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     /** Botón de un medio de pago, con su etiqueta. */
     private void agregarBotonDePago(JPanel cont, MedioPago medio) {
         String forma = medio.getCodigo();
-        JToggleButton b = new JToggleButton(medio.getEtiqueta());
+        JToggleButton b = ColumnaDeCobro.botonDeFormaDePago(medio.getEtiqueta());
         b.addActionListener(e -> activarMedioDePago(forma, b.isSelected()));
         botonesMetodo.put(forma, b);
         cont.add(b);

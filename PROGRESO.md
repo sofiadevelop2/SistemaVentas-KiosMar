@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 183: Nueva Compra como el Punto de Venta: renglones con − cantidad + y X, el mismo producto suma 1, Limpiar en vez de Quitar seleccionado, forma A cuenta (deuda con el proveedor) y Registrar solo cuando las formas cubren el total.
 - 182: Reportes vuelve a abrir (producto con controla vencimiento vacío); el alta rápida guarda controla stock y vencimiento, con migración para los ya cargados; POS sin Cancelar Venta y Vaciar pasa a Limpiar carrito.
 - 181: Lo último cargado arriba en Productos, Categorías, Proveedores, Clientes, Usuarios y Cuentas Corrientes; al crear o editar, la fila queda elegida y a la vista.
 - 180: Venta y Compra con la misma columna de cobro: pie fijo (abonado, vuelto/saldo y botón), botón apagado hasta que haya algo para cobrar o registrar, sin Efectivo automático, descuento siempre a la vista; carrito y compra con lo último arriba; Compra sin Observaciones; una pantalla que falla al abrir ahora avisa.

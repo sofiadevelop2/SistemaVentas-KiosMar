@@ -40,8 +40,6 @@ import java.util.Map;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableColumn;
 
 import static com.kiosco.ui.soporte.ColumnaDeCobro.agregarFila;
 import static com.kiosco.ui.soporte.ColumnaDeCobro.alinearIzquierda;
@@ -60,9 +58,10 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
  *   <li>Arriba: proveedor (con un botón "+" para darlo de alta sin salir), número de factura y
  *       fecha de vencimiento de la deuda.</li>
  *   <li>Izquierda: buscador de productos con sugerencias mientras se escribe, botón "Nuevo (+)" para
- *       crear un producto en el momento y tabla del detalle (lo último agregado, arriba).</li>
- *   <li>Derecha: subtotal, total y forma de pago. Se pueden combinar varias formas (pago mixto);
- *       lo que no se abona queda como saldo a deber al proveedor (cuenta corriente).</li>
+ *       crear un producto en el momento y los renglones de la compra como el carrito del Punto de
+ *       Venta (lo último agregado arriba, − cantidad + y X; "Limpiar" quita todos).</li>
+ *   <li>Derecha: subtotal, total y forma de pago (Efectivo, Transferencia y "A cuenta", que es lo
+ *       que queda a deber al proveedor). Registrar se habilita cuando las formas cubren el total.</li>
  * </ul>
  * <p>
  * Reglas que aplica la pantalla: cantidad y costo mayores a cero, cada pago con monto válido, suma
@@ -94,16 +93,21 @@ public class NuevaCompraFrame extends JInternalFrame {
     // true mientras el sistema escribe un monto sugerido, para no tomarlo como tipeado a mano.
     private boolean suprimirListenerMonto = false;
     private final Map<String, MetodoRow> metodosActivos = new LinkedHashMap<>();
+    /**
+     * "A cuenta": como Fiado en el Punto de Venta, pero con el proveedor. No es un pago: lo que se
+     * pone acá queda como deuda en Cuentas a Pagar. Solo existe en esta pantalla, por eso no está
+     * en MedioPago.
+     */
+    private static final String A_CUENTA = "A_CUENTA";
     private JPanel pMetodosContainer;
 
     // Selector de fecha de vencimiento (se habilita si queda saldo a deber)
     private JSpinner txtFechaVenc;
     private JLabel lblFechaVenc;
 
-    // Detalle de la compra en pantalla. Su fila i corresponde al elemento i de detallesList: se
-    // agregan y quitan siempre juntos para que no se desincronicen.
-    private JTable tableDetalles;
-    private DefaultTableModel tableModel;
+    // Renglones de la compra en pantalla, como el carrito del Punto de Venta: se redibujan desde
+    // detallesList (lo último agregado arriba).
+    private JPanel pRenglones;
 
     // Búsqueda de producto con autocomplete (como el carrito del POS)
     private JTextField txtBuscarProd;
@@ -213,8 +217,8 @@ public class NuevaCompraFrame extends JInternalFrame {
     }
 
     /**
-     * Columna izquierda: buscador de productos y tabla del detalle.
-     * La tabla no es editable: para corregir un renglón se lo quita y se vuelve a agregar.
+     * Columna izquierda: buscador de productos y los renglones de la compra, igual que el carrito
+     * del Punto de Venta: cada uno con − cantidad + y X para quitarlo, y "Limpiar" para vaciar todo.
      */
     private JComponent armarPanelIzquierdo() {
         JPanel left = new JPanel(new BorderLayout(0, 12));
@@ -225,20 +229,20 @@ public class NuevaCompraFrame extends JInternalFrame {
         prod.setLayout(new BorderLayout(0, 8));
 
         txtBuscarProd = new JTextField();
-        JButton btnQuitar = new JButton("Quitar seleccionado");
+        JButton btnLimpiar = new JButton("Limpiar");
 
         // Alta rápida de producto, mismo lugar que en el POS (punto de venta): permite crear un
         // producto que todavía no existe sin abandonar la compra.
         btnNuevoProducto = new JButton("Nuevo (+)");
         Accesibilidad.nombreExplicito(btnNuevoProducto, "Nuevo producto");
         Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");
-        Accesibilidad.nombreExplicito(btnQuitar, "Quitar el producto seleccionado de la compra");
+        Accesibilidad.nombreExplicito(btnLimpiar, "Quitar todos los productos de la compra");
         btnNuevoProducto.setToolTipText("Dar de alta un producto sin salir de la compra");
 
         JPanel prodDerecha = new JPanel(new BorderLayout(6, 0));
         prodDerecha.setOpaque(false);
         prodDerecha.add(btnNuevoProducto, BorderLayout.CENTER);
-        prodDerecha.add(btnQuitar, BorderLayout.EAST);
+        prodDerecha.add(btnLimpiar, BorderLayout.EAST);
 
         JPanel prodTools = new JPanel(new BorderLayout(8, 0));
         prodTools.setOpaque(false);
@@ -251,29 +255,13 @@ public class NuevaCompraFrame extends JInternalFrame {
         prodHead.add(prodTools, BorderLayout.SOUTH);
         prod.add(prodHead, BorderLayout.NORTH);
 
-        String[] cols = {"ID", "Producto", "Cant.", "Costo unit.", "Subtotal"};
-        tableModel = new DefaultTableModel(cols, 0) {
-            @Override public boolean isCellEditable(int row, int col) { return false; }
-        };
-        tableDetalles = new JTable(tableModel);
-        Accesibilidad.nombreExplicito(tableDetalles, "Productos de la compra");
-        // Ocultar columna ID (el usuario no la necesita): igual queda disponible en el modelo de la tabla.
-        TableColumn colId = tableDetalles.getColumnModel().getColumn(0);
-        colId.setMinWidth(0); colId.setMaxWidth(0); colId.setPreferredWidth(0); colId.setWidth(0);
-        // Costo y subtotal con formato de moneda; el modelo guarda el BigDecimal sin formatear.
-        javax.swing.table.DefaultTableCellRenderer moneda = new javax.swing.table.DefaultTableCellRenderer() {
-            @Override protected void setValue(Object valor) {
-                setHorizontalAlignment(RIGHT);
-                setText(valor instanceof BigDecimal ? Formato.moneda((BigDecimal) valor) : String.valueOf(valor));
-            }
-        };
-        tableDetalles.getColumnModel().getColumn(3).setCellRenderer(moneda);
-        tableDetalles.getColumnModel().getColumn(4).setCellRenderer(moneda);
+        pRenglones = new JPanel();
+        pRenglones.setLayout(new BoxLayout(pRenglones, BoxLayout.Y_AXIS));
         configurarAutocompleteProducto();
-        prod.add(new JScrollPane(tableDetalles), BorderLayout.CENTER);
+        prod.add(new JScrollPane(pRenglones), BorderLayout.CENTER);
 
         btnNuevoProducto.addActionListener(e -> crearProducto());
-        btnQuitar.addActionListener(e -> eliminarFila());
+        btnLimpiar.addActionListener(e -> limpiarProductos());
 
         left.add(prod, BorderLayout.CENTER);
         return left;
@@ -329,30 +317,32 @@ public class NuevaCompraFrame extends JInternalFrame {
         agregarFila(pie, btnGuardar);
 
         JPanel columna = ColumnaDeCobro.columna(right, pie);
-        columna.setPreferredSize(new Dimension(400, 10)); // mismo ancho que en el Punto de Venta
+        columna.setPreferredSize(new Dimension(450, 10)); // mismo ancho que en el Punto de Venta
         return columna;
     }
 
     /**
      * Un botón de selección múltiple por cada medio con el que se le paga a un proveedor
-     * ({@link MedioPago#paraCompras()}). Al marcar uno aparece su fila de monto; al desmarcarlo,
-     * desaparece. Lo que no se cubre con pagos queda "a crédito" con el proveedor.
+     * ({@link MedioPago#paraCompras()}) y "A cuenta" (lo que queda a deber). Al marcar uno aparece
+     * su fila de monto; al desmarcarlo, desaparece.
      */
     private JComponent armarBotonesDePago() {
         List<MedioPago> medios = MedioPago.paraCompras();
-        JPanel grid = new JPanel(new GridLayout(1, medios.size(), 6, 0));
+        JPanel grid = new JPanel(new GridLayout(1, medios.size() + 1, 6, 0));
         grid.setOpaque(false);
         for (MedioPago medio : medios) {
             String forma = medio.getCodigo();
-            JToggleButton b = new JToggleButton(medio.getEtiqueta());
-            b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            JToggleButton b = ColumnaDeCobro.botonDeFormaDePago(medio.getEtiqueta());
             b.addActionListener(e -> activarMedioDePago(forma, b.isSelected()));
             togglesPago.put(forma, b);
             grid.add(b);
         }
-        // Botones chicos como en el Punto de Venta, y abajo la explicación de la deuda: lo que no
-        // se paga ahora no se pierde, queda "a cuenta" con el proveedor.
-        JLabel lblDeuda = new JLabel("<html>Lo que no pagues ahora queda como deuda con el proveedor."
+        JToggleButton bCuenta = ColumnaDeCobro.botonDeFormaDePago(etiquetaForma(A_CUENTA));
+        bCuenta.addActionListener(e -> activarMedioDePago(A_CUENTA, bCuenta.isSelected()));
+        togglesPago.put(A_CUENTA, bCuenta);
+        grid.add(bCuenta);
+        // Botones chicos como en el Punto de Venta, y abajo qué significa "A cuenta".
+        JLabel lblDeuda = new JLabel("<html>Lo que pongas A cuenta queda como deuda con el proveedor."
             + " La pagás después desde Cuentas a Pagar.</html>");
         lblDeuda.setFont(Theme.FONT_AYUDA);
         lblDeuda.setForeground(Theme.TEXT_SECONDARY);
@@ -402,9 +392,23 @@ public class NuevaCompraFrame extends JInternalFrame {
 
         JButton btnX = new JButton("X");
         btnX.addActionListener(e -> { togglesPago.get(forma).setSelected(false); activarMedioDePago(forma, false); });
-        JPanel fila = ColumnaDeCobro.filaDeFormaDePago(FormaPago.etiqueta(forma), m.txtMonto, btnX);
+        JPanel fila = ColumnaDeCobro.filaDeFormaDePago(etiquetaForma(forma), m.txtMonto, btnX);
         m.panel = fila;
         return m;
+    }
+
+    /** Texto visible de una forma: "A cuenta" o la etiqueta del medio de pago. */
+    private static String etiquetaForma(String forma) {
+        return A_CUENTA.equals(forma) ? "A cuenta" : FormaPago.etiqueta(forma);
+    }
+
+    /** Lo que se paga de verdad ahora: la suma de las formas activas, sin "A cuenta". */
+    private BigDecimal abonado() {
+        BigDecimal s = BigDecimal.ZERO;
+        for (MetodoRow m : metodosActivos.values()) {
+            if (!A_CUENTA.equals(m.forma)) s = s.add(Formato.importeOCero(m.txtMonto.getText()));
+        }
+        return s;
     }
 
     /** Suma de los montos escritos en las formas activas; un monto vacío o inválido cuenta como cero. */
@@ -454,46 +458,56 @@ public class NuevaCompraFrame extends JInternalFrame {
     }
 
     /**
-     * Recalcula lo abonado, el saldo y el mensaje de ayuda cada vez que cambia el total o un monto.
+     * Recalcula lo abonado, el saldo (deuda) y la línea de estado, y habilita o no Registrar,
+     * con la misma regla que COBRAR en el Punto de Venta:
      * <ul>
-     *   <li>Saldo mayor a cero: queda deuda con el proveedor; se pinta en rojo y se habilita la
-     *       fecha de vencimiento.</li>
-     *   <li>Saldo menor a cero: los pagos superan el total; se avisa en rojo (el guardado lo rechaza).</li>
-     *   <li>Sin pagos: la compra completa queda a deber.</li>
-     *   <li>Saldo cero: pago total.</li>
+     *   <li>Sin productos: nada que registrar.</li>
+     *   <li>Sin formas de pago: "Elegí una forma de pago".</li>
+     *   <li>Las formas no llegan al total: "Falta asignar" (lo que se deba va en "A cuenta").</li>
+     *   <li>Las formas superan el total: se avisa en rojo.</li>
+     *   <li>Cubren el total: "Pago total", "Queda todo a deber" o "Abonás · debés", y se habilita
+     *       Registrar. Si algo queda A cuenta, se habilita la fecha de vencimiento.</li>
      * </ul>
      */
     private void actualizarEstadoDelPago() {
-        BigDecimal abono = sumaMetodos();
+        BigDecimal abono = abonado();
         BigDecimal saldo = totalActual.subtract(abono);
+        BigDecimal asignado = sumaMetodos();
+        BigDecimal sinAsignar = totalActual.subtract(asignado);
         lblAbonado.setText(Formato.moneda(abono));
-        lblSaldo.setText(Formato.moneda(saldo));
-        boolean hayDeuda = saldo.compareTo(BigDecimal.ZERO) > 0;
-        boolean abonaDeMas = saldo.compareTo(BigDecimal.ZERO) < 0;
+        lblSaldo.setText(Formato.moneda(saldo.max(BigDecimal.ZERO)));
+        boolean hayDeuda = saldo.signum() > 0;
         lblSaldo.setForeground(hayDeuda ? ROJO_DEUDA : VERDE_OK);
 
-        txtFechaVenc.setEnabled(hayDeuda);
-        lblFechaVenc.setEnabled(hayDeuda);
+        boolean quedaACuenta = metodosActivos.containsKey(A_CUENTA) && hayDeuda;
+        txtFechaVenc.setEnabled(quedaACuenta);
+        lblFechaVenc.setEnabled(quedaACuenta);
 
-        if (abonaDeMas) {
-            lblHintPago.setText("La suma supera el total por " + Formato.moneda(abono.subtract(totalActual)));
-            lblHintPago.setForeground(ROJO_DEUDA);
-        } else if (totalActual.signum() == 0) {
-            lblHintPago.setText(" "); // compra vacía: todavía no hay nada que pagar ni deber
-        } else if (abono.compareTo(BigDecimal.ZERO) <= 0) {
-            lblHintPago.setText("Queda todo a deber");
-            lblHintPago.setForeground(Theme.TEXT_PRIMARY);
-        } else if (hayDeuda) {
-            lblHintPago.setText("Abonás " + Formato.moneda(abono) + " · debés " + Formato.moneda(saldo));
-            lblHintPago.setForeground(Theme.TEXT_PRIMARY);
+        boolean cubierto = false;
+        if (detallesList.isEmpty()) {
+            estado(" ", Theme.TEXT_PRIMARY); // compra vacía: todavía no hay nada que pagar ni deber
+        } else if (metodosActivos.isEmpty()) {
+            estado("Elegí una forma de pago", ROJO_DEUDA);
+        } else if (sinAsignar.signum() > 0) {
+            estado("Falta asignar " + Formato.moneda(sinAsignar), ROJO_DEUDA);
+        } else if (sinAsignar.signum() < 0) {
+            estado("La suma supera el total por " + Formato.moneda(sinAsignar.negate()), ROJO_DEUDA);
         } else {
-            lblHintPago.setText("Pago total");
-            lblHintPago.setForeground(VERDE_OK);
+            cubierto = true;
+            if (!hayDeuda) estado("Pago total", VERDE_OK);
+            else if (abono.signum() == 0) estado("Queda todo a deber", Theme.TEXT_PRIMARY);
+            else estado("Abonás " + Formato.moneda(abono) + " · debés " + Formato.moneda(saldo), Theme.TEXT_PRIMARY);
         }
 
         btnGuardar.setText("Registrar compra · " + Formato.moneda(totalActual));
-        // Igual que COBRAR: solo con productos cargados y sin pagar de más.
-        btnGuardar.setEnabled(!detallesList.isEmpty() && !abonaDeMas);
+        // Igual que COBRAR: primero los productos, después la forma de pago que cubra el total.
+        btnGuardar.setEnabled(cubierto);
+    }
+
+    /** Escribe la línea de estado del pago con su color. */
+    private void estado(String texto, Color color) {
+        lblHintPago.setText(texto);
+        lblHintPago.setForeground(color);
     }
 
     /** Llena el combo con los proveedores activos (a uno desactivado no se le compra); si falla la lectura, informa el error. */
@@ -630,28 +644,31 @@ public class NuevaCompraFrame extends JInternalFrame {
     /** Oculta la lista de sugerencias, si existe. */
     private void ocultarSugerenciasDeProducto() { if (winBuscarProd != null) winBuscarProd.setVisible(false); }
 
-    /**
-     * Costo que se propone al agregar un producto: el que ya tiene en esta compra (si se agrega
-     * de nuevo), si no su último costo de compra; null si no hay ninguno (producto recién creado).
-     */
+    /** Costo que se propone al agregar un producto: su último costo de compra, o null si no tiene. */
     private BigDecimal costoSugerido(Producto p) {
-        for (CompraDetalle d : detallesList) {
-            if (p.getId() != null && p.getId().equals(d.getProductoId())) return d.getPrecioUnitario();
-        }
         BigDecimal ultimo = p.getPrecioCompra();
         return ultimo != null && ultimo.signum() > 0 ? ultimo : null;
     }
 
     /**
-     * Agrega un renglón a la compra: pide cantidad y costo unitario en un cuadro de diálogo.
+     * Agrega un producto a la compra. Si ya está, suma una unidad. Si no, pide cantidad y costo
+     * unitario en un cuadro de diálogo.
      * El costo se propone con {@link #costoSugerido}; si no hay, queda vacío para escribirlo. Valida que la cantidad sea un
      * entero mayor a cero y el costo mayor a $0 (se acepta coma o punto decimal). El costo se maneja
      * como {@code BigDecimal} para no perder centavos con la aritmética de coma flotante.
-     * El renglón se guarda en {@code detallesList} y en la tabla, y se recalcula el total.
+     * El renglón se guarda arriba de {@code detallesList}, se redibuja y se recalcula el total.
      *
      * @param p producto a comprar
      */
     private void agregarProducto(Producto p) {
+        // Si ya está en la compra, suma una unidad (como en el Punto de Venta), sin volver a preguntar.
+        for (CompraDetalle d : detallesList) {
+            if (p.getId() != null && p.getId().equals(d.getProductoId())) {
+                d.setCantidad(d.getCantidad() + 1);
+                redibujarRenglones();
+                return;
+            }
+        }
         JTextField txtCant   = new JTextField("1", 6);
         BigDecimal costoSugerido = costoSugerido(p);
         JTextField txtPrecio = new JTextField(costoSugerido != null ? costoSugerido.toPlainString() : "", 10);
@@ -687,28 +704,76 @@ public class NuevaCompraFrame extends JInternalFrame {
             det.setPrecioUnitario(precio);
             det.setCantidad(cant);
 
-            // Lo último agregado arriba, en la lista y en la tabla (quedan alineadas por índice).
-            detallesList.add(0, det);
-            tableModel.insertRow(0, new Object[]{
-                p.getId(), p.getNombre(), cant, precio, det.getSubtotal()
-            });
-            calcularTotal();
+            detallesList.add(0, det); // lo último agregado, arriba
+            redibujarRenglones();
 
         } catch (NumberFormatException ex) {
             Avisos.error(this, "Ingrese valores numéricos válidos.");
         }
     }
 
-    /** Quita de la compra el renglón seleccionado (de la lista y de la tabla) y recalcula el total; si no hay selección, avisa. */
-    private void eliminarFila() {
-        int row = tableDetalles.getSelectedRow();
-        if (row >= 0) {
-            detallesList.remove(row);
-            tableModel.removeRow(row);
-            calcularTotal();
-        } else {
-            Avisos.advertencia(this, "Seleccione un producto de la tabla para quitarlo.");
-        }
+    /** "Limpiar": quita todos los productos de la compra (para quitar uno solo está su X). */
+    private void limpiarProductos() {
+        detallesList.clear();
+        redibujarRenglones();
+    }
+
+    /** Vuelve a dibujar los renglones desde {@code detallesList} y recalcula el total. */
+    private void redibujarRenglones() {
+        pRenglones.removeAll();
+        for (CompraDetalle d : detallesList) pRenglones.add(renglon(d));
+        pRenglones.revalidate();
+        pRenglones.repaint();
+        calcularTotal();
+    }
+
+    /**
+     * Un renglón de la compra, como en el carrito del Punto de Venta: nombre, − cantidad +, costo
+     * unitario, subtotal y X. "−" con una sola unidad quita el renglón; al escribir la cantidad y
+     * pulsar Enter, 0 o menos lo quita.
+     */
+    private JPanel renglon(CompraDetalle d) {
+        JPanel fila = new JPanel(new BorderLayout(5, 0));
+        fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        String nombre = d.getProducto() != null ? d.getProducto().getNombre() : "Producto";
+
+        JButton btnMenos = new JButton("−");
+        JTextField txtCant = new JTextField(String.valueOf(d.getCantidad()), 3);
+        txtCant.setHorizontalAlignment(SwingConstants.CENTER);
+        JButton btnMas = new JButton("+");
+        JButton btnX = new JButton("X");
+        Accesibilidad.nombreExplicito(btnMenos, "Restar una unidad de " + nombre);
+        Accesibilidad.nombreExplicito(btnMas, "Sumar una unidad de " + nombre);
+        Accesibilidad.nombreExplicito(txtCant, "Cantidad de " + nombre);
+        Accesibilidad.nombreExplicito(btnX, "Quitar " + nombre + " de la compra");
+
+        btnMenos.addActionListener(e -> {
+            if (d.getCantidad() <= 1) detallesList.remove(d);
+            else d.setCantidad(d.getCantidad() - 1);
+            redibujarRenglones();
+        });
+        btnMas.addActionListener(e -> { d.setCantidad(d.getCantidad() + 1); redibujarRenglones(); });
+        txtCant.addActionListener(e -> {
+            try {
+                int n = Integer.parseInt(txtCant.getText().trim());
+                if (n <= 0) detallesList.remove(d);
+                else d.setCantidad(n);
+            } catch (NumberFormatException ex) { /* se vuelve a mostrar la cantidad anterior */ }
+            redibujarRenglones();
+        });
+        btnX.addActionListener(e -> { detallesList.remove(d); redibujarRenglones(); });
+
+        JPanel pCant = new JPanel(new FlowLayout(FlowLayout.CENTER, 2, 0));
+        pCant.add(btnMenos); pCant.add(txtCant); pCant.add(btnMas);
+        JLabel lblCosto = new JLabel(Formato.moneda(d.getPrecioUnitario()) + " c/u");
+        lblCosto.setForeground(Theme.TEXT_SECONDARY);
+        JLabel lblSub = new JLabel(Formato.moneda(d.getSubtotal()));
+
+        JPanel derecha = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        derecha.add(pCant); derecha.add(lblCosto); derecha.add(lblSub); derecha.add(btnX);
+        fila.add(new JLabel(nombre), BorderLayout.CENTER);
+        fila.add(derecha, BorderLayout.EAST);
+        return fila;
     }
 
     /**
@@ -718,7 +783,9 @@ public class NuevaCompraFrame extends JInternalFrame {
      */
     private void prepararNuevaCompra() {
         detallesList.clear();
-        tableModel.setRowCount(0);
+        pRenglones.removeAll();
+        pRenglones.revalidate();
+        pRenglones.repaint();
         for (String forma : new ArrayList<>(metodosActivos.keySet())) {
             togglesPago.get(forma).setSelected(false);
             activarMedioDePago(forma, false);
@@ -743,7 +810,8 @@ public class NuevaCompraFrame extends JInternalFrame {
      * Registra la compra. Pasos:
      * <ul>
      *   <li>1) Exige al menos un producto y el N° de factura.</li>
-     *   <li>2) Arma un {@code CompraPago} por cada forma activa; cada monto debe ser mayor a cero.</li>
+     *   <li>2) Las formas tienen que sumar el total. Arma un {@code CompraPago} por cada forma
+     *       activa salvo "A cuenta" (eso es el saldo); cada monto debe ser mayor a cero.</li>
      *   <li>3) Verifica que lo abonado no supere el total.</li>
      *   <li>4) Completa la compra (proveedor, factura, total, detalles).</li>
      *   <li>5) Si queda saldo a deber, exige una fecha de vencimiento no anterior a hoy; si no hay
@@ -772,10 +840,16 @@ public class NuevaCompraFrame extends JInternalFrame {
             // 1) Armar los pagos a partir de las formas activas (cada monto debe ser mayor a cero).
             List<CompraPago> pagos = new ArrayList<>();
             BigDecimal abono = BigDecimal.ZERO;
+            if (sumaMetodos().compareTo(totalActual) != 0) {
+                Avisos.advertencia(this, "Las formas de pago tienen que sumar el total ("
+                    + Formato.moneda(totalActual) + "). Lo que quede a deber va en \"A cuenta\".");
+                return;
+            }
             for (MetodoRow m : metodosActivos.values()) {
+                if (A_CUENTA.equals(m.forma)) continue; // no es un pago: queda como saldo de la compra
                 BigDecimal monto = Formato.importeOCero(m.txtMonto.getText());
                 if (monto.compareTo(BigDecimal.ZERO) <= 0) {
-                    Avisos.advertencia(this, "Ingresá un monto válido para " + FormaPago.etiqueta(m.forma) + ".");
+                    Avisos.advertencia(this, "Ingresá un monto válido para " + etiquetaForma(m.forma) + ".");
                     return;
                 }
                 CompraPago cp = new CompraPago();
