@@ -256,6 +256,91 @@ public class PointOfSaleFrameTest {
     }
 
     /**
+     * El monto que sugiere el sistema para una forma de pago (y que nadie tipeó a mano) se
+     * reajusta solo: al quitar otra forma y al cambiar el monto de otra. Antes Fiado quedaba
+     * con el faltante viejo hasta que se lo volvía a tocar.
+     */
+    @Test
+    public void montoSugerido_seReajustaAlQuitarOCambiarOtraForma() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_pos_montos");
+        crearProducto("Galletitas Test Montos", new BigDecimal("1500.00"), 10);
+        com.kiosco.model.Cliente cliente = new com.kiosco.model.Cliente();
+        cliente.setNombre("Cliente");
+        cliente.setApellido("Montos");
+        cliente.setDocumento("30111222");
+        cliente.setTelefono("1155554444");
+        cliente.setActivo(true);
+        cliente = new com.kiosco.service.ClienteService().save(cliente, admin);
+        com.kiosco.model.Cliente elegido = cliente;
+
+        PointOfSaleFrame[] holder = new PointOfSaleFrame[1];
+        SwingUtilities.invokeAndWait(() -> holder[0] = new PointOfSaleFrame(admin));
+        PointOfSaleFrame frame = holder[0];
+        try {
+            JTextField txtBuscarProd = find(frame, JTextField.class).stream()
+                .filter(t -> !(t instanceof JPasswordField))
+                .filter(t -> t.getActionListeners().length > 0)
+                .findFirst().orElseThrow(() -> new AssertionError("Sin campo de producto"));
+            java.lang.reflect.Method elegirCliente =
+                PointOfSaleFrame.class.getDeclaredMethod("seleccionarClienteDelPopup", com.kiosco.model.Cliente.class);
+            elegirCliente.setAccessible(true);
+            SwingUtilities.invokeAndWait(() -> {
+                txtBuscarProd.setText("Galletitas Test Montos");
+                for (java.awt.event.ActionListener l : txtBuscarProd.getActionListeners()) {
+                    l.actionPerformed(new java.awt.event.ActionEvent(txtBuscarProd, 0, ""));
+                }
+                try { elegirCliente.invoke(frame, elegido); } catch (Exception e) { throw new RuntimeException(e); }
+            });
+
+            // Efectivo $500 tipeado a mano; Fiado sugiere el faltante.
+            clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.EFECTIVO);
+            SwingUtilities.invokeAndWait(() -> montoDe(frame, com.kiosco.constants.FormaPago.EFECTIVO).setText("500"));
+            clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE);
+            assertEquals("1000.00", textoDe(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE));
+
+            // Cambiar el efectivo reajusta el fiado sugerido.
+            SwingUtilities.invokeAndWait(() -> montoDe(frame, com.kiosco.constants.FormaPago.EFECTIVO).setText("600"));
+            assertEquals("900.00", textoDe(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE));
+
+            // Quitar el efectivo deja al fiado cubriendo todo el total.
+            clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.EFECTIVO);
+            assertEquals("1500.00", textoDe(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE));
+        } finally {
+            SwingUtilities.invokeAndWait(frame::dispose);
+        }
+    }
+
+    /** Aprieta el botón de esa forma de pago (lo activa o lo quita). */
+    @SuppressWarnings("unchecked")
+    private static void clicEnFormaDePago(PointOfSaleFrame frame, String forma) throws Exception {
+        java.lang.reflect.Field f = PointOfSaleFrame.class.getDeclaredField("botonesMetodo");
+        f.setAccessible(true);
+        JToggleButton boton = ((java.util.Map<String, JToggleButton>) f.get(frame)).get(forma);
+        SwingUtilities.invokeAndWait(boton::doClick);
+    }
+
+    /** Campo de monto de una forma de pago activa. */
+    @SuppressWarnings("unchecked")
+    private static JTextField montoDe(PointOfSaleFrame frame, String forma) {
+        try {
+            java.lang.reflect.Field f = PointOfSaleFrame.class.getDeclaredField("metodosActivos");
+            f.setAccessible(true);
+            Object metodo = ((java.util.Map<String, Object>) f.get(frame)).get(forma);
+            java.lang.reflect.Field campo = metodo.getClass().getDeclaredField("txtMonto");
+            campo.setAccessible(true);
+            return (JTextField) campo.get(metodo);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static String textoDe(PointOfSaleFrame frame, String forma) throws Exception {
+        String[] texto = new String[1];
+        SwingUtilities.invokeAndWait(() -> texto[0] = montoDe(frame, forma).getText());
+        return texto[0];
+    }
+
+    /**
      * El botón COBRAR ocupa todo el ancho de la zona derecha, así el total entra completo.
      * Antes, dentro de un BoxLayout con alineaciones distintas, se dibujaba desde la mitad del
      * panel y el total quedaba cortado ("COBRAR · $...").

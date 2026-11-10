@@ -574,14 +574,22 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         } else {
             MetodoPago m = metodosActivos.remove(forma);
             if (m != null) pMetodosContainer.remove(m.panel);
+            // Lo que cubría la forma quitada lo vuelven a cubrir las sugeridas (no tipeadas a mano).
+            actualizarMontosAutomaticos();
         }
         pMetodosContainer.revalidate(); pMetodosContainer.repaint();
         actualizarEstadoDelCobro();
     }
 
-    /** Cambio en el monto de una forma: si lo tipeó el usuario (y no el sistema), se marca como editado a mano. */
+    /**
+     * Cambio en el monto de una forma. Si lo tipeó el usuario (y no el sistema), se marca como
+     * editado a mano y las demás formas sugeridas se reajustan para cubrir el resto del total.
+     */
     private void alCambiarMonto(MetodoPago m) {
-        if (!suprimirListenerMonto) m.editadoManualmente = true;
+        if (!suprimirListenerMonto) {
+            m.editadoManualmente = true;
+            actualizarMontosAutomaticos();
+        }
         actualizarEstadoDelCobro();
     }
 
