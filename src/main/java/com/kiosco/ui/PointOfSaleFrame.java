@@ -136,9 +136,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      *  editado manualmente apenas aparece. */
     private boolean suprimirListenerMonto = false;
     private JPanel pMetodosContainer;
-    // Abajo de las formas: lo abonado, el vuelto o lo que falta (con su título) y una línea de estado.
+    // Abajo de las formas: lo abonado y el vuelto o lo que falta (con su título).
     private JLabel lblAbonado, lblTituloVuelto, lblVuelto;
-    private JLabel lblEstadoPago;
     private JButton btnCobrar;
 
     // Permite limpiar los pagos cargados en un intento de cobro anterior antes de volver a cargarlos.
@@ -312,10 +311,6 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         lblTituloVuelto = tituloDeSeccion("VUELTO");
         lblVuelto = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 22, Theme.TEXT_OK);
         agregarFila(pie, filaEtiquetaValor(lblTituloVuelto, lblVuelto));
-        pie.add(Box.createVerticalStrut(8));
-        lblEstadoPago = new JLabel(" ");
-        lblEstadoPago.setFont(Theme.FONT_HEADER);
-        agregarFila(pie, alinearIzquierda(lblEstadoPago));
         pie.add(Box.createVerticalStrut(12));
         agregarFila(pie, armarBotonCobrar());
 
@@ -669,12 +664,11 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     /**
-     * Recalcula lo abonado, el vuelto (o lo que falta) y la línea de estado, y habilita o no COBRAR.
+     * Recalcula lo abonado y el vuelto (o lo que falta), y habilita o no COBRAR.
      * <ul>
      *   <li>VUELTO en verde si lo tipeado cubre el total (el excedente se entrega en efectivo);
-     *       FALTA en rojo si no alcanza.</li>
-     *   <li>Estado: "Pago exacto", "Dar vuelto", "Elegí una forma de pago" o, si
-     *       sobra plata en una forma que no es efectivo (SOBRA), que esa forma no da vuelto.</li>
+     *       FALTA en rojo si no alcanza; SOBRA en rojo si sobra en una forma que no da vuelto
+     *       (transferencia o fiado).</li>
      *   <li>COBRAR se habilita si hay carrito, al menos una forma de pago y lo tipeado cubre el
      *       total con la regla de {@link ArmadoPagos} (también con Fiado: se fía lo tipeado).</li>
      * </ul>
@@ -694,29 +688,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         lblVuelto.setText(Formato.moneda(diferencia.abs()));
         lblVuelto.setForeground(falta || sobraSinEfectivo ? Theme.TEXT_DANGER : Theme.TEXT_OK);
 
-        if (carritoVacio) {
-            estado(" ", Theme.TEXT_PRIMARY);
-        } else if (metodosActivos.isEmpty()) {
-            estado("Elegí una forma de pago", Theme.TEXT_DANGER);
-        } else if (falta) {
-            estado(" ", Theme.TEXT_PRIMARY); // lo que falta ya se ve en FALTA, en rojo
-        } else if (!cubierto) {
-            // Sobra, pero no en efectivo: no hay vuelto. El detalle completo sale al tocar COBRAR.
-            estado("Transferencia o fiado de más: no dan vuelto", Theme.TEXT_DANGER);
-        } else if (diferencia.signum() == 0) {
-            estado("Pago exacto", Theme.TEXT_OK);
-        } else {
-            estado("Dar vuelto " + Formato.moneda(diferencia), Theme.TEXT_OK);
-        }
-
         btnCobrar.setText("COBRAR · " + Formato.moneda(total));
         btnCobrar.setEnabled(!carritoVacio && cubierto);
-    }
-
-    /** Escribe la línea de estado del cobro con su color. */
-    private void estado(String texto, Color color) {
-        lblEstadoPago.setText(texto);
-        lblEstadoPago.setForeground(color);
     }
 
     /** Pagos que se guardarían con lo tipeado ahora (ver {@link ArmadoPagos}). */

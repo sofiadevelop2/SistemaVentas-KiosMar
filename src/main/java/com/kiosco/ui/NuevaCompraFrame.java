@@ -122,7 +122,6 @@ public class NuevaCompraFrame extends JInternalFrame {
     private JLabel lblTotal;
     private JLabel lblAbonado;
     private JLabel lblSaldo;
-    private JLabel lblHintPago;
     private JButton btnGuardar;
     // Total de la compra (suma de subtotales). Es la base para calcular lo abonado y el saldo.
     private BigDecimal totalActual = BigDecimal.ZERO;
@@ -284,11 +283,6 @@ public class NuevaCompraFrame extends JInternalFrame {
         pie.add(Box.createVerticalStrut(6));
         lblSaldo = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 22, VERDE_OK);
         agregarFila(pie, filaEtiquetaValor(tituloDeSeccion("SALDO (DEUDA)"), lblSaldo));
-        pie.add(Box.createVerticalStrut(8));
-        lblHintPago = new JLabel(" ");
-        lblHintPago.setFont(Theme.FONT_HEADER);
-        lblHintPago.setForeground(Theme.TEXT_PRIMARY);
-        agregarFila(pie, alinearIzquierda(lblHintPago));
         pie.add(Box.createVerticalStrut(12));
         // Sin botón Cancelar: la ventana ya tiene el suyo para cerrar.
         btnGuardar = ColumnaDeCobro.botonPrincipal("Registrar compra · " + Formato.moneda(BigDecimal.ZERO));
@@ -437,16 +431,10 @@ public class NuevaCompraFrame extends JInternalFrame {
     }
 
     /**
-     * Recalcula lo abonado, el saldo (deuda) y la línea de estado, y habilita o no Registrar,
-     * con la misma regla que COBRAR en el Punto de Venta:
-     * <ul>
-     *   <li>Sin productos: nada que registrar.</li>
-     *   <li>Sin formas de pago: "Elegí una forma de pago".</li>
-     *   <li>Las formas no llegan al total: Registrar apagado (lo que se deba va en "A cuenta").</li>
-     *   <li>Las formas superan el total: se avisa en rojo.</li>
-     *   <li>Cubren el total: "Pago total", "Queda todo a deber" o "Abonás · debés", y se habilita
-     *       Registrar. Si algo queda A cuenta, se habilita la fecha de vencimiento.</li>
-     * </ul>
+     * Recalcula lo abonado y el saldo (deuda), y habilita o no Registrar con la misma regla que
+     * COBRAR en el Punto de Venta: hace falta tener productos y formas de pago que sumen
+     * exactamente el total (lo que se deba va en "A cuenta"). Si algo queda A cuenta, se habilita
+     * la fecha de vencimiento.
      */
     private void actualizarEstadoDelPago() {
         BigDecimal abono = abonado();
@@ -462,31 +450,11 @@ public class NuevaCompraFrame extends JInternalFrame {
         txtFechaVenc.setEnabled(quedaACuenta);
         lblFechaVenc.setEnabled(quedaACuenta);
 
-        boolean cubierto = false;
-        if (detallesList.isEmpty()) {
-            estado(" ", Theme.TEXT_PRIMARY); // compra vacía: todavía no hay nada que pagar ni deber
-        } else if (metodosActivos.isEmpty()) {
-            estado("Elegí una forma de pago", ROJO_DEUDA);
-        } else if (sinAsignar.signum() > 0) {
-            estado(" ", Theme.TEXT_PRIMARY); // lo que falta ya se ve en SALDO; Registrar sigue apagado
-        } else if (sinAsignar.signum() < 0) {
-            estado("La suma supera el total por " + Formato.moneda(sinAsignar.negate()), ROJO_DEUDA);
-        } else {
-            cubierto = true;
-            if (!hayDeuda) estado("Pago total", VERDE_OK);
-            else if (abono.signum() == 0) estado("Queda todo a deber", Theme.TEXT_PRIMARY);
-            else estado("Abonás " + Formato.moneda(abono) + " · debés " + Formato.moneda(saldo), Theme.TEXT_PRIMARY);
-        }
+        // Igual que COBRAR: primero los productos, después formas de pago que sumen el total.
+        boolean cubierto = !detallesList.isEmpty() && !metodosActivos.isEmpty() && sinAsignar.signum() == 0;
 
         btnGuardar.setText("Registrar compra · " + Formato.moneda(totalActual));
-        // Igual que COBRAR: primero los productos, después la forma de pago que cubra el total.
         btnGuardar.setEnabled(cubierto);
-    }
-
-    /** Escribe la línea de estado del pago con su color. */
-    private void estado(String texto, Color color) {
-        lblHintPago.setText(texto);
-        lblHintPago.setForeground(color);
     }
 
     /** Llena el combo con los proveedores activos (a uno desactivado no se le compra); si falla la lectura, informa el error. */

@@ -14,6 +14,7 @@ import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.Formato;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
@@ -51,14 +52,14 @@ import javax.swing.table.TableColumn;
  * <ul>
  *   <li>Lista las compras de un rango de fechas (por defecto, los últimos 6 meses).</li>
  *   <li>Permite filtrar por texto (ID, proveedor, factura o estado) y por estado
- *       (logístico: Recibida / Cancelada; o de pago: Pagada / Pago parcial / Sin pagos).</li>
+ *       (Pagada / Pago parcial / Sin pagos / Cancelada), con una leyenda que explica cada uno.</li>
  *   <li>"Ver Detalle" (o doble clic en una fila) abre {@code DetalleCompraDialog}.</li>
  *   <li>"Anular Compra" cancela la compra y descuenta del stock lo que había ingresado.</li>
  * </ul>
  * Colabora con {@code CompraService}, que valida los permisos: el menú muestra esta
  * pantalla con {@code COMPRAS_HISTORIAL}, y anular exige además {@code COMPRAS_ANULAR}.
- * Las filas con saldo pendiente se pintan en rojo suave (las mismas que muestra Cuentas a Pagar) y
- * las canceladas en gris: ya no se deben.
+ * Cada compra tiene un solo Estado, con su color: Pagada (verde), Pago parcial (ámbar), Sin pagos
+ * (rojo) y Cancelada (gris). Pago parcial y Sin pagos son las que aparecen en Cuentas a Pagar.
  */
 public class HistorialComprasFrame extends JInternalFrame {
 
@@ -81,6 +82,9 @@ public class HistorialComprasFrame extends JInternalFrame {
     private JButton btnVerDetalle;
     /** Filtro por estado logístico o de pago. */
     private JComboBox<String> cmbEstadoFiltro;
+    // Columnas del modelo que pinta el renderer (la 0 es el id oculto).
+    private static final int COL_SALDO = 6;
+    private static final int COL_ESTADO = 7;
     /** Tabla visual de compras; sus datos viven en {@code tableModel}. */
     private JTable tbl;
     /** Datos de la tabla, uno por compra mostrada. La columna ID (0) está oculta pero se usa para identificar la selección. */
@@ -133,13 +137,10 @@ public class HistorialComprasFrame extends JInternalFrame {
         btnAnular.setToolTipText("Revierte el stock que ingresó con esta compra");
         btnLimpiar = new JButton("Limpiar");
         btnVerDetalle = new JButton("Ver Detalle");
-        // Opciones del filtro: estados logísticos (columna Estado) y estados de pago
-        // derivados del saldo (columna Estado Pago). No incluye PENDIENTE porque
-        // toda compra se registra directamente como RECIBIDA, así que ese filtro
-        // nunca devolvería resultados.
+        // Un solo estado por compra (Compra.getEstadoPago): si se le debe algo al proveedor o si
+        // se anuló. "Recibida" no se muestra: toda compra se registra recibida, no distingue nada.
         cmbEstadoFiltro = new JComboBox<>(new String[]{
-            "Todos", EstadoCompra.RECIBIDA, EstadoCompra.CANCELADA,
-            "Pagada", "Pago parcial", "Sin pagos"});
+            "Todos", "Pagada", "Pago parcial", "Sin pagos", "Cancelada"});
     }
 
     /** Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por {@link FilaCompraRenderer}. */
@@ -156,22 +157,40 @@ public class HistorialComprasFrame extends JInternalFrame {
         tableModel.addColumn("Forma Pago");
         tableModel.addColumn("Total");
         tableModel.addColumn("Saldo Pend.");
-        tableModel.addColumn("Estado");        // logístico
-        tableModel.addColumn("Estado Pago");   // derivado de saldo_pendiente
+        tableModel.addColumn("Estado");   // Pagada / Pago parcial / Sin pagos / Cancelada
 
         tbl = new JTable(tableModel);
         tbl.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         // Oculta la columna ID (sigue accesible en el modelo).
         TableColumn colIdCompra = tbl.getColumnModel().getColumn(0);
         colIdCompra.setMinWidth(0); colIdCompra.setMaxWidth(0); colIdCompra.setPreferredWidth(0); colIdCompra.setWidth(0);
-        tbl.getColumnModel().getColumn(7).setCellRenderer(Theme.badgeRenderer()); // Estado
         tbl.setDefaultRenderer(Object.class, new FilaCompraRenderer());
     }
 
+    /** Color de cada estado, el mismo en la tabla y en la leyenda. */
+    private static Color colorDeEstado(String estado) {
+        switch (estado) {
+            case "Pagada":       return Theme.TEXT_OK;
+            case "Pago parcial": return Theme.BADGE_WARNING_TEXT;
+            case "Sin pagos":    return Theme.TEXT_DANGER;
+            default:             return Theme.TEXT_INACTIVE; // Cancelada
+        }
+    }
+
+    /** Qué significa cada estado, para la leyenda de arriba de la tabla. */
+    private static String significado(String estado) {
+        switch (estado) {
+            case "Pagada":       return "no se debe nada";
+            case "Pago parcial": return "se pagó una parte, el resto está en Cuentas a Pagar";
+            case "Sin pagos":    return "se debe todo, está en Cuentas a Pagar";
+            default:             return "anulada, no se debe";
+        }
+    }
+
     /**
-     * Renderer de filas (el "pintor" de cada celda): letra gris si la compra está anulada/cancelada
-     * (no se debe nada); rojo suave si tiene saldo pendiente > 0 (se le debe al proveedor, igual
-     * que en Cuentas a Pagar); blanco en el resto. Así el rojo significa solo "deuda".
+     * Renderer de filas (el "pintor" de cada celda). Todas las filas en blanco: lo que distingue
+     * a cada compra es su Estado, en negrita y con su color (verde, ámbar, rojo o gris). El saldo
+     * pendiente mayor a cero va en rojo. Una cancelada va toda en gris: ya no cuenta.
      * No pinta las filas seleccionadas, para no tapar el color de selección.
      * convertRowIndexToModel traduce la fila de la vista a la del modelo (por si se reordena).
      */
@@ -186,31 +205,26 @@ public class HistorialComprasFrame extends JInternalFrame {
             } else {
                 setHorizontalAlignment(SwingConstants.LEFT);
             }
+            int m = table.convertRowIndexToModel(row);
+            String estado = String.valueOf(tableModel.getValueAt(m, COL_ESTADO));
+            int colModelo = table.convertColumnIndexToModel(col);
+            setFont(colModelo == COL_ESTADO ? Theme.FONT_HEADER : table.getFont());
             if (!isSel) {
-                int m = table.convertRowIndexToModel(row);
-                String estado = (String) tableModel.getValueAt(m, 7);
-                BigDecimal saldo = BigDecimal.ZERO;
-                try {
-                    Object sv = tableModel.getValueAt(m, 6);
-                    if (sv instanceof BigDecimal) saldo = (BigDecimal) sv;
-                    else if (sv != null) saldo = new BigDecimal(sv.toString());
-                } catch (Exception ex) { /* saldo 0 */ }
-
-                if ("ANULADA".equalsIgnoreCase(estado) || EstadoCompra.CANCELADA.equalsIgnoreCase(estado)) {
-                    c.setBackground(Theme.ROW_BACKGROUND);
+                c.setBackground(Theme.ROW_BACKGROUND);
+                if ("Cancelada".equals(estado)) {
                     c.setForeground(Theme.TEXT_INACTIVE);
-                } else if (saldo.compareTo(BigDecimal.ZERO) > 0) {
-                    c.setBackground(Theme.FILA_PELIGRO); // deuda pendiente
+                } else if (colModelo == COL_ESTADO) {
+                    c.setForeground(colorDeEstado(estado));
+                } else if (colModelo == COL_SALDO && value instanceof BigDecimal
+                        && ((BigDecimal) value).signum() > 0) {
                     c.setForeground(Theme.TEXT_DANGER);
                 } else {
-                    c.setBackground(Theme.ROW_BACKGROUND);
                     c.setForeground(Theme.TEXT_PRIMARY);
                 }
             }
             return c;
         }
     }
-    
 
     /**
      * Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones sobre la compra
@@ -232,12 +246,29 @@ public class HistorialComprasFrame extends JInternalFrame {
         pFiltros.add(btnBuscar);
         pFiltros.add(btnLimpiar);
 
+        // Qué significa cada estado, a la vista (en el mismo color que en la tabla).
+        JPanel leyenda = FilaDeControles.panel();
+        leyenda.add(new JLabel("Estados:"));
+        for (String estado : new String[]{"Pagada", "Pago parcial", "Sin pagos", "Cancelada"}) {
+            JLabel l = new JLabel(estado);
+            l.setFont(Theme.FONT_HEADER);
+            l.setForeground(colorDeEstado(estado));
+            leyenda.add(l);
+            JLabel que = new JLabel(significado(estado) + "   ");
+            que.setFont(Theme.FONT_AYUDA);
+            que.setForeground(Theme.TEXT_SECONDARY);
+            leyenda.add(que);
+        }
+
         // Mismo orden que Historial de Ventas: la acción irreversible (Anular) al final.
         barraResumen.agregarAccion(btnVerDetalle);
         barraResumen.agregarAccion(btnAnular);
 
+        JPanel filtrosYLeyenda = new JPanel(new BorderLayout());
+        filtrosYLeyenda.add(pFiltros, BorderLayout.NORTH);
+        filtrosYLeyenda.add(leyenda, BorderLayout.SOUTH);
         JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(pFiltros, BorderLayout.NORTH);
+        arriba.add(filtrosYLeyenda, BorderLayout.NORTH);
         arriba.add(barraResumen, BorderLayout.CENTER);
 
         add(arriba, BorderLayout.NORTH);
@@ -313,13 +344,11 @@ private void cargarDatos() {
                     String.valueOf(c.getId()).contains(texto) ||
                     (c.getProveedor() != null && c.getProveedor().getNombre().toLowerCase().contains(texto)) ||
                     (c.getNumeroFactura() != null && c.getNumeroFactura().toLowerCase().contains(texto)) ||
-                    (c.getEstadoCompra() != null && c.getEstadoCompra().toLowerCase().contains(texto));
+                    c.getEstadoPago().toLowerCase().contains(texto);
 
                 // Filtro por estado (combo).
                 String estadoSel = (String) cmbEstadoFiltro.getSelectedItem();
-                // Coincide por estado logístico (getEstadoCompra) o por estado de pago derivado (getEstadoPago)
                 boolean coincideEstado = estadoSel == null || "Todos".equals(estadoSel)
-                    || (c.getEstadoCompra() != null && c.getEstadoCompra().equalsIgnoreCase(estadoSel))
                     || estadoSel.equalsIgnoreCase(c.getEstadoPago());
 
                 if (coincideTexto && coincideEstado) {
@@ -457,7 +486,6 @@ private void cargarDatos() {
                 c.getFormaPago() != null ? FormaPago.etiqueta(c.getFormaPago()) : "",
                 c.getTotalCompra(),
                 c.getSaldoPendienteOCero(),
-                c.getEstadoCompra(),
                 c.getEstadoPago()
             });
         }

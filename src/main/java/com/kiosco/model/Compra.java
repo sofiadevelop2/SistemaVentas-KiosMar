@@ -179,6 +179,8 @@ public class Compra extends EntidadBase {
      * Es independiente del estado logístico ({@code estadoCompra}): responde "¿le pagué al
      * proveedor?", no "¿llegó la mercadería?". Se deduce así:
      * <ul>
+     *   <li>compra cancelada (anulada): "Cancelada". Su saldo queda en cero, pero no es que se
+     *       haya pagado: ya no se debe porque se anuló.</li>
      *   <li>saldo == 0: "Pagada".</li>
      *   <li>saldo &gt;= total: "Sin pagos" (no se abonó nada).</li>
      *   <li>0 &lt; saldo &lt; total: "Pago parcial".</li>
@@ -187,6 +189,7 @@ public class Compra extends EntidadBase {
      */
     @Transient
     public String getEstadoPago() {
+        if (EstadoCompra.CANCELADA.equalsIgnoreCase(estadoCompra)) return "Cancelada";
         // Se apoya en tieneSaldoPendiente() para que "Pagada" y "tiene saldo" nunca discrepen.
         if (!tieneSaldoPendiente()) return "Pagada";
         BigDecimal total = totalCompra != null ? totalCompra : BigDecimal.ZERO;

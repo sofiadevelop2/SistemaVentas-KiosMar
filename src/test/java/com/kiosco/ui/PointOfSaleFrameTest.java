@@ -312,7 +312,7 @@ public class PointOfSaleFrameTest {
 
     /**
      * Se carga el carrito y se espera a que el cliente diga con qué paga: ninguna forma viene
-     * marcada y COBRAR queda apagado, pidiendo elegir una. Al tocar Efectivo, sugiere el total y
+     * marcada y COBRAR queda apagado. Al tocar Efectivo, sugiere el total y
      * COBRAR se habilita. Además, el carrito muestra arriba el último producto agregado.
      */
     @Test
@@ -355,10 +355,6 @@ public class PointOfSaleFrameTest {
             boolean[] habilitado = new boolean[1];
             SwingUtilities.invokeAndWait(() -> habilitado[0] = cobrar.isEnabled());
             assertFalse("Sin forma de pago COBRAR debería quedar apagado", habilitado[0]);
-            boolean[] pide = new boolean[1];
-            SwingUtilities.invokeAndWait(() -> pide[0] = find(frame, JLabel.class).stream()
-                .anyMatch(l -> "Elegí una forma de pago".equals(l.getText())));
-            assertTrue("Debería pedir que se elija una forma de pago", pide[0]);
 
             clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.EFECTIVO);
             assertEquals("1000.00", textoDe(frame, com.kiosco.constants.FormaPago.EFECTIVO));

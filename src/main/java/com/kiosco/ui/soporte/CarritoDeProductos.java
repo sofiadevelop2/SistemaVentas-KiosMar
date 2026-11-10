@@ -7,6 +7,7 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.math.BigDecimal;
 import java.util.function.IntConsumer;
 
@@ -19,6 +20,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.JViewport;
+import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
@@ -70,7 +72,10 @@ public final class CarritoDeProductos {
         renglones.setBackground(Theme.ROW_BACKGROUND);
         JPanel lista = new JPanel(new BorderLayout());
         lista.add(encabezado(), BorderLayout.NORTH);
-        JScrollPane scroll = new JScrollPane(renglones);
+        // La lista sigue el ancho visible (sin barra horizontal): las columnas quedan siempre
+        // debajo de sus títulos y un nombre largo se corta con "…" en vez de empujar la fila.
+        JScrollPane scroll = new JScrollPane(new AnchoDeLaVista(renglones));
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(null);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         lista.add(scroll, BorderLayout.CENTER);
@@ -154,6 +159,23 @@ public final class CarritoDeProductos {
         renglones.repaint();
         JViewport vista = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, renglones);
         if (vista != null) vista.setViewPosition(new Point(0, 0));
+    }
+
+    /** Envuelve los renglones para que tomen el ancho de lo visible y queden pegados arriba. */
+    private static final class AnchoDeLaVista extends JPanel implements Scrollable {
+        AnchoDeLaVista(JPanel renglones) {
+            super(new BorderLayout());
+            setBackground(Theme.ROW_BACKGROUND);
+            add(renglones, BorderLayout.NORTH);
+        }
+        @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        @Override public int getScrollableUnitIncrement(Rectangle r, int orientacion, int direccion) { return 16; }
+        @Override public int getScrollableBlockIncrement(Rectangle r, int orientacion, int direccion) { return r.height; }
+        @Override public boolean getScrollableTracksViewportWidth() { return true; }
+        @Override public boolean getScrollableTracksViewportHeight() {
+            // Con pocos renglones ocupa todo el alto (fondo blanco); con muchos, aparece la barra vertical.
+            return getParent() instanceof JViewport && getParent().getHeight() > getPreferredSize().height;
+        }
     }
 
     private static JPanel columnasDerecha(JComponent... columnas) {
