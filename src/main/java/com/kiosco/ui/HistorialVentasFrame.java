@@ -27,9 +27,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import javax.swing.JButton;
@@ -72,7 +74,7 @@ public class HistorialVentasFrame extends JInternalFrame {
     /** Service de ventas: consulta, anulación, devoluciones y texto del ticket. */
     private final VentaService ventaService;
 
-    /** Texto libre: se busca en ID, número, cliente, total, estado, tipo y usuario. */
+    /** Texto libre: se busca en número, cliente, total, estado, forma de pago y usuario. */
     private JTextField txtBusquedaGeneral;
     /** Fecha inicial y final del rango consultado (selectores de fecha). */
     private JSpinner spnDesde;
@@ -118,7 +120,9 @@ public class HistorialVentasFrame extends JInternalFrame {
      */
     private void construirPantalla() {
         txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
-        txtBusquedaGeneral.setToolTipText("Buscar en todas las columnas (ID, Número Venta, Cliente, Total, Estado, etc.)");
+        txtBusquedaGeneral.setToolTipText("Busca por número, cliente, total, estado, forma de pago o usuario");
+        // Texto gris dentro del campo vacío (FlatLaf): dice por qué se puede buscar.
+        txtBusquedaGeneral.putClientProperty("JTextField.placeholderText", "Número, cliente, pago, usuario…");
 
         spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
         spnHasta = Theme.dateSpinner(LocalDate.now());
@@ -281,22 +285,17 @@ public class HistorialVentasFrame extends JInternalFrame {
     }
 
     /**
-     * Devuelve la forma de pago principal (la de mayor monto) de la venta; "-" si no hay pagos.
-     * Una venta puede pagarse con varias formas (pago mixto, p. ej. efectivo y fiado), pero
-     * la tabla tiene una sola columna "Pago", así que se muestra la de mayor importe.
-     * Si la consulta falla devuelve "-" en vez de interrumpir el armado de la tabla.
+     * Texto de la columna "Pago": la forma de pago si es una sola; "Mixto" si la venta se pagó
+     * con más de una (por ejemplo efectivo y transferencia), igual que en Historial de Compras;
+     * "-" si no hay pagos. El detalle de cada forma está en el ticket.
      */
-    private String formaPagoPrincipal(List<VentaPago> pagos) {
+    static String formaPagoParaMostrar(List<VentaPago> pagos) {
         if (pagos == null || pagos.isEmpty()) return "-";
-        VentaPago top = pagos.get(0);
-        for (VentaPago vp : pagos) {
-            if (vp.getMonto() != null && (top.getMonto() == null || vp.getMonto().compareTo(top.getMonto()) > 0)) {
-                top = vp;
-            }
-        }
+        Set<String> formas = new LinkedHashSet<>();
+        for (VentaPago vp : pagos) if (vp.getFormaPago() != null) formas.add(vp.getFormaPago());
+        if (formas.isEmpty()) return "-";
         // Texto para el usuario ("Fiado", no el código CUENTA_CORRIENTE que se guarda).
-        return top.getFormaPago() != null
-            ? FormaPago.etiqueta(top.getFormaPago()) : "-";
+        return formas.size() > 1 ? FormaPago.etiqueta(FormaPago.MIXTO) : FormaPago.etiqueta(formas.iterator().next());
     }
 
     /** Oculta una columna del JTable manteniéndola accesible en el modelo. */
@@ -353,7 +352,7 @@ public class HistorialVentasFrame extends JInternalFrame {
                 clienteStr,
                 totalStr,
                 v.getEstadoVenta() != null ? v.getEstadoVenta() : "N/A",
-                formaPagoPrincipal(pagosPorVenta.get(v.getId())),
+                formaPagoParaMostrar(pagosPorVenta.get(v.getId())),
                 usuarioStr
             });
         }
@@ -371,7 +370,7 @@ public class HistorialVentasFrame extends JInternalFrame {
 
     /**
      * Consulta las ventas del rango de fechas (en SQL) y luego filtra en memoria por
-     * el texto de búsqueda general (ID, número, cliente, total, estado, tipo o usuario).
+     * el texto de búsqueda general (número, cliente, total, estado, forma de pago o usuario).
      * El texto no distingue mayúsculas de minúsculas. Si el usuario no tiene permiso de
      * historial, el service rechaza la consulta y se muestra el aviso correspondiente.
      * <p>
@@ -386,37 +385,43 @@ public class HistorialVentasFrame extends JInternalFrame {
         String busqueda = txtBusquedaGeneral.getText().trim().toLowerCase();
         TareaEnSegundoPlano.ejecutar(this, "el historial de ventas",
             () -> {
-                List<Venta> filtradas = filtrar(ventaService.findByFecha(desde, hasta, usuarioActual), busqueda);
+                // Primero los pagos de todas las ventas del rango: el texto también busca por forma de pago.
+                List<Venta> delRango = ventaService.findByFecha(desde, hasta, usuarioActual);
                 Map<Integer, List<VentaPago>> pagos;
                 try {
-                    pagos = ventaService.pagosPorVentas(filtradas.stream()
+                    pagos = ventaService.pagosPorVentas(delRango.stream()
                         .filter(Objects::nonNull).map(Venta::getId)
                         .filter(Objects::nonNull).collect(Collectors.toList()), usuarioActual);
                 } catch (Exception e) {
                     pagos = new HashMap<>(); // la columna "Pago" muestra "-" y el resto se arma igual
                 }
-                return new ResultadoBusqueda(filtradas, pagos);
+                return new ResultadoBusqueda(filtrar(delRango, pagos, busqueda), pagos);
             },
             r -> mostrarEnTabla(r.ventas, r.pagos));
     }
 
-    /** Ventas que contienen el texto (sin distinguir mayúsculas) en ID, número, cliente, total, estado, tipo o usuario. */
-    private static List<Venta> filtrar(List<Venta> todas, String busquedaLower) {
+    /**
+     * Filtra por texto (sin distinguir mayúsculas) en lo que se ve en la tabla: número, cliente,
+     * total, estado, forma de pago (incluido "Mixto") y usuario. No busca por el id interno, que no
+     * se muestra: con él, escribir "5" traía ventas sin relación aparente.
+     */
+    static List<Venta> filtrar(List<Venta> todas, Map<Integer, List<VentaPago>> pagos, String busquedaLower) {
         if (busquedaLower.isEmpty()) return todas;
         List<Venta> filtradas = new ArrayList<>();
         for (Venta v : todas) {
-            if (String.valueOf(v.getId()).contains(busquedaLower) ||
-                (v.getNumeroVenta() != null && v.getNumeroVenta().toLowerCase().contains(busquedaLower)) ||
+            String pago = formaPagoParaMostrar(pagos.get(v.getId())).toLowerCase();
+            if ((v.getNumeroVenta() != null && v.getNumeroVenta().toLowerCase().contains(busquedaLower)) ||
                 (v.getClienteNombre() != null && v.getClienteNombre().toLowerCase().contains(busquedaLower)) ||
                 (v.getTotalVenta() != null && Formato.moneda(v.getTotalVenta()).contains(busquedaLower)) ||
                 (v.getEstadoVenta() != null && v.getEstadoVenta().toLowerCase().contains(busquedaLower)) ||
+                pago.contains(busquedaLower) ||
                 (v.getUsuario() != null && v.getUsuario().getNombreCompleto().toLowerCase().contains(busquedaLower))) {
                 filtradas.add(v);
             }
         }
         return filtradas;
     }
-    
+
     /** Borra el texto de búsqueda, restablece el rango (último mes) y recarga. */
     private void limpiarFiltros() {
         txtBusquedaGeneral.setText("");

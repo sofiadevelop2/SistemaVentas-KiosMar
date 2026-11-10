@@ -8,13 +8,15 @@ import com.kiosco.model.VentaDetalle;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.service.VentaService;
 import com.kiosco.ui.soporte.Avisos;
-import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.Formato;
 
 import java.awt.*;
+import java.math.BigDecimal;
 import java.util.List;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 
@@ -98,10 +100,8 @@ public class DetalleVentaDialog extends JDialog {
         JPanel pHeader = new JPanel(new FlowLayout(FlowLayout.LEFT));
         String cliente = (venta.getClienteNombre() != null && !venta.getClienteNombre().isEmpty())
             ? venta.getClienteNombre() : "Consumidor Final";
-        JLabel lbl = new JLabel("Venta: " + venta.getNumeroVenta()
-            + "    Cliente: " + cliente
-            + "    Estado: " + venta.getEstadoVenta());
-        lbl.setFont(Theme.FONT_RESUMEN);
+        // El número de la venta ya está en el título de la ventana: acá no se repite.
+        JLabel lbl = new JLabel("Cliente: " + cliente + "    Estado: " + venta.getEstadoVenta());
         pHeader.add(lbl);
         add(pHeader, BorderLayout.NORTH);
 
@@ -109,12 +109,21 @@ public class DetalleVentaDialog extends JDialog {
         // El id del detalle no le sirve al usuario, pero hace falta para decirle al
         // service qué ítem se devuelve; por eso se saca de la vista y no del modelo.
         model = new DefaultTableModel(
-            new String[]{"ID", "Producto", "Cant. Original", "Devuelto", "Disponible", "Precio Unit.", "Subtotal"}, 0) {
+            new String[]{"ID", "Producto", "Cantidad", "Devuelto", "Se puede devolver", "Precio Unit.", "Subtotal"}, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         table = new JTable(model);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.removeColumn(table.getColumnModel().getColumn(0)); // oculta "ID" (sigue en el modelo)
+        // Precio y subtotal como plata ("$500,00"); el modelo guarda el BigDecimal.
+        DefaultTableCellRenderer moneda = new DefaultTableCellRenderer() {
+            @Override protected void setValue(Object valor) {
+                setHorizontalAlignment(RIGHT);
+                setText(valor instanceof BigDecimal ? Formato.moneda((BigDecimal) valor) : String.valueOf(valor));
+            }
+        };
+        table.getColumnModel().getColumn(4).setCellRenderer(moneda); // Precio Unit. (vista, sin el ID)
+        table.getColumnModel().getColumn(5).setCellRenderer(moneda); // Subtotal
         add(new JScrollPane(table), BorderLayout.CENTER);
 
         // Footer
@@ -137,7 +146,7 @@ public class DetalleVentaDialog extends JDialog {
     /**
      * Consulta los ítems de la venta (con cantidad devuelta y disponible) y los vuelca
      * en la tabla, reemplazando lo que hubiera. Se vuelve a llamar después de cada
-     * devolución para que las columnas "Devuelto" y "Disponible" se actualicen.
+     * devolución para que las columnas "Devuelto" y "Se puede devolver" se actualicen.
      * Si la consulta falla, avisa con un mensaje de error de carga.
      */
     private void cargarDetalles() {

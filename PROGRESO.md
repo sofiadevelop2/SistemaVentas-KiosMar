@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 186: Historial de Ventas: pago mixto se ve Mixto y Buscar busca por lo que se ve (número, cliente, total, estado, pago, usuario); Detalle de Venta sin el número repetido, columnas Cantidad / Devuelto / Se puede devolver y montos con formato.
 - 185: Sin línea de estado bajo el vuelto/saldo en Venta y Compra; Historial de Compras con un solo Estado (Pagada, Pago parcial, Sin pagos, Cancelada) en colores y con leyenda; una cancelada ya no dice Pagada; carrito sin barra horizontal.
 - 184: Carrito igual en Venta y Compra (CarritoDeProductos): buscador, Nuevo y Limpiar carrito en una fila, columnas Producto/Cantidad/Precio u./Subtotal; sin 'Falta cobrar/asignar'; Historial de Compras: rojo solo las deudas, canceladas en gris.
 - 183: Nueva Compra como el Punto de Venta: renglones con − cantidad + y X, el mismo producto suma 1, Limpiar en vez de Quitar seleccionado, forma A cuenta (deuda con el proveedor) y Registrar solo cuando las formas cubren el total.
