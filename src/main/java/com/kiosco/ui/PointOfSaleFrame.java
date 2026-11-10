@@ -9,6 +9,7 @@ import com.kiosco.model.*;
 import com.kiosco.service.*;
 import com.kiosco.ui.soporte.Accesibilidad;
 import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.CarritoDeProductos;
 import com.kiosco.ui.soporte.ColumnaDeCobro;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
@@ -184,10 +185,9 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         JPanel pTop = new JPanel();
         pTop.setLayout(new BoxLayout(pTop, BoxLayout.Y_AXIS));
         pTop.add(armarPanelCliente());
-        pTop.add(armarPanelProducto());
         p.add(pTop, BorderLayout.NORTH);
 
-        p.add(armarCarrito(), BorderLayout.CENTER);
+        p.add(armarProductos(), BorderLayout.CENTER);
         p.add(armarPieIzquierdo(), BorderLayout.SOUTH);
         return p;
     }
@@ -227,12 +227,13 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         return pCli;
     }
 
-    /** Buscador de producto por nombre o código, con autocompletado, y alta rápida. */
-    private JPanel armarPanelProducto() {
-        JPanel pProd = new JPanel(new BorderLayout(5, 0));
-        pProd.setBorder(new TitledBorder("Buscar Producto"));
+    /**
+     * Tarjeta PRODUCTOS, igual que en Nueva Compra (ver {@link CarritoDeProductos}): buscador por
+     * nombre o código con autocompletado, alta rápida, "Limpiar carrito", encabezado de columnas y
+     * un renglón por producto.
+     */
+    private JPanel armarProductos() {
         txtBuscarProd = new JTextField();
-        txtBuscarProd.setFont(Theme.FONT_ENTRADA_GRANDE);
         txtBuscarProd.addActionListener(e -> buscarProductoEscrito(true));
         autoProd = new Autocomplete<>(txtBuscarProd,
             (pr) -> pr.getNombre() + "   —   " + Formato.moneda(pr.getPrecioVenta()) + "   (stock " + pr.getStockActual() + ")",
@@ -244,27 +245,13 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         });
         JButton btnNuevoProd = new JButton("Nuevo (+)");
         btnNuevoProd.addActionListener(e -> abrirNuevoProducto());
-        Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");
-        Accesibilidad.nombreExplicito(btnNuevoProd, "Nuevo producto");
-        pProd.add(txtBuscarProd, BorderLayout.CENTER);
-        pProd.add(btnNuevoProd, BorderLayout.EAST);
-        pProd.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return pProd;
-    }
-
-    /** Carrito: un renglón por producto (cada uno con su X para quitarlo) y "Limpiar carrito" arriba. */
-    private JPanel armarCarrito() {
-        JPanel pCarrito = new JPanel(new BorderLayout(5, 5));
-        pCarrito.setBorder(new TitledBorder("Carrito"));
-        JPanel pCarritoHeader = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton btnLimpiar = new JButton("Limpiar carrito");
         btnLimpiar.addActionListener(e -> vaciarCarrito());
-        pCarritoHeader.add(btnLimpiar);
-        pCarrito.add(pCarritoHeader, BorderLayout.NORTH);
+        Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");
+        Accesibilidad.nombreExplicito(btnNuevoProd, "Nuevo producto");
+        Accesibilidad.nombreExplicito(btnLimpiar, "Quitar todos los productos del carrito");
         pCarritoRows = new JPanel();
-        pCarritoRows.setLayout(new BoxLayout(pCarritoRows, BoxLayout.Y_AXIS));
-        pCarrito.add(new JScrollPane(pCarritoRows), BorderLayout.CENTER);
-        return pCarrito;
+        return CarritoDeProductos.tarjeta(txtBuscarProd, btnNuevoProd, btnLimpiar, pCarritoRows);
     }
 
     /** Pie: cantidad de unidades. (Sin "Cancelar Venta": hacía lo mismo que "Limpiar carrito".) */
@@ -686,7 +673,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      * <ul>
      *   <li>VUELTO en verde si lo tipeado cubre el total (el excedente se entrega en efectivo);
      *       FALTA en rojo si no alcanza.</li>
-     *   <li>Estado: "Pago exacto", "Dar vuelto", "Falta cobrar", "Elegí una forma de pago" o, si
+     *   <li>Estado: "Pago exacto", "Dar vuelto", "Elegí una forma de pago" o, si
      *       sobra plata en una forma que no es efectivo (SOBRA), que esa forma no da vuelto.</li>
      *   <li>COBRAR se habilita si hay carrito, al menos una forma de pago y lo tipeado cubre el
      *       total con la regla de {@link ArmadoPagos} (también con Fiado: se fía lo tipeado).</li>
@@ -712,7 +699,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         } else if (metodosActivos.isEmpty()) {
             estado("Elegí una forma de pago", Theme.TEXT_DANGER);
         } else if (falta) {
-            estado("Falta cobrar " + Formato.moneda(diferencia.abs()), Theme.TEXT_DANGER);
+            estado(" ", Theme.TEXT_PRIMARY); // lo que falta ya se ve en FALTA, en rojo
         } else if (!cubierto) {
             // Sobra, pero no en efectivo: no hay vuelto. El detalle completo sale al tocar COBRAR.
             estado("Transferencia o fiado de más: no dan vuelto", Theme.TEXT_DANGER);
@@ -868,61 +855,35 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
             items += d.getCantidad();
             pCarritoRows.add(filaCarrito(index, d));
         }
-        pCarritoRows.revalidate();
-        pCarritoRows.repaint();
+        CarritoDeProductos.mostrarDesdeArriba(pCarritoRows);
         lblContadorItems.setText("Items: " + items);
         actualizarEstadoDelCobro(); // habilita/inhabilita COBRAR según carrito
     }
 
     /**
-     * Dibuja un renglón del carrito: nombre, controles de cantidad, subtotal y botón de quitar.
+     * Dibuja un renglón del carrito: nombre, controles de cantidad, precio unitario, subtotal y X (ver CarritoDeProductos).
      * "−" con una sola unidad quita el renglón; "+" pasa por el presenter, que valida stock; al
      * escribir la cantidad y pulsar Enter, 0 o menos quita el renglón y, si el producto controla
      * stock, no se acepta una cantidad mayor a la existencia (el service vuelve a verificar al cobrar).
      */
     private JPanel filaCarrito(int index, VentaDetalle d) {
-        JPanel fila = new JPanel(new BorderLayout(5, 0));
-        fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-
-        JLabel lblNom = new JLabel(d.getProducto() != null ? d.getProducto().getNombre() : "Producto");
-
-        JPanel pCant = new JPanel(new FlowLayout(FlowLayout.CENTER, 2, 0));
-        String nombreProd = lblNom.getText();
-        JButton btnMenos = new JButton("−");
-        JTextField txtCant = new JTextField(String.valueOf(d.getCantidad()), 3);
-        txtCant.setHorizontalAlignment(SwingConstants.CENTER);
-        JButton btnMas = new JButton("+");
-        Accesibilidad.nombreExplicito(btnMenos, "Restar una unidad de " + nombreProd);
-        Accesibilidad.nombreExplicito(btnMas, "Sumar una unidad de " + nombreProd);
-        Accesibilidad.nombreExplicito(txtCant, "Cantidad de " + nombreProd);
-        btnMenos.addActionListener(e -> {
-            if (d.getCantidad() <= 1) presenter.quitarArticulo(index);
-            else { d.setCantidad(d.getCantidad() - 1); recalcularTotales(); }
-        });
-        btnMas.addActionListener(e -> presenter.agregarProductoSeleccionado(d.getProducto()));
-        txtCant.addActionListener(e -> {
-            try {
-                int n = Integer.parseInt(txtCant.getText().trim());
+        Producto producto = d.getProducto();
+        String nombre = producto != null ? producto.getNombre() : "Producto";
+        return CarritoDeProductos.renglon(nombre, d.getCantidad(), d.getPrecioUnitario(), d.getSubtotal(),
+            () -> {
+                if (d.getCantidad() <= 1) presenter.quitarArticulo(index);
+                else { d.setCantidad(d.getCantidad() - 1); recalcularTotales(); }
+            },
+            () -> presenter.agregarProductoSeleccionado(producto),
+            n -> {
                 if (n <= 0) { presenter.quitarArticulo(index); return; }
-                if (Boolean.TRUE.equals(d.getProducto().getControlaStock()) && n > d.getProducto().getStockActual()) {
-                    mostrarError("Stock insuficiente (disponible " + d.getProducto().getStockActual() + ")."); txtCant.setText(String.valueOf(d.getCantidad())); return;
+                if (Boolean.TRUE.equals(producto.getControlaStock()) && n > producto.getStockActual()) {
+                    mostrarError("Stock insuficiente (disponible " + producto.getStockActual() + ").");
+                    return;
                 }
                 d.setCantidad(n); recalcularTotales();
-            } catch (NumberFormatException ex) { txtCant.setText(String.valueOf(d.getCantidad())); }
-        });
-        pCant.add(btnMenos); pCant.add(txtCant); pCant.add(btnMas);
-
-        JLabel lblSub = new JLabel(Formato.moneda(d.getSubtotal()));
-        JButton btnX = new JButton("X");
-        Accesibilidad.nombreExplicito(btnX, "Quitar " + nombreProd + " del carrito");
-        btnX.addActionListener(e -> presenter.quitarArticulo(index));
-
-        JPanel pRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
-        pRight.add(pCant); pRight.add(lblSub); pRight.add(btnX);
-
-        fila.add(lblNom, BorderLayout.CENTER);
-        fila.add(pRight, BorderLayout.EAST);
-        return fila;
+            },
+            () -> presenter.quitarArticulo(index));
     }
 
     // Deja el buscador de producto vacío y con el cursor, listo para el próximo artículo o lectura de código.

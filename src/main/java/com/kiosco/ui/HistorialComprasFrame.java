@@ -57,7 +57,8 @@ import javax.swing.table.TableColumn;
  * </ul>
  * Colabora con {@code CompraService}, que valida los permisos: el menú muestra esta
  * pantalla con {@code COMPRAS_HISTORIAL}, y anular exige además {@code COMPRAS_ANULAR}.
- * Las filas con saldo pendiente se pintan en rojo suave y las canceladas en rojo.
+ * Las filas con saldo pendiente se pintan en rojo suave (las mismas que muestra Cuentas a Pagar) y
+ * las canceladas en gris: ya no se deben.
  */
 public class HistorialComprasFrame extends JInternalFrame {
 
@@ -168,8 +169,9 @@ public class HistorialComprasFrame extends JInternalFrame {
     }
 
     /**
-     * Renderer de filas (el "pintor" de cada celda): rojo si la compra está anulada/cancelada;
-     * rojo suave si tiene saldo pendiente > 0 (se le debe al proveedor); blanco en el resto.
+     * Renderer de filas (el "pintor" de cada celda): letra gris si la compra está anulada/cancelada
+     * (no se debe nada); rojo suave si tiene saldo pendiente > 0 (se le debe al proveedor, igual
+     * que en Cuentas a Pagar); blanco en el resto. Así el rojo significa solo "deuda".
      * No pinta las filas seleccionadas, para no tapar el color de selección.
      * convertRowIndexToModel traduce la fila de la vista a la del modelo (por si se reordena).
      */
@@ -195,8 +197,8 @@ public class HistorialComprasFrame extends JInternalFrame {
                 } catch (Exception ex) { /* saldo 0 */ }
 
                 if ("ANULADA".equalsIgnoreCase(estado) || EstadoCompra.CANCELADA.equalsIgnoreCase(estado)) {
-                    c.setBackground(Theme.FILA_PELIGRO);
-                    c.setForeground(Theme.TEXT_DANGER);
+                    c.setBackground(Theme.ROW_BACKGROUND);
+                    c.setForeground(Theme.TEXT_INACTIVE);
                 } else if (saldo.compareTo(BigDecimal.ZERO) > 0) {
                     c.setBackground(Theme.FILA_PELIGRO); // deuda pendiente
                     c.setForeground(Theme.TEXT_DANGER);

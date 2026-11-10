@@ -13,6 +13,7 @@ import com.kiosco.service.ProductoService;
 import com.kiosco.service.ProveedorService;
 import com.kiosco.ui.soporte.Accesibilidad;
 import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.CarritoDeProductos;
 import com.kiosco.ui.soporte.ColumnaDeCobro;
 import com.kiosco.ui.soporte.Formularios;
 import com.kiosco.ui.soporte.Theme;
@@ -59,7 +60,7 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
  *       fecha de vencimiento de la deuda.</li>
  *   <li>Izquierda: buscador de productos con sugerencias mientras se escribe, botón "Nuevo (+)" para
  *       crear un producto en el momento y los renglones de la compra como el carrito del Punto de
- *       Venta (lo último agregado arriba, − cantidad + y X; "Limpiar" quita todos).</li>
+ *       Venta (lo último agregado arriba, − cantidad + y X; "Limpiar carrito" quita todos).</li>
  *   <li>Derecha: subtotal, total y forma de pago (Efectivo, Transferencia y "A cuenta", que es lo
  *       que queda a deber al proveedor). Registrar se habilita cuando las formas cubren el total.</li>
  * </ul>
@@ -218,47 +219,25 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     /**
      * Columna izquierda: buscador de productos y los renglones de la compra, igual que el carrito
-     * del Punto de Venta: cada uno con − cantidad + y X para quitarlo, y "Limpiar" para vaciar todo.
+     * del Punto de Venta: cada uno con − cantidad + y X para quitarlo, y "Limpiar carrito" para vaciar todo.
      */
     private JComponent armarPanelIzquierdo() {
         JPanel left = new JPanel(new BorderLayout(0, 12));
         left.setOpaque(false);
 
-        // Card PRODUCTOS
-        JPanel prod = tarjeta();
-        prod.setLayout(new BorderLayout(0, 8));
-
+        // Tarjeta PRODUCTOS, igual que el carrito del Punto de Venta (ver CarritoDeProductos).
         txtBuscarProd = new JTextField();
-        JButton btnLimpiar = new JButton("Limpiar");
-
-        // Alta rápida de producto, mismo lugar que en el POS (punto de venta): permite crear un
-        // producto que todavía no existe sin abandonar la compra.
+        JButton btnLimpiar = new JButton("Limpiar carrito");
+        // Alta rápida de producto, mismo lugar que en el POS: permite crear un producto que todavía
+        // no existe sin abandonar la compra.
         btnNuevoProducto = new JButton("Nuevo (+)");
         Accesibilidad.nombreExplicito(btnNuevoProducto, "Nuevo producto");
         Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");
         Accesibilidad.nombreExplicito(btnLimpiar, "Quitar todos los productos de la compra");
         btnNuevoProducto.setToolTipText("Dar de alta un producto sin salir de la compra");
-
-        JPanel prodDerecha = new JPanel(new BorderLayout(6, 0));
-        prodDerecha.setOpaque(false);
-        prodDerecha.add(btnNuevoProducto, BorderLayout.CENTER);
-        prodDerecha.add(btnLimpiar, BorderLayout.EAST);
-
-        JPanel prodTools = new JPanel(new BorderLayout(8, 0));
-        prodTools.setOpaque(false);
-        prodTools.add(txtBuscarProd, BorderLayout.CENTER);
-        prodTools.add(prodDerecha, BorderLayout.EAST);
-
-        JPanel prodHead = new JPanel(new BorderLayout(0, 8));
-        prodHead.setOpaque(false);
-        prodHead.add(tituloDeSeccion("PRODUCTOS"), BorderLayout.NORTH);
-        prodHead.add(prodTools, BorderLayout.SOUTH);
-        prod.add(prodHead, BorderLayout.NORTH);
-
         pRenglones = new JPanel();
-        pRenglones.setLayout(new BoxLayout(pRenglones, BoxLayout.Y_AXIS));
+        JPanel prod = CarritoDeProductos.tarjeta(txtBuscarProd, btnNuevoProducto, btnLimpiar, pRenglones);
         configurarAutocompleteProducto();
-        prod.add(new JScrollPane(pRenglones), BorderLayout.CENTER);
 
         btnNuevoProducto.addActionListener(e -> crearProducto());
         btnLimpiar.addActionListener(e -> limpiarProductos());
@@ -463,7 +442,7 @@ public class NuevaCompraFrame extends JInternalFrame {
      * <ul>
      *   <li>Sin productos: nada que registrar.</li>
      *   <li>Sin formas de pago: "Elegí una forma de pago".</li>
-     *   <li>Las formas no llegan al total: "Falta asignar" (lo que se deba va en "A cuenta").</li>
+     *   <li>Las formas no llegan al total: Registrar apagado (lo que se deba va en "A cuenta").</li>
      *   <li>Las formas superan el total: se avisa en rojo.</li>
      *   <li>Cubren el total: "Pago total", "Queda todo a deber" o "Abonás · debés", y se habilita
      *       Registrar. Si algo queda A cuenta, se habilita la fecha de vencimiento.</li>
@@ -489,7 +468,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         } else if (metodosActivos.isEmpty()) {
             estado("Elegí una forma de pago", ROJO_DEUDA);
         } else if (sinAsignar.signum() > 0) {
-            estado("Falta asignar " + Formato.moneda(sinAsignar), ROJO_DEUDA);
+            estado(" ", Theme.TEXT_PRIMARY); // lo que falta ya se ve en SALDO; Registrar sigue apagado
         } else if (sinAsignar.signum() < 0) {
             estado("La suma supera el total por " + Formato.moneda(sinAsignar.negate()), ROJO_DEUDA);
         } else {
@@ -712,7 +691,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
     }
 
-    /** "Limpiar": quita todos los productos de la compra (para quitar uno solo está su X). */
+    /** "Limpiar carrito": quita todos los productos de la compra (para quitar uno solo está su X). */
     private void limpiarProductos() {
         detallesList.clear();
         redibujarRenglones();
@@ -722,8 +701,7 @@ public class NuevaCompraFrame extends JInternalFrame {
     private void redibujarRenglones() {
         pRenglones.removeAll();
         for (CompraDetalle d : detallesList) pRenglones.add(renglon(d));
-        pRenglones.revalidate();
-        pRenglones.repaint();
+        CarritoDeProductos.mostrarDesdeArriba(pRenglones);
         calcularTotal();
     }
 
@@ -733,47 +711,20 @@ public class NuevaCompraFrame extends JInternalFrame {
      * pulsar Enter, 0 o menos lo quita.
      */
     private JPanel renglon(CompraDetalle d) {
-        JPanel fila = new JPanel(new BorderLayout(5, 0));
-        fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         String nombre = d.getProducto() != null ? d.getProducto().getNombre() : "Producto";
-
-        JButton btnMenos = new JButton("−");
-        JTextField txtCant = new JTextField(String.valueOf(d.getCantidad()), 3);
-        txtCant.setHorizontalAlignment(SwingConstants.CENTER);
-        JButton btnMas = new JButton("+");
-        JButton btnX = new JButton("X");
-        Accesibilidad.nombreExplicito(btnMenos, "Restar una unidad de " + nombre);
-        Accesibilidad.nombreExplicito(btnMas, "Sumar una unidad de " + nombre);
-        Accesibilidad.nombreExplicito(txtCant, "Cantidad de " + nombre);
-        Accesibilidad.nombreExplicito(btnX, "Quitar " + nombre + " de la compra");
-
-        btnMenos.addActionListener(e -> {
-            if (d.getCantidad() <= 1) detallesList.remove(d);
-            else d.setCantidad(d.getCantidad() - 1);
-            redibujarRenglones();
-        });
-        btnMas.addActionListener(e -> { d.setCantidad(d.getCantidad() + 1); redibujarRenglones(); });
-        txtCant.addActionListener(e -> {
-            try {
-                int n = Integer.parseInt(txtCant.getText().trim());
+        return CarritoDeProductos.renglon(nombre, d.getCantidad(), d.getPrecioUnitario(), d.getSubtotal(),
+            () -> {
+                if (d.getCantidad() <= 1) detallesList.remove(d);
+                else d.setCantidad(d.getCantidad() - 1);
+                redibujarRenglones();
+            },
+            () -> { d.setCantidad(d.getCantidad() + 1); redibujarRenglones(); },
+            n -> {
                 if (n <= 0) detallesList.remove(d);
                 else d.setCantidad(n);
-            } catch (NumberFormatException ex) { /* se vuelve a mostrar la cantidad anterior */ }
-            redibujarRenglones();
-        });
-        btnX.addActionListener(e -> { detallesList.remove(d); redibujarRenglones(); });
-
-        JPanel pCant = new JPanel(new FlowLayout(FlowLayout.CENTER, 2, 0));
-        pCant.add(btnMenos); pCant.add(txtCant); pCant.add(btnMas);
-        JLabel lblCosto = new JLabel(Formato.moneda(d.getPrecioUnitario()) + " c/u");
-        lblCosto.setForeground(Theme.TEXT_SECONDARY);
-        JLabel lblSub = new JLabel(Formato.moneda(d.getSubtotal()));
-
-        JPanel derecha = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        derecha.add(pCant); derecha.add(lblCosto); derecha.add(lblSub); derecha.add(btnX);
-        fila.add(new JLabel(nombre), BorderLayout.CENTER);
-        fila.add(derecha, BorderLayout.EAST);
-        return fila;
+                redibujarRenglones();
+            },
+            () -> { detallesList.remove(d); redibujarRenglones(); });
     }
 
     /**
