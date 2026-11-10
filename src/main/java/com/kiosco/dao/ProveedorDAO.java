@@ -202,6 +202,15 @@ public class ProveedorDAO {
      * @return {@code true} si hay al menos una compra pendiente
      * @throws SQLException si falla la consulta
      */
+    /** Indica si el proveedor está asignado a algún producto activo (está en uso). */
+    public boolean tieneProductosActivos(Integer proveedorId) throws SQLException {
+        return BaseDeDatos.leer("Error en tieneProductosActivos proveedor", em ->
+            em.createQuery(
+                "SELECT COUNT(p) FROM Producto p WHERE p.proveedor.id = :id AND p.activo = true", Long.class)
+                .setParameter("id", proveedorId)
+                .getSingleResult() > 0);
+    }
+
     public boolean tieneComprasPendientes(Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneComprasPendientes proveedor", em ->
             em.createQuery(

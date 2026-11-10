@@ -209,4 +209,46 @@ public class ProveedorServiceEstadoTest {
         assertTrue(activos.contains(activo));
         assertFalse("Un proveedor desactivado no se ofrece para elegir", activos.contains(deBaja));
     }
+
+    /** Deja un producto activo asignado al proveedor. */
+    private void asignarProductoActivo(Proveedor proveedor) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Producto p = new Producto();
+            p.setNombre("Producto de " + proveedor.getNombre());
+            p.setCodigoBarras("P" + System.nanoTime());
+            p.setPrecioVenta(new BigDecimal("100.00"));
+            p.setStockActual(0);
+            p.setProveedor(em.find(Proveedor.class, proveedor.getId()));
+            p.setActivo(true);
+            em.persist(p);
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
+    }
+
+    @Test
+    public void desactivar_conProductoActivo_seRechazaPorElBotonYPorLaFicha() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_prov_en_uso");
+        Proveedor proveedor = crearProveedor("Proveedor en uso");
+        asignarProductoActivo(proveedor);
+        try {
+            proveedorService.cambiarEstado(proveedor.getId(), false, admin);
+            fail("Con productos activos no se desactiva");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage().contains("productos activos"));
+        }
+        Proveedor ficha = proveedorService.findById(proveedor.getId());
+        ficha.setCuit("20-12345678-6");
+        ficha.setActivo(false);   // destildar "Activo" en la ficha
+        try {
+            proveedorService.save(ficha, admin);
+            fail("Por la ficha tampoco");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage().contains("productos activos"));
+        }
+        assertTrue(estaActivo(proveedor.getId()));
+    }
 }

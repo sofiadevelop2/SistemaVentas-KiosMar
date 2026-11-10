@@ -315,6 +315,12 @@ public class UsuarioService {
 
         // Duplicados
         validarDuplicados(usuario);
+
+        // Destildar "Activo" en la ficha es desactivar: mismas reglas que el botón de baja.
+        if (usuario.getId() != null && !usuario.isActivo()) {
+            Usuario enBase = usuarioDAO.findById(usuario.getId());
+            if (enBase != null && enBase.isActivo()) validarQueSePuedaDesactivar(usuario.getId(), usuarioActual);
+        }
         
         // Hash de contraseña: nunca se guarda el texto, solo su hash BCrypt
         boolean esNuevo = usuario.getId() == null;
@@ -498,6 +504,22 @@ public class UsuarioService {
     }
     
     /**
+     * Un usuario en uso no se desactiva: ni uno mismo (se quedaría afuera del sistema) ni quien
+     * tiene la caja abierta (su turno quedaría sin poder cerrarse). Vale para el botón y la ficha.
+     *
+     * @throws IllegalStateException si es el propio usuario o tiene la caja abierta
+     */
+    private void validarQueSePuedaDesactivar(Integer id, Usuario usuarioActual) throws SQLException {
+        if (usuarioActual != null && id.equals(usuarioActual.getId()))
+            throw new IllegalStateException("No podés desactivar tu propio usuario.");
+        CajaTurno turnoAbierto = caja().getTurnoActivo();
+        if (turnoAbierto != null && turnoAbierto.getUsuario() != null
+                && id.equals(turnoAbierto.getUsuario().getId()))
+            throw new IllegalStateException(
+                "No se puede desactivar: el usuario tiene la caja abierta. Debe cerrarla primero.");
+    }
+
+    /**
      * Activa o desactiva un usuario (baja lógica: no puede ingresar, pero se conserva su
      * historial de ventas y auditoría). Invalida su caché de permisos.
      *
@@ -506,6 +528,7 @@ public class UsuarioService {
      */
     public void cambiarEstado(Integer id, boolean activo, Usuario usuarioActual) throws SQLException {
         exigirGestionUsuarios(usuarioActual, "activar o desactivar usuarios");
+        if (!activo) validarQueSePuedaDesactivar(id, usuarioActual);
         usuarioDAO.cambiarEstado(id, activo);
         GestorDePermisos.instancia().olvidarPermisosDe(id);
         Usuario afectado = usuarioDAO.findById(id);

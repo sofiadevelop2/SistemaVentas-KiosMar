@@ -154,4 +154,19 @@ public class CategoriaServiceTest {
         assertTrue(activas.contains(activa));
         assertFalse("Una categoría desactivada no se ofrece para elegir", activas.contains(deBaja));
     }
+
+    @Test
+    public void desactivarPorLaFicha_conProductoActivo_rechaza() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_cat6");
+        Categoria categoria = crearCategoria("En uso", admin);
+        crearProducto(categoria, true);
+        categoria.setActiva(false);   // destildar "Activa" en la ficha
+        try {
+            categoriaService.save(categoria, admin);
+            fail("Por la ficha tampoco se desactiva una categoría con productos activos");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage().contains("productos activos"));
+        }
+        assertTrue(categoriaService.findById(categoria.getId()).isActiva());
+    }
 }

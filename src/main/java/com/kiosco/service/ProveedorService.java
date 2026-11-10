@@ -137,8 +137,14 @@ public class ProveedorService {
         validarFormato(proveedor);
         validarDuplicados(proveedor);
         
-        // 3) Guardar y auditar
+        // 3) Destildar "Activo" en la ficha es desactivar: mismas reglas que el botón de baja.
         boolean esNuevo = proveedor.getId() == null;
+        if (!esNuevo && !proveedor.isActivo()) {
+            Proveedor enBase = proveedorDAO.findById(proveedor.getId());
+            if (enBase != null && enBase.isActivo()) validarQueSePuedaDesactivar(proveedor.getId());
+        }
+
+        // 4) Guardar y auditar
         proveedorDAO.save(proveedor);
         
         auditoriaService.registrarAccion(usuario,
@@ -148,6 +154,23 @@ public class ProveedorService {
         return proveedor;
     }
     
+    /**
+     * Un proveedor en uso no se desactiva: ni con productos activos asignados (quedarían
+     * con un proveedor que ya no se ofrece) ni con compras sin pagar. Vale para el botón de
+     * baja y para la ficha. Las compras viejas ya pagadas no impiden desactivarlo.
+     *
+     * @throws IllegalStateException si tiene productos activos o compras pendientes
+     */
+    private void validarQueSePuedaDesactivar(Integer proveedorId) throws SQLException {
+        if (proveedorDAO.tieneProductosActivos(proveedorId))
+            throw new IllegalStateException(
+                "No se puede desactivar: el proveedor tiene productos activos. " +
+                "Asigná otro proveedor o desactivá los productos primero.");
+        if (proveedorDAO.tieneComprasPendientes(proveedorId))
+            throw new IllegalStateException(
+                "No se puede desactivar: el proveedor tiene compras pendientes de pago.");
+    }
+
     /**
      * Cambia el estado activo/inactivo de un proveedor (baja lógica: la fila se conserva
      * junto con su historial de compras). Se audita la acción.
@@ -163,13 +186,7 @@ public class ProveedorService {
     public void cambiarEstado(Integer proveedorId, boolean activar, Usuario usuario) throws SQLException {
         usuarioService.exigirPermiso(usuario, Permisos.PROVEEDORES_GESTION,
             "No tiene permiso para activar o desactivar proveedores.");
-        if (!activar) {
-            // Solo desactivar tiene restricción: se consulta si hay compras pendientes.
-            boolean tieneDeuda = proveedorDAO.tieneComprasPendientes(proveedorId);
-            if (tieneDeuda)
-                throw new IllegalStateException(
-                    "No se puede desactivar: el proveedor tiene compras pendientes de pago.");
-        }
+        if (!activar) validarQueSePuedaDesactivar(proveedorId);
         
         proveedorDAO.cambiarEstado(proveedorId, activar);
         

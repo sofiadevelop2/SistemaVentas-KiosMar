@@ -141,6 +141,11 @@ public class CategoriaService {
         validarDuplicados(categoria);
 
         boolean esNueva = categoria.getId() == null;
+        // Destildar "Activa" en la ficha es desactivar: mismas reglas que el botón de baja.
+        if (!esNueva && !categoria.isActiva()) {
+            Categoria enBase = categoriaDAO.findById(categoria.getId());
+            if (enBase != null && enBase.isActiva()) validarQueSePuedaDesactivar(categoria.getId());
+        }
         categoriaDAO.save(categoria);
 
         auditoriaService.registrarAccion(usuario,
@@ -148,6 +153,19 @@ public class CategoriaService {
             "categorias", "Categoría: " + categoria.getNombre());
 
         return categoria;
+    }
+
+    /**
+     * Una categoría en uso no se desactiva: si tiene productos activos, quedarían colgando
+     * de una categoría que ya no se ofrece. Vale para el botón de baja y para la ficha.
+     *
+     * @throws IllegalStateException si tiene productos activos
+     */
+    private void validarQueSePuedaDesactivar(Integer categoriaId) throws SQLException {
+        if (categoriaDAO.tieneProductosActivos(categoriaId))
+            throw new IllegalStateException(
+                "No se puede desactivar: la categoría tiene productos activos. " +
+                "Desactivá los productos primero o pasalos a otra categoría.");
     }
 
     /**
@@ -164,12 +182,7 @@ public class CategoriaService {
         usuarioService.exigirPermiso(usuario, Permisos.CATEGORIAS_GESTION,
             "No tiene permiso para activar o desactivar categorias.");
 
-        if (!activar) {
-            if (categoriaDAO.tieneProductosActivos(categoriaId))
-                throw new IllegalStateException(
-                    "No se puede desactivar: la categoría tiene productos activos. " +
-                    "Desactivá los productos primero.");
-        }
+        if (!activar) validarQueSePuedaDesactivar(categoriaId);
 
         categoriaDAO.cambiarEstado(categoriaId, activar);
         auditoriaService.registrarAccion(usuario,

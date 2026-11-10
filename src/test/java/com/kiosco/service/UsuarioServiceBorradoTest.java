@@ -45,6 +45,8 @@ public class UsuarioServiceBorradoTest {
             em.createNativeQuery("DELETE FROM auditoria").executeUpdate();
             em.createNativeQuery("DELETE FROM movimientos_stock").executeUpdate();
             em.createNativeQuery("DELETE FROM productos").executeUpdate();
+            em.createNativeQuery("DELETE FROM caja_movimientos").executeUpdate();
+            em.createNativeQuery("DELETE FROM caja_turnos").executeUpdate();
             em.createNativeQuery("DELETE FROM usuarios").executeUpdate();
             em.getTransaction().commit();
         } finally {
@@ -115,5 +117,37 @@ public class UsuarioServiceBorradoTest {
         usuarioService.delete(nuevo.getId(), admin);
 
         assertNull(usuarioService.findById(nuevo.getId()));
+    }
+
+    @Test
+    public void desactivarse_aSiMismo_rechazaPorElBotonYPorLaFicha() throws Exception {
+        Usuario admin = crearUsuario("admin_se_desactiva");
+        try {
+            usuarioService.cambiarEstado(admin.getId(), false, admin);
+            fail("Uno mismo no se puede desactivar: quedaría afuera del sistema");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage().contains("tu propio usuario"));
+        }
+        Usuario ficha = usuarioService.findById(admin.getId());
+        ficha.setActivo(false);
+        try {
+            usuarioService.save(ficha, null, admin);
+            fail("Por la ficha tampoco");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage().contains("tu propio usuario"));
+        }
+    }
+
+    @Test
+    public void desactivar_aQuienTieneLaCajaAbierta_rechaza() throws Exception {
+        Usuario admin = crearUsuario("admin_desactiva_cajero");
+        Usuario cajero = crearUsuario("cajero_con_caja");
+        new CajaService().abrirCaja(cajero, new java.math.BigDecimal("1000.00"));
+        try {
+            usuarioService.cambiarEstado(cajero.getId(), false, admin);
+            fail("Con la caja abierta no se desactiva");
+        } catch (IllegalStateException e) {
+            assertTrue(e.getMessage().contains("caja abierta"));
+        }
     }
 }
