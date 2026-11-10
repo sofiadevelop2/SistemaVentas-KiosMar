@@ -68,4 +68,18 @@ public class ProductoTest {
         vencido.setFechaVencimiento(LocalDate.now().minusDays(1));
         assertEquals("VENCIDO", vencido.getEstado());
     }
+
+    /**
+     * Un producto cargado con el alta rápida puede tener "controla vencimiento" vacío (null).
+     * Antes eso rompía la pantalla de Reportes (pestaña Stock) y no se abría.
+     */
+    @Test
+    public void controlaVencimientoNulo_noEstaVencidoNiPorVencer() {
+        Producto p = producto("80", "100", 10);
+        p.setControlaVencimiento(null);
+        p.setFechaVencimiento(LocalDate.now().minusDays(1));
+        assertFalse(p.isVencido());
+        assertFalse(p.isPorVencer());
+        assertEquals("NORMAL", p.getEstado());
+    }
 }

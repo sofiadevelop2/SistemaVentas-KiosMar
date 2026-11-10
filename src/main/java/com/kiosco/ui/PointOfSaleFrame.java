@@ -176,7 +176,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
     /**
      * Zona izquierda: cliente con autocompletado, buscador de producto con autocompletado y carrito.
-     * El pie muestra la cantidad de unidades y el botón para cancelar la venta completa.
+     * El pie muestra la cantidad de unidades.
      */
     private JComponent armarPanelIzquierdo() {
         JPanel p = new JPanel(new BorderLayout(5, 5));
@@ -252,14 +252,14 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         return pProd;
     }
 
-    /** Carrito: un renglón por producto, con el botón Vaciar arriba. */
+    /** Carrito: un renglón por producto (cada uno con su X para quitarlo) y "Limpiar carrito" arriba. */
     private JPanel armarCarrito() {
         JPanel pCarrito = new JPanel(new BorderLayout(5, 5));
         pCarrito.setBorder(new TitledBorder("Carrito"));
         JPanel pCarritoHeader = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton btnVaciar = new JButton("Vaciar");
-        btnVaciar.addActionListener(e -> vaciarCarrito());
-        pCarritoHeader.add(btnVaciar);
+        JButton btnLimpiar = new JButton("Limpiar carrito");
+        btnLimpiar.addActionListener(e -> vaciarCarrito());
+        pCarritoHeader.add(btnLimpiar);
         pCarrito.add(pCarritoHeader, BorderLayout.NORTH);
         pCarritoRows = new JPanel();
         pCarritoRows.setLayout(new BoxLayout(pCarritoRows, BoxLayout.Y_AXIS));
@@ -267,15 +267,11 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         return pCarrito;
     }
 
-    /** Pie: cantidad de unidades y Cancelar Venta. */
+    /** Pie: cantidad de unidades. (Sin "Cancelar Venta": hacía lo mismo que "Limpiar carrito".) */
     private JPanel armarPieIzquierdo() {
         JPanel pBot = new JPanel(new BorderLayout());
         lblContadorItems = new JLabel("Items: 0");
-        JButton btnCancelar = new JButton("Cancelar Venta");
-        Theme.applyButtonStyle(btnCancelar, "secondary");
-        btnCancelar.addActionListener(e -> presenter.cancelarVenta());
         pBot.add(lblContadorItems, BorderLayout.WEST);
-        pBot.add(btnCancelar, BorderLayout.EAST);
         return pBot;
     }
 

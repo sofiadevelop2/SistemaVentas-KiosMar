@@ -170,7 +170,8 @@ public class Producto extends EntidadBase {
 
     /** Indica si el producto controla vencimiento y su fecha ya pasó (la fecha es anterior a hoy). */
     public boolean isVencido() {
-        return controlaVencimiento && fechaVencimiento != null &&
+        // Boolean.TRUE.equals tolera el valor nulo (productos cargados con el alta rápida).
+        return Boolean.TRUE.equals(controlaVencimiento) && fechaVencimiento != null &&
                fechaVencimiento.isBefore(LocalDate.now());
     }
 
@@ -179,7 +180,7 @@ public class Producto extends EntidadBase {
      * La comparación es "anterior a hoy + 7", por lo que un producto ya vencido también da true.
      */
     public boolean isPorVencer() {
-        if (!controlaVencimiento || fechaVencimiento == null) return false;
+        if (!Boolean.TRUE.equals(controlaVencimiento) || fechaVencimiento == null) return false;
         return fechaVencimiento.isBefore(LocalDate.now().plusDays(7));
     }
 

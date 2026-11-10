@@ -303,6 +303,10 @@ public class ProductoRapidoDialog extends JDialog {
         p.setProveedor(desdeCompra ? proveedorFijo : (Proveedor) cmbProveedor.getSelectedItem());
         p.setStockActual(stock);
         p.setStockMinimo(0);
+        // Los mismos valores que pone la base por defecto. Sin esto quedaban en null: el producto no
+        // controlaba stock y la pestaña Stock de Reportes fallaba al leer el vencimiento.
+        p.setControlaStock(true);
+        p.setControlaVencimiento(false);
         p.setActivo(true);
 
         this.producto = p;
