@@ -123,7 +123,6 @@ public class DetalleCompraDialog extends JDialog {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         tablePagos = new JTable(modelPagos);
-        tablePagos.getTableHeader().setBackground(Theme.COOL_CREAM);
         tablePagos.getColumnModel().getColumn(2).setCellRenderer(moneda());
         lblResumenPagos = new JLabel(" ");
         lblResumenPagos.setBorder(BorderFactory.createEmptyBorder(6, 4, 2, 4));

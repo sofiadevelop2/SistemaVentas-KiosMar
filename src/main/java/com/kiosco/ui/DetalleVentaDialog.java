@@ -1,10 +1,12 @@
 package com.kiosco.ui;
 
 import com.kiosco.constants.EstadoVenta;
+import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.Permisos;
 import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
 import com.kiosco.model.VentaDetalle;
+import com.kiosco.model.VentaPago;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.service.VentaService;
 import com.kiosco.ui.soporte.Avisos;
@@ -14,6 +16,7 @@ import com.kiosco.util.Formato;
 
 import java.awt.*;
 import java.math.BigDecimal;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import javax.swing.*;
@@ -51,6 +54,11 @@ public class DetalleVentaDialog extends JDialog {
     private JTable table;
     /** Datos de la tabla; la columna 0 (id del detalle) está oculta en la vista. */
     private DefaultTableModel model;
+    /** Tabla de pagos de la venta (cómo pagó el cliente). */
+    private JTable tablePagos;
+    private DefaultTableModel modelPagos;
+    /** Fecha y hora de cada pago. */
+    private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     /**
      * Arma y deja lista la ventana (quien la crea llama luego a {@code setVisible(true)}).
@@ -78,21 +86,26 @@ public class DetalleVentaDialog extends JDialog {
         // 1) construir la interfaz  2) cargar los ítems  3) dimensionar y centrar.
         construirPantalla();
         cargarDetalles();
+        cargarPagos();
 
         // Mismo criterio que DetalleCompraDialog: el tamaño se calcula según la
         // cantidad de ítems, con un mínimo de 3 y un máximo de 10 filas visibles.
         table.setRowHeight(26);
         int filas = Math.min(Math.max(model.getRowCount(), 3), 10);
         table.setPreferredScrollableViewportSize(new Dimension(840, filas * table.getRowHeight()));
+        tablePagos.setRowHeight(24);
+        int filasPagos = Math.min(Math.max(modelPagos.getRowCount(), 2), 5);
+        tablePagos.setPreferredScrollableViewportSize(new Dimension(840, filasPagos * tablePagos.getRowHeight()));
         pack();
         setMinimumSize(new Dimension(780, 320));
         setLocationRelativeTo(parent);
     }
 
     /**
-     * Arma la interfaz: cabecera con datos de la venta, tabla de ítems y botones
-     * Devolver y Cerrar. El botón Devolver queda deshabilitado si no se puede
-     * devolver, con un texto de ayuda (tooltip) que explica el motivo.
+     * Arma la interfaz, igual que el Detalle de Compra: cabecera con los datos de la venta y
+     * "Devolver ítem", los productos, los pagos (cómo pagó el cliente) y el total al pie.
+     * El botón Devolver queda deshabilitado si no se puede devolver, con un texto de ayuda
+     * (tooltip) que explica el motivo.
      */
     private void construirPantalla() {
         setLayout(new BorderLayout(5, 5));
@@ -142,8 +155,51 @@ public class DetalleVentaDialog extends JDialog {
         table.getColumnModel().getColumn(5).setCellRenderer(moneda); // Subtotal
         table.getColumnModel().getColumn(0).setPreferredWidth(260); // Producto: el nombre entero
         table.getColumnModel().getColumn(3).setPreferredWidth(150); // "Se puede devolver" entero
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        JPanel pProductos = new JPanel(new BorderLayout());
+        pProductos.setBorder(BorderFactory.createTitledBorder("Productos"));
+        pProductos.add(new JScrollPane(table), BorderLayout.CENTER);
 
+        // Pagos: cómo pagó el cliente (sirve, por ejemplo, para saber cómo devolverle la plata).
+        modelPagos = new DefaultTableModel(new String[]{"Fecha", "Forma", "Monto", "Referencia"}, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        tablePagos = new JTable(modelPagos);
+        tablePagos.getColumnModel().getColumn(2).setCellRenderer(moneda);
+        JPanel pPagos = new JPanel(new BorderLayout());
+        pPagos.setBorder(BorderFactory.createTitledBorder("Pagos"));
+        pPagos.add(new JScrollPane(tablePagos), BorderLayout.CENTER);
+
+        JPanel centro = new JPanel(new BorderLayout(0, 6));
+        centro.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+        centro.add(pProductos, BorderLayout.CENTER);
+        centro.add(pPagos, BorderLayout.SOUTH);
+        add(centro, BorderLayout.CENTER);
+
+        // Total al pie, como en el Detalle de Compra.
+        JLabel lblTotal = new JLabel("TOTAL: " + Formato.moneda(venta.getTotalVenta()));
+        lblTotal.setFont(Theme.FONT_TITULO);
+        lblTotal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        add(lblTotal, BorderLayout.SOUTH);
+
+    }
+
+    /** Lee los pagos de la venta (forma, monto, fecha, referencia) y los vuelca en la tabla Pagos. */
+    private void cargarPagos() {
+        try {
+            List<VentaPago> pagos = ventaService.pagosPorVentas(List.of(venta.getId()), usuarioActual)
+                .getOrDefault(venta.getId(), List.of());
+            modelPagos.setRowCount(0);
+            for (VentaPago p : pagos) {
+                modelPagos.addRow(new Object[]{
+                    p.getFechaPago() != null ? p.getFechaPago().format(DTF) : "-",
+                    FormaPago.etiqueta(p.getFormaPago()),   // "Fiado", no el código guardado
+                    p.getMonto(),
+                    p.getReferencia() != null ? p.getReferencia() : ""
+                });
+            }
+        } catch (Exception e) {
+            UiErrores.carga(this, "los pagos de la venta", e);
+        }
     }
 
     /** "<b>Rótulo:</b> valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
