@@ -52,7 +52,7 @@ import javax.swing.table.TableColumn;
  * <ul>
  *   <li>Lista las compras de un rango de fechas (por defecto, los últimos 6 meses).</li>
  *   <li>Permite filtrar por texto (ID, proveedor, factura o estado) y por estado
- *       (Pagada / Pago parcial / Sin pagos / Cancelada), con una leyenda que explica cada uno.</li>
+ *       (Pagada / Pago parcial / Sin pagos / Cancelada).</li>
  *   <li>"Ver Detalle" (o doble clic en una fila) abre {@code DetalleCompraDialog}.</li>
  *   <li>"Anular Compra" cancela la compra y descuenta del stock lo que había ingresado.</li>
  * </ul>
@@ -167,23 +167,13 @@ public class HistorialComprasFrame extends JInternalFrame {
         tbl.setDefaultRenderer(Object.class, new FilaCompraRenderer());
     }
 
-    /** Color de cada estado, el mismo en la tabla y en la leyenda. */
+    /** Color de cada estado en la tabla. */
     private static Color colorDeEstado(String estado) {
         switch (estado) {
             case "Pagada":       return Theme.TEXT_OK;
             case "Pago parcial": return Theme.BADGE_WARNING_TEXT;
             case "Sin pagos":    return Theme.TEXT_DANGER;
             default:             return Theme.TEXT_INACTIVE; // Cancelada
-        }
-    }
-
-    /** Qué significa cada estado, para la leyenda de arriba de la tabla. */
-    private static String significado(String estado) {
-        switch (estado) {
-            case "Pagada":       return "no se debe nada";
-            case "Pago parcial": return "se pagó una parte, el resto está en Cuentas a Pagar";
-            case "Sin pagos":    return "se debe todo, está en Cuentas a Pagar";
-            default:             return "anulada, no se debe";
         }
     }
 
@@ -246,29 +236,8 @@ public class HistorialComprasFrame extends JInternalFrame {
         pFiltros.add(btnBuscar);
         pFiltros.add(btnLimpiar);
 
-        // Qué significa cada estado, a la vista (en el mismo color que en la tabla).
-        JPanel leyenda = FilaDeControles.panel();
-        leyenda.add(new JLabel("Estados:"));
-        for (String estado : new String[]{"Pagada", "Pago parcial", "Sin pagos", "Cancelada"}) {
-            JLabel l = new JLabel(estado);
-            l.setFont(Theme.FONT_HEADER);
-            l.setForeground(colorDeEstado(estado));
-            leyenda.add(l);
-            JLabel que = new JLabel(significado(estado) + "   ");
-            que.setFont(Theme.FONT_AYUDA);
-            que.setForeground(Theme.TEXT_SECONDARY);
-            leyenda.add(que);
-        }
-
-        // Mismo orden que Historial de Ventas: la acción irreversible (Anular) al final.
-        barraResumen.agregarAccion(btnVerDetalle);
-        barraResumen.agregarAccion(btnAnular);
-
-        JPanel filtrosYLeyenda = new JPanel(new BorderLayout());
-        filtrosYLeyenda.add(pFiltros, BorderLayout.NORTH);
-        filtrosYLeyenda.add(leyenda, BorderLayout.SOUTH);
         JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(filtrosYLeyenda, BorderLayout.NORTH);
+        arriba.add(pFiltros, BorderLayout.NORTH);
         arriba.add(barraResumen, BorderLayout.CENTER);
 
         add(arriba, BorderLayout.NORTH);

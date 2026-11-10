@@ -82,9 +82,9 @@ public class DetalleVentaDialog extends JDialog {
         // cantidad de ítems, con un mínimo de 3 y un máximo de 10 filas visibles.
         table.setRowHeight(26);
         int filas = Math.min(Math.max(model.getRowCount(), 3), 10);
-        table.setPreferredScrollableViewportSize(new Dimension(700, filas * table.getRowHeight()));
+        table.setPreferredScrollableViewportSize(new Dimension(840, filas * table.getRowHeight()));
         pack();
-        setMinimumSize(new Dimension(660, 320));
+        setMinimumSize(new Dimension(780, 320));
         setLocationRelativeTo(parent);
     }
 
@@ -96,13 +96,24 @@ public class DetalleVentaDialog extends JDialog {
     private void construirPantalla() {
         setLayout(new BorderLayout(5, 5));
 
-        // Cabecera
-        JPanel pHeader = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        // Cabecera: datos a la izquierda y "Devolver ítem" a la derecha, arriba de la tabla.
+        // Sin botón Cerrar: la ventana ya tiene la X.
+        JPanel pHeader = new JPanel(new BorderLayout());
+        pHeader.setBorder(BorderFactory.createEmptyBorder(6, 8, 2, 8));
         String cliente = (venta.getClienteNombre() != null && !venta.getClienteNombre().isEmpty())
             ? venta.getClienteNombre() : "Consumidor Final";
         // El número de la venta ya está en el título de la ventana: acá no se repite.
         JLabel lbl = new JLabel("Cliente: " + cliente + "    Estado: " + EstadoVenta.etiqueta(venta.getEstadoVenta()));
-        pHeader.add(lbl);
+        pHeader.add(lbl, BorderLayout.WEST);
+        JButton btnDevolver = new JButton("Devolver ítem");
+        btnDevolver.setEnabled(puedeDevolver);
+        if (EstadoVenta.ANULADA.equals(venta.getEstadoVenta())) {
+            btnDevolver.setToolTipText("Esta venta ya está anulada.");
+        } else if (!puedeDevolver) {
+            btnDevolver.setToolTipText("No tenés permiso para devolver ítems.");
+        }
+        btnDevolver.addActionListener(e -> devolverSeleccionado());
+        pHeader.add(btnDevolver, BorderLayout.EAST);
         add(pHeader, BorderLayout.NORTH);
 
         // Tabla (columna ID oculta de la vista pero presente en el modelo).
@@ -124,23 +135,10 @@ public class DetalleVentaDialog extends JDialog {
         };
         table.getColumnModel().getColumn(4).setCellRenderer(moneda); // Precio Unit. (vista, sin el ID)
         table.getColumnModel().getColumn(5).setCellRenderer(moneda); // Subtotal
+        table.getColumnModel().getColumn(0).setPreferredWidth(260); // Producto: el nombre entero
+        table.getColumnModel().getColumn(3).setPreferredWidth(150); // "Se puede devolver" entero
         add(new JScrollPane(table), BorderLayout.CENTER);
 
-        // Footer
-        JPanel pFooter = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton btnDevolver = new JButton("Devolver ítem");
-        btnDevolver.setEnabled(puedeDevolver);
-        if (EstadoVenta.ANULADA.equals(venta.getEstadoVenta())) {
-            btnDevolver.setToolTipText("Esta venta ya está anulada.");
-        } else if (!puedeDevolver) {
-            btnDevolver.setToolTipText("No tenés permiso para devolver ítems.");
-        }
-        btnDevolver.addActionListener(e -> devolverSeleccionado());
-        JButton btnCerrar = new JButton("Cerrar");
-        btnCerrar.addActionListener(e -> dispose());
-        pFooter.add(btnDevolver);
-        pFooter.add(btnCerrar);
-        add(pFooter, BorderLayout.SOUTH);
     }
 
     /**

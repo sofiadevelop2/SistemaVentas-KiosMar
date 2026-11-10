@@ -12,14 +12,12 @@ import com.kiosco.util.Formato;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.GridLayout;
 import java.awt.Window;
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -38,7 +36,7 @@ import javax.swing.table.DefaultTableModel;
  *   <li>Pagos: cada pago con fecha, forma, monto y referencia (el inicial y los que se
  *       registraron después en Cuentas a Pagar), y al pie lo pagado y el saldo pendiente.
  *       Así se entiende una compra "Mixto" o una que quedó en parte "A cuenta".</li>
- *   <li>Pie: total de la compra y botón Cerrar.</li>
+ *   <li>Pie: total de la compra. Se cierra con la X de la ventana.</li>
  * </ul>
  * Se abre desde {@code HistorialComprasFrame} y {@code MovimientosStockFrame}. Es "modal":
  * mientras está abierta bloquea la ventana de atrás. Los ítems se piden a
@@ -95,20 +93,16 @@ public class DetalleCompraDialog extends JDialog {
         return Math.min(Math.max(m.getRowCount(), minimo), maximo);
     }
 
-    /** Arma la interfaz: cabecera, productos, pagos y pie con el total y el botón Cerrar. */
+    /** Arma la interfaz: cabecera en una línea, productos, pagos y el total al pie. */
     private void construirPantalla() {
         setLayout(new BorderLayout());
 
-        // --- CABECERA --- (los datos en letra normal, como en el Detalle de Venta)
-        JPanel pHeader = new JPanel(new GridLayout(3, 2, 5, 5));
-        pHeader.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
-        pHeader.add(new JLabel("Proveedor:"));
-        pHeader.add(valor(compra.getNombreProveedor()));
-        pHeader.add(new JLabel("N° Factura:"));
-        pHeader.add(valor(compra.getNumeroFactura()));
-        pHeader.add(new JLabel("Fecha:"));
-        pHeader.add(valor(compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "-"));
-        add(pHeader, BorderLayout.NORTH);
+        // --- CABECERA --- Todo en una línea y en letra normal, como en el Detalle de Venta.
+        JLabel cabecera = new JLabel("Proveedor: " + valor(compra.getNombreProveedor())
+            + "    N° Factura: " + valor(compra.getNumeroFactura())
+            + "    Fecha: " + (compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "-"));
+        cabecera.setBorder(BorderFactory.createEmptyBorder(8, 10, 6, 10));
+        add(cabecera, BorderLayout.NORTH);
 
         // --- PRODUCTOS ---
         model = new DefaultTableModel(new String[]{"Producto", "Cantidad", "Costo Unit.", "Subtotal"}, 0) {
@@ -117,6 +111,7 @@ public class DetalleCompraDialog extends JDialog {
         table = new JTable(model);
         table.getColumnModel().getColumn(2).setCellRenderer(moneda());
         table.getColumnModel().getColumn(3).setCellRenderer(moneda());
+        table.getColumnModel().getColumn(0).setPreferredWidth(260); // Producto: el nombre entero
         JPanel pProductos = new JPanel(new BorderLayout());
         pProductos.setBorder(BorderFactory.createTitledBorder("Productos"));
         pProductos.add(new JScrollPane(table), BorderLayout.CENTER);
@@ -141,20 +136,16 @@ public class DetalleCompraDialog extends JDialog {
         add(centro, BorderLayout.CENTER);
 
         // --- PIE (TOTAL) --- El total es el que quedó guardado en la compra (no se recalcula acá).
-        JPanel pFooter = new JPanel(new BorderLayout());
+        // Sin botón Cerrar: la ventana ya tiene la X.
         JLabel lblTotal = new JLabel("TOTAL: " + Formato.moneda(compra.getTotalCompra()));
         lblTotal.setFont(Theme.FONT_TITULO);
         lblTotal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        JButton btnCerrar = new JButton("Cerrar");
-        btnCerrar.addActionListener(e -> dispose());
-        pFooter.add(lblTotal, BorderLayout.WEST);
-        pFooter.add(btnCerrar, BorderLayout.EAST);
-        add(pFooter, BorderLayout.SOUTH);
+        add(lblTotal, BorderLayout.SOUTH);
     }
 
     /** Dato de la cabecera; "-" si viene nulo o vacío (p. ej. una compra sin número de factura). */
-    private JLabel valor(String texto) {
-        return new JLabel(texto == null || texto.isBlank() ? "-" : texto);
+    private static String valor(String texto) {
+        return texto == null || texto.isBlank() ? "-" : texto;
     }
 
     /** Muestra un BigDecimal como plata ("$992,00"), a la derecha; el modelo guarda el número. */

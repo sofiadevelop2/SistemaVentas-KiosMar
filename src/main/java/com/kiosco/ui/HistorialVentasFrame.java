@@ -183,19 +183,8 @@ public class HistorialVentasFrame extends JInternalFrame {
         barraResumen.agregarAccion(btnDetalle);
         barraResumen.agregarAccion(btnAnular);
 
-        // Qué significa cada estado, a la vista (igual que en Historial de Compras).
-        JPanel leyenda = FilaDeControles.panel();
-        leyenda.add(new JLabel("Estados:"));
-        agregarALeyenda(leyenda, EstadoVenta.etiqueta(EstadoVenta.ACTIVA), Theme.TEXT_OK,
-            "cuenta en la caja y en los reportes (puede tener ítems devueltos)");
-        agregarALeyenda(leyenda, EstadoVenta.etiqueta(EstadoVenta.ANULADA), Theme.TEXT_DANGER,
-            "sin efecto: el stock volvió y la plata se reintegró");
-        JPanel filtrosYLeyenda = new JPanel(new BorderLayout());
-        filtrosYLeyenda.add(filtros, BorderLayout.NORTH);
-        filtrosYLeyenda.add(leyenda, BorderLayout.SOUTH);
-
         JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(filtrosYLeyenda, BorderLayout.NORTH);
+        arriba.add(filtros, BorderLayout.NORTH);
         arriba.add(barraResumen, BorderLayout.CENTER);
 
         add(arriba, BorderLayout.NORTH);
@@ -307,18 +296,6 @@ public class HistorialVentasFrame extends JInternalFrame {
         if (formas.isEmpty()) return "-";
         // Texto para el usuario ("Fiado", no el código CUENTA_CORRIENTE que se guarda).
         return formas.size() > 1 ? FormaPago.etiqueta(FormaPago.MIXTO) : FormaPago.etiqueta(formas.iterator().next());
-    }
-
-    /** Agrega a la leyenda un estado (en negrita y con su color) y qué significa. */
-    private static void agregarALeyenda(JPanel leyenda, String estado, java.awt.Color color, String significado) {
-        JLabel l = new JLabel(estado);
-        l.setFont(Theme.FONT_HEADER);
-        l.setForeground(color);
-        leyenda.add(l);
-        JLabel que = new JLabel(significado + "   ");
-        que.setFont(Theme.FONT_AYUDA);
-        que.setForeground(Theme.TEXT_SECONDARY);
-        leyenda.add(que);
     }
 
     /** Oculta una columna del JTable manteniéndola accesible en el modelo. */
