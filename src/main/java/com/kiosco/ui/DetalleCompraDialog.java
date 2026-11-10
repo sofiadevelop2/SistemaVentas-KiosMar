@@ -97,14 +97,12 @@ public class DetalleCompraDialog extends JDialog {
     private void construirPantalla() {
         setLayout(new BorderLayout());
 
-        // --- CABECERA --- Todo en una línea y en letra normal, como en el Detalle de Venta.
-        JLabel cabecera = new JLabel("Proveedor: " + valor(compra.getNombreProveedor())
-            + "    N° Factura: " + valor(compra.getNumeroFactura())
-            + "    Fecha: " + (compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "-"));
+        // --- CABECERA --- Todo en una línea, como en el Detalle de Venta: rótulos en negrita.
+        JLabel cabecera = new JLabel("<html>" + dato("Proveedor", valor(compra.getNombreProveedor()))
+            + "&nbsp;&nbsp;&nbsp;&nbsp;" + dato("N° Factura", valor(compra.getNumeroFactura()))
+            + "&nbsp;&nbsp;&nbsp;&nbsp;" + dato("Fecha", compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "-")
+            + "</html>");
         cabecera.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
-        // Franja crema, como el encabezado del carrito en Venta y Compra.
-        cabecera.setOpaque(true);
-        cabecera.setBackground(Theme.COOL_CREAM);
         add(cabecera, BorderLayout.NORTH);
 
         // --- PRODUCTOS ---
@@ -112,6 +110,7 @@ public class DetalleCompraDialog extends JDialog {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         table = new JTable(model);
+        table.getTableHeader().setBackground(Theme.COOL_CREAM); // títulos de columna en crema, como el carrito
         table.getColumnModel().getColumn(2).setCellRenderer(moneda());
         table.getColumnModel().getColumn(3).setCellRenderer(moneda());
         table.getColumnModel().getColumn(0).setPreferredWidth(260); // Producto: el nombre entero
@@ -124,6 +123,7 @@ public class DetalleCompraDialog extends JDialog {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         tablePagos = new JTable(modelPagos);
+        tablePagos.getTableHeader().setBackground(Theme.COOL_CREAM);
         tablePagos.getColumnModel().getColumn(2).setCellRenderer(moneda());
         lblResumenPagos = new JLabel(" ");
         lblResumenPagos.setBorder(BorderFactory.createEmptyBorder(6, 4, 2, 4));
@@ -144,6 +144,12 @@ public class DetalleCompraDialog extends JDialog {
         lblTotal.setFont(Theme.FONT_TITULO);
         lblTotal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         add(lblTotal, BorderLayout.SOUTH);
+    }
+
+    /** "<b>Rótulo:</b> valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
+    private static String dato(String rotulo, String valor) {
+        String v = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return "<b>" + rotulo + ":</b> " + v;
     }
 
     /** Dato de la cabecera; "-" si viene nulo o vacío (p. ej. una compra sin número de factura). */

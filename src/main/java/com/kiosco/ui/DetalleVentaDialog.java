@@ -101,14 +101,15 @@ public class DetalleVentaDialog extends JDialog {
         // Sin botón Cerrar: la ventana ya tiene la X.
         JPanel pHeader = new JPanel(new BorderLayout());
         pHeader.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        // Franja crema, como el encabezado del carrito en Venta y Compra.
-        pHeader.setBackground(Theme.COOL_CREAM);
         String cliente = (venta.getClienteNombre() != null && !venta.getClienteNombre().isEmpty())
             ? venta.getClienteNombre() : "Consumidor Final";
         // El número de la venta ya está en el título de la ventana: acá no se repite.
-        JLabel lbl = new JLabel("Cliente: " + cliente + "    Estado: " + EstadoVenta.etiqueta(venta.getEstadoVenta()));
+        // Rótulos en negrita y datos en letra normal.
+        JLabel lbl = new JLabel("<html>" + dato("Cliente", cliente) + "&nbsp;&nbsp;&nbsp;&nbsp;"
+            + dato("Estado", EstadoVenta.etiqueta(venta.getEstadoVenta())) + "</html>");
         pHeader.add(lbl, BorderLayout.WEST);
         JButton btnDevolver = new JButton("Devolver ítem");
+        Theme.primary(btnDevolver); // la acción de esta ventana, oscura como "Ver Ticket" o COBRAR
         btnDevolver.setEnabled(puedeDevolver);
         if (EstadoVenta.ANULADA.equals(venta.getEstadoVenta())) {
             btnDevolver.setToolTipText("Esta venta ya está anulada.");
@@ -127,6 +128,7 @@ public class DetalleVentaDialog extends JDialog {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         table = new JTable(model);
+        table.getTableHeader().setBackground(Theme.COOL_CREAM); // títulos de columna en crema, como el carrito
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.removeColumn(table.getColumnModel().getColumn(0)); // oculta "ID" (sigue en el modelo)
         // Precio y subtotal como plata ("$500,00"); el modelo guarda el BigDecimal.
@@ -142,6 +144,12 @@ public class DetalleVentaDialog extends JDialog {
         table.getColumnModel().getColumn(3).setPreferredWidth(150); // "Se puede devolver" entero
         add(new JScrollPane(table), BorderLayout.CENTER);
 
+    }
+
+    /** "<b>Rótulo:</b> valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
+    private static String dato(String rotulo, String valor) {
+        String v = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return "<b>" + rotulo + ":</b> " + v;
     }
 
     /**
