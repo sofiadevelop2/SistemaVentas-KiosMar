@@ -25,6 +25,8 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 
@@ -298,13 +300,17 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
     // ── Cuentas ──
     /**
-     * Carga la tabla de cuentas aplicando el filtro de búsqueda por nombre y limpia el historial.
+     * Carga la tabla de cuentas (la más nueva arriba) aplicando el filtro de búsqueda por nombre y
+     * limpia el historial.
      * Trae todas las cuentas del service y descarta en pantalla las que no contienen el texto
      * buscado (sin distinguir mayúsculas). Solo lee; no modifica la base.
      */
     private void cargarDatos() {
         try {
-            List<CuentaCorriente> lista = ccService.findAll();
+            List<CuentaCorriente> lista = new ArrayList<>(ccService.findAll());
+            // Lo último cargado arriba, como en los demás listados (el id crece con cada cuenta nueva).
+            lista.sort(Comparator.comparing(CuentaCorriente::getId,
+                Comparator.nullsLast(Comparator.reverseOrder())));
             tableModel.setRowCount(0);
             String filtro = txtBuscar.getText().toLowerCase();
 

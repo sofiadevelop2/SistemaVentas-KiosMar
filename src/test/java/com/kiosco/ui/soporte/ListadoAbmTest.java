@@ -63,11 +63,12 @@ public class ListadoAbmTest {
         assertNotNull(baja);
         assertFalse("Sin fila elegida, gris", baja.isEnabled());
 
-        p.tabla.setRowSelectionInterval(0, 0);
+        // Lo último cargado va arriba: fila 0 = id 2 (inactivo), fila 1 = id 1 (activo).
+        p.tabla.setRowSelectionInterval(1, 1);
         assertTrue(baja.isEnabled());
         assertEquals("Eliminar", baja.getText());
 
-        p.tabla.setRowSelectionInterval(1, 1);
+        p.tabla.setRowSelectionInterval(0, 0);
         assertEquals("Con una fila inactiva, el botón reactiva", "Reactivar", baja.getText());
 
         p.tabla.clearSelection();
@@ -78,12 +79,26 @@ public class ListadoAbmTest {
     public void dobleClic_editaLaFilaElegida() throws Exception {
         PantallaDePrueba p = new PantallaDePrueba();
         SwingUtilities.invokeAndWait(p::recargar);
-        p.tabla.setRowSelectionInterval(0, 0);
+        p.tabla.setRowSelectionInterval(1, 1);
         MouseEvent dobleClic = new MouseEvent(p.tabla, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(),
             0, 5, 5, 2, false, MouseEvent.BUTTON1);
         for (java.awt.event.MouseListener l : p.tabla.getMouseListeners()) l.mouseClicked(dobleClic);
         assertNotNull(p.editado);
         assertEquals("Activo", p.editado.nombre);
+    }
+
+    /** Lo último cargado queda arriba, y después de crearlo queda elegido sin buscarlo. */
+    @Test
+    public void loUltimoCargadoArriba_yQuedaElegidoAlCrearlo() throws Exception {
+        PantallaDePrueba p = new PantallaDePrueba();
+        SwingUtilities.invokeAndWait(p::recargar);
+        assertEquals("Dado de baja", p.tabla.getValueAt(0, 1));
+
+        p.datos.add(new Item(3, "Recién creado", true)); // lo que guardaría "Nuevo"
+        JButton nuevo = boton(p.getContentPane(), "Nuevo Item");
+        SwingUtilities.invokeAndWait(nuevo::doClick);
+        assertEquals("Recién creado", p.tabla.getValueAt(0, 1));
+        assertEquals("La fila nueva queda elegida", 0, p.tabla.getSelectedRow());
     }
 
     @Test

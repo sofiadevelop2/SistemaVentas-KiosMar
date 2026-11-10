@@ -7,6 +7,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -33,6 +34,8 @@ import javax.swing.table.TableColumn;
  *       ({@link #accionDeFila} y {@link #accionDePantalla}).</li>
  *   <li>Tabla: id oculto, columna Estado como etiqueta Activo/Inactivo, filas inactivas con
  *       tinte, botones de fila grises hasta elegir una fila y doble clic para editar.</li>
+ *   <li>Orden: lo último cargado arriba (id de mayor a menor). Después de crear o editar, la
+ *       fila queda elegida y a la vista, sin tener que buscarla.</li>
  *   <li>Baja: el diálogo único {@link DialogoBaja} (desactivar o eliminar) y el mismo manejo de
  *       errores en todas: sin permiso, regla de negocio o falla.</li>
  * </ul>
@@ -134,7 +137,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
             @Override public void mouseClicked(MouseEvent e) {
                 T item = seleccionado();
                 if (e.getClickCount() == 2 && item != null)
-                    ejecutar("guardar los cambios", () -> { editar(item); recargar(); });
+                    ejecutar("guardar los cambios", () -> { editar(item); recargar(); seleccionarPorId(id(item)); });
             }
         });
         actualizarBotones();
@@ -254,7 +257,10 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     /** Vuelve a consultar y llenar la tabla con los filtros actuales. */
     protected final void recargar() {
         try {
-            List<T> lista = buscar(txtBuscar.getText().trim(), chkMostrarInactivos.isSelected());
+            List<T> lista = new ArrayList<>(buscar(txtBuscar.getText().trim(), chkMostrarInactivos.isSelected()));
+            // Lo último cargado arriba: el id crece con cada alta. Se ordena acá, en pantalla, y no en
+            // el DAO, para que los combos que eligen (categoría, proveedor) sigan por nombre.
+            lista.sort(Comparator.comparing(this::id, Comparator.nullsLast(Comparator.reverseOrder())));
             filas.clear();
             modelo.setRowCount(0);
             for (T item : lista) {
@@ -296,9 +302,36 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         }
     }
 
+    /** Crea con la pantalla de la subclase y, si se guardó, deja elegida la fila nueva (la de id más alto). */
     private void nuevoYRecargar() throws SQLException {
+        Integer antes = idMasAlto();
         nuevo();
         recargar();
+        Integer despues = idMasAlto();
+        if (despues != null && (antes == null || despues > antes)) seleccionarPorId(despues);
+    }
+
+    /** El id más alto entre las filas cargadas, o null si no hay ninguna. */
+    private Integer idMasAlto() {
+        Integer max = null;
+        for (T item : filas) {
+            Integer id = id(item);
+            if (id != null && (max == null || id > max)) max = id;
+        }
+        return max;
+    }
+
+    /** Elige la fila de ese registro y mueve la tabla hasta ella; si no está en la lista, no hace nada. */
+    private void seleccionarPorId(Integer id) {
+        if (id == null) return;
+        for (int i = 0; i < filas.size(); i++) {
+            if (!id.equals(id(filas.get(i)))) continue;
+            int vista = tabla.convertRowIndexToView(i);
+            if (vista < 0) return; // oculta por un filtro
+            tabla.setRowSelectionInterval(vista, vista);
+            tabla.scrollRectToVisible(tabla.getCellRect(vista, 0, true));
+            return;
+        }
     }
 
     /** Baja con el diálogo único: desactivar o eliminar; con una fila inactiva, reactivar. */

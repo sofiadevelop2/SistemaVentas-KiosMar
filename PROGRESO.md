@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 181: Lo último cargado arriba en Productos, Categorías, Proveedores, Clientes, Usuarios y Cuentas Corrientes; al crear o editar, la fila queda elegida y a la vista.
 - 180: Venta y Compra con la misma columna de cobro: pie fijo (abonado, vuelto/saldo y botón), botón apagado hasta que haya algo para cobrar o registrar, sin Efectivo automático, descuento siempre a la vista; carrito y compra con lo último arriba; Compra sin Observaciones; una pantalla que falla al abrir ahora avisa.
 - 179: Punto de Venta: la columna de cobro con el mismo diseño que Nueva Compra (ColumnaDeCobro compartida), descuento solo en %, Efectivo ya marcado con el total, VUELTO/FALTA y sin cobro implícito; Compras sin botón Cancelar.
 - 178: Nueva Compra: formas de pago chicas como en el POS (con X visible y montos que se reajustan solos), aviso de que lo no pagado queda como deuda en Cuentas a Pagar, costo unitario precargado y montos con formato.
