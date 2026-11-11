@@ -49,7 +49,10 @@ public final class Formato {
     /**
      * Convierte un importe escrito por el usuario en un {@code BigDecimal}. Acepta coma o punto
      * como separador decimal ("1500,50" y "1500.50"), y el formato argentino con punto de miles
-     * ("1.500,50"). Si hay un solo punto y ninguna coma se toma como decimal ("1.5" = 1,5).
+     * ("1.500,50"). Sin coma, los puntos son de miles si separan grupos de 3 cifras ("1.500" =
+     * 1500, "12.500.000"), como se escribe en Argentina; si no, el punto es decimal ("1.5" = 1,5
+     * y "1500.50" = 1500,50). Así, si a un "1.500,00" que completó el sistema se le borra el ",00",
+     * sigue siendo mil quinientos y no un peso con cincuenta.
      *
      * @throws NumberFormatException si el texto está vacío o no es un número
      */
@@ -59,6 +62,8 @@ public final class Formato {
         if (t.isEmpty()) throw new NumberFormatException("importe vacío");
         if (t.contains(",")) {
             t = t.replace(".", "").replace(",", ".");   // 1.500,50 -> 1500.50
+        } else if (t.matches("-?\\d{1,3}(\\.\\d{3})+")) {
+            t = t.replace(".", "");                     // 1.500 -> 1500 (punto de miles)
         }
         return new BigDecimal(t);
     }

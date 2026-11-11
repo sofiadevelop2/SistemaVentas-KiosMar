@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 203: un importe sin coma con punto de miles ("1.500", "12.500.000") se lee como miles, no como decimales.
 - 202: detalles de venta, compra y proveedor del mismo tamaño (900 x 640); saldo pendiente a la izquierda y total a la derecha en una sola línea.
 - 201: detalles de venta, compra y proveedor iguales: estado solo en letras de color, pagos de 3 filas fijas con saldo pendiente y total siempre en el mismo lugar; en el proveedor, los de la compra elegida.
 - 200: saldo pendiente y total dentro del recuadro Pagos (Compras en el historial del proveedor), sin cuadro aparte.
