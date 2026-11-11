@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 200: saldo pendiente y total dentro del recuadro Pagos (Compras en el historial del proveedor), sin cuadro aparte.
 - 199: moneda en formato argentino en mensajes y registros de compras, ventas, cuentas a pagar y cuentas corrientes, y en los montos sugeridos del Punto de Venta.
 - 198: moneda en formato argentino en Cuentas Corrientes, Nueva Compra, Cuentas a Pagar, Apertura de Caja y Exportación.
 - 197: detalles de venta, compra y proveedor: estado como badge, cuadro de totales (saldo pendiente y total) igual en los tres, "Devolver ítem seleccionado" con clic derecho y sin la columna "Se puede devolver".

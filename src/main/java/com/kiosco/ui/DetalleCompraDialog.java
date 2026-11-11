@@ -35,10 +35,10 @@ import javax.swing.table.DefaultTableModel;
  *   <li>Cabecera: proveedor, número de factura, fecha y el estado como badge de color.</li>
  *   <li>Productos: un renglón por producto comprado, con cantidad, costo unitario y subtotal.</li>
  *   <li>Pagos: cada pago con fecha, forma, monto y referencia (el inicial y los que se
- *       registraron después en Cuentas a Pagar).
+ *       registraron después en Cuentas a Pagar), y debajo, en el mismo recuadro, el saldo
+ *       pendiente y el total, igual que en el Detalle de Venta.
  *       Así se entiende una compra "Mixto" o una que quedó en parte "A cuenta".</li>
- *   <li>Pie: el cuadro de totales (saldo pendiente y total), igual que en el Detalle de Venta.
- *       Se cierra con la X de la ventana.</li>
+ *   <li>Se cierra con la X de la ventana.</li>
  * </ul>
  * Se abre desde {@code HistorialComprasFrame} y {@code MovimientosStockFrame}. Es "modal":
  * mientras está abierta bloquea la ventana de atrás. Los ítems se piden a
@@ -94,7 +94,7 @@ public class DetalleCompraDialog extends JDialog {
         return Math.min(Math.max(m.getRowCount(), minimo), maximo);
     }
 
-    /** Arma la interfaz: cabecera en una línea, productos, pagos y el total al pie. */
+    /** Arma la interfaz: cabecera en una línea, productos y pagos (con saldo y total). */
     private void construirPantalla() {
         setLayout(new BorderLayout());
 
@@ -131,17 +131,16 @@ public class DetalleCompraDialog extends JDialog {
         JPanel pPagos = new JPanel(new BorderLayout());
         pPagos.setBorder(BorderFactory.createTitledBorder("Pagos"));
         pPagos.add(new JScrollPane(tablePagos), BorderLayout.CENTER);
+        // Debajo de los pagos, dentro del mismo recuadro: saldo pendiente (cero si está pagada o
+        // cancelada) y total de la compra, igual que en el Detalle de Venta.
+        BigDecimal saldo = "Cancelada".equals(compra.getEstadoPago()) ? BigDecimal.ZERO : compra.getSaldoPendienteOCero();
+        pPagos.add(CuadroDeTotales.lineas(saldo, compra.getTotalCompra()), BorderLayout.SOUTH);
 
         JPanel centro = new JPanel(new BorderLayout(0, 6));
-        centro.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+        centro.setBorder(BorderFactory.createEmptyBorder(0, 6, 8, 6));
         centro.add(pProductos, BorderLayout.CENTER);
         centro.add(pPagos, BorderLayout.SOUTH);
         add(centro, BorderLayout.CENTER);
-
-        // --- PIE --- El mismo cuadro de totales que el Detalle de Venta y el historial del
-        // proveedor: saldo pendiente (cero si está pagada o cancelada) y total de la compra.
-        BigDecimal saldo = "Cancelada".equals(compra.getEstadoPago()) ? BigDecimal.ZERO : compra.getSaldoPendienteOCero();
-        add(CuadroDeTotales.pie(saldo, compra.getTotalCompra()), BorderLayout.SOUTH);
     }
 
     /** "<b>Rótulo:</b> valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */

@@ -106,7 +106,8 @@ public class DetalleVentaDialog extends JDialog {
 
     /**
      * Arma la interfaz, igual que el Detalle de Compra: cabecera con los datos de la venta y
-     * "Devolver ítem", los productos, los pagos (cómo pagó el cliente) y el total al pie.
+     * "Devolver ítem", los productos, los pagos (cómo pagó el cliente) y, dentro de
+     * ese mismo recuadro, el saldo pendiente y el total.
      * El botón Devolver queda deshabilitado si no se puede devolver, con un texto de ayuda
      * (tooltip) que explica el motivo.
      */
@@ -196,16 +197,15 @@ public class DetalleVentaDialog extends JDialog {
         JPanel pPagos = new JPanel(new BorderLayout());
         pPagos.setBorder(BorderFactory.createTitledBorder("Pagos"));
         pPagos.add(new JScrollPane(tablePagos), BorderLayout.CENTER);
+        // Debajo de los pagos, dentro del mismo recuadro: saldo pendiente y total, igual que en el
+        // Detalle de Compra. Una venta se cobra completa (lo fiado es una forma de pago): saldo cero.
+        pPagos.add(CuadroDeTotales.lineas(BigDecimal.ZERO, venta.getTotalVenta()), BorderLayout.SOUTH);
 
         JPanel centro = new JPanel(new BorderLayout(0, 6));
-        centro.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+        centro.setBorder(BorderFactory.createEmptyBorder(0, 6, 8, 6));
         centro.add(pProductos, BorderLayout.CENTER);
         centro.add(pPagos, BorderLayout.SOUTH);
         add(centro, BorderLayout.CENTER);
-
-        // Pie: el mismo cuadro de totales que el Detalle de Compra y el historial del proveedor.
-        // Una venta se cobra completa (lo fiado es una forma de pago): no queda saldo pendiente.
-        add(CuadroDeTotales.pie(BigDecimal.ZERO, venta.getTotalVenta()), BorderLayout.SOUTH);
 
     }
 

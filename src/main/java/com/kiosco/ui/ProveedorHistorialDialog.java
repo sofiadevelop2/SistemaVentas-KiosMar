@@ -27,8 +27,9 @@ import javax.swing.table.DefaultTableModel;
  * de proveedores ({@code ProveedoresFrame}) para responder "qué le compré y cuánto le debo".
  * <p>Qué ve el usuario:</p>
  * <ul>
- *   <li>Arriba, "Proveedor: nombre"; al pie, el mismo cuadro de totales que los detalles: lo que
- *       se le debe ("Saldo pendiente") y lo comprado ("Total"), sin contar las canceladas.</li>
+ *   <li>Arriba, "Proveedor: nombre". Dentro del recuadro Compras, debajo de la tabla, las mismas
+ *       líneas de totales que los detalles: lo que se le debe ("Saldo pendiente") y lo comprado
+ *       ("Total"), sin contar las canceladas.</li>
  *   <li>Una tabla con todas sus compras (fecha, factura, total, saldo, vencimiento y un solo estado,
  *       como badge de color igual que en los detalles; el saldo pendiente en rojo).</li>
  *   <li>Debajo, los pagos de la compra que se elija (fecha, forma de pago, monto, referencia y quién
@@ -46,7 +47,7 @@ public class ProveedorHistorialDialog extends JDialog {
     private final CompraService compraService = new CompraService();
     private final CuentaPagarService cuentaPagarService = new CuentaPagarService();
 
-    // Pie: se rearma con el cuadro de totales cada vez que se cargan las compras.
+    // Totales debajo de la tabla de compras; se rearman cada vez que se cargan las compras.
     private JPanel pie;
     private JTable tblCompras;
     private JTable tblPagos;
@@ -93,10 +94,9 @@ public class ProveedorHistorialDialog extends JDialog {
         String nombre = proveedor.getNombre() == null ? "-"
             : proveedor.getNombre().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         add(new JLabel("<html><b>Proveedor:</b> " + nombre + "</html>"), BorderLayout.NORTH);
-        // Al pie, el cuadro de totales (se llena en cargar()).
+        // Totales de las compras: van dentro del recuadro Compras (se llenan en cargar()).
         pie = new JPanel(new BorderLayout());
         pie.setOpaque(false);
-        add(pie, BorderLayout.SOUTH);
 
         crearTablaCompras();
 
@@ -114,8 +114,10 @@ public class ProveedorHistorialDialog extends JDialog {
         };
         tblPagos.getColumnModel().getColumn(2).setCellRenderer(moneda);
 
-        JScrollPane spCompras = new JScrollPane(tblCompras);
-        spCompras.setBorder(BorderFactory.createTitledBorder("Compras"));
+        JPanel pnlCompras = new JPanel(new BorderLayout());
+        pnlCompras.setBorder(BorderFactory.createTitledBorder("Compras"));
+        pnlCompras.add(new JScrollPane(tblCompras), BorderLayout.CENTER);
+        pnlCompras.add(pie, BorderLayout.SOUTH);
         JScrollPane spPagos = new JScrollPane(tblPagos);
 
         // Aviso solo si el proveedor no tiene ninguna compra (si no, las dos tablas vacías confunden).
@@ -129,7 +131,7 @@ public class ProveedorHistorialDialog extends JDialog {
         pnlPagos.add(lblSinCompras, BorderLayout.NORTH);
         pnlPagos.add(spPagos, BorderLayout.CENTER);
 
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, spCompras, pnlPagos);
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pnlCompras, pnlPagos);
         split.setResizeWeight(0.62);
         add(split, BorderLayout.CENTER);
 
@@ -191,7 +193,7 @@ public class ProveedorHistorialDialog extends JDialog {
      *       y su total. Todas las compras se muestran en la tabla, pero las CANCELADAS no suman: ya
      *       no se deben, aunque conserven un saldo viejo. Se usa {@code BigDecimal} porque es el
      *       tipo exacto para dinero.</li>
-     *   <li>3) Rearma el pie con el cuadro de totales (saldo pendiente y total comprado).</li>
+     *   <li>3) Rearma los totales debajo de la tabla (saldo pendiente y total comprado).</li>
      *   <li>4) Deja la tabla sin compra elegida; si no hay ninguna compra, muestra el aviso.</li>
      * </ul>
      * Si la consulta falla, se informa el error y el diálogo queda vacío.
@@ -220,7 +222,7 @@ public class ProveedorHistorialDialog extends JDialog {
             }
 
             pie.removeAll();
-            pie.add(CuadroDeTotales.pie(saldoTotal, totalComprado), BorderLayout.EAST);
+            pie.add(CuadroDeTotales.lineas(saldoTotal, totalComprado), BorderLayout.CENTER);
             pie.revalidate();
 
             // Sin compra elegida: los pagos aparecen al elegir una, como en Cuentas a Pagar.
