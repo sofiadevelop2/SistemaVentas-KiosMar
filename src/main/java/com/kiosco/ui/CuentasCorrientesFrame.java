@@ -615,11 +615,11 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         if (limiteActual == null) limiteActual = BigDecimal.ZERO;
         if (deudaActual == null) deudaActual = BigDecimal.ZERO;
 
-        JTextField txtNuevoLimite = new JTextField(limiteActual.toPlainString());
+        JTextField txtNuevoLimite = new JTextField(Formato.numero(limiteActual));
         JPanel panel = new JPanel(new GridLayout(0, 1, 4, 4));
         panel.add(new JLabel("Cliente: " + cliente));
-        panel.add(new JLabel("Límite actual: $" + limiteActual));
-        panel.add(new JLabel("Deuda actual: $" + deudaActual));
+        panel.add(new JLabel("Límite actual: " + Formato.moneda(limiteActual)));
+        panel.add(new JLabel("Deuda actual: " + Formato.moneda(deudaActual)));
         panel.add(new JLabel("Nuevo límite de crédito (0 = sin límite):"));
         panel.add(txtNuevoLimite);
 
@@ -645,7 +645,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         // solo impide fiar más), pero se pide confirmación porque suele ser un error de tipeo.
         if (nuevoLimite.signum() > 0 && nuevoLimite.compareTo(deudaActual) < 0) {
             int ok = JOptionPane.showConfirmDialog(this,
-                "El nuevo límite ($" + nuevoLimite + ") es menor a la deuda actual ($" + deudaActual + ").\n"
+                "El nuevo límite (" + Formato.moneda(nuevoLimite) + ") es menor a la deuda actual (" + Formato.moneda(deudaActual) + ").\n"
                 + "El cliente no tendrá que pagar de golpe, pero no se le podrá fiar más hasta que la deuda baje.\n"
                 + "¿Guardar de todos modos?",
                 "Confirmar límite", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
@@ -655,7 +655,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         try {
             ccService.actualizarConfiguracion(idCC, nuevoLimite, usuarioActual);
             cargarDatos();
-            Avisos.exito(this, "Límite de crédito actualizado a $" + nuevoLimite + ".");
+            Avisos.exito(this, "Límite de crédito actualizado a " + Formato.moneda(nuevoLimite) + ".");
         } catch (SinPermisoException ex) {
             UiErrores.sinPermiso(this, ex);
         } catch (IllegalArgumentException ex) {

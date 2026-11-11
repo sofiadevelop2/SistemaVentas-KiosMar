@@ -343,7 +343,7 @@ public class NuevaCompraFrame extends JInternalFrame {
             metodosActivos.put(forma, m);
             pMetodosContainer.add(m.panel);
             suprimirListenerMonto = true;
-            m.txtMonto.setText(restanteSugerido().toPlainString());
+            m.txtMonto.setText(Formato.numero(restanteSugerido()));
             suprimirListenerMonto = false;
         } else {
             MetodoRow m = metodosActivos.remove(forma);
@@ -415,7 +415,7 @@ public class NuevaCompraFrame extends JInternalFrame {
                 if (otro != m) otros = otros.add(Formato.importeOCero(otro.txtMonto.getText()));
             }
             BigDecimal sugerido = totalActual.subtract(otros).max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP);
-            String texto = sugerido.toPlainString();
+            String texto = Formato.numero(sugerido);
             if (!texto.equals(m.txtMonto.getText())) {
                 suprimirListenerMonto = true;
                 m.txtMonto.setText(texto);
@@ -533,8 +533,8 @@ public class NuevaCompraFrame extends JInternalFrame {
                 Component c = super.getListCellRendererComponent(l, v, i, s, f);
                 if (v instanceof Producto) {
                     Producto p = (Producto) v;
-                    Object costo = p.getPrecioCompra() != null ? p.getPrecioCompra() : p.getPrecioVenta();
-                    setText(p.getNombre() + "   —   $" + costo + "   (stock " + p.getStockActual() + ")");
+                    BigDecimal costo = p.getPrecioCompra() != null ? p.getPrecioCompra() : p.getPrecioVenta();
+                    setText(p.getNombre() + "   —   " + Formato.moneda(costo) + "   (stock " + p.getStockActual() + ")");
                 }
                 return c;
             }
@@ -618,7 +618,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
         JTextField txtCant   = new JTextField("1", 6);
         BigDecimal costoSugerido = costoSugerido(p);
-        JTextField txtPrecio = new JTextField(costoSugerido != null ? costoSugerido.toPlainString() : "", 10);
+        JTextField txtPrecio = new JTextField(costoSugerido != null ? Formato.numero(costoSugerido) : "", 10);
 
         JPanel panel = new JPanel(new GridLayout(2, 2, 6, 6));
         panel.add(Accesibilidad.etiqueta("Cantidad:", txtCant, KeyEvent.VK_C));

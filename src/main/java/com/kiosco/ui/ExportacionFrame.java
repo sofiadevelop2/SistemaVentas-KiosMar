@@ -14,9 +14,11 @@ import com.kiosco.service.VentaService;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.CsvUtil;
+import com.kiosco.util.Formato;
 
 import java.awt.*;
 import java.awt.event.ActionListener;
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -25,6 +27,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 
@@ -108,6 +111,22 @@ public class ExportacionFrame extends JInternalFrame {
         btnFiadosCargar = new JButton("Cargar Cuentas con Deuda");
         modelFiados = crearModelo(new Object[]{"ID", "Cliente", "Teléfono", "Límite", "Deuda", "Vencimiento", "Estado"});
         tblFiados = new JTable(modelFiados);
+
+        // La plata se ve como "$1.400,00"; el modelo guarda el número, así el CSV no cambia.
+        tblProductos.getColumn("Precio").setCellRenderer(moneda());
+        tblVentas.getColumn("Total").setCellRenderer(moneda());
+        tblFiados.getColumn("Límite").setCellRenderer(moneda());
+        tblFiados.getColumn("Deuda").setCellRenderer(moneda());
+    }
+
+    /** Muestra un BigDecimal como plata ("$1.400,00"), a la derecha. */
+    private static DefaultTableCellRenderer moneda() {
+        return new DefaultTableCellRenderer() {
+            @Override protected void setValue(Object valor) {
+                setHorizontalAlignment(RIGHT);
+                setText(valor instanceof BigDecimal ? Formato.moneda((BigDecimal) valor) : (valor == null ? "" : valor.toString()));
+            }
+        };
     }
 
     /** Crea un modelo de tabla de solo lectura con las columnas indicadas. */

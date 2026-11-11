@@ -471,7 +471,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         }
 
         // Un único diálogo pide monto, medio de pago y referencia.
-        JTextField txtMonto = new JTextField(saldo.toPlainString(), 12);
+        JTextField txtMonto = new JTextField(Formato.numero(saldo), 12);
         JComboBox<MedioPago> cmbForma = new JComboBox<>(MedioPago.paraCompras().toArray(new MedioPago[0]));
         cmbForma.setRenderer(new DefaultListCellRenderer() {
             @Override

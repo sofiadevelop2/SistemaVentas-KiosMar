@@ -287,7 +287,7 @@ public class AperturaCajaDialog extends JDialog {
         if (monto.compareTo(TECHO) > 0) {
             int confirmacion = JOptionPane.showConfirmDialog(
                 this,
-                "El monto de apertura es $" + monto + ".\n¿Está seguro que es correcto?",
+                "El monto de apertura es " + Formato.moneda(monto) + ".\n¿Está seguro que es correcto?",
                 "Monto inusualmente alto",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE
