@@ -37,7 +37,7 @@ import javax.swing.table.DefaultTableModel;
  *   <li>Resumen: apertura, ventas en efectivo, ingresos manuales, retiros y egresos y, si ya se
  *       cerró, lo contado. Última línea: la diferencia a la izquierda (sobrante en verde, faltante
  *       en rojo) y el efectivo esperado a la derecha.</li>
- *   <li>Debajo, las observaciones del cierre, si las tiene.</li>
+ *   <li>Debajo, la nota que escribió el cajero al cerrar, si escribió alguna.</li>
  * </ul>
  * Es de solo lectura y se cierra con la X. Las cifras salen de {@code CajaService} (las mismas
  * del cierre de caja); si la lectura falla, se avisa y la ventana queda vacía.
@@ -104,7 +104,7 @@ public class DetalleTurnoDialog extends JDialog {
         table.getColumnModel().getColumn(2).setPreferredWidth(320);
         JPanel pMovimientos = new JPanel(new BorderLayout());
         pMovimientos.setBorder(BorderFactory.createTitledBorder("Movimientos del turno"));
-        pMovimientos.add(new JScrollPane(table), BorderLayout.CENTER);
+        pMovimientos.add(sinMarcaDeFoco(new JScrollPane(table)), BorderLayout.CENTER);
 
         // --- RESUMEN --- Se llena en cargar().
         pResumen = new JPanel(new BorderLayout());
@@ -179,7 +179,10 @@ public class DetalleTurnoDialog extends JDialog {
             BorderLayout.CENTER);
 
         // Observaciones del cierre (p. ej. el motivo de una diferencia), si las tiene.
+        // Al cerrar, el sistema le agrega "Diferencia: $..." a la nota del cajero; acá se muestra
+        // solo la nota, porque la diferencia ya está en la línea de arriba.
         String obs = turno.getObservaciones();
+        if (obs != null) obs = obs.replaceFirst("(\\s*\\|\\s*)?Diferencia:\\s*\\$?\\s*-?[\\d.,]+\\s*$", "");
         if (obs != null && !obs.isBlank()) {
             JLabel lblObs = new JLabel("<html><b>Observaciones:</b> " + Formato.htmlSeguro(obs.trim()) + "</html>");
             lblObs.setBorder(BorderFactory.createEmptyBorder(2, 6, 4, 6));
@@ -196,5 +199,14 @@ public class DetalleTurnoDialog extends JDialog {
                 setText(valor instanceof BigDecimal ? Formato.moneda((BigDecimal) valor) : String.valueOf(valor));
             }
         };
+    }
+
+    /**
+     * Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un borde oscuro
+     * la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+     */
+    private static JScrollPane sinMarcaDeFoco(JScrollPane scroll) {
+        scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER_LIGHT));
+        return scroll;
     }
 }

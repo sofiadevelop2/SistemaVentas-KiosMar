@@ -119,12 +119,12 @@ public class ProveedorHistorialDialog extends JDialog {
 
         JPanel pnlCompras = new JPanel(new BorderLayout());
         pnlCompras.setBorder(BorderFactory.createTitledBorder("Compras"));
-        pnlCompras.add(new JScrollPane(tblCompras), BorderLayout.CENTER);
+        pnlCompras.add(sinMarcaDeFoco(new JScrollPane(tblCompras)), BorderLayout.CENTER);
         // Pagos: siempre 3 filas de alto (si hay más, aparece la barra), así el saldo y el total
         // quedan siempre en el mismo lugar, como en los detalles.
         tblPagos.setRowHeight(24);
         tblPagos.setPreferredScrollableViewportSize(new Dimension(600, 3 * tblPagos.getRowHeight()));
-        JScrollPane spPagos = new JScrollPane(tblPagos);
+        JScrollPane spPagos = sinMarcaDeFoco(new JScrollPane(tblPagos));
 
         // Aviso solo si el proveedor no tiene ninguna compra (si no, las dos tablas vacías confunden).
         lblSinCompras = new JLabel("Este proveedor no tiene compras registradas.");
@@ -285,5 +285,14 @@ public class ProveedorHistorialDialog extends JDialog {
         pie.add(CuadroDeTotales.lineas(saldo, total), BorderLayout.CENTER);
         pie.revalidate();
         pie.repaint();
+    }
+
+    /**
+     * Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un borde oscuro
+     * la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+     */
+    private static JScrollPane sinMarcaDeFoco(JScrollPane scroll) {
+        scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER_LIGHT));
+        return scroll;
     }
 }

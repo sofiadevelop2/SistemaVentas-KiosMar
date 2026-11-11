@@ -93,7 +93,7 @@ public class DetalleVentaDialog extends JDialog {
 
         // Mismo tamaño que el Detalle de Compra y el historial del proveedor (900 x 640). Los
         // productos ocupan el espacio que sobra (con barra si son muchos). La tabla de pagos tiene
-        // siempre 3 filas de alto: si hay más aparece la barra, y el saldo y el total quedan
+        // siempre 3 filas de alto: si hay más aparece la barra, y el total queda
         // siempre en el mismo lugar.
         table.setRowHeight(26);
         tablePagos.setRowHeight(24);
@@ -105,7 +105,7 @@ public class DetalleVentaDialog extends JDialog {
     /**
      * Arma la interfaz, igual que el Detalle de Compra: cabecera con los datos de la venta y
      * "Devolver ítem", los productos, los pagos (cómo pagó el cliente) y, dentro de
-     * ese mismo recuadro, el saldo pendiente y el total.
+     * ese mismo recuadro, el total a la derecha (una venta se cobra completa: no tiene saldo pendiente).
      * El botón Devolver queda deshabilitado si no se puede devolver, con un texto de ayuda
      * (tooltip) que explica el motivo.
      */
@@ -184,7 +184,7 @@ public class DetalleVentaDialog extends JDialog {
         });
         JPanel pProductos = new JPanel(new BorderLayout());
         pProductos.setBorder(BorderFactory.createTitledBorder("Productos"));
-        pProductos.add(new JScrollPane(table), BorderLayout.CENTER);
+        pProductos.add(sinMarcaDeFoco(new JScrollPane(table)), BorderLayout.CENTER);
 
         // Pagos: cómo pagó el cliente (sirve, por ejemplo, para saber cómo devolverle la plata).
         modelPagos = new DefaultTableModel(new String[]{"Fecha", "Forma", "Monto", "Referencia"}, 0) {
@@ -194,10 +194,12 @@ public class DetalleVentaDialog extends JDialog {
         tablePagos.getColumnModel().getColumn(2).setCellRenderer(moneda);
         JPanel pPagos = new JPanel(new BorderLayout());
         pPagos.setBorder(BorderFactory.createTitledBorder("Pagos"));
-        pPagos.add(new JScrollPane(tablePagos), BorderLayout.CENTER);
-        // Debajo de los pagos, dentro del mismo recuadro: saldo pendiente y total, igual que en el
-        // Detalle de Compra. Una venta se cobra completa (lo fiado es una forma de pago): saldo cero.
-        pPagos.add(CuadroDeTotales.lineas(BigDecimal.ZERO, venta.getTotalVenta()), BorderLayout.SOUTH);
+        pPagos.add(sinMarcaDeFoco(new JScrollPane(tablePagos)), BorderLayout.CENTER);
+        // Debajo de los pagos, dentro del mismo recuadro: el total a la derecha, como en el Detalle
+        // de Compra. No lleva "Saldo pendiente": una venta se cobra completa (lo fiado es una forma
+        // de pago y la deuda se sigue en la cuenta corriente del cliente), así que sería siempre cero.
+        pPagos.add(CuadroDeTotales.linea("", Theme.TEXT_SECONDARY, "Total: " + Formato.moneda(venta.getTotalVenta())),
+            BorderLayout.SOUTH);
 
         JPanel centro = new JPanel(new BorderLayout(0, 6));
         centro.setBorder(BorderFactory.createEmptyBorder(0, 6, 8, 6));
@@ -331,5 +333,14 @@ public class DetalleVentaDialog extends JDialog {
         } catch (Exception ex) {
             UiErrores.operacion(this, "registrar la devolucion", ex);
         }
+    }
+
+    /**
+     * Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un borde oscuro
+     * la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+     */
+    private static JScrollPane sinMarcaDeFoco(JScrollPane scroll) {
+        scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER_LIGHT));
+        return scroll;
     }
 }

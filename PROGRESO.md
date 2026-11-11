@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 206: detalles: sin borde oscuro de foco en las tablas; el Detalle de Venta muestra solo el Total; en el de Caja, Observaciones muestra solo la nota del cajero.
 - 205: historial del proveedor: sin compra elegida, abajo se ve lo que se le debe y lo comprado en total; al elegir una compra, lo de esa compra.
 - 204: detalle de Historial de Caja igual a los demás: datos arriba, movimientos del turno, resumen con diferencia a la izquierda y efectivo esperado a la derecha.
 - 203: un importe sin coma con punto de miles ("1.500", "12.500.000") se lee como miles, no como decimales.

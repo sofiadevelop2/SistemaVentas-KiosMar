@@ -116,7 +116,7 @@ public class DetalleCompraDialog extends JDialog {
         table.getColumnModel().getColumn(0).setPreferredWidth(260); // Producto: el nombre entero
         JPanel pProductos = new JPanel(new BorderLayout());
         pProductos.setBorder(BorderFactory.createTitledBorder("Productos"));
-        pProductos.add(new JScrollPane(table), BorderLayout.CENTER);
+        pProductos.add(sinMarcaDeFoco(new JScrollPane(table)), BorderLayout.CENTER);
 
         // --- PAGOS ---
         modelPagos = new DefaultTableModel(new String[]{"Fecha", "Forma", "Monto", "Referencia"}, 0) {
@@ -126,7 +126,7 @@ public class DetalleCompraDialog extends JDialog {
         tablePagos.getColumnModel().getColumn(2).setCellRenderer(moneda());
         JPanel pPagos = new JPanel(new BorderLayout());
         pPagos.setBorder(BorderFactory.createTitledBorder("Pagos"));
-        pPagos.add(new JScrollPane(tablePagos), BorderLayout.CENTER);
+        pPagos.add(sinMarcaDeFoco(new JScrollPane(tablePagos)), BorderLayout.CENTER);
         // Debajo de los pagos, dentro del mismo recuadro: saldo pendiente (cero si está pagada o
         // cancelada) y total de la compra, igual que en el Detalle de Venta.
         BigDecimal saldo = "Cancelada".equals(compra.getEstadoPago()) ? BigDecimal.ZERO : compra.getSaldoPendienteOCero();
@@ -202,5 +202,14 @@ public class DetalleCompraDialog extends JDialog {
         if (!hayReferencia && tablePagos.getColumnCount() == 4) {
             tablePagos.removeColumn(tablePagos.getColumnModel().getColumn(3));
         }
+    }
+
+    /**
+     * Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un borde oscuro
+     * la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+     */
+    private static JScrollPane sinMarcaDeFoco(JScrollPane scroll) {
+        scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER_LIGHT));
+        return scroll;
     }
 }
