@@ -27,13 +27,12 @@ import javax.swing.table.DefaultTableModel;
  * de proveedores ({@code ProveedoresFrame}) para responder "qué le compré y cuánto le debo".
  * <p>Qué ve el usuario:</p>
  * <ul>
- *   <li>Arriba, "Proveedor: nombre". Dentro del recuadro Compras, debajo de la tabla, las mismas
- *       líneas de totales que los detalles: lo que se le debe ("Saldo pendiente") y lo comprado
- *       ("Total"), sin contar las canceladas.</li>
+ *   <li>Arriba, "Proveedor: nombre". La pantalla se arma igual que los detalles de venta y compra.</li>
  *   <li>Una tabla con todas sus compras (fecha, factura, total, saldo, vencimiento y un solo estado,
- *       como badge de color igual que en los detalles; el saldo pendiente en rojo).</li>
+ *       en letras de color igual que en los detalles; el saldo pendiente en rojo).</li>
  *   <li>Debajo, los pagos de la compra que se elija (fecha, forma de pago, monto, referencia y quién
- *       lo registró). Al abrir no hay ninguna elegida, como en las demás pantallas.</li>
+ *       lo registró) y, en el mismo recuadro, su saldo pendiente y su total. Al abrir no hay
+ *       ninguna elegida, como en las demás pantallas, y esos dos importes quedan en $0,00.</li>
  * </ul>
  * <p>No modifica nada: solo lee. Las compras las trae {@code CompraService} y los pagos
  * {@code CuentaPagarService} (cuentas a pagar: lo que el kiosco le debe a sus proveedores). Los pagos
@@ -47,7 +46,7 @@ public class ProveedorHistorialDialog extends JDialog {
     private final CompraService compraService = new CompraService();
     private final CuentaPagarService cuentaPagarService = new CuentaPagarService();
 
-    // Totales debajo de la tabla de compras; se rearman cada vez que se cargan las compras.
+    // Saldo pendiente y total de la compra elegida, debajo de sus pagos; se rearman al elegir otra.
     private JPanel pie;
     private JTable tblCompras;
     private JTable tblPagos;
@@ -94,9 +93,11 @@ public class ProveedorHistorialDialog extends JDialog {
         String nombre = proveedor.getNombre() == null ? "-"
             : proveedor.getNombre().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         add(new JLabel("<html><b>Proveedor:</b> " + nombre + "</html>"), BorderLayout.NORTH);
-        // Totales de las compras: van dentro del recuadro Compras (se llenan en cargar()).
+        // Saldo pendiente y total de la compra elegida, dentro del recuadro de pagos (en cero si no
+        // hay ninguna elegida), igual que en los detalles de venta y de compra.
         pie = new JPanel(new BorderLayout());
         pie.setOpaque(false);
+        mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
 
         crearTablaCompras();
 
@@ -117,7 +118,10 @@ public class ProveedorHistorialDialog extends JDialog {
         JPanel pnlCompras = new JPanel(new BorderLayout());
         pnlCompras.setBorder(BorderFactory.createTitledBorder("Compras"));
         pnlCompras.add(new JScrollPane(tblCompras), BorderLayout.CENTER);
-        pnlCompras.add(pie, BorderLayout.SOUTH);
+        // Pagos: siempre 3 filas de alto (si hay más, aparece la barra), así el saldo y el total
+        // quedan siempre en el mismo lugar, como en los detalles.
+        tblPagos.setRowHeight(24);
+        tblPagos.setPreferredScrollableViewportSize(new Dimension(600, 3 * tblPagos.getRowHeight()));
         JScrollPane spPagos = new JScrollPane(tblPagos);
 
         // Aviso solo si el proveedor no tiene ninguna compra (si no, las dos tablas vacías confunden).
@@ -130,10 +134,14 @@ public class ProveedorHistorialDialog extends JDialog {
         pnlPagos.setBorder(BorderFactory.createTitledBorder("Pagos de la compra seleccionada"));
         pnlPagos.add(lblSinCompras, BorderLayout.NORTH);
         pnlPagos.add(spPagos, BorderLayout.CENTER);
+        pnlPagos.add(pie, BorderLayout.SOUTH);
 
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pnlCompras, pnlPagos);
-        split.setResizeWeight(0.62);
-        add(split, BorderLayout.CENTER);
+        // Igual que los detalles: las compras ocupan el espacio que sobra y los pagos van debajo.
+        JPanel centro = new JPanel(new BorderLayout(0, 6));
+        centro.setOpaque(false);
+        centro.add(pnlCompras, BorderLayout.CENTER);
+        centro.add(pnlPagos, BorderLayout.SOUTH);
+        add(centro, BorderLayout.CENTER);
 
         // Sin botón Cerrar: la ventana ya tiene la X.
 
@@ -143,8 +151,7 @@ public class ProveedorHistorialDialog extends JDialog {
     }
 
     /**
-     * Tabla de compras: un solo Estado como badge (fondo suave de color, igual que en los
-     * detalles), el saldo en rojo si queda algo por pagar, montos como plata y la fila de una
+     * Tabla de compras: un solo Estado en letras de color (igual que en los detalles), el saldo en rojo si queda algo por pagar, montos como plata y la fila de una
      * compra cancelada en gris. Filas blancas: lo que distingue a cada compra es su estado.
      */
     private void crearTablaCompras() {
@@ -168,9 +175,7 @@ public class ProveedorHistorialDialog extends JDialog {
                     String estado = String.valueOf(comprasModel.getValueAt(m, COL_ESTADO));
                     c.setBackground(Theme.ROW_BACKGROUND);
                     if (col == COL_ESTADO) {
-                        Color[] badge = Theme.coloresPara(estado);
-                        c.setBackground(badge[0]);
-                        c.setForeground(badge[1]);
+                        c.setForeground(Theme.coloresPara(estado)[1]); // solo la letra en color
                     } else if ("Cancelada".equals(estado)) {
                         c.setForeground(Theme.TEXT_INACTIVE);
                     } else if (col == COL_SALDO && v instanceof BigDecimal && ((BigDecimal) v).signum() > 0) {
@@ -185,16 +190,12 @@ public class ProveedorHistorialDialog extends JDialog {
     }
 
     /**
-     * Lee las compras del proveedor y llena la tabla y el saldo total.
+     * Lee las compras del proveedor y llena la tabla.
      *
      * <ul>
      *   <li>1) Pide al service las compras del proveedor (más recientes primero).</li>
-     *   <li>2) Por cada una agrega una fila y suma su saldo pendiente (un saldo nulo cuenta como cero)
-     *       y su total. Todas las compras se muestran en la tabla, pero las CANCELADAS no suman: ya
-     *       no se deben, aunque conserven un saldo viejo. Se usa {@code BigDecimal} porque es el
-     *       tipo exacto para dinero.</li>
-     *   <li>3) Rearma los totales debajo de la tabla (saldo pendiente y total comprado).</li>
-     *   <li>4) Deja la tabla sin compra elegida; si no hay ninguna compra, muestra el aviso.</li>
+     *   <li>2) Por cada una agrega una fila con su saldo pendiente (un saldo nulo cuenta como cero).</li>
+     *   <li>3) Deja la tabla sin compra elegida; si no hay ninguna compra, muestra el aviso.</li>
      * </ul>
      * Si la consulta falla, se informa el error y el diálogo queda vacío.
      */
@@ -202,15 +203,9 @@ public class ProveedorHistorialDialog extends JDialog {
         try {
             compras = compraService.findByProveedor(proveedor.getId());
             comprasModel.setRowCount(0);
-            BigDecimal saldoTotal = BigDecimal.ZERO;
-            BigDecimal totalComprado = BigDecimal.ZERO;
 
             for (Compra c : compras) {
                 BigDecimal saldo = c.getSaldoPendienteOCero();
-                if (!EstadoCompra.CANCELADA.equals(c.getEstadoCompra())) {
-                    saldoTotal = saldoTotal.add(saldo);
-                    if (c.getTotalCompra() != null) totalComprado = totalComprado.add(c.getTotalCompra());
-                }
                 comprasModel.addRow(new Object[]{
                     c.getFechaCompra() != null ? c.getFechaCompra().format(DF) : "",
                     c.getNumeroFactura(),
@@ -221,9 +216,6 @@ public class ProveedorHistorialDialog extends JDialog {
                 });
             }
 
-            pie.removeAll();
-            pie.add(CuadroDeTotales.lineas(saldoTotal, totalComprado), BorderLayout.CENTER);
-            pie.revalidate();
 
             // Sin compra elegida: los pagos aparecen al elegir una, como en Cuentas a Pagar.
             lblSinCompras.setVisible(comprasModel.getRowCount() == 0);
@@ -234,14 +226,21 @@ public class ProveedorHistorialDialog extends JDialog {
 
     /**
      * Llena la tabla de pagos con los de la compra seleccionada. Primero la vacía; si no hay fila
-     * seleccionada no muestra nada. Si el pago no tiene fecha se muestra "-", y si no tiene usuario
+     * seleccionada no muestra pagos y el saldo y el total quedan en $0,00; si hay, muestra el saldo
+     * pendiente (cero si está cancelada) y el total de esa compra. Si el pago no tiene fecha se muestra "-", y si no tiene usuario
      * asociado se muestra "Sistema". Si la consulta falla, se informa el error.
      */
     private void cargarPagos() {
         int row = tblCompras.getSelectedRow();
         pagosModel.setRowCount(0);
-        if (row < 0 || compras == null || row >= compras.size()) return;
+        if (row < 0 || compras == null || row >= compras.size()) {
+            mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
+            return;
+        }
         Compra c = compras.get(row);
+        // Una compra cancelada ya no se debe, aunque conserve un saldo viejo.
+        mostrarTotales(EstadoCompra.CANCELADA.equals(c.getEstadoCompra()) ? BigDecimal.ZERO : c.getSaldoPendienteOCero(),
+            c.getTotalCompra());
         try {
             List<CompraPago> pagos = cuentaPagarService.getPagosDeCompra(c.getId());
             for (CompraPago p : pagos) {
@@ -256,5 +255,13 @@ public class ProveedorHistorialDialog extends JDialog {
         } catch (Exception ex) {
             UiErrores.carga(this, "los pagos del proveedor", ex);
         }
+    }
+
+    /** Rearma el saldo pendiente y el total que se ven debajo de los pagos. */
+    private void mostrarTotales(BigDecimal saldo, BigDecimal total) {
+        pie.removeAll();
+        pie.add(CuadroDeTotales.lineas(saldo, total), BorderLayout.CENTER);
+        pie.revalidate();
+        pie.repaint();
     }
 }

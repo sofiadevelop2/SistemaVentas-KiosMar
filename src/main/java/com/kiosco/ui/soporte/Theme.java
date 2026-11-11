@@ -547,16 +547,13 @@ public final class Theme {
     }
 
     /**
-     * Estado como "badge": etiqueta con fondo suave y letra del color de {@link #coloresPara}
-     * (por ejemplo "Vigente" en verde, "Pago parcial" en ámbar). La usan los detalles.
+     * Estado en letras de color, sin fondo, con el color de {@link #coloresPara} (por ejemplo
+     * "Vigente" en verde, "Pago parcial" en ámbar). La usan los detalles.
      */
     public static JLabel badge(String estado) {
         Color[] c = coloresPara(estado);
         JLabel l = new JLabel(textoDeEstado(estado));
-        l.setOpaque(true);
-        l.setBackground(c[0]);
         l.setForeground(c[1]);
-        l.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
         return l;
     }
 

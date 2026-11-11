@@ -79,12 +79,14 @@ public class DetalleCompraDialog extends JDialog {
         cargarDetalles();
         cargarPagos();
 
-        // El alto de cada tabla se ajusta a lo que tiene, con un mínimo y un máximo, para que
-        // una compra de 1 ítem no quede como una tira angosta ni una de 40 tape la pantalla.
+        // La tabla de productos se ajusta a lo que tiene (entre 3 y 10 filas), para que una compra
+        // de 1 ítem no quede como una tira angosta ni una de 40 tape la pantalla. La de pagos tiene
+        // siempre 3 filas de alto, igual que en el Detalle de Venta: si hay más pagos aparece la
+        // barra, y el saldo y el total quedan siempre en el mismo lugar.
         table.setRowHeight(26);
         table.setPreferredScrollableViewportSize(new Dimension(600, filas(model, 3, 10) * table.getRowHeight()));
         tablePagos.setRowHeight(24);
-        tablePagos.setPreferredScrollableViewportSize(new Dimension(600, filas(modelPagos, 2, 5) * tablePagos.getRowHeight()));
+        tablePagos.setPreferredScrollableViewportSize(new Dimension(600, 3 * tablePagos.getRowHeight()));
         pack();
         setMinimumSize(new Dimension(560, 380));
         setLocationRelativeTo(parent);
