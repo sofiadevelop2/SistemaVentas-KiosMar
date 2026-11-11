@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 197: detalles de venta, compra y proveedor: estado como badge, cuadro de totales (saldo pendiente y total) igual en los tres, "Devolver ítem seleccionado" con clic derecho y sin la columna "Se puede devolver".
 - 196: Detalles de Venta y Compra con el estado en su color y el TOTAL a la derecha; Referencia oculta si está vacía; historial del proveedor con 'Proveedor:' arriba y el saldo a la derecha; Cuentas a Pagar sin 'Solo con saldo'.
 - 195: Cuentas Corrientes con una sola fila de búsqueda (cliente, tipo y fechas) y el resumen con rótulos en negrita; Cuentas a Pagar e historial del proveedor sin avisos de selección; Detalle de Compra con TOTAL y saldo en una línea sin repetir; historial del proveedor sin el nombre repetido y con el saldo al pie.
 - 194: Cuentas Corrientes: resumen fijo en cero sin cuenta elegida; Cuentas a Pagar e historial del proveedor arrancan sin fila marcada; fila elegida siempre celeste; historial del proveedor con un solo Estado, montos con formato y sin botón Cerrar.

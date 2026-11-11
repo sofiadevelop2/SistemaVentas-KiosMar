@@ -10,6 +10,7 @@ import com.kiosco.model.VentaPago;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.service.VentaService;
 import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.CuadroDeTotales;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.Formato;
@@ -49,6 +50,8 @@ public class DetalleVentaDialog extends JDialog {
     private final VentaService ventaService;
     /** Indica si se habilita la devolución: usuario con permiso y venta no anulada. */
     private final boolean puedeDevolver;
+    /** "Devolver ítem seleccionado": gris hasta que se elige un producto. */
+    private JButton btnDevolver;
 
     /** Tabla visual de ítems; sus datos viven en {@code model}. */
     private JTable table;
@@ -118,17 +121,21 @@ public class DetalleVentaDialog extends JDialog {
             ? venta.getClienteNombre() : "Consumidor Final";
         // El número de la venta ya está en el título de la ventana: acá no se repite.
         // Rótulos en negrita y datos en letra normal.
-        JLabel lbl = new JLabel("<html>" + dato("Cliente", cliente) + "&nbsp;&nbsp;&nbsp;&nbsp;"
-            + dato("Estado", EstadoVenta.etiqueta(venta.getEstadoVenta()),
-                   Theme.coloresPara(venta.getEstadoVenta())[1]) + "</html>"); // mismo color que en el historial
-        pHeader.add(lbl, BorderLayout.WEST);
-        JButton btnDevolver = new JButton("Devolver ítem");
+        // El estado va como badge (fondo suave de color), igual que en el Detalle de Compra.
+        JPanel datos = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        datos.setOpaque(false);
+        datos.add(new JLabel("<html>" + dato("Cliente", cliente) + "&nbsp;&nbsp;&nbsp;<b>Estado:</b></html>"));
+        datos.add(Theme.badge(EstadoVenta.etiqueta(venta.getEstadoVenta())));
+        pHeader.add(datos, BorderLayout.WEST);
+        btnDevolver = new JButton("Devolver ítem seleccionado");
         Theme.primary(btnDevolver); // la acción de esta ventana, oscura como "Ver Ticket" o COBRAR
-        btnDevolver.setEnabled(puedeDevolver);
+        btnDevolver.setEnabled(false); // se habilita al elegir un producto (ver actualizarBotonDevolver)
         if (EstadoVenta.ANULADA.equals(venta.getEstadoVenta())) {
             btnDevolver.setToolTipText("Esta venta ya está anulada.");
         } else if (!puedeDevolver) {
             btnDevolver.setToolTipText("No tenés permiso para devolver ítems.");
+        } else {
+            btnDevolver.setToolTipText("Elegí un producto de la lista para devolverlo.");
         }
         btnDevolver.addActionListener(e -> devolverSeleccionado());
         pHeader.add(btnDevolver, BorderLayout.EAST);
@@ -152,10 +159,30 @@ public class DetalleVentaDialog extends JDialog {
                 setText(valor instanceof BigDecimal ? Formato.moneda((BigDecimal) valor) : String.valueOf(valor));
             }
         };
-        table.getColumnModel().getColumn(4).setCellRenderer(moneda); // Precio Unit. (vista, sin el ID)
-        table.getColumnModel().getColumn(5).setCellRenderer(moneda); // Subtotal
-        table.getColumnModel().getColumn(0).setPreferredWidth(260); // Producto: el nombre entero
-        table.getColumnModel().getColumn(3).setPreferredWidth(150); // "Se puede devolver" entero
+        // "Se puede devolver" (Cantidad − Devuelto) sale de la vista: es una cuenta que el usuario
+        // hace de un vistazo. Sigue en el modelo: Devolver lo usa para no devolver de más.
+        table.removeColumn(table.getColumn("Se puede devolver"));
+        table.getColumn("Precio Unit.").setCellRenderer(moneda);
+        table.getColumn("Subtotal").setCellRenderer(moneda);
+        table.getColumn("Producto").setPreferredWidth(320); // el nombre entero
+        // Devolver: con el botón (sobre el producto elegido) o con clic derecho en la fila.
+        table.getSelectionModel().addListSelectionListener(e -> actualizarBotonDevolver());
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem itemDevolver = new JMenuItem("Devolver este ítem");
+        itemDevolver.setEnabled(puedeDevolver);
+        itemDevolver.addActionListener(e -> devolverSeleccionado());
+        menu.add(itemDevolver);
+        table.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mousePressed(java.awt.event.MouseEvent e) { mostrarMenu(e); }
+            @Override public void mouseReleased(java.awt.event.MouseEvent e) { mostrarMenu(e); }
+            private void mostrarMenu(java.awt.event.MouseEvent e) {
+                if (!e.isPopupTrigger()) return;
+                int fila = table.rowAtPoint(e.getPoint());
+                if (fila < 0) return;
+                table.setRowSelectionInterval(fila, fila);
+                menu.show(table, e.getX(), e.getY());
+            }
+        });
         JPanel pProductos = new JPanel(new BorderLayout());
         pProductos.setBorder(BorderFactory.createTitledBorder("Productos"));
         pProductos.add(new JScrollPane(table), BorderLayout.CENTER);
@@ -176,13 +203,9 @@ public class DetalleVentaDialog extends JDialog {
         centro.add(pPagos, BorderLayout.SOUTH);
         add(centro, BorderLayout.CENTER);
 
-        // Total al pie, como en el Detalle de Compra.
-        JLabel lblTotal = new JLabel("TOTAL: " + Formato.moneda(venta.getTotalVenta()));
-        lblTotal.setFont(Theme.FONT_TITULO);
-        lblTotal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        JPanel pie = new JPanel(new BorderLayout());
-        pie.add(lblTotal, BorderLayout.EAST); // a la derecha, como en el Detalle de Compra
-        add(pie, BorderLayout.SOUTH);
+        // Pie: el mismo cuadro de totales que el Detalle de Compra y el historial del proveedor.
+        // Una venta se cobra completa (lo fiado es una forma de pago): no queda saldo pendiente.
+        add(CuadroDeTotales.pie(BigDecimal.ZERO, venta.getTotalVenta()), BorderLayout.SOUTH);
 
     }
 
@@ -212,12 +235,6 @@ public class DetalleVentaDialog extends JDialog {
         if (!hayReferencia && tablePagos.getColumnCount() == 4) {
             tablePagos.removeColumn(tablePagos.getColumnModel().getColumn(3));
         }
-    }
-
-    /** Como {@link #dato(String, String)}, con el dato en ese color (el estado, igual que en el historial). */
-    private static String dato(String rotulo, String valor, java.awt.Color color) {
-        return dato(rotulo, valor).replace(":</b> ", ":</b> <font color='"
-            + String.format("#%06x", color.getRGB() & 0xFFFFFF) + "'>") + "</font>";
     }
 
     /** "<b>Rótulo:</b> valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
@@ -268,6 +285,11 @@ public class DetalleVentaDialog extends JDialog {
      * Si el service rechaza la operación (permiso, caja cerrada, etc.), se muestra
      * el motivo y no se cambia nada, porque el service trabaja en una transacción.
      */
+    /** "Devolver ítem seleccionado" se habilita con un producto elegido (y si se puede devolver). */
+    private void actualizarBotonDevolver() {
+        btnDevolver.setEnabled(puedeDevolver && table.getSelectedRow() >= 0);
+    }
+
     private void devolverSeleccionado() {
         if (!puedeDevolver) {
             Avisos.advertencia(this, "No tenés permiso para devolver ítems.");

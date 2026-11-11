@@ -6,6 +6,7 @@ import com.kiosco.model.CompraDetalle;
 import com.kiosco.model.CompraPago;
 import com.kiosco.service.CompraService;
 import com.kiosco.service.CuentaPagarService;
+import com.kiosco.ui.soporte.CuadroDeTotales;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.Formato;
@@ -31,12 +32,13 @@ import javax.swing.table.DefaultTableModel;
  * Ventana emergente (diálogo) que muestra el detalle de una compra hecha a un
  * proveedor. Es de solo lectura: no permite modificar nada.
  * <ul>
- *   <li>Cabecera: proveedor, número de factura y fecha de la compra.</li>
+ *   <li>Cabecera: proveedor, número de factura, fecha y el estado como badge de color.</li>
  *   <li>Productos: un renglón por producto comprado, con cantidad, costo unitario y subtotal.</li>
  *   <li>Pagos: cada pago con fecha, forma, monto y referencia (el inicial y los que se
- *       registraron después en Cuentas a Pagar), y al pie lo pagado y el saldo pendiente.
+ *       registraron después en Cuentas a Pagar).
  *       Así se entiende una compra "Mixto" o una que quedó en parte "A cuenta".</li>
- *   <li>Pie: total de la compra. Se cierra con la X de la ventana.</li>
+ *   <li>Pie: el cuadro de totales (saldo pendiente y total), igual que en el Detalle de Venta.
+ *       Se cierra con la X de la ventana.</li>
  * </ul>
  * Se abre desde {@code HistorialComprasFrame} y {@code MovimientosStockFrame}. Es "modal":
  * mientras está abierta bloquea la ventana de atrás. Los ítems se piden a
@@ -58,10 +60,9 @@ public class DetalleCompraDialog extends JDialog {
     /** Tabla de productos; sus datos viven en {@code model}. */
     private JTable table;
     private DefaultTableModel model;
-    /** Tabla de pagos; el saldo pendiente va en el pie, al lado del TOTAL (solo con pago parcial). */
+    /** Tabla de pagos de la compra. */
     private JTable tablePagos;
     private DefaultTableModel modelPagos;
-    private JLabel lblResumenPagos;
 
     /**
      * Arma y deja lista la ventana (todavía no la muestra: quien la crea llama a
@@ -98,13 +99,14 @@ public class DetalleCompraDialog extends JDialog {
         setLayout(new BorderLayout());
 
         // --- CABECERA --- Todo en una línea, como en el Detalle de Venta: rótulos en negrita.
-        JLabel cabecera = new JLabel("<html>" + dato("Proveedor", valor(compra.getNombreProveedor()))
+        // El estado va como badge (fondo suave de color), igual que en el Detalle de Venta.
+        JPanel cabecera = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
+        cabecera.add(new JLabel("<html>" + dato("Proveedor", valor(compra.getNombreProveedor()))
             + "&nbsp;&nbsp;&nbsp;&nbsp;" + dato("N° Factura", valor(compra.getNumeroFactura()))
             + "&nbsp;&nbsp;&nbsp;&nbsp;" + dato("Fecha", compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "-")
-            + "&nbsp;&nbsp;&nbsp;&nbsp;" + dato("Estado", compra.getEstadoPago(),
-                HistorialComprasFrame.colorDeEstado(compra.getEstadoPago())) // mismo color que en el historial
-            + "</html>");
-        cabecera.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+            + "&nbsp;&nbsp;&nbsp;&nbsp;<b>Estado:</b></html>"));
+        cabecera.add(Theme.badge(compra.getEstadoPago()));
+        cabecera.setBorder(BorderFactory.createEmptyBorder(8, 4, 8, 10));
         add(cabecera, BorderLayout.NORTH);
 
         // --- PRODUCTOS ---
@@ -136,29 +138,10 @@ public class DetalleCompraDialog extends JDialog {
         centro.add(pPagos, BorderLayout.SOUTH);
         add(centro, BorderLayout.CENTER);
 
-        // --- PIE (TOTAL) --- El total es el que quedó guardado en la compra (no se recalcula acá).
-        // Sin botón Cerrar: la ventana ya tiene la X.
-        // Pie a la derecha, con la misma letra: el saldo pendiente (solo si se pagó una parte; sin
-        // pagos sería el mismo número que el total) y el TOTAL.
-        JLabel lblTotal = new JLabel("TOTAL: " + Formato.moneda(compra.getTotalCompra()));
-        lblTotal.setFont(Theme.FONT_TITULO);
-        lblResumenPagos = new JLabel(" ");
-        lblResumenPagos.setFont(Theme.FONT_TITULO);
-        lblResumenPagos.setForeground(Theme.TEXT_DANGER);
-        JPanel pie = new JPanel(new BorderLayout());
-        pie.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        JPanel derecha = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 24, 0));
-        derecha.setOpaque(false);
-        derecha.add(lblResumenPagos);
-        derecha.add(lblTotal);
-        pie.add(derecha, BorderLayout.EAST);
-        add(pie, BorderLayout.SOUTH);
-    }
-
-    /** Como {@link #dato(String, String)}, con el dato en ese color (el estado, igual que en el historial). */
-    private static String dato(String rotulo, String valor, java.awt.Color color) {
-        return dato(rotulo, valor).replace(":</b> ", ":</b> <font color='"
-            + String.format("#%06x", color.getRGB() & 0xFFFFFF) + "'>") + "</font>";
+        // --- PIE --- El mismo cuadro de totales que el Detalle de Venta y el historial del
+        // proveedor: saldo pendiente (cero si está pagada o cancelada) y total de la compra.
+        BigDecimal saldo = "Cancelada".equals(compra.getEstadoPago()) ? BigDecimal.ZERO : compra.getSaldoPendienteOCero();
+        add(CuadroDeTotales.pie(saldo, compra.getTotalCompra()), BorderLayout.SOUTH);
     }
 
     /** "<b>Rótulo:</b> valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
@@ -198,8 +181,7 @@ public class DetalleCompraDialog extends JDialog {
     }
 
     /**
-     * Lee los pagos de la compra. Si se pagó una parte, muestra en el pie el saldo pendiente
-     * (lo que quedó "A cuenta" o falta pagar).
+     * Lee los pagos de la compra; si ninguno tiene referencia, oculta esa columna.
      */
     private void cargarPagos() {
         try {
@@ -225,10 +207,5 @@ public class DetalleCompraDialog extends JDialog {
         if (!hayReferencia && tablePagos.getColumnCount() == 4) {
             tablePagos.removeColumn(tablePagos.getColumnModel().getColumn(3));
         }
-        // Saldo pendiente solo si se pagó una parte: si no hubo pagos, sería el mismo número que
-        // el TOTAL (la tabla Pagos vacía ya lo dice); pagada o cancelada, no se debe nada.
-        boolean pagoParcial = "Pago parcial".equals(compra.getEstadoPago());
-        lblResumenPagos.setVisible(pagoParcial);
-        if (pagoParcial) lblResumenPagos.setText("Saldo pendiente: " + Formato.moneda(compra.getSaldoPendienteOCero()));
     }
 }

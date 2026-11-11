@@ -547,12 +547,26 @@ public final class Theme {
     }
 
     /**
+     * Estado como "badge": etiqueta con fondo suave y letra del color de {@link #coloresPara}
+     * (por ejemplo "Vigente" en verde, "Pago parcial" en ámbar). La usan los detalles.
+     */
+    public static JLabel badge(String estado) {
+        Color[] c = coloresPara(estado);
+        JLabel l = new JLabel(textoDeEstado(estado));
+        l.setOpaque(true);
+        l.setBackground(c[0]);
+        l.setForeground(c[1]);
+        l.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
+        return l;
+    }
+
+    /**
      * Devuelve {bg, fg} (fondo y texto) para un valor de estado (paleta AMELIA).
      * <p>
      * Un {@code Boolean} da verde si es true y rojo si es false. Un texto se pasa a
      * mayúsculas y se busca por coincidencia en este orden: rojo (inactivo, cerrado,
-     * pendiente, anulado, bloqueado, sin stock), verde (activo, vigente, al día, abierto, pagado,
-     * normal, recibida), amarillo (vencido, por vencer, stock bajo), azul (cuenta
+     * pendiente, anulado, bloqueado, sin stock, sin pagos), verde (activo, vigente, al día, abierto,
+     * pagado, normal, recibida), amarillo (vencido, por vencer, stock bajo, pago parcial), azul (cuenta
      * corriente, confirmado). Cualquier otro valor queda gris neutro.
      *
      * @return arreglo de dos colores: posición 0 fondo, posición 1 texto
@@ -566,7 +580,7 @@ public final class Theme {
         // "INACTIVO"/"INACTIVA" van ANTES que "ACTIVO"/"ACTIVA": m() compara con
         // contains() e "INACTIVO" contiene el texto "ACTIVO"; en otro orden, un estado
         // inactivo se pintaría de verde como si estuviera activo.
-        if (m(s, "INACTIVO", "INACTIVA", "CERRADO", "CERRADA", "PENDIENTE", "ANULADA", "ANULADO", "BLOQUEADA", "SIN STOCK"))
+        if (m(s, "INACTIVO", "INACTIVA", "CERRADO", "CERRADA", "PENDIENTE", "ANULADA", "ANULADO", "BLOQUEADA", "SIN STOCK", "SIN PAGOS"))
             return new Color[]{BADGE_DANGER_BG, BADGE_DANGER_TEXT};
         // "RECIBIDA" (estado logístico de una compra: PENDIENTE/RECIBIDA/CANCELADA) es el
         // estado bueno y terminado de una compra, no una alerta: va con ACTIVO/PAGADA y no
@@ -574,7 +588,7 @@ public final class Theme {
         // RECIBIDA, y pintarlas con el color de aviso lo dejaría sin significado.
         if (m(s, "ACTIVO", "ACTIVA", "VIGENTE", "AL DÍA", "AL DIA", "ABIERTO", "ABIERTA", "PAGADA", "PAGADO", "NORMAL", "RECIBIDA"))
             return new Color[]{BADGE_ACTIVE_BG, BADGE_ACTIVE_TEXT};
-        if (m(s, "VENCIDO", "VENCIDA", "POR VENCER", "STOCK BAJO", "BAJO"))
+        if (m(s, "VENCIDO", "VENCIDA", "POR VENCER", "STOCK BAJO", "BAJO", "PAGO PARCIAL"))
             return new Color[]{BADGE_WARNING_BG, BADGE_WARNING_TEXT};
         if (m(s, "CUENTA_CORRIENTE", "CONFIRMADO", "CONFIRMADA"))
             return new Color[]{BADGE_INFO_BG, BADGE_INFO_TEXT};
