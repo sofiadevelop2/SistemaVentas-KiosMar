@@ -31,8 +31,10 @@ import javax.swing.table.DefaultTableModel;
  *   <li>Una tabla con todas sus compras (fecha, factura, total, saldo, vencimiento y un solo estado,
  *       en letras de color igual que en los detalles; el saldo pendiente en rojo).</li>
  *   <li>Debajo, los pagos de la compra que se elija (fecha, forma de pago, monto, referencia y quién
- *       lo registró) y, en el mismo recuadro, su saldo pendiente y su total. Al abrir no hay
- *       ninguna elegida, como en las demás pantallas, y esos dos importes quedan en $0,00.</li>
+ *       lo registró) y, en el mismo recuadro, el saldo pendiente y el total. Al abrir no hay
+ *       ninguna elegida, como en las demás pantallas, y esos dos importes son los del proveedor
+ *       completo (lo que se le debe y lo comprado, sin las canceladas); al elegir una compra
+ *       pasan a ser los de esa compra.</li>
  * </ul>
  * <p>No modifica nada: solo lee. Las compras las trae {@code CompraService} y los pagos
  * {@code CuentaPagarService} (cuentas a pagar: lo que el kiosco le debe a sus proveedores). Los pagos
@@ -195,7 +197,8 @@ public class ProveedorHistorialDialog extends JDialog {
      * <ul>
      *   <li>1) Pide al service las compras del proveedor (más recientes primero).</li>
      *   <li>2) Por cada una agrega una fila con su saldo pendiente (un saldo nulo cuenta como cero).</li>
-     *   <li>3) Deja la tabla sin compra elegida; si no hay ninguna compra, muestra el aviso.</li>
+     *   <li>3) Muestra abajo lo que se le debe y lo comprado en total.</li>
+     *   <li>4) Deja la tabla sin compra elegida; si no hay ninguna compra, muestra el aviso.</li>
      * </ul>
      * Si la consulta falla, se informa el error y el diálogo queda vacío.
      */
@@ -216,6 +219,8 @@ public class ProveedorHistorialDialog extends JDialog {
                 });
             }
 
+            // Al abrir ya se ve lo que se le debe al proveedor, sin tener que elegir una compra.
+            mostrarTotalesDelProveedor();
 
             // Sin compra elegida: los pagos aparecen al elegir una, como en Cuentas a Pagar.
             lblSinCompras.setVisible(comprasModel.getRowCount() == 0);
@@ -226,7 +231,7 @@ public class ProveedorHistorialDialog extends JDialog {
 
     /**
      * Llena la tabla de pagos con los de la compra seleccionada. Primero la vacía; si no hay fila
-     * seleccionada no muestra pagos y el saldo y el total quedan en $0,00; si hay, muestra el saldo
+     * seleccionada no muestra pagos y el saldo y el total son los del proveedor completo; si hay, muestra el saldo
      * pendiente (cero si está cancelada) y el total de esa compra. Si el pago no tiene fecha se muestra "-", y si no tiene usuario
      * asociado se muestra "Sistema". Si la consulta falla, se informa el error.
      */
@@ -234,7 +239,7 @@ public class ProveedorHistorialDialog extends JDialog {
         int row = tblCompras.getSelectedRow();
         pagosModel.setRowCount(0);
         if (row < 0 || compras == null || row >= compras.size()) {
-            mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
+            mostrarTotalesDelProveedor();
             return;
         }
         Compra c = compras.get(row);
@@ -255,6 +260,23 @@ public class ProveedorHistorialDialog extends JDialog {
         } catch (Exception ex) {
             UiErrores.carga(this, "los pagos del proveedor", ex);
         }
+    }
+
+    /**
+     * Sin compra elegida, abajo se ve el total del proveedor: todo lo que se le debe y todo lo
+     * comprado. Las compras canceladas no suman: ya no se deben, aunque conserven un saldo viejo.
+     */
+    private void mostrarTotalesDelProveedor() {
+        BigDecimal saldoTotal = BigDecimal.ZERO;
+        BigDecimal totalComprado = BigDecimal.ZERO;
+        if (compras != null) {
+            for (Compra c : compras) {
+                if (EstadoCompra.CANCELADA.equals(c.getEstadoCompra())) continue;
+                saldoTotal = saldoTotal.add(c.getSaldoPendienteOCero());
+                if (c.getTotalCompra() != null) totalComprado = totalComprado.add(c.getTotalCompra());
+            }
+        }
+        mostrarTotales(saldoTotal, totalComprado);
     }
 
     /** Rearma el saldo pendiente y el total que se ven debajo de los pagos. */
