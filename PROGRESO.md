@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 202: detalles de venta, compra y proveedor del mismo tamaño (900 x 640); saldo pendiente a la izquierda y total a la derecha en una sola línea.
 - 201: detalles de venta, compra y proveedor iguales: estado solo en letras de color, pagos de 3 filas fijas con saldo pendiente y total siempre en el mismo lugar; en el proveedor, los de la compra elegida.
 - 200: saldo pendiente y total dentro del recuadro Pagos (Compras en el historial del proveedor), sin cuadro aparte.
 - 199: moneda en formato argentino en mensajes y registros de compras, ventas, cuentas a pagar y cuentas corrientes, y en los montos sugeridos del Punto de Venta.
