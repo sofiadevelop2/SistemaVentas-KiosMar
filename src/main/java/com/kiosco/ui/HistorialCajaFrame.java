@@ -619,8 +619,9 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /**
-     * Pinta el estado del turno como etiqueta de color: ABIERTO en el color de activo,
-     * CERRADO en neutro, cualquier otro valor en blanco y negro.
+     * Escribe el estado del turno en letras de color, sin fondo: "Abierto" en verde y "Cerrado"
+     * en gris; cualquier otro valor en el color común. Una fila seleccionada deja el color de
+     * selección.
      */
     private class EstadoCellRenderer extends DefaultTableCellRenderer {
         @Override
@@ -637,21 +638,16 @@ public class HistorialCajaFrame extends JInternalFrame {
                 String estado = (String) value;
                 if (EstadoCaja.ABIERTO.equals(estado)) {
                     label.setText(Theme.textoDeEstado(EstadoCaja.ABIERTO)); // "Abierto"
-                    label.setBackground(Theme.BADGE_ACTIVE_BG);
-                    label.setForeground(Theme.BADGE_ACTIVE_TEXT);
+                    if (!isSelected) label.setForeground(Theme.BADGE_ACTIVE_TEXT);
                 } else if (EstadoCaja.CERRADO.equals(estado)) {
                     // CERRADO es el estado normal de un turno terminado, no un problema:
                     // por eso usa un color neutro. La diferencia de caja ya tiene su
                     // propio color en la columna "Diferencia".
                     label.setText(Theme.textoDeEstado(EstadoCaja.CERRADO)); // "Cerrado"
-                    label.setBackground(Theme.BADGE_NEUTRAL_BG);
-                    label.setForeground(Theme.BADGE_NEUTRAL_TEXT);
-                } else {
-                    label.setBackground(Theme.ROW_BACKGROUND);
+                    if (!isSelected) label.setForeground(Theme.BADGE_NEUTRAL_TEXT);
+                } else if (!isSelected) {
                     label.setForeground(Theme.TEXT_PRIMARY);
                 }
-
-                label.setOpaque(true);
             }
 
             return component;

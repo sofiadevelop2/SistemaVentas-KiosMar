@@ -60,6 +60,7 @@ public class CuentasPagarFrame extends JInternalFrame {
     private static final int COL_TOTAL       = 4;
     private static final int COL_SALDO       = 5;
     private static final int COL_VENCIMIENTO = 6;
+    private static final int COL_ESTADO      = 7;
 
     /** Ordenador y filtro de la tabla de compras (trabaja sobre la vista, sin reconsultar la base). */
     private TableRowSorter<DefaultTableModel> sorter;
@@ -624,12 +625,12 @@ public class CuentasPagarFrame extends JInternalFrame {
 
     /**
      * Instala en todas las columnas de la tabla de compras un renderer que da formato a los valores
-     * (moneda, fecha) y colorea la fila por urgencia de pago:
+     * (moneda, fecha). Filas blancas, solo las letras en color:
      * <ul>
-     *   <li>sin saldo: texto gris (saldada);</li>
-     *   <li>vencimiento anterior a hoy: color de peligro (vencida);</li>
-     *   <li>vence dentro de los próximos 7 días: color de advertencia;</li>
-     *   <li>resto: colores normales (deuda sin apuro, o al contado sin vencimiento).</li>
+     *   <li>sin saldo: toda la fila en gris (saldada);</li>
+     *   <li>Estado: su color (Pago parcial ámbar, Sin pagos rojo);</li>
+     *   <li>Saldo Pend.: rojo si queda algo por pagar;</li>
+     *   <li>Vencimiento: rojo si ya venció, ámbar si vence dentro de los próximos 7 días.</li>
      * </ul>
      * Una fila seleccionada conserva el color de selección.
      */
@@ -665,18 +666,18 @@ public class CuentasPagarFrame extends JInternalFrame {
                     LocalDate venc = (fv instanceof LocalDate) ? (LocalDate) fv : null;
                     LocalDate hoy = LocalDate.now();
 
+                    c.setBackground(Theme.ROW_BACKGROUND);
                     if (!conSaldo) {
-                        c.setBackground(Theme.ROW_BACKGROUND);
                         c.setForeground(Theme.TEXT_SECONDARY);                // saldada
-                    } else if (venc != null && venc.isBefore(hoy)) {
-                        c.setBackground(Theme.BADGE_DANGER_BG);     // vencida
-                        c.setForeground(Theme.BADGE_DANGER_TEXT);
-                    } else if (venc != null && !venc.isAfter(hoy.plusDays(7))) {
-                        c.setBackground(Theme.BADGE_WARNING_BG);    // vence esta semana
-                        c.setForeground(Theme.BADGE_WARNING_TEXT);
+                    } else if (modelo == COL_ESTADO) {
+                        c.setForeground(Theme.coloresPara(value)[1]);
+                    } else if (modelo == COL_SALDO) {
+                        c.setForeground(Theme.TEXT_DANGER);
+                    } else if (modelo == COL_VENCIMIENTO && venc != null && venc.isBefore(hoy)) {
+                        c.setForeground(Theme.BADGE_DANGER_TEXT);             // vencida
+                    } else if (modelo == COL_VENCIMIENTO && venc != null && !venc.isAfter(hoy.plusDays(7))) {
+                        c.setForeground(Theme.BADGE_WARNING_TEXT);            // vence esta semana
                     } else {
-                        // Deuda sin apuro: no está vencida ni vence esta semana.
-                        c.setBackground(Theme.CARD_WHITE);
                         c.setForeground(Theme.TEXT_PRIMARY);
                     }
                 }

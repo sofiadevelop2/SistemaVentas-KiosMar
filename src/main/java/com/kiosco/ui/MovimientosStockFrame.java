@@ -130,6 +130,12 @@ public class MovimientosStockFrame extends JInternalFrame {
 
         txtProducto = new JTextField(20);
         cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoStock.ENTRADA, TipoMovimientoStock.SALIDA});
+        cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(javax.swing.JList<?> l, Object v, int i, boolean s, boolean f) {
+                // "ENTRADA" -> "Entrada": el código queda en el combo, se muestra con mayúscula inicial.
+                return super.getListCellRendererComponent(l, Theme.textoDeEstado(String.valueOf(v)), i, s, f);
+            }
+        });
         spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(6));
         spnHasta = Theme.dateSpinner(LocalDate.now());
         btnBuscar = new JButton("Buscar");
@@ -290,9 +296,8 @@ public class MovimientosStockFrame extends JInternalFrame {
             if (tipoSel != null && !"Todos".equals(tipoSel) && !tipoSel.equals(m.getTipoMovimiento())) continue;
 
 
-            String usuario = (m.getUsuario() != null)
-                ? (m.getUsuario().getUsername() != null ? m.getUsuario().getUsername() : m.getUsuario().getNombre())
-                : "-";
+            String usuario = (m.getUsuario() != null && m.getUsuario().getNombreCompleto() != null)
+                ? m.getUsuario().getNombreCompleto() : "-";
 
             model.addRow(new Object[]{
                 m.getFechaMovimiento() != null ? m.getFechaMovimiento().format(DTF) : "",
@@ -337,13 +342,14 @@ public class MovimientosStockFrame extends JInternalFrame {
         }
     }
 
-    /** Colorea el Tipo: ENTRADA verde, SALIDA rojo. */
+    /** Escribe el Tipo con mayúscula inicial y en color: "Entrada" verde, "Salida" rojo. */
     private class TipoRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable t, Object value, boolean sel,
                 boolean foc, int row, int col) {
             Component c = super.getTableCellRendererComponent(t, value, sel, foc, row, col);
             setHorizontalAlignment(SwingConstants.CENTER);
+            setText(Theme.textoDeEstado(String.valueOf(value))); // "ENTRADA" -> "Entrada"
             if (!sel) {
                 String tipo = String.valueOf(value);
                 if (TipoMovimientoStock.ENTRADA.equals(tipo)) c.setForeground(Theme.TEXT_OK);

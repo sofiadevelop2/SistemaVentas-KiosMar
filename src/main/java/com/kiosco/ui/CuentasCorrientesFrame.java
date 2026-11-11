@@ -170,6 +170,12 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         // Al elegir una cuenta, el rango se ajusta solo: desde su primer movimiento hasta hoy.
         spnDesde = Theme.dateSpinner(LocalDate.now());
         spnHasta = Theme.dateSpinner(LocalDate.now());
+        cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(javax.swing.JList<?> l, Object v, int i, boolean s, boolean f) {
+                // "DEUDA" -> "Deuda": el código queda en el combo, se muestra con mayúscula inicial.
+                return super.getListCellRendererComponent(l, Theme.textoDeEstado(String.valueOf(v)), i, s, f);
+            }
+        });
         cmbTipo.addActionListener(e -> filtrarMovimientos());
         pTop.add(new JLabel("Tipo:"));  pTop.add(cmbTipo);
         pTop.add(new JLabel("Desde:")); pTop.add(spnDesde);
@@ -255,6 +261,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         };
         tblMov = new JTable(modelMov);
         tblMov.getColumnModel().getColumn(2).setCellRenderer(new MontoRenderer());
+        // Tipo con mayúscula inicial ("Deuda", "Pago"); el modelo guarda el código.
+        tblMov.getColumnModel().getColumn(COL_MOV_TIPO).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override protected void setValue(Object valor) { setText(Theme.textoDeEstado(String.valueOf(valor))); }
+        });
 
         mostrarSinCuentaElegida(); // fijo: en cero hasta que se elige una cuenta
         pMov.add(barraResumen, BorderLayout.NORTH);
@@ -437,7 +447,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             }
 
             String ventaNro = (m.getVenta() != null && m.getVenta().getNumeroVenta() != null) ? m.getVenta().getNumeroVenta() : "-";
-            String usuario = (m.getUsuario() != null && m.getUsuario().getUsername() != null) ? m.getUsuario().getUsername() : "-";
+            String usuario = (m.getUsuario() != null && m.getUsuario().getNombreCompleto() != null) ? m.getUsuario().getNombreCompleto() : "-";
             String fechaStr = m.getFechaMovimiento() != null
                 ? m.getFechaMovimiento().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) : "";
 
@@ -667,10 +677,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
     // ── Renderers ──
     /**
-     * Pinta la fila según la cuenta: gris si el estado es BLOQUEADA, rojo si tiene deuda y blanco
-     * si está al día. Lee deuda y estado del modelo con {@code valorFila}, no de la celda que pinta,
-     * para que todas las celdas de una fila tengan el mismo color. Una fila seleccionada conserva
-     * el color de selección.
+     * Filas blancas, solo las letras en color: toda la fila en gris si la cuenta está BLOQUEADA y
+     * la Deuda en rojo si debe algo (el Estado tiene su propio color). Lee deuda y estado del
+     * modelo con {@code valorFila}, no de la celda que pinta. Una fila seleccionada conserva el
+     * color de selección.
      */
     class EstadoDeudaRenderer extends DefaultTableCellRenderer {
         @Override
@@ -679,14 +689,13 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             if (!isSelected) {
                 BigDecimal deuda = (BigDecimal) valorFila(row, COL_DEUDA);
                 String estado = (String) valorFila(row, COL_ESTADO);
+                c.setBackground(Theme.ROW_BACKGROUND);
+                boolean esDeuda = table.convertColumnIndexToModel(col) == COL_DEUDA;
                 if ("BLOQUEADA".equals(estado)) {
-                    c.setBackground(Theme.TEXT_INACTIVE);
-                    c.setForeground(Theme.TEXTO_SOBRE_OSCURO);
-                } else if (deuda != null && deuda.compareTo(BigDecimal.ZERO) > 0) {
-                    c.setBackground(Theme.FILA_PELIGRO);
+                    c.setForeground(Theme.TEXT_INACTIVE);
+                } else if (esDeuda && deuda != null && deuda.compareTo(BigDecimal.ZERO) > 0) {
                     c.setForeground(Theme.TEXT_DANGER);
                 } else {
-                    c.setBackground(Theme.ROW_BACKGROUND);
                     c.setForeground(Theme.TEXT_PRIMARY);
                 }
             }
