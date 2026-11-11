@@ -53,8 +53,9 @@ import javax.swing.table.TableRowSorter;
 /**
  * Pantalla de historial de caja. Un "turno" es el período entre que se abre la caja y se
  * cierra. Cada fila de la tabla es un turno, con: operador, fechas de apertura y cierre,
- * efectivo esperado, contado al cierre, la diferencia de arqueo y el estado. La cuenta completa
- * (apertura, ventas, ingresos y egresos) se ve en el detalle, para no repetirla acá.
+ * la diferencia de arqueo y el estado, igual que Historial de Ventas (lo justo para encontrarlo).
+ * El resto de la cuenta (apertura, ventas, ingresos, egresos, esperado y contado) se ve en el
+ * detalle, para no repetir los mismos números en las dos pantallas.
  * <ul>
  *   <li>Arqueo: control de que el efectivo contado en el cajón coincida con el esperado
  *       (apertura + ventas en efectivo + ingresos - egresos). Diferencia = contado - esperado:
@@ -289,11 +290,11 @@ public class HistorialCajaFrame extends JInternalFrame {
         tblHistorial.getColumnModel().getColumn(0).setMaxWidth(0);
         tblHistorial.getColumnModel().getColumn(0).setPreferredWidth(0);
 
-        // La lista sirve para encontrar el turno: esperado, contado y diferencia. Apertura, ventas,
-        // ingresos y egresos se sacan de la vista (siguen en el modelo) porque están en el detalle.
-        tblHistorial.getColumnModel().getColumn(COL_ESPERADO).setHeaderValue("Esperado");
-        tblHistorial.getColumnModel().getColumn(COL_MONTO_CIE).setHeaderValue("Contado");
-        for (int col : new int[]{COL_EGRESOS, COL_INGRESOS, COL_VENTAS, COL_MONTO_AP}) { // de atrás para adelante
+        // La lista sirve para encontrar el turno: solo Diferencia (como el Total en Ventas) y Estado.
+        // Apertura, ventas, ingresos, egresos, esperado y contado se sacan de la vista (siguen en el
+        // modelo) porque están en el detalle, para no repetir los mismos números en las dos pantallas.
+        // Se quitan de atrás para adelante, así cada removeColumn no corre los índices de los de antes.
+        for (int col : new int[]{COL_MONTO_CIE, COL_ESPERADO, COL_EGRESOS, COL_INGRESOS, COL_VENTAS, COL_MONTO_AP}) {
             tblHistorial.removeColumn(tblHistorial.getColumnModel().getColumn(col));
         }
     }
