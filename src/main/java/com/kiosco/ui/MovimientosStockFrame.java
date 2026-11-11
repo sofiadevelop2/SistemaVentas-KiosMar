@@ -53,7 +53,7 @@ import javax.swing.table.DefaultTableModel;
  * movimiento nació de una compra, el botón "Ver Comprobante" (o doble clic en la fila) abre el
  * detalle de esa compra.
  *
- * <p>Cómo filtra: el rango de fechas (por defecto, los últimos 6 meses) se aplica en la consulta a
+ * <p>Cómo filtra: el rango de fechas (por defecto, el último mes) se aplica en la consulta a
  * la base para no traer todo el historial a memoria; el texto de producto y el tipo se aplican
  * después, sobre lo ya cargado. El menú de {@code MainWindow} muestra esta pantalla a quien tiene el
  * permiso {@code PRODUCTOS_STOCK}.
@@ -107,7 +107,7 @@ public class MovimientosStockFrame extends JInternalFrame {
     private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     /**
-     * Construye la pantalla y carga los movimientos del rango por defecto (últimos 6 meses).
+     * Construye la pantalla y carga los movimientos del rango por defecto (último mes).
      *
      * @param usuarioActual usuario logueado; el service verifica que tenga permiso PRODUCTOS_STOCK
      */
@@ -136,7 +136,7 @@ public class MovimientosStockFrame extends JInternalFrame {
                 return super.getListCellRendererComponent(l, Theme.textoDeEstado(String.valueOf(v)), i, s, f);
             }
         });
-        spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(6));
+        spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
         spnHasta = Theme.dateSpinner(LocalDate.now());
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
@@ -203,7 +203,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         btnLimpiar.addActionListener(e -> {
             txtProducto.setText("");
             cmbTipo.setSelectedIndex(0);
-            spnDesde.setValue(Date.from(LocalDate.now().minusMonths(6).atStartOfDay(ZoneId.systemDefault()).toInstant()));
+            spnDesde.setValue(Date.from(LocalDate.now().minusMonths(1).atStartOfDay(ZoneId.systemDefault()).toInstant()));
             spnHasta.setValue(new Date());
             cargarDatos();
         });

@@ -54,7 +54,7 @@ import javax.swing.table.TableRowSorter;
  * <p>Qué ve el usuario: una tabla con Usuario, Acción, Tabla, Detalle (una frase en castellano,
  * por ejemplo "Juan editó al cliente"), Datos (el texto crudo que dejó el service) y Fecha. Arriba
  * hay un buscador de texto libre y filtros por acción, usuario y rango de fechas (por defecto, los
- * últimos 6 meses). Las filas de baja se pintan en rojo y las de contraseña en amarillo.
+ * último mes). Las filas de baja se pintan en rojo y las de contraseña en amarillo.
  *
  * <p>Reglas:
  * <ul>
@@ -105,7 +105,7 @@ public class LogsActividadFrame extends JInternalFrame {
     private JSpinner spnHasta;
     
   /**
-   * Construye la pantalla y carga los registros del rango por defecto (últimos 6 meses).
+   * Construye la pantalla y carga los registros del rango por defecto (último mes).
    *
    * @param usuarioActual usuario logueado; se pasa a los services para que verifiquen su permiso
    */
@@ -212,10 +212,10 @@ public class LogsActividadFrame extends JInternalFrame {
         panelFiltros.add(new JLabel("Usuario:"));
         panelFiltros.add(cmbUsuarioFiltro);
 
-        // Rango de fechas: mismos helpers y mismo valor por defecto (6 meses) que
+        // Rango de fechas: mismos helpers y mismo valor por defecto (el último mes) que
         // HistorialVentasFrame y MovimientosStockFrame, para mantener un criterio
         // único y no traer toda la tabla de auditoría.
-        spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(6));
+        spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
         spnHasta = Theme.dateSpinner(LocalDate.now());
         panelFiltros.add(new JLabel("Desde:"));
         panelFiltros.add(spnDesde);
@@ -426,8 +426,8 @@ public class LogsActividadFrame extends JInternalFrame {
         txtBuscar.setText("");
         cmbAccionFiltro.setSelectedItem(null);
         cmbUsuarioFiltro.setSelectedItem(null);
-        // Vuelve al rango por defecto (6 meses), igual que HistorialVentasFrame.
-        spnDesde.setValue(Date.from(LocalDate.now().minusMonths(6)
+        // Vuelve al rango por defecto (el último mes), igual que HistorialVentasFrame.
+        spnDesde.setValue(Date.from(LocalDate.now().minusMonths(1)
             .atStartOfDay(ZoneId.systemDefault()).toInstant()));
         spnHasta.setValue(new Date());
         cargarDatos();

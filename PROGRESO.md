@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 209: Historial de Compras, Movimientos de Stock y Logs abren con el último mes, igual que Ventas y Caja.
 - 208: sin columnas repetidas: Historial de Caja con esperado, contado y diferencia (la cuenta completa queda en el detalle); Movimientos de Stock sin Origen; Cuentas Corrientes sin Saldo Ant. y con descripción corta.
 - 207: estados solo en letras de color (sin fondo ni filas pintadas) en Historial de Caja, Cuentas Corrientes y Cuentas a Pagar; tipos con mayúscula inicial y usuario con nombre completo en Cuentas Corrientes y Movimientos de Stock.
 - 206: detalles: sin borde oscuro de foco en las tablas; el Detalle de Venta muestra solo el Total; en el de Caja, Observaciones muestra solo la nota del cajero.

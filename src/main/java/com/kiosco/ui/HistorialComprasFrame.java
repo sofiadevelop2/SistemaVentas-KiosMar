@@ -50,7 +50,7 @@ import javax.swing.table.TableColumn;
  * Pantalla de historial de compras a proveedores (las compras de mercadería que hace
  * el kiosco). Es una ventana interna del escritorio de la aplicación.
  * <ul>
- *   <li>Lista las compras de un rango de fechas (por defecto, los últimos 6 meses).</li>
+ *   <li>Lista las compras de un rango de fechas (por defecto, el último mes).</li>
  *   <li>Permite filtrar por texto (ID, proveedor, factura o estado) y por estado
  *       (Pagada / Pago parcial / Sin pagos / Cancelada).</li>
  *   <li>"Ver Detalle" (o doble clic en una fila) abre {@code DetalleCompraDialog}.</li>
@@ -97,7 +97,7 @@ public class HistorialComprasFrame extends JInternalFrame {
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /**
-     * Construye la pantalla y carga las compras del período por defecto (últimos 6 meses).
+     * Construye la pantalla y carga las compras del período por defecto (último mes).
      *
      * @param usuarioActual usuario logueado; el service lo usa para validar permisos
      */
@@ -128,7 +128,7 @@ public class HistorialComprasFrame extends JInternalFrame {
         txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
         txtBusquedaGeneral.setToolTipText("Buscar por ID, Proveedor, Factura, etc.");
 
-        txtDesde = Theme.dateSpinner(LocalDate.now().minusMonths(6));
+        txtDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
         txtHasta = Theme.dateSpinner(LocalDate.now());
 
         btnBuscar = new JButton("Buscar");
@@ -337,10 +337,10 @@ private void cargarDatos() {
         }
     }
     
-    /** Restablece los filtros (texto vacío, últimos 6 meses, estado "Todos") y recarga. */
+    /** Restablece los filtros (texto vacío, último mes, estado "Todos") y recarga. */
     private void limpiarFiltros(ActionEvent e) {
         txtBusquedaGeneral.setText("");
-        txtDesde.setValue(Date.from(LocalDate.now().minusMonths(6).atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        txtDesde.setValue(Date.from(LocalDate.now().minusMonths(1).atStartOfDay(ZoneId.systemDefault()).toInstant()));
         txtHasta.setValue(new Date());
         cmbEstadoFiltro.setSelectedIndex(0); // Todos
         cargarDatos();
