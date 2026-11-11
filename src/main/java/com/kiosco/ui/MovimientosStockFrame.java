@@ -48,8 +48,8 @@ import javax.swing.table.DefaultTableModel;
  * Esta pantalla permite revisar ese rastro, por ejemplo para entender por qué un producto tiene
  * menos unidades de las esperadas. Es solo de consulta: no modifica stock.
  *
- * <p>Qué ve el usuario: una tabla con Fecha, Producto, Tipo (ENTRADA en verde, SALIDA en rojo),
- * Cantidad, Stock anterior y nuevo, Motivo, Usuario y Origen (por ejemplo "COMPRA #40"). Si el
+ * <p>Qué ve el usuario: una tabla con Fecha, Producto, Tipo ("Entrada" en verde, "Salida" en rojo),
+ * Cantidad, Stock anterior y nuevo, Motivo (por ejemplo "Compra #40") y Usuario. Si el
  * movimiento nació de una compra, el botón "Ver Comprobante" (o doble clic en la fila) abre el
  * detalle de esa compra.
  *
@@ -165,9 +165,14 @@ public class MovimientosStockFrame extends JInternalFrame {
         // ("AJUSTE MANUAL / EDICIÓN DE PRODUCTO") no entran en el ancho de la columna y se
         // cortarían con puntos suspensivos; el largo depende de lo que se haya tipeado.
         DefaultTableCellRenderer conTooltip = new TextoConTooltipRenderer();
-        for (int c : new int[]{COL_PRODUCTO, COL_MOTIVO, COL_USUARIO, COL_ORIGEN}) {
+        for (int c : new int[]{COL_PRODUCTO, COL_MOTIVO, COL_USUARIO}) {
             tabla.getColumnModel().getColumn(c).setCellRenderer(conTooltip);
         }
+        // "Origen" repite lo que ya dice "Motivo" ("Venta V-00001086"): se saca de la vista (sigue
+        // en el modelo) y ese ancho se le da a Producto y Motivo, para que no se corten.
+        tabla.removeColumn(tabla.getColumnModel().getColumn(COL_ORIGEN));
+        tabla.getColumnModel().getColumn(COL_PRODUCTO).setPreferredWidth(240);
+        tabla.getColumnModel().getColumn(COL_MOTIVO).setPreferredWidth(240);
 
         add(Theme.tablaConEstadoVacio(tabla,
             "No hay movimientos de stock en este período",

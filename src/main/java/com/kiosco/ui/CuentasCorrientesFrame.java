@@ -261,6 +261,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         };
         tblMov = new JTable(modelMov);
         tblMov.getColumnModel().getColumn(2).setCellRenderer(new MontoRenderer());
+        // "Saldo Ant." se saca de la vista: es el "Saldo Nuevo" del movimiento anterior.
+        tblMov.removeColumn(tblMov.getColumnModel().getColumn(3));
         // Tipo con mayúscula inicial ("Deuda", "Pago"); el modelo guarda el código.
         tblMov.getColumnModel().getColumn(COL_MOV_TIPO).setCellRenderer(new DefaultTableCellRenderer() {
             @Override protected void setValue(Object valor) { setText(Theme.textoDeEstado(String.valueOf(valor))); }
@@ -456,7 +458,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                 // Saldos con formato de plata, igual que el Monto ("$3.650,00", no "3650.00").
                 m.getSaldoAnterior() != null ? Formato.moneda(m.getSaldoAnterior()) : "",
                 m.getSaldoNuevo() != null ? Formato.moneda(m.getSaldoNuevo()) : "",
-                m.getDescripcion() != null ? m.getDescripcion() : "", ventaNro, usuario
+                // "Fiado en Venta #V-00001000" -> "Fiado": el número ya está en la columna Venta.
+                m.getDescripcion() != null ? m.getDescripcion().replaceFirst("\\s+en Venta #\\S+", "") : "", ventaNro, usuario
             });
         }
     }
