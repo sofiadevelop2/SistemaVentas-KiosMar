@@ -162,7 +162,7 @@ public class CuentaCorrienteService {
             em.refresh(cc, LockModeType.PESSIMISTIC_WRITE);
             if (monto.compareTo(cc.getSaldoDeuda()) > 0)
                 throw new IllegalArgumentException(
-                    "El monto ($" + monto + ") supera la deuda actual ($" + cc.getSaldoDeuda() + ").");
+                    "El monto (" + com.kiosco.util.Formato.moneda(monto) + ") supera la deuda actual (" + com.kiosco.util.Formato.moneda(cc.getSaldoDeuda()) + ").");
 
             // Se baja la deuda y se deja el movimiento PAGO.
             aplicarMovimiento(cc, TipoMovimientoCC.PAGO, monto, null,
@@ -171,7 +171,7 @@ public class CuentaCorrienteService {
             em.getTransaction().commit();
 
             auditoriaService.registrarAccion(usuario, AccionAuditoria.CC_PAGO, "cc_movimientos",
-                "CC #" + ccId + " | Monto: $" + monto + " | Forma: " + formaPago);
+                "CC #" + ccId + " | Monto: " + com.kiosco.util.Formato.moneda(monto) + " | Forma: " + formaPago);
 
         } catch (Exception e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
@@ -198,7 +198,7 @@ public class CuentaCorrienteService {
         ccDAO.actualizarLimite(ccId, nuevoLimite);
 
         auditoriaService.registrarAccion(usuario, AccionAuditoria.UPDATE_LIMITE_CC, "cuentas_corrientes",
-            "Nuevo límite: $" + nuevoLimite + " para CC ID: " + ccId);
+            "Nuevo límite: " + com.kiosco.util.Formato.moneda(nuevoLimite) + " para CC ID: " + ccId);
 
     }
 

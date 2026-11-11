@@ -296,15 +296,15 @@ public class PointOfSaleFrameTest {
             clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.EFECTIVO);
             SwingUtilities.invokeAndWait(() -> montoDe(frame, com.kiosco.constants.FormaPago.EFECTIVO).setText("500"));
             clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE);
-            assertEquals("1000.00", textoDe(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE));
+            assertEquals("1.000,00", textoDe(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE));
 
             // Cambiar el efectivo reajusta el fiado sugerido.
             SwingUtilities.invokeAndWait(() -> montoDe(frame, com.kiosco.constants.FormaPago.EFECTIVO).setText("600"));
-            assertEquals("900.00", textoDe(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE));
+            assertEquals("900,00", textoDe(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE));
 
             // Quitar el efectivo deja al fiado cubriendo todo el total.
             clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.EFECTIVO);
-            assertEquals("1500.00", textoDe(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE));
+            assertEquals("1.500,00", textoDe(frame, com.kiosco.constants.FormaPago.CUENTA_CORRIENTE));
         } finally {
             SwingUtilities.invokeAndWait(frame::dispose);
         }
@@ -357,7 +357,7 @@ public class PointOfSaleFrameTest {
             assertFalse("Sin forma de pago COBRAR debería quedar apagado", habilitado[0]);
 
             clicEnFormaDePago(frame, com.kiosco.constants.FormaPago.EFECTIVO);
-            assertEquals("1000.00", textoDe(frame, com.kiosco.constants.FormaPago.EFECTIVO));
+            assertEquals("1.000,00", textoDe(frame, com.kiosco.constants.FormaPago.EFECTIVO));
             SwingUtilities.invokeAndWait(() -> habilitado[0] = cobrar.isEnabled());
             assertTrue("Con Efectivo elegido por el total se debería poder cobrar", habilitado[0]);
         } finally {

@@ -1037,9 +1037,9 @@ public class VentaService {
 
             auditoriaService.registrarAccion(usuario, AccionAuditoria.DEVOLUCION_ITEM, "venta_detalles",
                 "Venta #" + venta.getNumeroVenta() + " | detalle " + detalleId +
-                " | x" + cantidadADevolver + " | $" + montoDevuelto +
-                " (CC $" + aCuentaCorriente + " | Efectivo $" + aEfectivo
-                + " | Transferencia $" + aTransferencia + ")");
+                " | x" + cantidadADevolver + " | " + com.kiosco.util.Formato.moneda(montoDevuelto) +
+                " (CC " + com.kiosco.util.Formato.moneda(aCuentaCorriente) + " | Efectivo " + com.kiosco.util.Formato.moneda(aEfectivo)
+                + " | Transferencia " + com.kiosco.util.Formato.moneda(aTransferencia) + ")");
             return resumenDevolucion(aCuentaCorriente, aEfectivo, aTransferencia);
 
         } catch (RuntimeException e) {
@@ -1188,7 +1188,7 @@ public class VentaService {
             // (ni stock revertido, ni cantidad_devuelta, ni total, ni deuda tocados).
             if (cajaService.getTurnoActivo() == null) {
                 throw new IllegalStateException(
-                    "No se puede registrar la devolución en efectivo ($" + reparto.aEfectivo +
+                    "No se puede registrar la devolución en efectivo (" + com.kiosco.util.Formato.moneda(reparto.aEfectivo) +
                     ") sin una caja abierta. Abrí un turno de caja para poder reembolsar.");
             }
             reembolsarEfectivo(venta, reparto.aEfectivo, usuario, descDev, ReferenciaTipo.DEVOLUCION, em);

@@ -532,7 +532,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
             pMetodosContainer.add(m.panel);
             // Sugerir el restante (o el total si es el primero)
             suprimirListenerMonto = true;
-            m.txtMonto.setText(restanteSugerido().toPlainString());
+            m.txtMonto.setText(Formato.numero(restanteSugerido()));
             suprimirListenerMonto = false;
             m.editadoManualmente = false;
             // Se deja el monto seleccionado (no solo enfocado): el monto sugerido casi siempre
@@ -575,7 +575,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
             }
             BigDecimal sugerido = totalActual.subtract(otros);
             if (sugerido.compareTo(BigDecimal.ZERO) < 0) sugerido = BigDecimal.ZERO;
-            String texto = sugerido.setScale(2, RoundingMode.HALF_UP).toPlainString();
+            String texto = Formato.numero(sugerido.setScale(2, RoundingMode.HALF_UP));
             if (!texto.equals(m.txtMonto.getText())) {
                 suprimirListenerMonto = true;
                 m.txtMonto.setText(texto);

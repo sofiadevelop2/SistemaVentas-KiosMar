@@ -123,7 +123,7 @@ public class CuentaPagarService {
 
             BigDecimal saldo = compra.getSaldoPendiente();
             if (monto.compareTo(saldo) > 0)
-                throw new IllegalArgumentException("El pago excede la deuda pendiente ($" + saldo + ")");
+                throw new IllegalArgumentException("El pago excede la deuda pendiente (" + com.kiosco.util.Formato.moneda(saldo) + ")");
 
             // Se lee el usuario por id (no merge: pisaría datos que cambiaron desde el login).
             Usuario u = em.find(Usuario.class, usuario.getId());

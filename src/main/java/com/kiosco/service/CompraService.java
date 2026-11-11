@@ -234,7 +234,7 @@ public class CompraService {
         auditoriaService.registrarAccion(usuario, AccionAuditoria.CANCELAR_COMPRA,
             "compras", "Compra #" + compraId +
             (fueRecibida ? " (stock revertido)" : "") +
-            (pagado.signum() > 0 ? " | pagado $" + pagado + ": pendiente de reintegro por el proveedor" : ""));
+            (pagado.signum() > 0 ? " | pagado " + com.kiosco.util.Formato.moneda(pagado) + ": pendiente de reintegro por el proveedor" : ""));
         return pagado;
     }
 
@@ -458,7 +458,7 @@ public class CompraService {
         // 8) Auditoría, ya con la transacción confirmada.
         auditoriaService.registrarAccion(usuario, AccionAuditoria.REGISTRAR_COMPRA,
             "compras", "Compra #" + compra.getId() +
-            " | Total: $" + total + " | Abonado: $" + abono + " | Saldo: $" + saldo +
+            " | Total: " + com.kiosco.util.Formato.moneda(total) + " | Abonado: " + com.kiosco.util.Formato.moneda(abono) + " | Saldo: " + com.kiosco.util.Formato.moneda(saldo) +
             " | Pagos: " + pagos.size());
     }
 
