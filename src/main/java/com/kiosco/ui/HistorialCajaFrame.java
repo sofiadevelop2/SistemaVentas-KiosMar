@@ -38,14 +38,13 @@ import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
-import javax.swing.JTextArea;
 import javax.swing.RowFilter;
 import javax.swing.SortOrder;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
@@ -64,7 +63,8 @@ import javax.swing.table.TableRowSorter;
  *       amplía el rango hasta el primer turno registrado.</li>
  *   <li>"Solo con diferencia" deja en la tabla solo los turnos cerrados con arqueo no exacto.</li>
  *   <li>Se puede ordenar por cualquier columna; en los importes el primer clic ordena de mayor a menor.</li>
- *   <li>"Ver Detalles" (o doble clic) muestra el resumen del turno en {@code ResumenTurnoPanel}.</li>
+ *   <li>"Ver Detalles" (o doble clic) abre {@code DetalleTurnoDialog}: los movimientos del turno y su
+ *       resumen, igual que los demás detalles.</li>
  * </ul>
  * Se abre desde el menú con el permiso {@code CAJA_REPORTES}, que también exige
  * {@code CajaService} al consultar. Es de solo lectura: no abre ni cierra turnos.
@@ -517,32 +517,12 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /**
-     * Muestra el detalle de un turno con el mismo componente (ResumenTurnoPanel)
-     * que usa el cierre de caja, más las observaciones si las tiene.
-     * Reutilizar el panel evita que el detalle y el cierre muestren cifras distintas.
-     * Las observaciones suelen traer, p. ej., la diferencia que dejó escrita el cierre.
+     * Abre el detalle del turno ({@link DetalleTurnoDialog}), armado igual que los detalles de
+     * venta, compra y proveedor: datos arriba, movimientos del turno y el resumen con la diferencia
+     * y el efectivo esperado. Las cifras salen de {@code CajaService}, las mismas que el cierre.
      */
-    private void mostrarDetallesTurno(CajaTurno turno) throws SQLException {
-        JPanel contenido = new JPanel(new BorderLayout(0, 8));
-        contenido.add(new ResumenTurnoPanel(turno, cajaService.resumirTurno(turno), null),
-            BorderLayout.CENTER);
-
-        String obs = turno.getObservaciones();
-        if (obs != null && !obs.trim().isEmpty()) {
-            JTextArea txt = new JTextArea(obs.trim(), 3, 30);
-            txt.setEditable(false);
-            txt.setLineWrap(true);
-            txt.setWrapStyleWord(true);
-            txt.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createTitledBorder("Observaciones"),
-                BorderFactory.createEmptyBorder(4, 6, 4, 6)));
-            txt.setBackground(contenido.getBackground());
-            contenido.add(txt, BorderLayout.SOUTH);
-        }
-
-        JOptionPane.showMessageDialog(this, contenido,
-            "Turno #" + turno.getId() + " — " + turno.getEstado(),
-            JOptionPane.PLAIN_MESSAGE);
+    private void mostrarDetallesTurno(CajaTurno turno) {
+        new DetalleTurnoDialog(SwingUtilities.getWindowAncestor(this), turno, cajaService).setVisible(true);
     }
 
     /**
