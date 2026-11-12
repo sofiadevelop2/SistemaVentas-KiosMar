@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 234: Productos: la fila de stock bajo pasa a amarillo claro (igual que el botón y la celda); el botón 'Stock bajo', al activarlo, queda naranja con letra oscura en vez de marrón.
 - 233: Productos, Proveedores y Usuarios: los botones propios de cada pantalla (Stock bajo/Por vencer/Actualización Masiva, Ver Historial, Reset Pass) suben a la derecha de la fila de filtros y 'Mostrar Inactivos' baja a la botonera, junto a Eliminar.
 - 232: Cuentas a Pagar: 'Solo con deuda' baja a un segundo renglón junto a Registrar Pago, y 'Anular pago' pasa a la izquierda del recuadro de pagos.
 - 231: Cuentas Corrientes: el botón Limpiar baja junto a los filtros de Tipo, Desde y Hasta de los movimientos; arriba queda solo la búsqueda de cliente.

@@ -31,7 +31,7 @@ import javax.swing.table.TableRowSorter;
  *   <li>Filtro por categoría, además de buscar por nombre o código de barras.</li>
  *   <li>Columnas con tipo real (precio, stock, vencimiento) para que se ordenen bien, y filas
  *       pintadas por alerta: vencido en rojo, por vencer (7 días) en amarillo y stock bajo en
- *       naranja.</li>
+ *       amarillo claro.</li>
  *   <li>Dos filtros rápidos que funcionan como interruptor ("Stock bajo (N)" y "Por vencer") y
  *       "Actualización Masiva" de precios ({@link PriceUpdateFrame}).</li>
  * </ul>
@@ -136,7 +136,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     }
 
     /**
-     * Fila de un producto activo: rojo si venció, amarillo si vence en menos de 7 días, naranja
+     * Fila de un producto activo: rojo si venció, amarillo si vence en menos de 7 días, amarillo claro
      * si el stock está en o bajo el mínimo. El vencimiento tiene prioridad sobre el stock.
      */
     @Override
@@ -145,7 +145,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         if (venc != null && venc.isBefore(LocalDate.now())) return Theme.FILA_VENCIDA;
         if (venc != null && venc.isBefore(LocalDate.now().plusDays(7))) return Theme.FILA_POR_VENCER;
         if (p.getStockActual() != null && p.getStockMinimo() != null && p.getStockActual() <= p.getStockMinimo())
-            return Theme.FILA_STOCK_BAJO;
+            return Theme.BADGE_WARNING_BG; // amarillo claro, igual que el botón "Stock bajo" y la celda
         return Theme.ROW_BACKGROUND;
     }
 
@@ -223,15 +223,20 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
 
     /** En reposo, color de etiqueta; encendido, el mismo tono más oscuro con texto blanco. */
     private void pintarFiltros() {
-        estiloFiltro(btnStockBajo, filtroStockBajo, Theme.BADGE_WARNING_BG, Theme.BADGE_WARNING_TEXT);
-        estiloFiltro(btnPorVencer, filtroPorVencer, Theme.BADGE_DANGER_BG, Theme.BADGE_DANGER_TEXT);
+        // Stock bajo encendido: naranja (el mismo tono que resaltaba las celdas), con letra oscura.
+        estiloFiltro(btnStockBajo, filtroStockBajo,
+            Theme.BADGE_WARNING_BG, Theme.BADGE_WARNING_TEXT, Theme.FILA_STOCK_BAJO, Theme.TEXT_PRIMARY);
+        // Por vencer encendido: el rojo más oscuro con letra blanca, como antes.
+        estiloFiltro(btnPorVencer, filtroPorVencer,
+            Theme.BADGE_DANGER_BG, Theme.BADGE_DANGER_TEXT, Theme.BADGE_DANGER_TEXT, Theme.TEXTO_SOBRE_OSCURO);
     }
 
-    private static void estiloFiltro(JButton b, boolean encendido, Color fondo, Color texto) {
+    private static void estiloFiltro(JButton b, boolean encendido,
+            Color fondoReposo, Color textoReposo, Color fondoEncendido, Color textoEncendido) {
         b.setOpaque(true);
         b.setBorderPainted(false);
-        b.setBackground(encendido ? texto : fondo);
-        b.setForeground(encendido ? Theme.TEXTO_SOBRE_OSCURO : texto);
+        b.setBackground(encendido ? fondoEncendido : fondoReposo);
+        b.setForeground(encendido ? textoEncendido : textoReposo);
     }
 
     /** "Stock bajo (N)": cuántos productos activos hay para reponer (no solo los de la pantalla). */
