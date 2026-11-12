@@ -7,7 +7,6 @@ import com.kiosco.model.Compra;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.CompraService;
 import com.kiosco.ui.soporte.Avisos;
-import com.kiosco.ui.soporte.BarraResumen;
 import com.kiosco.ui.soporte.FilaDeControles;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
@@ -29,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JInternalFrame;
@@ -76,8 +76,6 @@ public class HistorialComprasFrame extends JInternalFrame {
 
     private JButton btnBuscar;
     private JButton btnAnular;
-    /** Barra de acciones de arriba de la tabla (Ver Detalle, Anular Compra). */
-    private final BarraResumen barraResumen = new BarraResumen();
     private JButton btnLimpiar;
     private JButton btnVerDetalle;
     /** Filtro por estado logístico o de pago. */
@@ -230,18 +228,20 @@ public class HistorialComprasFrame extends JInternalFrame {
         pFiltros.add(txtDesde);
         pFiltros.add(new JLabel("Hasta:"));
         pFiltros.add(txtHasta);
-        pFiltros.add(new JLabel("Estado:"));
-        pFiltros.add(cmbEstadoFiltro);
         pFiltros.add(btnBuscar);
         pFiltros.add(btnLimpiar);
 
-        // Mismo orden que Historial de Ventas: la acción irreversible (Anular) al final.
-        barraResumen.agregarAccion(btnVerDetalle);
-        barraResumen.agregarAccion(btnAnular);
+        // Segundo renglón: el filtro Estado (que filtra esta tabla) seguido de Ver Detalle y Anular.
+        JPanel pAcciones = FilaDeControles.panel();
+        pAcciones.add(new JLabel("Estado:"));
+        pAcciones.add(cmbEstadoFiltro);
+        pAcciones.add(Box.createHorizontalStrut(10));
+        pAcciones.add(btnVerDetalle);
+        pAcciones.add(btnAnular);
 
         JPanel arriba = new JPanel(new BorderLayout());
         arriba.add(pFiltros, BorderLayout.NORTH);
-        arriba.add(barraResumen, BorderLayout.CENTER);
+        arriba.add(pAcciones, BorderLayout.CENTER);
 
         add(arriba, BorderLayout.NORTH);
         add(Theme.tablaConEstadoVacio(tbl,
