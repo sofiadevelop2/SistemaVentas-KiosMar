@@ -204,8 +204,7 @@ public class CuentaCorrienteService {
      *   <li>Bloquea la cuenta hasta el commit y parte de su saldo actual en la base: dos
      *       operaciones simultáneas sobre el mismo cliente no se pisan.</li>
      *   <li>DEUDA (o COMPRA) suma; PAGO resta. El saldo nunca queda negativo.</li>
-     *   <li>Actualiza el vencimiento (empieza al nacer la deuda, se borra al saldarla) y, si
-     *       es deuda, la fecha de última compra.</li>
+     *   <li>Actualiza el vencimiento (empieza al nacer la deuda, se borra al saldarla).</li>
      *   <li>Deja el movimiento con el saldo antes y después.</li>
      * </ul>
      *
@@ -225,7 +224,6 @@ public class CuentaCorrienteService {
             .max(BigDecimal.ZERO);
         cc.setSaldoDeuda(saldoNuevo);
         cc.actualizarVencimiento(saldoAnterior, diasPlazoFiado());
-        if (esDeuda) cc.setFechaUltimaCompra(java.time.LocalDateTime.now());
 
         CcMovimiento ccm = new CcMovimiento();
         ccm.setCuentaCorriente(cc);

@@ -47,10 +47,6 @@ public class Cliente extends EntidadBase {
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    // Fecha de la última compra a cuenta; null si nunca compró.
-    @Column(name = "fecha_ultima_compra")
-    private LocalDateTime fechaUltimaCompra;
-
     // Marca de activo; es Boolean (no boolean) porque la columna admite NULL.
     @Column(name = "activo")
     private Boolean activo;
@@ -93,7 +89,6 @@ public class Cliente extends EntidadBase {
     public String getDireccion() { return direccion; }
     public void setDireccion(String direccion) { this.direccion = direccion; }
 
-    public void setFechaUltimaCompra(LocalDateTime fechaUltimaCompra) { this.fechaUltimaCompra = fechaUltimaCompra; }
 
 
     /** Null-safe: la columna admite NULL, y un cliente sin marca no está activo. */

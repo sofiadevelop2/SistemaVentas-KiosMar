@@ -41,10 +41,6 @@ public class CuentaCorriente extends EntidadBase {
     @Column(name = "saldo_deuda", precision = 12, scale = 2)
     private BigDecimal saldoDeuda;
 
-    // Fecha y hora de la última vez que se le fió algo al cliente.
-    @Column(name = "fecha_ultima_compra")
-    private LocalDateTime fechaUltimaCompra;
-
     // Fecha límite para saldar la deuda; pasada esa fecha, la cuenta con deuda figura VENCIDA.
     @Column(name = "fecha_vencimiento")
     private LocalDate fechaVencimiento;
@@ -156,7 +152,6 @@ public class CuentaCorriente extends EntidadBase {
     public BigDecimal getSaldoDeuda() { return saldoDeuda; }
     public void setSaldoDeuda(BigDecimal saldoDeuda) { this.saldoDeuda = saldoDeuda; }
 
-    public void setFechaUltimaCompra(LocalDateTime fechaUltimaCompra) { this.fechaUltimaCompra = fechaUltimaCompra; }
 
     public LocalDate getFechaVencimiento() { return fechaVencimiento; }
     public void setFechaVencimiento(LocalDate fechaVencimiento) { this.fechaVencimiento = fechaVencimiento; }

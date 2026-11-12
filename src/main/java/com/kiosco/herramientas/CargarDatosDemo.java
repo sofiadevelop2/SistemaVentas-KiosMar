@@ -551,8 +551,10 @@ public final class CargarDatosDemo {
         // conversión de zona horaria es la misma que usa la aplicación al leerlas.
         LocalDateTime t = cuando;
         LocalDateTime desde = inicio;
-        // El vencimiento del fiado se fija "hoy + plazo" cuando arranca la deuda.
-        sql("UPDATE cuentas_corrientes SET fecha_vencimiento = ? WHERE fecha_vencimiento = ? AND fecha_ultima_compra >= ?",
+        // El vencimiento del fiado se fija "hoy + plazo" cuando arranca la deuda; solo se corren
+        // las cuentas que tuvieron movimientos en esta carga.
+        sql("UPDATE cuentas_corrientes SET fecha_vencimiento = ? WHERE fecha_vencimiento = ? "
+            + "AND id IN (SELECT cc_id FROM cc_movimientos WHERE fecha_movimiento >= ?)",
             cuando.toLocalDate().plusDays(plazoFiado), LocalDate.now().plusDays(plazoFiado), desde);
         sql("UPDATE compras SET fecha_compra = ?, fecha_creacion = ? WHERE fecha_creacion >= ?",
             cuando.toLocalDate(), t, desde);
@@ -560,8 +562,8 @@ public final class CargarDatosDemo {
             {"ventas", "fecha_venta"}, {"venta_pagos", "fecha_pago"}, {"caja_movimientos", "fecha_movimiento"},
             {"caja_turnos", "fecha_apertura"}, {"cc_movimientos", "fecha_movimiento"},
             {"movimientos_stock", "fecha_movimiento"}, {"compra_pagos", "fecha_pago"},
-            {"auditoria", "fecha_accion"}, {"cuentas_corrientes", "fecha_ultima_compra"},
-            {"cuentas_corrientes", "fecha_creacion"}, {"clientes", "fecha_ultima_compra"},
+            {"auditoria", "fecha_accion"},
+            {"cuentas_corrientes", "fecha_creacion"},
             {"clientes", "fecha_creacion"}, {"productos", "fecha_creacion"}, {"productos", "fecha_actualizacion"},
             {"categorias", "fecha_creacion"}, {"proveedores", "fecha_creacion"}, {"usuarios", "fecha_creacion"}};
         for (String[] c : columnas) {
