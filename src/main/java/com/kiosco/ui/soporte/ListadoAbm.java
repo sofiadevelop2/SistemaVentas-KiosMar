@@ -163,8 +163,10 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         filtrosExtra(izq);
         JButton btnLimpiar = new JButton("Limpiar");
         izq.add(btnLimpiar);
-        // A la derecha de la fila van los botones propios de la pantalla (Stock bajo, Ver Historial, ...).
-        filtrosDerecha = FilaDeControles.panel();
+        // A la derecha de la fila van los botones propios de la pantalla (Stock bajo, Ver Historial, ...),
+        // en una sola línea (FlowLayout, no la distribución que se parte en dos).
+        filtrosDerecha = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 2));
+        filtrosDerecha.setOpaque(false);
         JPanel filtros = new JPanel(new BorderLayout());
         filtros.add(izq, BorderLayout.WEST);
         filtros.add(filtrosDerecha, BorderLayout.EAST);

@@ -568,8 +568,8 @@ public final class Theme {
      * @return arreglo de dos colores: posición 0 fondo, posición 1 texto
      */
     /**
-     * Color del texto para un tipo de movimiento de caja, para pintar la columna Tipo: la venta en
-     * efectivo en un verde propio y el ingreso en el verde base, ámbar lo que sale (egreso, retiro, pago a proveedor) y
+     * Color del texto para un tipo de movimiento de caja (un color por significado): verde lo que
+     * entra (venta en efectivo, ingreso), rojo lo que sale (egreso, retiro, pago a proveedor) y
      * celeste la apertura y el cierre, que son los extremos del turno. Compara por el código
      * guardado ("VENTA_EFECTIVO", "EGRESO", ...).
      */
@@ -577,16 +577,15 @@ public final class Theme {
         if (tipo == null) return TEXT_PRIMARY;
         switch (tipo) {
             case "VENTA_EFECTIVO":
-                return new Color(0x059669); // un verde distinto, para diferenciar la venta del ingreso
             case "INGRESO":
-                return TEXT_OK;
+                return TEXT_OK;      // entra plata: verde
             case "EGRESO":
             case "RETIRO":
             case "PAGO_PROVEEDOR":
-                return BADGE_WARNING_TEXT;
+                return TEXT_DANGER;  // sale plata: rojo
             case "APERTURA":
             case "CIERRE":
-                return TEXT_INFO;
+                return TEXT_INFO;    // extremos del turno: azul
             default:
                 return TEXT_PRIMARY;
         }
