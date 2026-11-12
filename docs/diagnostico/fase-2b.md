@@ -509,3 +509,36 @@ No afectan nada.
   - la auditoría **no** cuenta como vínculo: es la opción (a).
 - **El vendedor y los clientes inactivos:** queda pendiente; ver la recomendación en la respuesta
   a Sofia.
+
+### Estado después de las tandas 252 a 255
+
+| ID | Estado |
+|---|---|
+| F2B-01 | **Corregido (tanda 254).** Los largos máximos se validan en los services de clientes, productos, proveedores, usuarios y compras. Se probó contra MariaDB: los 7 casos dan "El campo X no debe superar los N caracteres." |
+| F2B-02 | **Corregido (tanda 253).** El stock no se carga en negativo a mano. Un negativo que ya existía (una venta forzada por el administrador) se conserva si no se toca el stock. Tiene test. |
+| F2B-03 | **Corregido (tanda 250).** |
+| F2B-04 | Pendiente (BAJA). |
+| F2B-05 | **Revisado con Sofia (tanda 252).** Con la tanda 251, un producto cargado por error con stock quedaba imborrable para siempre (basura). La regla final es: **vinculado = ventas o compras**. Los movimientos de alta y de ajuste se borran con el producto, y **la auditoría guarda el nombre, el stock y cuántos movimientos se borraron**, así no se pierde el rastro. Tiene 3 tests y se probó contra MariaDB: `ProductoId: 53 \| Cargado por error … \| stock al eliminar: 0 \| movimientos de stock borrados: 2`. |
+| F2B-06 | **Corregido (tanda 253).** "Tiene compras no canceladas con saldo > 0". El test existente forzaba `estado='PENDIENTE'` a mano y por eso no veía el bug; ahora usa el caso real. Reproducido contra MariaDB: rechazado. |
+| F2B-07 | **Corregido (tanda 253).** Se rechaza en el alta o al cambiar la categoría o el proveedor; si el producto ya la tenía, se conserva. Tiene test. |
+| F2B-08 | Pendiente: migración de la FK (sin ventas huérfanas en la base real). |
+| F2B-09 | **Corregido (tanda 255)**, para el único caso con diferencia de permiso (Clientes: abrir con `CLIENTES_GESTION`, dar de baja con `CLIENTES_ELIMINAR`). Captura: el vendedor no ve Eliminar, el administrador sí. Sigue viendo los inactivos, por decisión de Sofia. |
+
+### F2B-10 (agregado) — Una categoría creada sin indicar "activa" nace inactiva
+
+| Campo | Contenido |
+|---|---|
+| **ID** | F2B-10 |
+| **Archivo** | `model/Categoria.java:33-35` (`private Boolean activa;`, sin valor inicial) |
+| **Severidad** | BAJA |
+| **Confianza** | CONFIRMADO (lo detectó un test de la tanda 253) |
+| **Alcance** | SIMPLE |
+
+**Evidencia:** `new Categoria()` seguido de `CategoriaService.save` persiste `activa = NULL`, e
+`isActiva()` da false. En cambio, `Proveedor` nace activo (`private Boolean activo = true;`), y la
+columna tiene `DEFAULT '1'`, que JPA no usa porque inserta el NULL explícito.
+
+**Riesgo:** hoy ninguno: `CategoriaDialog` siempre marca la casilla. Una herramienta o una pantalla
+nueva crearía categorías invisibles.
+
+**Acción:** inicializar `activa = true` en la entidad, igual que `Proveedor`.
