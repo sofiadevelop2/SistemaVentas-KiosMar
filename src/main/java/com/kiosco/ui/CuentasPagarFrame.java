@@ -87,9 +87,8 @@ public class CuentasPagarFrame extends JInternalFrame {
     /** Se habilita al elegir un pago de la tabla inferior. */
     private JButton btnAnularPago;
     /** Marcado: se consultan todas las compras; sin marcar: solo las que tienen saldo pendiente. */
-    private JCheckBox chkVerHistorial;
+    private JCheckBox chkSoloDeuda;
     /** Filtro de vista: oculta las facturas con saldo cero. */
-    private JButton btnBuscar;
     private JButton btnLimpiar;
     private JTextField txtBuscar;
     /** Pie de la tabla de facturas: cantidad visible y la suma de sus saldos pendientes. */
@@ -208,13 +207,12 @@ public class CuentasPagarFrame extends JInternalFrame {
         btnAnularPago.setEnabled(false);
         Theme.destructive(btnAnularPago); // no se deshace: mismo estilo que Eliminar
 
-        chkVerHistorial = new JCheckBox("Ver Historial Completo (Pagadas)");
+        chkSoloDeuda = new JCheckBox("Solo con deuda", true); // al abrir, solo lo que falta pagar
 
         // Búsqueda por proveedor o factura, para ubicar rápido una deuda en una lista larga.
         txtBuscar = new JTextField(20); // mismo ancho que en los demás listados
         txtBuscar.setToolTipText("Filtra por proveedor o número de factura");
-        // Buscar y Limpiar, como en los demás listados (el texto también filtra al tipear).
-        btnBuscar = new JButton("Buscar");
+        // El texto filtra al tipear (sin botón Buscar); Limpiar vuelve a lo que se ve al abrir.
         btnLimpiar = new JButton("Limpiar");
     }
 
@@ -229,9 +227,8 @@ public class CuentasPagarFrame extends JInternalFrame {
         JPanel filtros = FilaDeControles.panel();
         filtros.add(new JLabel("Buscar:"));
         filtros.add(txtBuscar);
-        filtros.add(btnBuscar);
         filtros.add(btnLimpiar);
-        filtros.add(chkVerHistorial);
+        filtros.add(chkSoloDeuda);
 
         barraResumen.agregarAccion(btnRegistrarPago);
 
@@ -262,7 +259,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         JPanel pnlFacturas = new JPanel(new BorderLayout());
         pnlFacturas.add(Theme.tablaConEstadoVacio(tblCompras,
             "No hay facturas para mostrar",
-            "Probá cambiar los filtros o tildar \"Ver Historial Completo\""), BorderLayout.CENTER);
+            "Probá cambiar los filtros o destildar \"Solo con deuda\""), BorderLayout.CENTER);
 
         JPanel centro = new JPanel(new BorderLayout(0, 6));
         centro.add(pnlFacturas, BorderLayout.CENTER);
@@ -283,15 +280,14 @@ public class CuentasPagarFrame extends JInternalFrame {
     /** Conecta los eventos: filtros, botones de pago y selección en las dos tablas. */
     private void conectarEventos() {
         // Acción: Cargar datos al cambiar el check
-        chkVerHistorial.addActionListener(e -> cargarDatos());
+        chkSoloDeuda.addActionListener(e -> cargarDatos());
         // Los filtros de la vista NO reconsultan: solo re-filtran lo cargado.
         txtBuscar.addActionListener(e -> aplicarFiltros());
-        btnBuscar.addActionListener(e -> aplicarFiltros());
         // Limpiar vuelve a lo que se ve al abrir: sin texto y solo las pendientes.
         btnLimpiar.addActionListener(e -> {
             txtBuscar.setText("");
-            if (chkVerHistorial.isSelected()) {
-                chkVerHistorial.setSelected(false);
+            if (!chkSoloDeuda.isSelected()) {
+                chkSoloDeuda.setSelected(true); // vuelve a mostrar solo lo que falta pagar
                 cargarDatos();
             } else {
                 aplicarFiltros();
@@ -341,8 +337,8 @@ public class CuentasPagarFrame extends JInternalFrame {
     // --- Lógica de Carga de Datos ---
 
     /**
-     * Consulta las compras (solo pendientes, o todas si está marcado "Ver Historial
-     * Completo"), rearma la tabla y selecciona la primera fila para mostrar sus pagos.
+     * Consulta las compras (solo las que tienen deuda, o todas si se destilda "Solo con
+     * deuda"), rearma la tabla y selecciona la primera fila para mostrar sus pagos.
      * <ul>
      *   <li>1) Pide la lista al service según el checkbox.</li>
      *   <li>2) Copia cada compra como fila del modelo, guardando los valores tipados (fecha, importe) y
@@ -355,10 +351,10 @@ public class CuentasPagarFrame extends JInternalFrame {
     private void cargarDatos() {
         try {
             // Decidir qué lista traer del servicio según el CheckBox
-            if (chkVerHistorial.isSelected()) {
-                compras = cuentaPagarService.getAllCompras(); 
-            } else {
+            if (chkSoloDeuda.isSelected()) {
                 compras = cuentaPagarService.getComprasPendientes();
+            } else {
+                compras = cuentaPagarService.getAllCompras();
             }
 
             comprasModel.setRowCount(0);
