@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 241: Tanda 241: color lavanda para los botones que modifican datos existentes (Editar datos del cliente, Reset Pass, Configurar Límite/Estado, Actualización Masiva).
 - 240: Tanda 240: el nombre del local y su logo se ven en la cabecera del menú y en el título de la ventana, y se actualizan al guardar Configuración sin cerrar sesión (LogoDelNegocio compartido con el login).
 - 239: Cuentas Corrientes: cuentas y movimientos a la mitad cada uno, fijos (sin división arrastrable). Cuentas a Pagar: abre con todas las compras; 'Solo con deuda' lo tilda quien quiera.
 - 238: listados en dos renglones reales: Buscar, filtros, Limpiar y los botones propios (Stock bajo, etc.) van todos en la misma fila; abajo la botonera. 'Editar datos del cliente' deja de ser oscuro: el único botón oscuro por pantalla es la acción principal.

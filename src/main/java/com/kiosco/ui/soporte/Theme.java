@@ -85,7 +85,8 @@ public final class Theme {
     public static final Color BTN_AVISO_TEXT      = new Color(0x854D0E);
     public static final Color BTN_POSITIVO_BG     = new Color(0xDCFCE7);   // Abrir Caja, Registrar Ingreso
     public static final Color BTN_POSITIVO_TEXT   = new Color(0x166534);
-    // Lila: botones de acciones delicadas que no borran nada (Reset Pass, Registrar Pago de Deuda).
+    // Lavanda: botones que modifican datos que ya existen (Editar datos del cliente, Reset Pass,
+    // Configurar Límite/Estado, Actualización Masiva).
     public static final Color BTN_LILA_BG         = new Color(0xEDE9FE);
     public static final Color BTN_LILA_TEXT       = new Color(0x5B21B6);
     /** Texto sobre un fondo oscuro (botón principal, aviso flotante, fila bloqueada). */
@@ -482,12 +483,12 @@ public final class Theme {
         if (t.isEmpty()) return "secondary";
         // Irreversibles: terminan algo, borran algo o lo anulan (rojo en todas las pantallas).
         if (has(t, "cerrar caja", "cerrar turno", "eliminar", "borrar", "anular")) return "destructive";
-        // "Registrar Pago de Deuda" cae en el "registrar" genérico (oscuro), igual que "Registrar Pago";
-        // "Reset Pass" queda como botón común (secondary). Antes eran lila, ahora siguen la jerarquía.
+        // "Registrar Pago de Deuda" cae en el "registrar" genérico (oscuro), igual que "Registrar Pago".
         // "Ver Ticket" es la acción principal del Historial de Ventas: oscuro aunque empiece con "Ver".
         if (has(t, "ver ticket")) return "primary";
-        // Azul suave: acciones de consulta o de ajuste que no cobran ni registran plata.
-        if (has(t, "actualización masiva", "actualizacion masiva", "configurar")) return "info";
+        // Lavanda: modifican datos que ya existen (no cobran ni registran plata).
+        if (has(t, "editar datos", "reset pass", "configurar", "actualización masiva", "actualizacion masiva"))
+            return "lila";
         // Sacan plata del cajón, pero son un movimiento más: se corrigen con otro.
         if (has(t, "registrar egreso", "registrar retiro")) return "warning";
         // "Registrar Ingreso" necesita regla propia: sin ella caería en el "registrar"
