@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 226: Abrir Caja: el botón queda centrado. Detalle de Caja: en el Resumen el color va solo en el título (en negrita y con dos puntos) y el importe queda en negro, sin color ni negrita.
 - 225: Abrir Caja: el botón pasa a oscuro con letras blancas, se quita el botón Cancelar (se cierra con la X) y el aviso amarillo; el bloqueo por caja de días anteriores queda en rojo.
 - 224: Detalle de Caja: en el Resumen los datos cambian a Monto Inicio (azul), Ventas en efectivo (verde), Ingresos manuales (verde), Egresos (ámbar) y Monto Cierre (azul); la columna Tipo usa los mismos colores (egresos en ámbar) en el Detalle y en Control de Caja; el botón Abrir Caja pasa a oscuro con letras blancas.
 - 223: Detalle de Caja: la cuenta del efectivo (apertura, ventas, ingresos, egresos, contado) va dentro de un recuadro 'Resumen', con el mismo estilo que 'Movimientos del turno'.

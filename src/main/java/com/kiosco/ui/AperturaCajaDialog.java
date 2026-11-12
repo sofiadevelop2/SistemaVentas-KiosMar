@@ -140,8 +140,8 @@ public class AperturaCajaDialog extends JDialog {
         gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 3;
         mainPanel.add(lblEstado, gbc);
         
-        // Botón: solo "Abrir Caja"; se cancela con la X de la ventana.
-        gbc.gridy = 3; gbc.gridwidth = 1;
+        // Botón: solo "Abrir Caja"; se cancela con la X de la ventana. Centrado (ocupa las 3 columnas).
+        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 3;
         gbc.anchor = GridBagConstraints.CENTER;
         mainPanel.add(btnAbrirCaja, gbc);
         

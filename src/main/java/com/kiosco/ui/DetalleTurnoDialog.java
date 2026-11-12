@@ -222,10 +222,10 @@ public class DetalleTurnoDialog extends JDialog {
         pPie.repaint();
     }
 
-    /** Un dato de la cuenta: rótulo en negrita y el importe, todo del color indicado. */
+    /** Un dato de la cuenta: rótulo en negrita y con color; el importe en negro y sin negrita. */
     private static String seg(String rotulo, java.math.BigDecimal valor, Color color) {
         String hex = String.format("#%06x", color.getRGB() & 0xFFFFFF);
-        return "<font color='" + hex + "'><b>" + rotulo + "</b> " + Formato.moneda(valor) + "</font>";
+        return "<font color='" + hex + "'><b>" + rotulo + ":</b></font> " + Formato.moneda(valor);
     }
 
     /** Muestra un BigDecimal como plata ("$1.400,00"), a la derecha; el modelo guarda el número. */
