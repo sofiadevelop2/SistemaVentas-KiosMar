@@ -33,6 +33,8 @@ import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -111,6 +113,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private JTextField txtBuscar;
     /** true mientras "Buscar" vuelve a elegir el mismo cliente: no se pisan las fechas puestas. */
     private boolean mantenerFechas = false;
+    /** Evita filtrar mientras se ajustan las fechas por código (al elegir una cuenta). */
+    private boolean ajustandoFechas = false;
     private JButton btnConfig;
     private JButton btnPago;
     private JButton btnEditarCliente;
@@ -158,34 +162,25 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     }
 
     /**
-     * Arriba, una sola fila de búsqueda para toda la pantalla: cliente, tipo de movimiento y
-     * fechas, con un único Buscar / Limpiar. Debajo, los botones que actúan sobre la cuenta elegida.
+     * Arriba, la búsqueda del cliente (filtra solo al escribir) y Limpiar; debajo, los botones que
+     * actúan sobre la cuenta elegida. Los filtros de Tipo y fechas van abajo, junto a los movimientos.
      */
     private JPanel armarBusquedaYAcciones() {
         JPanel pTop = FilaDeControles.panel();
         pTop.add(new JLabel("Buscar Cliente:"));
         txtBuscar = new JTextField(20);
         pTop.add(txtBuscar);
-        cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoCC.DEUDA, TipoMovimientoCC.PAGO});
-        // Al elegir una cuenta, el rango se ajusta solo: desde su primer movimiento hasta hoy.
-        spnDesde = Theme.dateSpinner(LocalDate.now());
-        spnHasta = Theme.dateSpinner(LocalDate.now());
-        cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
-            @Override public Component getListCellRendererComponent(javax.swing.JList<?> l, Object v, int i, boolean s, boolean f) {
-                // "DEUDA" -> "Deuda": el código queda en el combo, se muestra con mayúscula inicial.
-                return super.getListCellRendererComponent(l, Theme.textoDeEstado(String.valueOf(v)), i, s, f);
-            }
-        });
-        cmbTipo.addActionListener(e -> filtrarMovimientos());
-        pTop.add(new JLabel("Tipo:"));  pTop.add(cmbTipo);
-        pTop.add(new JLabel("Desde:")); pTop.add(spnDesde);
-        pTop.add(new JLabel("Hasta:")); pTop.add(spnHasta);
-        JButton btnBuscar = new JButton("Buscar");
-        btnBuscar.addActionListener(e -> buscar());
-        pTop.add(btnBuscar);
         JButton btnLimpiar = new JButton("Limpiar");
         btnLimpiar.addActionListener(e -> limpiar());
         pTop.add(btnLimpiar);
+        // Búsqueda instantánea del cliente: la lista se filtra sola al escribir, sin botón Buscar.
+        javax.swing.Timer debounce = new javax.swing.Timer(200, e -> buscar());
+        debounce.setRepeats(false);
+        txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { debounce.restart(); }
+            @Override public void removeUpdate(DocumentEvent e) { debounce.restart(); }
+            @Override public void changedUpdate(DocumentEvent e) { debounce.restart(); }
+        });
         txtBuscar.addActionListener(e -> buscar());
 
         JPanel pAcc = FilaDeControles.panel();
@@ -252,7 +247,25 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         JPanel pMov = new JPanel(new BorderLayout(5, 5));
         pMov.setBorder(BorderFactory.createTitledBorder("Historial de movimientos del cliente seleccionado"));
 
-        // Los filtros están arriba, en la fila de búsqueda; acá queda solo el resumen de la cuenta.
+        // Filtros de los movimientos (Tipo, Desde, Hasta), acá porque filtran esta tabla, no los clientes.
+        cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoCC.DEUDA, TipoMovimientoCC.PAGO});
+        cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(javax.swing.JList<?> l, Object v, int i, boolean s, boolean f) {
+                return super.getListCellRendererComponent(l, Theme.textoDeEstado(String.valueOf(v)), i, s, f); // "DEUDA" -> "Deuda"
+            }
+        });
+        // Al elegir una cuenta, el rango se ajusta solo: desde su primer movimiento hasta hoy.
+        spnDesde = Theme.dateSpinner(LocalDate.now());
+        spnHasta = Theme.dateSpinner(LocalDate.now());
+        // Todos filtran al instante (sin botón). Las fechas no filtran mientras se ajustan por código.
+        cmbTipo.addActionListener(e -> filtrarMovimientos());
+        spnDesde.addChangeListener(e -> { if (!ajustandoFechas) filtrarMovimientos(); });
+        spnHasta.addChangeListener(e -> { if (!ajustandoFechas) filtrarMovimientos(); });
+        JPanel filtrosMov = FilaDeControles.panel();
+        filtrosMov.add(new JLabel("Tipo:"));  filtrosMov.add(cmbTipo);
+        filtrosMov.add(new JLabel("Desde:")); filtrosMov.add(spnDesde);
+        filtrosMov.add(new JLabel("Hasta:")); filtrosMov.add(spnHasta);
+
         barraResumen.usarLetraChica();
 
         modelMov = new DefaultTableModel(
@@ -269,7 +282,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         });
 
         mostrarSinCuentaElegida(); // fijo: en cero hasta que se elige una cuenta
-        pMov.add(barraResumen, BorderLayout.NORTH);
+        JPanel arribaMov = new JPanel(new BorderLayout());
+        arribaMov.add(filtrosMov, BorderLayout.NORTH);
+        arribaMov.add(barraResumen, BorderLayout.CENTER);
+        pMov.add(arribaMov, BorderLayout.NORTH);
         pMov.add(new JScrollPane(tblMov), BorderLayout.CENTER);
         return pMov;
     }
@@ -478,8 +494,13 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             }
         }
         ZoneId zona = ZoneId.systemDefault();
-        spnDesde.setValue(Date.from(primero.atStartOfDay(zona).toInstant()));
-        spnHasta.setValue(Date.from(hoy.atStartOfDay(zona).toInstant()));
+        ajustandoFechas = true; // setear las dos fechas no debe disparar el filtro (ni el aviso de rango)
+        try {
+            spnDesde.setValue(Date.from(primero.atStartOfDay(zona).toInstant()));
+            spnHasta.setValue(Date.from(hoy.atStartOfDay(zona).toInstant()));
+        } finally {
+            ajustandoFechas = false;
+        }
     }
 
     // ── Acciones ──
