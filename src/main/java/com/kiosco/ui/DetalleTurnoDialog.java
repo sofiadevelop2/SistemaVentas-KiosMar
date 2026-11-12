@@ -169,14 +169,13 @@ public class DetalleTurnoDialog extends JDialog {
     private void armarResumen(CajaService.ResumenTurno r) {
         // Cuenta del efectivo en un renglón, con los rótulos en negrita.
         String sep = "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"; // aire entre datos, sin puntos
-        // Cada dato con su color: Monto Inicio y Monto Cierre en azul, ventas e ingresos en verde,
-        // egresos en ámbar (los mismos colores que la columna Tipo de los movimientos).
+        // Todo en negro: el título en negrita (con dos puntos) y el importe sin negrita.
         lblCuenta.setText("<html>"
-            + seg("Monto Inicio", turno.getMontoApertura(), Theme.TEXT_INFO) + sep
-            + seg("Ventas en efectivo", r.ventasEfectivo, Theme.TEXT_OK) + sep
-            + seg("Ingresos manuales", r.ingresosManuales, Theme.TEXT_OK) + sep
-            + seg("Egresos", r.egresos, Theme.BADGE_WARNING_TEXT)
-            + (r.tieneArqueo() ? sep + seg("Monto Cierre", turno.getMontoCierre(), Theme.TEXT_INFO) : "")
+            + seg("Monto Inicio", turno.getMontoApertura()) + sep
+            + seg("Ventas en efectivo", r.ventasEfectivo) + sep
+            + seg("Ingresos manuales", r.ingresosManuales) + sep
+            + seg("Egresos", r.egresos)
+            + (r.tieneArqueo() ? sep + seg("Monto Cierre", turno.getMontoCierre()) : "")
             + "</html>");
 
         // Diferencia = contado - esperado: positiva es sobrante (verde), negativa faltante (rojo).
@@ -222,10 +221,9 @@ public class DetalleTurnoDialog extends JDialog {
         pPie.repaint();
     }
 
-    /** Un dato de la cuenta: rótulo en negrita y con color; el importe en negro y sin negrita. */
-    private static String seg(String rotulo, java.math.BigDecimal valor, Color color) {
-        String hex = String.format("#%06x", color.getRGB() & 0xFFFFFF);
-        return "<font color='" + hex + "'><b>" + rotulo + ":</b></font> " + Formato.moneda(valor);
+    /** Un dato de la cuenta: rótulo en negrita (con dos puntos) y el importe sin negrita; todo en negro. */
+    private static String seg(String rotulo, java.math.BigDecimal valor) {
+        return "<b>" + rotulo + ":</b> " + Formato.moneda(valor);
     }
 
     /** Muestra un BigDecimal como plata ("$1.400,00"), a la derecha; el modelo guarda el número. */
