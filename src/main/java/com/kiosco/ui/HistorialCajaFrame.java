@@ -314,6 +314,8 @@ public class HistorialCajaFrame extends JInternalFrame {
         panelFiltros.add(chkSoloConDiferencia);
         panelFiltros.add(Box.createHorizontalStrut(10));
         panelFiltros.add(btnVerDetalles);
+        // Un respiro entre la fila de filtros y la tabla, para que no queden amontonadas.
+        panelFiltros.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
 
         add(panelFiltros, BorderLayout.NORTH);
         add(scrollPane, BorderLayout.CENTER);

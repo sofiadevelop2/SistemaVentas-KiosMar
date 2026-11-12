@@ -122,7 +122,6 @@ public class HistorialVentasFrame extends JInternalFrame {
         txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
         txtBusquedaGeneral.setToolTipText("Busca por número, cliente, total, estado, forma de pago o usuario");
         // Texto gris dentro del campo vacío (FlatLaf): dice por qué se puede buscar.
-        txtBusquedaGeneral.putClientProperty("JTextField.placeholderText", "Número, cliente, pago, usuario…");
 
         spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
         spnHasta = Theme.dateSpinner(LocalDate.now());

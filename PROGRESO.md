@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 217: Historial de Caja con espacio entre la fila de filtros y la tabla; el buscador de Historial de Ventas queda sin el texto de ayuda adentro.
 - 216: Cuentas a Pagar como el historial del proveedor: título 'Pagos de la compra seleccionada', sin la división arrastrable (las compras ocupan el espacio y los pagos van al pie) y con el saldo pendiente a la izquierda y el total a la derecha de la compra elegida.
 - 215: Control de Caja: se quitan los textos chicos debajo de Entradas y Salidas; las tarjetas quedan solo con el título y el importe.
 - 214: resumen rápido de Control de Caja como una cuenta que cierra sola: Estado · Inicio + Entradas − Salidas = En Caja, cada uno con su color; Entradas usa las ventas en efectivo brutas para que coincida con el efectivo esperado.
