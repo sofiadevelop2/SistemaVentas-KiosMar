@@ -509,26 +509,32 @@ public class ProductoService {
 
     // --- Borrado físico con validación ---
     /**
-     * Elimina definitivamente un producto. Solo se permite si no tiene nada vinculado: ninguna
-     * venta, compra ni movimiento de stock ({@code ProductoDAO.tieneHistorial}). Para sacar de
-     * circulación un producto con historial se usa {@link #cambiarEstado}. Se audita la acción.
+     * Elimina definitivamente un producto, con sus movimientos de stock administrativos (alta y
+     * ajustes manuales). Solo se permite si no tiene ventas ni compras
+     * ({@code ProductoDAO.tieneHistorial}): sirve para borrar un producto cargado por error. Para
+     * sacar de circulación un producto con historial se usa {@link #cambiarEstado}.
+     * La auditoría guarda el nombre, el stock que tenía y cuántos movimientos se borraron, así
+     * queda constancia aunque el historial de stock del producto desaparezca.
      *
      * @throws SinPermisoException   si el usuario no tiene el permiso PRODUCTOS_GESTION
-     * @throws IllegalStateException si el producto tiene ventas, compras o movimientos de stock
+     * @throws IllegalStateException si el producto tiene ventas o compras registradas
      */
     public void delete(Integer productoId, Usuario usuario) throws SQLException {
         usuarioService.exigirPermiso(usuario, Permisos.PRODUCTOS_GESTION,
             "No tiene permiso para eliminar productos.");
         if (productoDAO.tieneHistorial(productoId)) {
             throw new IllegalStateException(
-                "No se puede eliminar: el producto tiene ventas, compras o movimientos " +
-                "de stock registrados. Usá \"Desactivar\" para sacarlo de circulación " +
+                "No se puede eliminar: el producto tiene ventas o compras " +
+                "registradas. Usá \"Desactivar\" para sacarlo de circulación " +
                 "sin perder el historial.");
         }
         
-        productoDAO.delete(productoId);
-        auditoriaService.registrarAccion(usuario, AccionAuditoria.ELIMINAR_PRODUCTO,
-            "productos", "ProductoId: " + productoId);
+        Producto producto = productoDAO.findById(productoId);
+        int movimientosBorrados = productoDAO.delete(productoId);
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.ELIMINAR_PRODUCTO, "productos",
+            "ProductoId: " + productoId
+            + (producto != null ? " | " + producto.getNombre() + " | stock al eliminar: " + producto.getStockActual() : "")
+            + " | movimientos de stock borrados: " + movimientosBorrados);
     }
 
     /** Todas las categorías, para los filtros y combos de las pantallas de productos. */

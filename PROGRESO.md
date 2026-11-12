@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 252: Tanda 252: un producto sin ventas ni compras se puede eliminar aunque tenga movimientos de stock de alta o ajuste (cargado por error); la auditoría guarda nombre, stock y cuántos movimientos se borraron. Con ventas o compras, solo se desactiva.
 - 251: Tanda 251: un producto con ventas, compras o movimientos de stock no se elimina, solo se desactiva; eliminar ya no borra el historial de stock (diagnóstico F2B-05), con 2 tests.
 - 250: Tanda 250: DNI argentino de 7 u 8 dígitos (diagnóstico F2B-03), con mensaje "es obligatorio" si está vacío; validarDni reemplaza a dos validadores que quedaban sin uso.
 - 248: Tanda 248: el descuento del POS es un porcentaje que acompaña al carrito: al quitar o agregar productos se recalcula sobre el nuevo subtotal (diagnóstico F2-02), con 3 tests; comentario de ClienteDAO.save actualizado.

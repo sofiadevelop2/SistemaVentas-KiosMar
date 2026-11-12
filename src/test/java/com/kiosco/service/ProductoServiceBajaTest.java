@@ -1,9 +1,12 @@
 package com.kiosco.service;
 
+import com.kiosco.constants.FormaPago;
 import com.kiosco.infra.HibernateUtil;
+import com.kiosco.model.Pago;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
+import com.kiosco.model.Venta;
 
 import java.math.BigDecimal;
 
@@ -17,14 +20,17 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 /**
- * Eliminar un producto: solo si no tiene nada vinculado (ventas, compras ni movimientos de
- * stock). Si tiene algo, se rechaza y su historial de stock queda intacto; se lo desactiva.
+ * Eliminar un producto: se permite si no tiene ventas ni compras, aunque tenga movimientos de
+ * stock administrativos (un producto cargado por error), y la auditoría deja constancia. Con
+ * una venta se rechaza y su historial queda intacto; se lo desactiva.
  */
 public class ProductoServiceBajaTest {
 
     private static final int ROL_ADMIN = 1;
 
     private final ProductoService productoService = new ProductoService();
+    private final VentaService ventaService = new VentaService();
+    private final CajaService cajaService = new CajaService();
 
     @BeforeClass
     public static void activarH2() {
@@ -37,7 +43,9 @@ public class ProductoServiceBajaTest {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
-            for (String tabla : new String[] {"auditoria", "movimientos_stock", "productos", "usuarios"}) {
+            for (String tabla : new String[] {"auditoria", "movimientos_stock", "venta_pagos",
+                    "cc_movimientos", "venta_detalles", "ventas", "caja_movimientos", "caja_turnos",
+                    "productos", "usuarios"}) {
                 em.createNativeQuery("DELETE FROM " + tabla).executeUpdate();
             }
             em.getTransaction().commit();
@@ -88,23 +96,54 @@ public class ProductoServiceBajaTest {
         }
     }
 
+    private String detalleDeAuditoria(String accion) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return (String) em.createNativeQuery(
+                "SELECT valores_nuevos FROM auditoria WHERE accion = '" + accion + "'")
+                .getSingleResult();
+        } finally {
+            em.close();
+        }
+    }
+
     @Test
-    public void conMovimientosDeStock_noSeElimina_yElHistorialQuedaIntacto() throws Exception {
+    public void cargadoPorError_conStockYAjuste_seElimina_yQuedaEnLaAuditoria() throws Exception {
         Usuario admin = crearAdmin();
         Producto producto = crearProducto(admin, 5);          // movimiento STOCK INICIAL
-        producto.setStockActual(0);                            // "se rompieron": ajuste manual
+        producto.setStockActual(0);                            // corrección: AJUSTE MANUAL
         productoService.save(producto, 5, admin);
         assertEquals(2, movimientosDe(producto.getId()));
 
+        productoService.delete(producto.getId(), admin);
+
+        assertNull(productoService.findById(producto.getId()));
+        assertEquals(0, movimientosDe(producto.getId()));
+        String detalle = detalleDeAuditoria("ELIMINAR_PRODUCTO");
+        assertTrue(detalle, detalle.contains("Galletitas Baja"));
+        assertTrue(detalle, detalle.contains("movimientos de stock borrados: 2"));
+    }
+
+    @Test
+    public void conUnaVenta_noSeElimina_yElHistorialQuedaIntacto() throws Exception {
+        Usuario admin = crearAdmin();
+        Producto producto = crearProducto(admin, 5);
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+        Venta venta = new Venta();
+        venta.agregarDetalle(productoService.findById(producto.getId()), 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, admin);
+        long movimientos = movimientosDe(producto.getId());
+
         try {
             productoService.delete(producto.getId(), admin);
-            fail("Un producto con movimientos de stock no se elimina");
+            fail("Un producto vendido no se elimina");
         } catch (IllegalStateException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("movimientos de stock"));
+            assertTrue(e.getMessage(), e.getMessage().contains("ventas o compras"));
         }
 
         assertNotNull("El producto sigue", productoService.findById(producto.getId()));
-        assertEquals("No se borró ningún movimiento", 2, movimientosDe(producto.getId()));
+        assertEquals("No se borró ningún movimiento", movimientos, movimientosDe(producto.getId()));
     }
 
     @Test

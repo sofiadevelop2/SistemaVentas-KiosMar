@@ -106,19 +106,29 @@ public class ProductoDAO {
     }
 
     /**
-     * Borrado físico del producto. Solo se llama para un producto sin nada vinculado (lo
-     * verifica {@link #tieneHistorial} antes): no borra ventas, compras ni movimientos de
-     * stock, y si quedara alguno la clave foránea de la base rechaza el borrado.
-     * Si no existe un producto con ese id, no hace nada.
+     * Borrado físico del producto junto con sus movimientos de stock administrativos (el
+     * "STOCK INICIAL" del alta y los "AJUSTE MANUAL" de una corrección), en una sola
+     * transacción. Solo se llama para un producto sin ventas ni compras (lo verifica
+     * {@link #tieneHistorial} antes), así que esos son los únicos movimientos que puede tener.
+     * Se borran primero porque {@code movimientos_stock.producto_id} tiene clave foránea hacia
+     * productos. Si no existe un producto con ese id, no hace nada.
      *
      * @param id id del producto a eliminar
+     * @return cuántos movimientos de stock se borraron con el producto
      * @throws SQLException si falla el borrado; antes se hace rollback y no se borra nada
      */
-    public void delete(Integer id) throws SQLException {
+    public int delete(Integer id) throws SQLException {
+        int[] movimientosBorrados = {0};
         BaseDeDatos.enTransaccion("Error al eliminar producto", em -> {
             Producto p = em.find(Producto.class, id);
-            if (p != null) em.remove(p);
+            if (p != null) {
+                movimientosBorrados[0] = em.createQuery("DELETE FROM MovimientoStock m WHERE m.producto.id = :id")
+                    .setParameter("id", id)
+                    .executeUpdate();
+                em.remove(p);
+            }
         });
+        return movimientosBorrados[0];
     }
 
     /**
@@ -279,17 +289,18 @@ public class ProductoDAO {
     }
 
     /**
-     * Si el producto tiene algo vinculado: una línea de venta, una línea de compra o un
-     * movimiento de stock (stock inicial, ajuste manual, venta, compra o devolución). Son las
-     * tres tablas con clave foránea hacia productos. Un producto con algo vinculado no se
-     * elimina, solo se desactiva, para no perder ese historial.
+     * Si el producto está vinculado a una transacción real: una línea de venta o de compra (las
+     * devoluciones salen de una venta, así que también cuentan). Un producto vinculado no se
+     * elimina, solo se desactiva, para no dejar tickets ni compras sin su producto.
      *
-     * Un producto creado con stock 0 y nunca usado no tiene nada vinculado y se puede borrar.
-     * Uno creado con stock no se puede borrar mientras tenga stock (lo exige el service), y
-     * llevarlo a 0 deja un movimiento de ajuste: desde ahí solo se desactiva.
+     * Los movimientos de stock administrativos ("STOCK INICIAL", "AJUSTE MANUAL") no vinculan:
+     * así un producto cargado por error se puede eliminar aunque se haya creado con stock.
+     * {@link #delete} los borra con el producto y el service deja en la auditoría cuántos eran.
+     * No se distingue por {@code movimientos_stock.referencia_tipo} porque esa columna puede
+     * estar en NULL en filas que sí son ventas; las líneas de venta y compra no fallan.
      *
      * @param productoId id del producto
-     * @return {@code true} si aparece en alguna venta, compra o movimiento de stock
+     * @return {@code true} si aparece en alguna venta o compra
      * @throws SQLException si falla la consulta
      */
     public boolean tieneHistorial(Integer productoId) throws SQLException {
@@ -297,7 +308,7 @@ public class ProductoDAO {
             // Se revisa cada entidad de líneas y se corta apenas se encuentra una. Los nombres
             // de entidad son fijos (no vienen del usuario), así que concatenarlos es seguro;
             // el id sí va como parámetro.
-            for (String entidad : new String[]{"VentaDetalle", "CompraDetalle", "MovimientoStock"}) {
+            for (String entidad : new String[]{"VentaDetalle", "CompraDetalle"}) {
                 long lineas = em.createQuery(
                     "SELECT COUNT(d) FROM " + entidad + " d WHERE d.producto.id = :id", Long.class)
                     .setParameter("id", productoId)
