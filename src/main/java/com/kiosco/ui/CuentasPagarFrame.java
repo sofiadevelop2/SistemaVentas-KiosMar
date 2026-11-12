@@ -9,6 +9,7 @@ import com.kiosco.service.CuentaPagarService;
 import com.kiosco.ui.soporte.Accesibilidad;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.BarraResumen;
+import com.kiosco.ui.soporte.CuadroDeTotales;
 import com.kiosco.ui.soporte.FilaDeControles;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
@@ -78,6 +79,8 @@ public class CuentasPagarFrame extends JInternalFrame {
     /** Tabla de abajo: pagos de la factura seleccionada. */
     private JTable tblPagos;
     private DefaultTableModel pagosModel;
+    /** Saldo pendiente y total de la compra elegida, al pie de sus pagos; se rearma al elegir otra. */
+    private JPanel pieTotales;
 
     /** Se habilita al elegir una factura. */
     private JButton btnRegistrarPago;
@@ -189,6 +192,10 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         tblPagos = new JTable(pagosModel);
         tblPagos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        // Alto fijo (4 filas): las compras ocupan el espacio que sobra y los pagos van al pie,
+        // con el saldo y el total, igual que en el historial del proveedor.
+        tblPagos.setRowHeight(24);
+        tblPagos.setPreferredScrollableViewportSize(new java.awt.Dimension(600, 4 * tblPagos.getRowHeight()));
     }
 
     /** Botones de pago, búsqueda y filtros. */
@@ -232,10 +239,11 @@ public class CuentasPagarFrame extends JInternalFrame {
         top.add(filtros, BorderLayout.NORTH);
         top.add(barraResumen, BorderLayout.CENTER);
 
-        // Panel Inferior (Detalle de Pagos + Botón Anular)
+        // Panel inferior: los pagos de la compra elegida, con el saldo y el total al pie, igual
+        // que en el historial del proveedor.
         JPanel pnlDetalle = new JPanel(new BorderLayout());
-        pnlDetalle.setBorder(BorderFactory.createTitledBorder("Historial de Pagos de la Factura Seleccionada"));
-        
+        pnlDetalle.setBorder(BorderFactory.createTitledBorder("Pagos de la compra seleccionada"));
+
         // "Anular pago" va acá, junto a la tabla sobre la que actúa (se habilita al elegir un pago).
         JPanel cabeceraPagos = new JPanel(new BorderLayout());
         JPanel pBtnAnular = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
@@ -244,19 +252,32 @@ public class CuentasPagarFrame extends JInternalFrame {
         pnlDetalle.add(cabeceraPagos, BorderLayout.NORTH);
         pnlDetalle.add(new JScrollPane(tblPagos), BorderLayout.CENTER);
 
-        // Split Central
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
-        split.setResizeWeight(0.60); // 60% para compras, 40% para pagos
-        // Facturas arriba.
+        pieTotales = new JPanel(new BorderLayout());
+        pieTotales.setOpaque(false);
+        mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
+        pnlDetalle.add(pieTotales, BorderLayout.SOUTH);
+
+        // Las compras ocupan el espacio que sobra y los pagos van pegados al pie (sin la división
+        // arrastrable de antes, igual que el historial del proveedor y los detalles).
         JPanel pnlFacturas = new JPanel(new BorderLayout());
         pnlFacturas.add(Theme.tablaConEstadoVacio(tblCompras,
             "No hay facturas para mostrar",
             "Probá cambiar los filtros o tildar \"Ver Historial Completo\""), BorderLayout.CENTER);
-        split.setTopComponent(pnlFacturas);
-        split.setBottomComponent(pnlDetalle);
+
+        JPanel centro = new JPanel(new BorderLayout(0, 6));
+        centro.add(pnlFacturas, BorderLayout.CENTER);
+        centro.add(pnlDetalle, BorderLayout.SOUTH);
 
         add(top, BorderLayout.NORTH);
-        add(split, BorderLayout.CENTER);
+        add(centro, BorderLayout.CENTER);
+    }
+
+    /** Rearma el saldo pendiente y el total que se ven al pie de los pagos. */
+    private void mostrarTotales(BigDecimal saldo, BigDecimal total) {
+        pieTotales.removeAll();
+        pieTotales.add(CuadroDeTotales.lineas(saldo, total), BorderLayout.CENTER);
+        pieTotales.revalidate();
+        pieTotales.repaint();
     }
 
     /** Conecta los eventos: filtros, botones de pago y selección en las dos tablas. */
@@ -404,6 +425,7 @@ public class CuentasPagarFrame extends JInternalFrame {
     private void limpiarSeleccion() {
         tblCompras.clearSelection();
         pagosModel.setRowCount(0);
+        mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
         btnRegistrarPago.setEnabled(false);
     }
 
@@ -423,8 +445,12 @@ public class CuentasPagarFrame extends JInternalFrame {
         Compra compra = getCompraSeleccionada();
         if (compra == null) {
             pagosModel.setRowCount(0);
+            mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
             return;
         }
+        // Una compra cancelada ya no se debe, aunque conserve un saldo viejo.
+        mostrarTotales("Cancelada".equals(compra.getEstadoPago()) ? BigDecimal.ZERO : compra.getSaldoPendienteOCero(),
+            compra.getTotalCompra());
 
         try {
             List<CompraPago> pagos = cuentaPagarService.getPagosDeCompra(compra.getId());
