@@ -4,6 +4,7 @@ import com.kiosco.constants.MedioPago;
 import com.kiosco.model.*;
 import com.kiosco.service.*;
 import com.kiosco.util.MensajesDeError;
+import com.kiosco.util.Montos;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -80,6 +81,7 @@ public class VentaPresenter {
 
     /** Descarta la venta en curso y empieza una vacía a nombre del usuario logueado. */
     public void iniciarNuevaVenta() {
+        this.porcentajeDescuento = null;
         this.ventaActual = new Venta();
         this.ventaActual.setUsuario(this.usuarioActual);
         
@@ -271,14 +273,45 @@ public class VentaPresenter {
 
     // --- DESCUENTO ---
     /**
+     * Porcentaje de descuento elegido para la venta en curso, o null si no hay descuento por
+     * porcentaje. Se guarda el porcentaje y no el monto: si después se quitan o se agregan
+     * productos, el descuento se recalcula sobre el nuevo subtotal y sigue respetando el tope
+     * del vendedor y el subtotal.
+     */
+    private BigDecimal porcentajeDescuento;
+
+    /**
      * Aplica un descuento en monto (pesos, no porcentaje) a la venta; null equivale a sin
-     * descuento. Recalcula el total y el faltante en pantalla.
+     * descuento. Reemplaza un descuento por porcentaje. Recalcula el total y el faltante en pantalla.
      */
     public void aplicarDescuento(BigDecimal monto) {
         if (ventaActual != null) {
+            porcentajeDescuento = null;
             ventaActual.setDescuento(monto != null ? monto : BigDecimal.ZERO);
             actualizarVista();
         }
+    }
+
+    /**
+     * Aplica un descuento en porcentaje del subtotal (por ejemplo 10 = 10 %). El monto en pesos
+     * se recalcula cada vez que cambia el carrito, con la misma cuenta y redondeo que usa
+     * {@code VentaService} para el tope ({@code Montos.porcentaje}).
+     */
+    public void aplicarDescuentoPorcentaje(BigDecimal porcentaje) {
+        if (ventaActual != null) {
+            porcentajeDescuento = porcentaje;
+            actualizarVista();
+        }
+    }
+
+    /** Vuelve a calcular y mostrar los totales (por ejemplo, después de cambiar una cantidad en el carrito). */
+    public void refrescarTotales() {
+        if (ventaActual != null) actualizarVista();
+    }
+
+    /** Descuento en pesos que tiene hoy la venta en curso ($0 si no hay). */
+    public BigDecimal getDescuentoAplicado() {
+        return ventaActual != null && ventaActual.getDescuento() != null ? ventaActual.getDescuento() : BigDecimal.ZERO;
     }
 
     // --- FINALIZAR ---
@@ -419,6 +452,9 @@ public class VentaPresenter {
 
     /** Vuelca a la pantalla el carrito, los totales (subtotal, deuda previa, faltante) y los pagos. */
     private void actualizarVista() {
+        if (porcentajeDescuento != null) {
+            ventaActual.setDescuento(Montos.porcentaje(ventaActual.getSubtotal(), porcentajeDescuento));
+        }
         view.actualizarCarrito(ventaActual.getDetalles());
         
         BigDecimal subtotal = ventaActual.getSubtotal();

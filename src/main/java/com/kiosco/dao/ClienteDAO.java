@@ -100,7 +100,7 @@ public class ClienteDAO {
                 em.persist(cc);
             } else {
                 // Solo los datos de la ficha. No se usa em.merge(): copiaría también los campos
-                // que la pantalla no edita (fecha de última compra, alta) tal como estaban al
+                // que la pantalla no edita (como la fecha de alta) tal como estaban al
                 // abrirla, y pisaría cualquier cambio registrado mientras tanto.
                 Cliente enBase = em.find(Cliente.class, cliente.getId());
                 if (enBase == null) throw new IllegalArgumentException("El cliente ya no existe.");

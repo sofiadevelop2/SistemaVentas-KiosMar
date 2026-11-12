@@ -455,8 +455,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     // ════════════════════════════ CARRITO ════════════════════════════
-    /** Refresca a través del API público (re-aplica el mismo descuento → dispara actualizarVista). */
-    private void recalcularTotales() { presenter.aplicarDescuento(descuentoActual); }
+    /** Refresca los totales a través del presenter (el descuento por porcentaje se recalcula ahí). */
+    private void recalcularTotales() { presenter.refrescarTotales(); }
 
     /** Quita todos los renglones del carrito, uno por uno a través del presenter. */
     private void vaciarCarrito() {
@@ -479,7 +479,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      *   <li>4) No puede superar el subtotal.</li>
      * </ul>
      * Estas validaciones adelantan el mensaje; {@code VentaService} las vuelve a exigir al cobrar.
-     * El descuento queda guardado como un monto fijo en pesos.
+     * Se guarda el porcentaje: si después cambia el carrito, el presenter recalcula el monto sobre
+     * el nuevo subtotal, así el descuento sigue dentro del tope y nunca supera el subtotal.
      */
     private void pedirDescuento() {
         try {
@@ -496,8 +497,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
                 return;
             }
             if (monto.compareTo(subtotalActual) > 0) { mostrarError("El descuento no puede superar el subtotal."); return; }
-            descuentoActual = monto;
-            presenter.aplicarDescuento(monto);
+            presenter.aplicarDescuentoPorcentaje(porc);
         } catch (Exception e) {
             mostrarError("Descuento inválido");
         }
@@ -505,7 +505,6 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
     /** Elimina el descuento y limpia el campo. */
     private void quitarDescuento() {
-        descuentoActual = BigDecimal.ZERO;
         txtDescPorcentaje.setText("");
         presenter.aplicarDescuento(BigDecimal.ZERO);
     }
@@ -899,6 +898,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     public void actualizarTotales(BigDecimal sub, BigDecimal deuda, BigDecimal total, BigDecimal pagado, BigDecimal faltante) {
         this.subtotalActual = sub;
         this.totalActual = total;
+        this.descuentoActual = presenter != null ? presenter.getDescuentoAplicado() : BigDecimal.ZERO;
         lblSubtotal.setText(Formato.moneda(sub));
         lblTotal.setText(Formato.moneda(total));
 
