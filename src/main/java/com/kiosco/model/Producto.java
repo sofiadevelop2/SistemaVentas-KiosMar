@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
  *       y la edición; {@code CompraService} suma stock y actualiza el costo al recibir mercadería;
  *       {@code VentaService} controla el stock disponible al vender.</li>
  *   <li>Los ajustes manuales y las compras dejan un {@link MovimientoStock} por cada cambio de stock.</li>
- *   <li>Si el producto ya tiene ventas o compras, no se puede eliminar: se lo da de baja de
+ *   <li>Si el producto tiene ventas, compras o movimientos de stock, no se puede eliminar: se lo da de baja de
  *       forma lógica con la marca {@code activo}, para conservar el historial.</li>
  *   <li>Los precios son {@code BigDecimal} (decimales exactos) para no perder centavos.</li>
  *   <li>Los indicadores de estado ({@link #isStockBajo()}, {@link #isVencido()},

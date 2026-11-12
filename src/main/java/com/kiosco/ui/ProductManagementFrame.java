@@ -36,7 +36,7 @@ import javax.swing.table.TableRowSorter;
  *       "Actualización Masiva" de precios ({@link PriceUpdateFrame}).</li>
  * </ul>
  * Alta y edición en {@link ProductoEditFrame}. Las reglas (permiso {@code PRODUCTOS_GESTION}, no
- * desactivar con stock, no eliminar con ventas o compras) las aplica {@link ProductoService}.
+ * desactivar con stock, no eliminar con ventas, compras o movimientos de stock) las aplica {@link ProductoService}.
  */
 public class ProductManagementFrame extends ListadoAbm<Producto> {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ProductManagementFrame.class);

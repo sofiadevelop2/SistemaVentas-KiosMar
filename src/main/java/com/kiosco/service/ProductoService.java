@@ -509,21 +509,20 @@ public class ProductoService {
 
     // --- Borrado físico con validación ---
     /**
-     * Elimina definitivamente un producto (borra la fila y su historial de stock). Solo se
-     * permite si nunca apareció en una venta ni en una compra: borrar uno vendido dejaría
-     * tickets y compras sin su producto. Para sacar de circulación un producto con
-     * historial se usa {@link #cambiarEstado}. Se audita la acción.
+     * Elimina definitivamente un producto. Solo se permite si no tiene nada vinculado: ninguna
+     * venta, compra ni movimiento de stock ({@code ProductoDAO.tieneHistorial}). Para sacar de
+     * circulación un producto con historial se usa {@link #cambiarEstado}. Se audita la acción.
      *
      * @throws SinPermisoException   si el usuario no tiene el permiso PRODUCTOS_GESTION
-     * @throws IllegalStateException si el producto tiene ventas o compras registradas
+     * @throws IllegalStateException si el producto tiene ventas, compras o movimientos de stock
      */
     public void delete(Integer productoId, Usuario usuario) throws SQLException {
         usuarioService.exigirPermiso(usuario, Permisos.PRODUCTOS_GESTION,
             "No tiene permiso para eliminar productos.");
         if (productoDAO.tieneHistorial(productoId)) {
             throw new IllegalStateException(
-                "No se puede eliminar: el producto tiene ventas o compras " +
-                "registradas. Usá \"Desactivar\" para sacarlo de circulación " +
+                "No se puede eliminar: el producto tiene ventas, compras o movimientos " +
+                "de stock registrados. Usá \"Desactivar\" para sacarlo de circulación " +
                 "sin perder el historial.");
         }
         
