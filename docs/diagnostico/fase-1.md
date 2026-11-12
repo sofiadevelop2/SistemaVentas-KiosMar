@@ -463,3 +463,63 @@ Ninguna en esta fase. Todo lo reportado se verificó con grep o ejecutando el c�
 | F1-14 | BAJA | CONFIRMADO | SIMPLE | README: 192 tests y 18 entidades (real: 345 y 21) |
 
 **Totales:** 1 MEDIA y 13 BAJA. No hay CRÍTICA ni ALTA.
+
+---
+
+## Estado después de la limpieza (tandas 243 a 246, pedida por Sofia: "lo huérfano, limpialo")
+
+| ID | Estado | Dónde |
+|---|---|---|
+| F1-01 | Corregido: se quitó `hibernate-entitymanager` y se verificó que la app arranca contra MariaDB | tanda 243 |
+| F1-02 | Corregido: se borraron `calcularTotalesPorMetodo` y `sumarPorFormaPagoPorTurno` | tanda 243 |
+| F1-03 | Corregido: se borraron `contarVentasDelTurno`, `contarPorTurno` y su test (la suite pasa de 345 a 344) | tanda 243 |
+| F1-04 | Corregido | tanda 244 |
+| F1-05 | Corregido: se borraron el getter y el campo | tanda 244 |
+| F1-06 | Corregido: se borraron las 4 constantes | tanda 244 |
+| F1-07 | Corregido | tanda 245 |
+| F1-08 | Corregido: se borraron los 5 imports | tanda 244 |
+| F1-09 | Corregido: queda un solo constructor | tanda 245 |
+| F1-10 | Corregido: `Cliente` ya no mapea `deuda_total`, y la migración opcional `2026-11-12_quitar_deuda_total_clientes.sql` borra la columna y su índice | tanda 245 |
+| F1-11 | Pendiente: no es código huérfano, es una migración que falla | — |
+| F1-12 | Pendiente: es documentación de instalación (Fase 7) | — |
+| F1-13 | Corregido: comentarios del pom reescritos | tanda 243 |
+| F1-14 | Corregido a medias: el conteo de tests ya dice 344 en README, AGENTS y GUIA. "18 entidades" queda para la afirmación e | tanda 245 |
+
+**Detalle de F1-10:**
+- La migración se probó dos veces sobre una base nueva y sobre `kiosco_demo`.
+- El fiado se probó contra MariaDB con la columna presente y sin ella. En los dos casos el saldo
+  quedó en 300.
+
+### F1-15 (agregado) — Fechas de "última compra" que se escriben y nadie lee
+
+| Campo | Contenido |
+|---|---|
+| **ID** | F1-15 |
+| **Archivo** | `model/Cliente.java:51-52` y `:96`; `model/CuentaCorriente.java:45` y `:159`; se escribe en `service/CuentaCorrienteService.java:228` |
+| **Severidad** | BAJA |
+| **Confianza** | CONFIRMADO |
+| **Alcance** | MEDIA |
+
+**Evidencia:**
+```
+$ grep -rn "getFechaUltimaCompra" src           → 0 (ningún getter, ni en Cliente ni en CuentaCorriente)
+$ grep -rn "setFechaUltimaCompra" src/main/java → Cliente.java:96 (sin llamadores), CuentaCorrienteService.java:228 (CC)
+$ grep -rn "fecha_ultima_compra" src/main/java  → solo CargarDatosDemo.java:555, :563-564 (herramienta de demo)
+```
+
+**Problema:**
+- `clientes.fecha_ultima_compra` no la escribe ni la lee la aplicación.
+- `cuentas_corrientes.fecha_ultima_compra` se escribe en cada fiado y ninguna pantalla ni reporte
+  la muestra.
+
+**Riesgo:** ninguno operativo.
+
+**Por qué no se borró como `deuda_total`:**
+- `deuda_total` era una copia exacta de otro dato.
+- Estas fechas son información real que no está en ningún otro lado, aunque podría reconstruirse
+  desde `cc_movimientos`. Borrarlas es perder un dato.
+
+**Acción:** es **DECISIÓN DE NEGOCIO PENDIENTE**. Las opciones son tres:
+- (a) mostrar "última compra" en Cuentas Corrientes;
+- (b) borrar las dos columnas con una migración;
+- (c) dejarlas como están.
