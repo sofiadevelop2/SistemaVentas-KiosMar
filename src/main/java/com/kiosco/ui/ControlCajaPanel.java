@@ -1,7 +1,6 @@
 package com.kiosco.ui;
 
 import com.kiosco.constants.EstadoCaja;
-import com.kiosco.constants.FormaPago;
 import com.kiosco.model.CajaMovimiento;
 import com.kiosco.model.CajaTurno;
 import com.kiosco.model.Usuario;
@@ -17,6 +16,8 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Frame;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.math.BigDecimal;
@@ -37,9 +38,9 @@ import javax.swing.table.DefaultTableModel;
  * Panel de control de caja: es la pantalla desde donde se maneja el turno de caja, es decir, el
  * período entre que se abre el cajón con un efectivo inicial y se cierra contando la plata.
  * <ul>
- *   <li>Qué ve el usuario: cuatro recuadros arriba (estado ABIERTO/CERRADO, efectivo de inicio,
- *       cantidad de ventas del turno y efectivo esperado "En Caja") y, debajo, la tabla de
- *       movimientos del turno con su saldo acumulado.</li>
+ *   <li>Qué ve el usuario: una fila de recuadros arriba que se lee como la cuenta de la caja
+ *       (Estado · Inicio + Entradas − Salidas = En Caja) y, debajo, la tabla de movimientos del
+ *       turno con su saldo acumulado.</li>
  *   <li>Qué puede hacer: abrir caja, cerrar caja (con arqueo, que es contar el efectivo real y
  *       compararlo con el esperado), y registrar un ingreso o un retiro manual de efectivo.
  *       Solo se habilitan los botones que tienen sentido: con caja cerrada, solo abrir; con caja
@@ -63,10 +64,13 @@ public class ControlCajaPanel extends JPanel {
 
     // UI
     private JLabel lblEstado;
-    private JLabel lblMontoInicial;
-    private JLabel lblTotalVentas;
-    /** Efectivo que debería haber en el cajón según el sistema ("teórico"), antes de contarlo físicamente. */
-    private JLabel lblSaldoTeorico;
+    private JLabel lblInicio;
+    /** Todo lo que sumó efectivo en el turno: ventas en efectivo + ingresos manuales. */
+    private JLabel lblEntradas;
+    /** Todo lo que salió: retiros, gastos y pagos a proveedor en efectivo. */
+    private JLabel lblSalidas;
+    /** Efectivo que debería haber en el cajón según el sistema ("En Caja"), antes de contarlo físicamente. */
+    private JLabel lblEnCaja;
     private JButton btnAbrir;
     private JButton btnCerrar;
     private JButton btnIngreso;
@@ -92,20 +96,28 @@ public class ControlCajaPanel extends JPanel {
 
     /** Construye los cuatro recuadros de estado, la tabla de movimientos y los cuatro botones, y conecta cada botón con su acción. */
     private void construirPantalla() {
-        // --- PANEL SUPERIOR: ESTADO Y TOTALES ---
-        JPanel pTop = new JPanel(new GridLayout(1, 4, 10, 0));
+        // --- PANEL SUPERIOR: RESUMEN DE LA CAJA ---
+        // Se lee como una cuenta: Estado · Inicio + Entradas − Salidas = En Caja. Los importes
+        // cierran solos (inicio + entradas − salidas = en caja), así de un vistazo se ve con cuánto
+        // se abrió, cuánto entró, cuánto salió y cuánto queda.
+        JPanel pTop = new JPanel(new GridBagLayout());
         pTop.setBorder(BorderFactory.createTitledBorder("Estado de Caja"));
         pTop.setPreferredSize(new Dimension(0, 80));
 
-        lblEstado = crearLabelInfo("ESTADO", EstadoCaja.CERRADO, Theme.TEXT_INACTIVE);
-        lblMontoInicial = crearLabelInfo("Inicio", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_PRIMARY);
-        lblTotalVentas = crearLabelInfo("Ventas del turno", "0", Theme.TEXT_OK);
-        lblSaldoTeorico = crearLabelInfo("En Caja", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_INFO);
+        lblEstado = crearLabelInfo("Estado", EstadoCaja.CERRADO, Theme.TEXT_INACTIVE);
+        lblInicio = crearLabelInfo("Inicio", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_PRIMARY);
+        lblEntradas = crearLabelInfo("Entradas", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_OK);
+        lblSalidas = crearLabelInfo("Salidas", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_DANGER);
+        lblEnCaja = crearLabelInfo("En Caja", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_INFO);
 
-        pTop.add(lblEstado);
-        pTop.add(lblMontoInicial);
-        pTop.add(lblTotalVentas);
-        pTop.add(lblSaldoTeorico);
+        agregarTarjeta(pTop, lblEstado);
+        agregarTarjeta(pTop, lblInicio);
+        agregarOperador(pTop, "+");
+        agregarTarjeta(pTop, lblEntradas);
+        agregarOperador(pTop, "\u2212"); // signo menos
+        agregarTarjeta(pTop, lblSalidas);
+        agregarOperador(pTop, "=");
+        agregarTarjeta(pTop, lblEnCaja);
 
         add(pTop, BorderLayout.NORTH);
 
@@ -163,6 +175,25 @@ public class ControlCajaPanel extends JPanel {
         btnEgreso.addActionListener(e -> nuevoMovimientoUI(false));
     }
 
+    /** Agrega un recuadro al resumen, ocupando por igual el ancho que sobra. */
+    private static void agregarTarjeta(JPanel panel, JLabel tarjeta) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.weightx = 1;
+        panel.add(tarjeta, c);
+    }
+
+    /** Agrega el signo (+, −, =) entre dos recuadros, sin ocupar ancho. */
+    private static void agregarOperador(JPanel panel, String signo) {
+        JLabel op = new JLabel(signo);
+        op.setForeground(Theme.TEXT_SECONDARY);
+        op.setFont(op.getFont().deriveFont(18f));
+        op.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
+        GridBagConstraints c = new GridBagConstraints();
+        c.weightx = 0;
+        panel.add(op, c);
+    }
+
     /** Crea un recuadro del panel superior ya centrado, con su título y su valor inicial. */
     private JLabel crearLabelInfo(String titulo, String valor, Color colorValor) {
         JLabel l = new JLabel(recuadro(titulo, valor, colorValor));
@@ -199,8 +230,8 @@ public class ControlCajaPanel extends JPanel {
      * <ul>
      *   <li>1) Busca el turno activo. Si hay uno, la caja está abierta: se habilitan cerrar,
      *       ingreso y retiro, y se deshabilita abrir. Si no hay, ocurre lo contrario.</li>
-     *   <li>2) Con caja abierta, carga la tabla de movimientos con su saldo acumulado y calcula
-     *       los recuadros: efectivo inicial, cantidad de ventas, ventas en efectivo y efectivo esperado.</li>
+     *   <li>2) Con caja abierta, carga la tabla de movimientos con su saldo acumulado y arma el
+     *       resumen: inicio, entradas (ventas + ingresos), salidas (egresos) y el efectivo esperado.</li>
      *   <li>3) Con caja cerrada, los recuadros muestran un guion.</li>
      * </ul>
      * Solo lee: no modifica la base. Si la lectura falla, muestra el aviso estándar de error de carga.
@@ -218,8 +249,8 @@ public class ControlCajaPanel extends JPanel {
             modeloTabla.setRowCount(0);
 
             if (abierta) {
-                lblEstado.setText(recuadro("ESTADO", "ABIERTO", Theme.TEXT_OK));
-                lblMontoInicial.setText(recuadro("Inicio",
+                lblEstado.setText(recuadro("Estado", "Abierto", Theme.TEXT_OK));
+                lblInicio.setText(recuadro("Inicio",
                     Formato.moneda(turno.getMontoApertura()), null));
 
                 // Movimientos con el saldo acumulado, en ORDEN CRONOLÓGICO: una columna que
@@ -242,34 +273,38 @@ public class ControlCajaPanel extends JPanel {
                     });
                 }
 
-                // Ventas en efectivo: misma fuente que el arqueo de cierre
-                // (calcularTotalesPorMetodo → sumarPorFormaPagoPorTurno), que EXCLUYE las
-                // ventas ANULADA; así ambos importes coinciden.
-                BigDecimal ventas = cajaService.calcularTotalesPorMetodo(turno.getId())
-                        .getOrDefault(FormaPago.EFECTIVO, BigDecimal.ZERO);
-
-                // Saldo (efectivo esperado): se calcula en un único lugar del service, el mismo número que usa el cierre
+                // Efectivo esperado: inicio + entradas − salidas, en un único lugar del service (el
+                // mismo número que usa el cierre). Las tarjetas de abajo son sus mismos sumandos,
+                // así la cuenta cierra sola en pantalla.
                 BigDecimal saldo = cajaService.calcularEfectivoEsperado(turno);
 
-                // El número grande es la CANTIDAD de ventas (indica qué tan cargado viene el
-                // turno); el efectivo del cajón ya lo muestra el recuadro "En Caja". El importe
-                // va abajo y aclara "en efectivo", porque la cantidad incluye también las
-                // ventas pagadas con otros medios (p. ej. tarjeta).
+                // Entradas = lo que sumó efectivo en el cajón: ventas en efectivo + ingresos
+                // manuales. Se usa calcularVentasEfectivo (los movimientos VENTA_EFECTIVO, los
+                // mismos que suma el efectivo esperado), NO el total por método (que descuenta las
+                // ventas anuladas): si no, no cerraría contra Salidas, que incluye la anulación.
+                BigDecimal ingresos = cajaService.calcularIngresosManuales(turno);
+                BigDecimal entradas = cajaService.calcularVentasEfectivo(turno).add(ingresos);
                 long cantidad = cajaService.contarVentasDelTurno(turno);
-                lblTotalVentas.setText(recuadro("Ventas del turno",
-                    String.valueOf(cantidad), Theme.TEXT_OK,
-                    Formato.moneda(ventas) + " en efectivo"));
-                // Mismo criterio que SaldoRenderer en la tabla: un saldo negativo no debería
-                // ocurrir nunca y, si ocurre, se resalta en rojo para que se note.
-                lblSaldoTeorico.setText(recuadro("En Caja",
+                lblEntradas.setText(recuadro("Entradas", Formato.moneda(entradas), Theme.TEXT_OK,
+                    cantidad + (cantidad == 1 ? " venta" : " ventas")));
+
+                // Salidas = retiros, gastos y pagos a proveedor en efectivo.
+                BigDecimal salidas = cajaService.calcularEgresos(turno);
+                lblSalidas.setText(recuadro("Salidas", Formato.moneda(salidas), Theme.TEXT_DANGER,
+                    "retiros, gastos y pagos"));
+
+                // Con la cuenta inicio + entradas − salidas = en caja, los tres de arriba explican
+                // este número. Un saldo negativo no debería ocurrir; si ocurre, se resalta en rojo.
+                lblEnCaja.setText(recuadro("En Caja",
                     Formato.moneda(saldo),
                     saldo.signum() < 0 ? Theme.TEXT_DANGER : Theme.TEXT_INFO));
 
             } else {
-                lblEstado.setText(recuadro("ESTADO", "CERRADO", Theme.TEXT_DANGER));
-                lblMontoInicial.setText(recuadro("Inicio", "-", null));
-                lblTotalVentas.setText(recuadro("Ventas del turno", "-", null));
-                lblSaldoTeorico.setText(recuadro("En Caja", "-", null));
+                lblEstado.setText(recuadro("Estado", "Cerrado", Theme.TEXT_DANGER));
+                lblInicio.setText(recuadro("Inicio", "-", null));
+                lblEntradas.setText(recuadro("Entradas", "-", null));
+                lblSalidas.setText(recuadro("Salidas", "-", null));
+                lblEnCaja.setText(recuadro("En Caja", "-", null));
             }
         } catch (Exception e) {
             UiErrores.carga(this, "los datos de caja", e);
