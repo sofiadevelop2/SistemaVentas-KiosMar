@@ -99,9 +99,9 @@ public class ClienteDAO {
                 cc.setActiva(true);
                 em.persist(cc);
             } else {
-                // Solo los datos de la ficha. No se usa em.merge(): copiaría también la deuda y
-                // la fecha de última compra tal como estaban al abrir la pantalla, y pisaría un
-                // fiado o un cobro registrado mientras tanto.
+                // Solo los datos de la ficha. No se usa em.merge(): copiaría también los campos
+                // que la pantalla no edita (fecha de última compra, alta) tal como estaban al
+                // abrirla, y pisaría cualquier cambio registrado mientras tanto.
                 Cliente enBase = em.find(Cliente.class, cliente.getId());
                 if (enBase == null) throw new IllegalArgumentException("El cliente ya no existe.");
                 enBase.setNombre(cliente.getNombre());

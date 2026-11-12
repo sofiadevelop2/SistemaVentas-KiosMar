@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 246: Tanda 246: comentario de ClienteDAO.save actualizado (ya no menciona la deuda, que vive solo en la cuenta corriente desde la tanda 245).
 - 245: Tanda 245: limpieza (diagnóstico F1-07/09/10/14): se quita la copia sin lectores clientes.deuda_total (migración opcional 2026-11-12, idempotente), el logger sin uso de CuentaCorrienteService y el constructor sin uso de ReportesFrame; conteo de tests actualizado a 344.
 - 244: Tanda 244: limpieza de código sin uso (diagnóstico F1-04/05/06/08): cancelarVenta del presenter, isCajaAbierta de la apertura de caja, 4 constantes de Theme y 5 imports.
 - 243: Tanda 243: limpieza de código sin uso (diagnóstico F1-01/02/03/13): totales por método de pago y conteo de ventas del turno sin llamadores, dependencia vacía hibernate-entitymanager y comentarios del pom desactualizados.
