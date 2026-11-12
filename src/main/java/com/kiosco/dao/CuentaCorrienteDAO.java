@@ -23,10 +23,8 @@ import javax.persistence.EntityManager;
  *       llama, para que todo se confirme junto o se deshaga junto (rollback). Las
  *       lecturas y las escrituras sueltas abren su propio EntityManager y lo cierran al
  *       terminar.</li>
- *   <li>{@code saldoDeuda} de la cuenta es el dato de referencia. El saldo se cambia solo
- *       en {@code CuentaCorrienteService.aplicarMovimiento}, que mantiene
- *       {@code clientes.deuda_total} como una copia para que la ficha del cliente muestre lo
- *       mismo.</li>
+ *   <li>{@code saldoDeuda} de la cuenta es el dato de referencia de lo que debe el cliente.
+ *       El saldo se cambia solo en {@code CuentaCorrienteService.aplicarMovimiento}.</li>
  *   <li>Lo usan {@code CuentaCorrienteService} (altas, límites, bajas, cobros) y
  *       {@code VentaService} (ventas fiadas). Los permisos se controlan en esos services,
  *       no acá.</li>

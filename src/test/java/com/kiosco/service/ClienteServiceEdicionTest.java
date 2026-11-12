@@ -23,7 +23,7 @@ import static org.junit.Assert.*;
  *   <li>Destildar "Activo" ahí es dar de baja al cliente: tiene que respetar las mismas reglas
  *       que el botón de baja (no se da de baja a quien tiene deuda).</li>
  *   <li>Guardar la ficha no puede pisar la deuda: si mientras la pantalla estaba abierta se le
- *       fió algo, el espejo de la deuda ({@code clientes.deuda_total}) tiene que quedar al día.</li>
+ *       fió algo, el saldo de su cuenta corriente tiene que quedar como estaba.</li>
  * </ul>
  */
 public class ClienteServiceEdicionTest {
@@ -318,6 +318,7 @@ public class ClienteServiceEdicionTest {
 
         Cliente enBase = clienteService.findById(enPantalla.getId());
         assertEquals("3764000000", enBase.getTelefono());
-        assertEquals("La deuda no vuelve a $0", 0, new BigDecimal("300.00").compareTo(enBase.getDeudaTotal()));
+        BigDecimal saldo = ccService.findByClienteId(enPantalla.getId()).getSaldoDeuda();
+        assertEquals("La deuda no vuelve a $0", 0, new BigDecimal("300.00").compareTo(saldo));
     }
 }

@@ -26,8 +26,8 @@ import com.kiosco.infra.HibernateUtil;
 /**
  * Reglas de negocio de la cuenta corriente (CC) de clientes, es decir el fiado: saldo,
  * límite de crédito, deudas y pagos. Cada movimiento actualiza en una misma transacción
- * JPA (API estándar de persistencia) el saldo de la cuenta y el espejo deuda_total del
- * cliente, e impacta en caja si el pago es en efectivo. Las escrituras exigen el permiso
+ * JPA (API estándar de persistencia) el saldo de la cuenta y su historial, e impacta en
+ * caja si el pago es en efectivo. Las escrituras exigen el permiso
  * CUENTAS_CORRIENTES_GESTION y se registran en AuditoriaService.
  * <p>
  * Cómo funciona el fiado: un cliente con cuenta corriente puede llevarse mercadería sin pagar
@@ -36,8 +36,6 @@ import com.kiosco.infra.HibernateUtil;
  * <ul>
  *   <li>Cada cambio de saldo deja un movimiento ({@code CcMovimiento}) con el saldo anterior y el
  *       nuevo, de modo que se puede reconstruir la historia de la cuenta.</li>
- *   <li>El saldo se copia también en {@code deuda_total} del cliente (un espejo, para mostrarlo
- *       sin consultar la cuenta). Se actualizan los dos en la misma transacción, así nunca difieren.</li>
  *   <li>Una deuda nueva no puede superar el límite de crédito de la cuenta (si el límite es 0 o
  *       está vacío, no hay tope).</li>
  *   <li>Un cobro en efectivo suma un INGRESO al turno de caja abierto; con otras formas de pago
@@ -47,10 +45,6 @@ import com.kiosco.infra.HibernateUtil;
  * {@code BigDecimal}, para no acumular errores de redondeo con los centavos.
  */
 public class CuentaCorrienteService {
-
-    /** Registro técnico (logs) de la aplicación. */
-    private static final org.slf4j.Logger log =
-        org.slf4j.LoggerFactory.getLogger(CuentaCorrienteService.class);
 
     /** Acceso a las cuentas corrientes. */
     private final CuentaCorrienteDAO ccDAO;
@@ -115,7 +109,7 @@ public class CuentaCorrienteService {
      * <p>
      * Pasos: 1) verificar el permiso y validar el monto (mayor a cero, hasta 2 decimales y dentro
      * del máximo), 2) en una transacción: verificar que el monto no supere la deuda actual, bajar el
-     * saldo de la cuenta y el espejo {@code deuda_total} del cliente y guardar el movimiento PAGO,
+     * saldo de la cuenta y guardar el movimiento PAGO,
      * 3) si la forma de pago es EFECTIVO, registrar un INGRESO en el turno de caja abierto (si no hay
      * caja abierta se lanza un error y se deshace todo, incluido el pago), 4) confirmar y auditar.
      * <p>
@@ -210,8 +204,8 @@ public class CuentaCorrienteService {
      *   <li>Bloquea la cuenta hasta el commit y parte de su saldo actual en la base: dos
      *       operaciones simultáneas sobre el mismo cliente no se pisan.</li>
      *   <li>DEUDA (o COMPRA) suma; PAGO resta. El saldo nunca queda negativo.</li>
-     *   <li>Actualiza el vencimiento (empieza al nacer la deuda, se borra al saldarla), el
-     *       espejo {@code clientes.deuda_total} y, si es deuda, la fecha de última compra.</li>
+     *   <li>Actualiza el vencimiento (empieza al nacer la deuda, se borra al saldarla) y, si
+     *       es deuda, la fecha de última compra.</li>
      *   <li>Deja el movimiento con el saldo antes y después.</li>
      * </ul>
      *
@@ -231,7 +225,6 @@ public class CuentaCorrienteService {
             .max(BigDecimal.ZERO);
         cc.setSaldoDeuda(saldoNuevo);
         cc.actualizarVencimiento(saldoAnterior, diasPlazoFiado());
-        cc.getCliente().setDeudaTotal(saldoNuevo);
         if (esDeuda) cc.setFechaUltimaCompra(java.time.LocalDateTime.now());
 
         CcMovimiento ccm = new CcMovimiento();

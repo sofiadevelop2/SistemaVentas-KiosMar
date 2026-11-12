@@ -1,18 +1,15 @@
 package com.kiosco.model;
 
 import javax.persistence.*;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Cliente del kiosco: datos de contacto, documento (único), fecha de la última
- * compra y deuda total acumulada en cuenta corriente.
+ * Cliente del kiosco: datos de contacto, documento (único) y fecha de la última
+ * compra.
  *
  * Una venta puede asociarse a un cliente (es opcional) y, si se deja fiada, la deuda
- * se registra en su cuenta corriente (CC, el crédito/fiado). {@code deudaTotal} es un
- * espejo del saldo de esa cuenta: lo actualiza {@code CuentaCorrienteService} en la
- * misma transacción que cada movimiento, para poder mostrar la deuda en listados sin
- * consultar la cuenta.
+ * se registra en su cuenta corriente (CC, el crédito/fiado). Lo que debe el cliente
+ * es el saldo de esa cuenta ({@code CuentaCorriente.saldoDeuda}).
  *
  * Entidad JPA (Java Persistence API, mapeo objeto-tabla) mapeada a la tabla 'clientes'.
  * El documento es único: la base rechaza dos clientes con el mismo. Un cliente nuevo
@@ -54,19 +51,13 @@ public class Cliente extends EntidadBase {
     @Column(name = "fecha_ultima_compra")
     private LocalDateTime fechaUltimaCompra;
 
-    // Lo que el cliente debe hoy en cuenta corriente (espejo del saldo de su CC).
-    // BigDecimal (y no double) para no arrastrar errores de redondeo con el dinero.
-    @Column(name = "deuda_total", precision = 15, scale = 2)
-    private BigDecimal deudaTotal;
-
     // Marca de activo; es Boolean (no boolean) porque la columna admite NULL.
     @Column(name = "activo")
     private Boolean activo;
 
-    /** Constructor vacío (también lo usa JPA): cliente activo y sin deuda. */
+    /** Constructor vacío (también lo usa JPA): cliente activo. */
     public Cliente() {
         this.activo      = true;
-        this.deudaTotal  = BigDecimal.ZERO;
         this.fechaCreacion = LocalDateTime.now(); // coherencia en memoria
     }
 
@@ -104,8 +95,6 @@ public class Cliente extends EntidadBase {
 
     public void setFechaUltimaCompra(LocalDateTime fechaUltimaCompra) { this.fechaUltimaCompra = fechaUltimaCompra; }
 
-    public BigDecimal getDeudaTotal() { return deudaTotal; }
-    public void setDeudaTotal(BigDecimal deudaTotal) { this.deudaTotal = deudaTotal; }
 
     /** Null-safe: la columna admite NULL, y un cliente sin marca no está activo. */
     public boolean isActivo() { return activo != null && activo; }

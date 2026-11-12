@@ -164,16 +164,6 @@ public class ReportesFrame extends JInternalFrame {
 
     /** Abre la pantalla en la pestaña Ventas. */
     public ReportesFrame(Usuario usuarioActual) {
-        this(usuarioActual, TAB_VENTAS);
-    }
-
-    /**
-     * Abre la pantalla en la pestaña indicada.
-     *
-     * @param initialTab {@link #TAB_VENTAS}, {@link #TAB_CAJA} u otro índice de pestaña
-     *                   válido; si está fuera de rango se deja la pestaña por defecto
-     */
-    public ReportesFrame(Usuario usuarioActual, int initialTab) {
         this.usuarioActual = usuarioActual;
         this.reporteService = new ReporteService();
         this.monedaSimbolo = new ConfiguracionService().getString("moneda_simbolo", "$");
@@ -182,7 +172,7 @@ public class ReportesFrame extends JInternalFrame {
         ubicarComponentes();
         conectarEventos();
         configurarVentana();
-        elegirPestania(initialTab);
+        elegirPestania(TAB_VENTAS);
     }
 
     /** Cambia a la pestaña con ese índice; ignora índices fuera de rango. */
