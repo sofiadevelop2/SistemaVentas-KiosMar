@@ -37,7 +37,7 @@ import javax.swing.Timer;
  * empieza con un efectivo inicial (el "fondo de caja" o cambio) y termina con el cierre y arqueo.
  * <p>
  * Qué ve el usuario: la fecha y hora actuales (solo lectura), un campo para el monto de apertura y
- * un aviso de estado. Acciones: "Abrir Caja" (Alt+A o Enter en el monto) y "Cancelar" (Alt+C).
+ * un aviso de estado. Acción: "Abrir Caja" (Alt+A o Enter en el monto); se cancela con la X.
  * <p>
  * Qué hace al abrirse: consulta a {@link CajaService} si ya hay un turno abierto.
  * <ul>
@@ -66,7 +66,6 @@ public class AperturaCajaDialog extends JDialog {
     private JTextField txtFechaHora;
 
     private JButton btnAbrirCaja;
-    private JButton btnCancelar;
     /** Mensaje de estado: caja ya abierta, caja vieja pendiente de cierre o falta abrir. */
     private JLabel lblEstado;
     
@@ -107,12 +106,8 @@ public class AperturaCajaDialog extends JDialog {
 
         btnAbrirCaja = new JButton("Abrir Caja");
         btnAbrirCaja.setMnemonic(KeyEvent.VK_A);
-        Theme.applyButtonStyle(btnAbrirCaja, "positive");
+        Theme.applyButtonStyle(btnAbrirCaja, "primary"); // oscuro, letras blancas
 
-        btnCancelar = new JButton("Cancelar");
-        btnCancelar.setMnemonic(KeyEvent.VK_C);
-        Theme.applyButtonStyle(btnCancelar, "secondary");
-        
         lblEstado = new JLabel(" ");
         lblEstado.setForeground(Theme.TEXT_INFO);
     }
@@ -145,12 +140,10 @@ public class AperturaCajaDialog extends JDialog {
         gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 3;
         mainPanel.add(lblEstado, gbc);
         
-        // Botones
+        // Botón: solo "Abrir Caja"; se cancela con la X de la ventana.
         gbc.gridy = 3; gbc.gridwidth = 1;
         gbc.anchor = GridBagConstraints.CENTER;
         mainPanel.add(btnAbrirCaja, gbc);
-        gbc.gridx = 2;
-        mainPanel.add(btnCancelar, gbc);
         
         add(mainPanel, BorderLayout.CENTER);
     }
@@ -158,7 +151,6 @@ public class AperturaCajaDialog extends JDialog {
     /** Conecta los botones y la tecla Enter del campo de monto con sus acciones. */
     private void conectarEventos() {
         btnAbrirCaja.addActionListener(this::confirmarApertura);
-        btnCancelar.addActionListener(this::cancelar);
         
         // Enter en monto de apertura
         txtMontoApertura.addActionListener(this::confirmarApertura);
@@ -206,14 +198,13 @@ public class AperturaCajaDialog extends JDialog {
                 cierreAutomatico.start();
             } else if (turnoAbierto != null) {
                 // Caso 2: hay un turno abierto de días anteriores; debe cerrarse antes de abrir uno nuevo.
-                lblEstado.setText(Theme.AVISO + " Existe caja abierta de días anteriores. Debe cerrarla primero.");
-                lblEstado.setForeground(Theme.BADGE_WARNING_TEXT);
+                lblEstado.setText("Existe caja abierta de días anteriores. Debe cerrarla primero.");
+                lblEstado.setForeground(Theme.TEXT_DANGER);
                 btnAbrirCaja.setEnabled(false);
                 txtMontoApertura.setEnabled(false);
             } else {
-                // Caso 3: no hay ningún turno abierto; se pide el monto inicial.
-                lblEstado.setText(Theme.AVISO + " Debe abrir la caja para comenzar a operar");
-                lblEstado.setForeground(Theme.BADGE_WARNING_TEXT);
+                // Caso 3: no hay ningún turno abierto; se pide el monto inicial (sin aviso: ya está claro).
+                lblEstado.setText(" ");
                 txtMontoApertura.requestFocus();
             }
         } catch (SQLException ex) {
@@ -300,12 +291,6 @@ public class AperturaCajaDialog extends JDialog {
         throw new IllegalArgumentException("El monto ingresado no es un formato numérico válido.");
     }
     }
-    /** Acción de "Cancelar": cierra sin abrir nada y deja {@code cajaAbierta} en false. */
-    private void cancelar(ActionEvent e) {
-        cajaAbierta = false;
-        dispose();
-    }
-    
     /**
      * @return true si, al cerrarse el diálogo, hay una caja operativa: la acaba de abrir este
      *         diálogo o ya estaba abierta hoy. false si canceló o no pudo abrirse.
