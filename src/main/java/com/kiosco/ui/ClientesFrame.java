@@ -1,5 +1,6 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.Permisos;
 import com.kiosco.model.Cliente;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.ClienteService;
@@ -85,4 +86,6 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
     @Override protected void desactivar(Cliente c) throws SQLException { clienteService.cambiarEstado(c.getId(), false, usuarioActual); }
     @Override protected void reactivar(Cliente c) throws SQLException { clienteService.cambiarEstado(c.getId(), true, usuarioActual); }
     @Override protected void eliminar(Cliente c) throws SQLException { clienteService.deleteFisico(c.getId(), usuarioActual); }
+    /** Ver la lista alcanza con CLIENTES_GESTION; dar de baja o reactivar pide CLIENTES_ELIMINAR. */
+    @Override protected String permisoDeBaja() { return Permisos.CLIENTES_ELIMINAR; }
 }

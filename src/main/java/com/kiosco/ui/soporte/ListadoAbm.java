@@ -1,6 +1,7 @@
 package com.kiosco.ui.soporte;
 
 import com.kiosco.model.Usuario;
+import com.kiosco.service.UsuarioService;
 
 import java.awt.*;
 import java.awt.event.MouseAdapter;
@@ -103,6 +104,13 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
 
     /** Qué implica eliminar en esta pantalla, para el diálogo de baja (null = nada que aclarar). */
     protected String aclaracionAlEliminar() { return null; }
+
+    /**
+     * Permiso que exige el service para eliminar o reactivar, si es distinto del que abre la
+     * pantalla (null = el mismo). Quien no lo tiene no ve el botón Eliminar/Reactivar; igual el
+     * service lo vuelve a exigir.
+     */
+    protected String permisoDeBaja() { return null; }
     /** Para agregar filtros propios (por ejemplo, un combo) después de "Buscar". */
     protected void filtrosExtra(JPanel filtros) { }
     /** Para agregar botones propios con {@link #accionDeFila} o {@link #accionDePantalla}. */
@@ -200,6 +208,8 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         Dimension conEliminar = btnBaja.getPreferredSize();
         btnBaja.setPreferredSize(new Dimension(Math.max(conReactivar.width, conEliminar.width),
             Math.max(conReactivar.height, conEliminar.height)));
+        if (permisoDeBaja() != null && !new UsuarioService().tienePermiso(usuarioActual, permisoDeBaja()))
+            btnBaja.setVisible(false);
         botonera.agregarAccion(chkMostrarInactivos); // "Mostrar Inactivos" después de Eliminar
         JLabel ayuda = new JLabel("  (doble clic en una fila para editar)");
         ayuda.setForeground(Theme.TEXT_INACTIVE);
