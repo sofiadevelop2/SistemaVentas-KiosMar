@@ -35,8 +35,8 @@ import javax.swing.JTextField;
  * Reglas de pantalla:
  * <ul>
  *   <li>Nombre y apellido: obligatorios, solo letras.</li>
- *   <li>Documento: obligatorio, exactamente 8 dígitos (formato del DNI argentino, Documento Nacional
- *       de Identidad).</li>
+ *   <li>Documento: obligatorio, 7 u 8 dígitos sin puntos (DNI argentino, Documento Nacional
+ *       de Identidad; los más antiguos tienen 7).</li>
  *   <li>Teléfono o email: al menos uno; el que se cargue debe tener formato válido.</li>
  *   <li>Dirección: opcional, hasta 200 caracteres.</li>
  * </ul>
@@ -215,10 +215,8 @@ public class ClienteDialog extends JDialog {
         // 1. Campos obligatorios: Nombre, Apellido, Documento
         ValidationUtils.validarCampoObligatorioLetras(nombre, "Nombre");
         ValidationUtils.validarCampoObligatorioLetras(apellido, "Apellido");
-        ValidationUtils.validarCampoObligatorioNumerico(dni, "Documento");
-        
-        // 2. Documento: Exactamente 8 números (formato DNI estándar)
-        ValidationUtils.validarSoloNumerosLongitud(dni, "Documento", 8);
+        // 2. Documento: DNI argentino, 7 u 8 números
+        ValidationUtils.validarDni(dni, "Documento");
         
         // 3. Regla: Teléfono O Email (uno de los dos obligatorio)
         ValidationUtils.validarAlMenosUno(tel, mail, "Teléfono", "Email");

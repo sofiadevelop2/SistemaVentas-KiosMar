@@ -96,16 +96,21 @@ public class ValidationUtils {
     }
     
     /**
-     * Valida que el campo contenga solo números y tenga una longitud exacta
-     * (por ejemplo, 8 dígitos para un DNI).
+     * Valida un DNI argentino (Documento Nacional de Identidad): obligatorio, solo dígitos y de
+     * 7 u 8 dígitos. Los DNI más antiguos tienen 7 dígitos y siguen vigentes. Se escribe sin
+     * puntos; los espacios de los costados se ignoran.
      *
-     * @param longitud cantidad exacta de dígitos requerida
-     * @throws IllegalArgumentException si no son sólo números o la cantidad no coincide
+     * @throws IllegalArgumentException si está vacío ("es obligatorio"), tiene otros caracteres
+     *         o no tiene 7 u 8 dígitos; el mensaje nombra el campo
      */
-    public static void validarSoloNumerosLongitud(String valor, String nombreCampo, int longitud) throws IllegalArgumentException {
-        validarSoloNumeros(valor, nombreCampo);
-        if (valor.length() != longitud) {
-            throw new IllegalArgumentException("El campo " + nombreCampo + " debe tener exactamente " + longitud + " números.");
+    public static void validarDni(String valor, String nombreCampo) throws IllegalArgumentException {
+        validarObligatorio(valor, nombreCampo);
+        String dni = valor.trim();
+        if (!NUMEROS.matcher(dni).matches()) {
+            throw new IllegalArgumentException("El campo " + nombreCampo + " debe contener solo números, sin puntos.");
+        }
+        if (dni.length() < 7 || dni.length() > 8) {
+            throw new IllegalArgumentException("El campo " + nombreCampo + " debe tener 7 u 8 números.");
         }
     }
     
@@ -254,14 +259,6 @@ public class ValidationUtils {
         validarSoloLetras(valor.trim(), nombreCampo);
     }
     
-    /**
-     * Método combinado para validar campos obligatorios de tipo numérico:
-     * exige contenido y luego que sean sólo dígitos.
-     */
-    public static void validarCampoObligatorioNumerico(String valor, String nombreCampo) throws IllegalArgumentException {
-        validarObligatorio(valor, nombreCampo);
-        validarSoloNumeros(valor.trim(), nombreCampo);
-    }
     
     /**
      * Método combinado para validar email obligatorio: exige contenido y luego el formato.

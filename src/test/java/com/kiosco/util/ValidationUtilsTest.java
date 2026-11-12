@@ -75,16 +75,46 @@ public class ValidationUtilsTest {
         ValidationUtils.validarSoloNumeros("12345678A", "Documento");
     }
 
-    /** Un número con exactamente la cantidad de dígitos pedida (8, como un DNI) es aceptado. */
+    /** Un DNI de 8 dígitos es aceptado. */
     @Test
-    public void testValidarSoloNumerosLongitud_NumeroValido_NoLanzaExcepcion() {
-        ValidationUtils.validarSoloNumerosLongitud("12345678", "Documento", 8);
+    public void testValidarDni_OchoDigitos_NoLanzaExcepcion() {
+        ValidationUtils.validarDni("12345678", "Documento");
     }
 
-    /** Un número de 7 dígitos donde se exigen 8 se rechaza: la longitud debe ser exacta, no mínima. */
+    /** Un DNI de 7 dígitos (los más antiguos) es válido. */
+    @Test
+    public void testValidarDni_SieteDigitos_NoLanzaExcepcion() {
+        ValidationUtils.validarDni("5123456", "Documento");
+    }
+
+    /** Menos de 7 o más de 8 dígitos se rechaza. */
+    @Test
+    public void testValidarDni_LargoFueraDeRango_LanzaExcepcion() {
+        for (String dni : new String[] {"123456", "123456789"}) {
+            try {
+                ValidationUtils.validarDni(dni, "Documento");
+                fail("Debería rechazar " + dni);
+            } catch (IllegalArgumentException e) {
+                assertEquals("El campo Documento debe tener 7 u 8 números.", e.getMessage());
+            }
+        }
+    }
+
+    /** Vacío o con solo espacios: el mensaje dice que es obligatorio, no que "debe contener números". */
+    @Test
+    public void testValidarDni_Vacio_DiceQueEsObligatorio() {
+        try {
+            ValidationUtils.validarDni("   ", "Documento");
+            fail("Debería rechazar el documento vacío");
+        } catch (IllegalArgumentException e) {
+            assertEquals("El campo Documento es obligatorio.", e.getMessage());
+        }
+    }
+
+    /** Con puntos (como se escribe en el papel) se rechaza y el mensaje lo aclara. */
     @Test(expected = IllegalArgumentException.class)
-    public void testValidarSoloNumerosLongitud_LongitudIncorrecta_LanzaExcepcion() {
-        ValidationUtils.validarSoloNumerosLongitud("1234567", "Documento", 8);
+    public void testValidarDni_ConPuntos_LanzaExcepcion() {
+        ValidationUtils.validarDni("12.345.678", "Documento");
     }
 
     /** Acepta emails con dominio simple y con subdominio, y con punto en la parte local. */
@@ -228,23 +258,6 @@ public class ValidationUtilsTest {
     }
 
     /** El método combinado acepta un valor no vacío formado solo por dígitos. */
-    @Test
-    public void testValidarCampoObligatorioNumerico_CampoValido_NoLanzaExcepcion() {
-        ValidationUtils.validarCampoObligatorioNumerico("12345678", "Documento");
-    }
-
-    /** El método combinado rechaza el vacío por la regla de obligatorio. */
-    @Test(expected = IllegalArgumentException.class)
-    public void testValidarCampoObligatorioNumerico_CampoVacio_LanzaExcepcion() {
-        ValidationUtils.validarCampoObligatorioNumerico("", "Documento");
-    }
-
-    /** El método combinado rechaza un valor con letras por la regla de solo números. */
-    @Test(expected = IllegalArgumentException.class)
-    public void testValidarCampoObligatorioNumerico_CampoConLetras_LanzaExcepcion() {
-        ValidationUtils.validarCampoObligatorioNumerico("12345678A", "Documento");
-    }
-
     /** El método combinado acepta un email completo y bien formado. */
     @Test
     public void testValidarCampoObligatorioEmail_EmailValido_NoLanzaExcepcion() {
@@ -316,7 +329,7 @@ public class ValidationUtilsTest {
         Runnable[] casos = {
             () -> ValidationUtils.validarSoloLetras(null, "X"),
             () -> ValidationUtils.validarSoloNumeros(null, "X"),
-            () -> ValidationUtils.validarSoloNumerosLongitud(null, "X", 8),
+            () -> ValidationUtils.validarDni(null, "X"),
             () -> ValidationUtils.validarEmail(null, "X"),
             () -> ValidationUtils.validarTelefono(null, "X"),
             () -> ValidationUtils.validarUsername(null, "X"),

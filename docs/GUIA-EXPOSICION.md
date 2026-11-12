@@ -119,7 +119,7 @@ claves foráneas (FK) impiden borrar una fila que otra tabla usa.
 | **Producto** | Nombre y código de barras sin duplicar; precios y stock válidos. Cada cambio de stock deja un movimiento. | Tiene **stock** (hay que dejarlo en 0) | Alguna vez se **vendió o compró** | `ProductoService` |
 | **Categoría** | Nombre sin duplicar. | Tiene **productos activos** | Tiene **productos** (activos o no) | `CategoriaService` |
 | **Proveedor** | CUIT, teléfono y email con formato válido. | Tiene **compras sin pagar** | Tiene **compras o productos** | `ProveedorService` |
-| **Cliente** | Nombre, apellido, DNI de 8 dígitos sin duplicar, y teléfono o email. **Al darlo de alta se le crea su cuenta de fiado.** | Tiene **deuda** | Tiene **ventas o movimientos de fiado** | `ClienteService` |
+| **Cliente** | Nombre, apellido, DNI de 7 u 8 dígitos sin duplicar, y teléfono o email. **Al darlo de alta se le crea su cuenta de fiado.** | Tiene **deuda** | Tiene **ventas o movimientos de fiado** | `ClienteService` |
 | **Usuario** | Usuario único, contraseña con política (se guarda con hash BCrypt). | — | Es **uno mismo**, o tiene **ventas, caja o auditoría** | `UsuarioService` |
 
 Además, en todas:

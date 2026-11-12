@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 250: Tanda 250: DNI argentino de 7 u 8 dígitos (diagnóstico F2B-03), con mensaje "es obligatorio" si está vacío; validarDni reemplaza a dos validadores que quedaban sin uso.
 - 248: Tanda 248: el descuento del POS es un porcentaje que acompaña al carrito: al quitar o agregar productos se recalcula sobre el nuevo subtotal (diagnóstico F2-02), con 3 tests; comentario de ClienteDAO.save actualizado.
 - 247: Tanda 247: se quitan las fechas de última compra sin lectores (clientes y cuentas_corrientes; diagnóstico F1-15), con migración opcional e idempotente 2026-11-12_quitar_fecha_ultima_compra.sql.
 - 246: Tanda 246: comentario de ClienteDAO.save actualizado (ya no menciona la deuda, que vive solo en la cuenta corriente desde la tanda 245).

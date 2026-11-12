@@ -21,7 +21,7 @@ import com.kiosco.util.ValidationUtils;
  * Los clientes son las personas a las que se les puede vender a cuenta corriente (fiado) y
  * de las que se guardan datos de contacto. Por eso:
  * <ul>
- *   <li>Se exige DNI (8 dígitos) y al menos un medio de contacto (teléfono o email), para poder
+ *   <li>Se exige DNI (7 u 8 dígitos) y al menos un medio de contacto (teléfono o email), para poder
  *       ubicar a quien debe plata.</li>
  *   <li>No se permiten dos clientes con el mismo DNI ni con el mismo nombre y apellido.</li>
  *   <li>Un cliente con deuda pendiente no puede desactivarse, y uno con historial de ventas o de
@@ -134,7 +134,7 @@ public class ClienteService {
 
     /**
      * Valida el formato de los datos del cliente: nombre y apellido obligatorios y solo letras;
-     * documento (DNI) de exactamente 8 dígitos; y teléfono o email (al menos uno). Si el teléfono
+     * documento (DNI) de 7 u 8 dígitos; y teléfono o email (al menos uno). Si el teléfono
      * o el email se completan, además se controla su formato.
      *
      * @throws IllegalArgumentException con un mensaje apto para mostrar al usuario
@@ -144,8 +144,7 @@ public class ClienteService {
             cliente.getNombre(), "Nombre");
         ValidationUtils.validarCampoObligatorioLetras(
             cliente.getApellido(), "Apellido");
-        ValidationUtils.validarSoloNumerosLongitud(
-            cliente.getDocumento(), "Documento", 8);
+        ValidationUtils.validarDni(cliente.getDocumento(), "Documento");
         
         String tel = cliente.getTelefono() != null ? cliente.getTelefono().trim() : "";
         String mail = cliente.getEmail() != null ? cliente.getEmail().trim() : "";
