@@ -510,16 +510,16 @@ public class LogsActividadFrame extends JInternalFrame {
             }
 
             if (!sel) {
+                // Filas blancas: el color va solo en la columna Acción (misma regla que el resto del
+                // sistema). Rojo para las bajas, ámbar para los cambios de contraseña.
+                c.setBackground(Theme.ROW_BACKGROUND);
                 Object acc = t.getModel().getValueAt(t.convertRowIndexToModel(row), COL_ACCION);
                 String accion = acc == null ? "" : acc.toString().toUpperCase();
-                if (accion.contains("ELIMINAR") || accion.equals("DELETE")) {
-                    c.setBackground(Theme.BADGE_DANGER_BG);
+                if (modelo == COL_ACCION && (accion.contains("ELIMINAR") || accion.equals("DELETE"))) {
                     c.setForeground(Theme.BADGE_DANGER_TEXT);
-                } else if (accion.contains("RESET_PASSWORD") || accion.contains("CAMBIO_PASSWORD")) {
-                    c.setBackground(Theme.BADGE_WARNING_BG);
+                } else if (modelo == COL_ACCION && (accion.contains("RESET_PASSWORD") || accion.contains("CAMBIO_PASSWORD"))) {
                     c.setForeground(Theme.BADGE_WARNING_TEXT);
                 } else {
-                    c.setBackground(Theme.CARD_WHITE);
                     c.setForeground(Theme.TEXT_PRIMARY);
                 }
             }
