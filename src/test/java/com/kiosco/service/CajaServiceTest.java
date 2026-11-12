@@ -316,21 +316,6 @@ public class CajaServiceTest {
         assertEquals(new BigDecimal("1000.00"), cajaService.calcularEfectivoEsperado(turno));
     }
 
-    /** El contador de ventas del turno (resumen de cierre) excluye las ventas anuladas. */
-    @Test
-    public void contarVentasDelTurno_noCuentaLasAnuladas() throws Exception {
-        Usuario admin = crearUsuario(ROL_ADMIN, "admin7");
-        Producto producto = crearProducto("Cerveza", new BigDecimal("1500.00"), 10);
-        cajaService.abrirCaja(admin, new BigDecimal("1000.00"));
-
-        venderEfectivo(admin, producto, 1);
-        Integer ventaAnuladaId = venderEfectivo(admin, producto, 1);
-        ventaService.anularVenta(ventaAnuladaId, admin, "motivo");
-
-        CajaTurno turno = cajaService.getTurnoActivo();
-        assertEquals("2 ventas, 1 anulada: cuenta 1", 1L, cajaService.contarVentasDelTurno(turno));
-    }
-
     /**
      * Al cerrar se guarda lo contado; la diferencia es contado - esperado. Acá se
      * esperan 1200 y se cuentan 1150, así que faltan 50 (diferencia negativa).

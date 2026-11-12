@@ -7,12 +7,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.dao.CajaMovimientoDAO;
 import com.kiosco.dao.CajaTurnoDAO;
-import com.kiosco.dao.VentaPagoDAO;
 import com.kiosco.model.CajaMovimiento;
 import com.kiosco.model.CajaTurno;
 import com.kiosco.constants.EstadoCaja;
@@ -53,10 +51,6 @@ public class CajaService {
     private final CajaTurnoDAO cajaTurnoDAO;
     /** Acceso a los movimientos de caja y a sus sumas por turno. */
     private final CajaMovimientoDAO cajaMovimientoDAO;
-    /** Acceso a los pagos de venta, para los totales por método de pago. */
-    private final VentaPagoDAO ventaPagoDAO;
-    /** Se usa solo para contar las ventas de un turno. */
-    private final com.kiosco.dao.VentaDAO ventaDAO;
     /** Deja constancia de quién abrió y cerró la caja. */
     private final AuditoriaService auditoriaService;
     /** Consulta de permisos del usuario. */
@@ -65,8 +59,6 @@ public class CajaService {
     public CajaService() {
         this.cajaTurnoDAO = new CajaTurnoDAO();
         this.cajaMovimientoDAO = new CajaMovimientoDAO();
-        this.ventaPagoDAO = new VentaPagoDAO();
-        this.ventaDAO = new com.kiosco.dao.VentaDAO();
         this.auditoriaService = new AuditoriaService();
         // No hay ciclo de construcción porque UsuarioService crea su CajaService de forma
         // perezosa.
@@ -342,18 +334,6 @@ public class CajaService {
                 "La fecha 'desde' no puede ser posterior a 'hasta'.");
         }
         return cajaTurnoDAO.findByFechaApertura(desde.atStartOfDay(), hasta.atTime(23, 59, 59));
-    }
-
-    /**
-     * Cuántas ventas lleva el turno, sin contar las anuladas.
-     *
-     * Indica cuánto trabajo hubo en el turno. Cuenta TODAS las ventas, no solo las que
-     * entraron en efectivo: cuánta plata hay en el cajón lo contesta el recuadro
-     * "En Caja".
-     */
-    public long contarVentasDelTurno(CajaTurno turno) throws SQLException {
-        if (turno == null) return 0;
-        return ventaDAO.contarPorTurno(turno.getId());
     }
 
     /** Un movimiento del turno con cuánta plata quedó en el cajón después de él (una fila de la grilla de movimientos). */
@@ -636,16 +616,4 @@ public class CajaService {
         mov.setReferenciaTipo(referenciaTipo);
         return mov;
     }
-
-    /**
-     * Totales cobrados en el turno agrupados por método de pago (efectivo, tarjeta, transferencia, etc.),
-     * para el arqueo. La consulta vive en {@code VentaPagoDAO}.
-     *
-     * @param turnoId identificador del turno
-     * @return mapa método de pago a total
-     */
-    public Map<String, BigDecimal> calcularTotalesPorMetodo(Integer turnoId) throws SQLException {
-        return ventaPagoDAO.sumarPorFormaPagoPorTurno(turnoId);
-    }
-
 }

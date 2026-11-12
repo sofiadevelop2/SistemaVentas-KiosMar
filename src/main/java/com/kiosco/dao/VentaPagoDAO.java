@@ -1,13 +1,11 @@
 package com.kiosco.dao;
 
-import com.kiosco.constants.EstadoVenta;
 import com.kiosco.infra.BaseDeDatos;
 import com.kiosco.model.Pago;
 import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
 import com.kiosco.model.VentaPago;
 
-import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -77,38 +75,4 @@ public class VentaPagoDAO {
         });
     }
 
-    /**
-     * Suma de lo cobrado por cada forma de pago en un turno de caja, para el arqueo.
-     * Devuelve un mapa {@code forma de pago -> total}, en el orden en que la base entrega
-     * los grupos ({@code LinkedHashMap}).
-     *
-     * Solo cuenta ventas que NO están anuladas: una venta anulada no dejó dinero en caja,
-     * y es la misma regla que usa {@code VentaDAO.contarPorTurno}. Si una forma de pago no
-     * tuvo cobros en el turno, simplemente no aparece en el mapa. Como la consulta agrupa
-     * sobre filas existentes, cada grupo tiene al menos un pago y {@code SUM} nunca es
-     * null.
-     *
-     * @param turnoId id del turno de caja
-     * @throws SQLException si falla la consulta
-     */
-    public Map<String, BigDecimal> sumarPorFormaPagoPorTurno(Integer turnoId) throws SQLException {
-        return BaseDeDatos.leer("Error en sumarPorFormaPagoPorTurno", em -> {
-            List<Object[]> filas = em.createQuery(
-                "SELECT vp.formaPago, SUM(vp.monto) " +
-                "FROM VentaPago vp " +
-                "WHERE vp.venta.cajaTurno.id = :turnoId AND vp.venta.estadoVenta <> :anulada " +
-                "GROUP BY vp.formaPago",
-                Object[].class
-            ).setParameter("turnoId", turnoId)
-             .setParameter("anulada", EstadoVenta.ANULADA)
-             .getResultList();
-
-            // Se pasa de filas [formaPago, suma] a un mapa que se consulta por nombre de forma de pago.
-            Map<String, BigDecimal> totales = new LinkedHashMap<>();
-            for (Object[] f : filas) {
-                totales.put((String) f[0], (BigDecimal) f[1]);
-            }
-            return totales;
-        });
-    }
 }

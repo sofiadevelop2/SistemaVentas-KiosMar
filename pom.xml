@@ -41,16 +41,9 @@
             <version>5.6.15.Final</version>
         </dependency>
 
-        <dependency>
-            <groupId>org.hibernate</groupId>
-            <artifactId>hibernate-entitymanager</artifactId>
-            <version>5.6.15.Final</version>
-        </dependency>
-
         <!--
-            HikariCP - connection pool para Hibernate.
-            Convive con DatabaseConnection (JDBC) durante la migración
-            progresiva a JPA.
+            HikariCP - connection pool para Hibernate (lo usa a través de
+            hibernate-hikaricp, configurado en persistence.xml).
         -->
         <dependency>
             <groupId>com.zaxxer</groupId>
@@ -122,13 +115,11 @@
         </dependency>
 
         <!--
-            H2 en modo MySQL, solo para tests de servicio/DAO que no dependen de
-            SQL nativo específico de MySQL (ver PROGRESO.md / AGENTS.md: DATEDIFF,
-            ON DUPLICATE KEY UPDATE y funciones de ventana en ReporteDAO,
-            ConfiguracionDAO y CuentaCorrienteDAO NO están garantizados en H2 y
-            quedan fuera de esta suite — se siguen verificando aparte contra
-            MySQL real). No se usa en producción: HibernateUtil solo la elige
-            cuando corre con -Dkiosco.env=test.
+            H2 en modo MySQL, solo para tests de servicio/DAO. Las consultas
+            nativas de ReporteDAO (sintaxis propia de MySQL) no están
+            garantizadas en H2 y quedan fuera de esta suite: se verifican aparte
+            contra MySQL real (ver AGENTS.md). No se usa en producción:
+            HibernateUtil solo la elige cuando corre con -Dkiosco.env=test.
         -->
         <dependency>
             <groupId>com.h2database</groupId>

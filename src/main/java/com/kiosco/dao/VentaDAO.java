@@ -94,28 +94,6 @@ public class VentaDAO {
     // --- LECTURAS ---
 
     /**
-     * Cuántas ventas se hicieron en un turno de caja, sin contar las anuladas.
-     *
-     * Excluir ANULADA no es un detalle: es la misma regla que usa
-     * {@code VentaPagoDAO.sumarPorFormaPagoPorTurno} para el importe que se
-     * muestra al lado. Si el conteo las incluyera, el recuadro diría "12 ventas"
-     * arriba de un importe que solo cubre 11.
-     *
-     * @param turnoId id del turno de caja a consultar
-     * @throws SQLException si falla la consulta
-     */
-    public long contarPorTurno(Integer turnoId) throws SQLException {
-        return BaseDeDatos.leer("Error en contarPorTurno", em ->
-            em.createQuery(
-                "SELECT COUNT(v) FROM Venta v " +
-                "WHERE v.cajaTurno.id = :turnoId AND v.estadoVenta <> :anulada",
-                Long.class)
-                .setParameter("turnoId", turnoId)
-                .setParameter("anulada", EstadoVenta.ANULADA)
-                .getSingleResult());
-    }
-
-    /**
      * Ventas realizadas entre dos fechas, ambas inclusive, de la más reciente a la más
      * antigua. Trae también usuario y cliente en la misma consulta.
      *
