@@ -8,7 +8,6 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.CuentaPagarService;
 import com.kiosco.ui.soporte.Accesibilidad;
 import com.kiosco.ui.soporte.Avisos;
-import com.kiosco.ui.soporte.BarraResumen;
 import com.kiosco.ui.soporte.CuadroDeTotales;
 import com.kiosco.ui.soporte.FilaDeControles;
 import com.kiosco.ui.soporte.Theme;
@@ -92,7 +91,6 @@ public class CuentasPagarFrame extends JInternalFrame {
     private JButton btnLimpiar;
     private JTextField txtBuscar;
     /** Pie de la tabla de facturas: cantidad visible y la suma de sus saldos pendientes. */
-    private final BarraResumen barraResumen = new BarraResumen();
 
     // Datos
     /** Compras cargadas, en el mismo orden que las filas del modelo (se usa para obtener la compra seleccionada). */
@@ -228,13 +226,16 @@ public class CuentasPagarFrame extends JInternalFrame {
         filtros.add(new JLabel("Buscar:"));
         filtros.add(txtBuscar);
         filtros.add(btnLimpiar);
-        filtros.add(chkSoloDeuda);
 
-        barraResumen.agregarAccion(btnRegistrarPago);
+        // Segundo renglón: "Solo con deuda" seguido de Registrar Pago.
+        JPanel acciones = FilaDeControles.panel();
+        acciones.add(chkSoloDeuda);
+        acciones.add(Box.createHorizontalStrut(10));
+        acciones.add(btnRegistrarPago);
 
         JPanel top = new JPanel(new BorderLayout());
         top.add(filtros, BorderLayout.NORTH);
-        top.add(barraResumen, BorderLayout.CENTER);
+        top.add(acciones, BorderLayout.CENTER);
 
         // Panel inferior: los pagos de la compra elegida, con el saldo y el total al pie, igual
         // que en el historial del proveedor.
@@ -243,9 +244,9 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         // "Anular pago" va acá, junto a la tabla sobre la que actúa (se habilita al elegir un pago).
         JPanel cabeceraPagos = new JPanel(new BorderLayout());
-        JPanel pBtnAnular = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+        JPanel pBtnAnular = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
         pBtnAnular.add(btnAnularPago);
-        cabeceraPagos.add(pBtnAnular, BorderLayout.EAST);
+        cabeceraPagos.add(pBtnAnular, BorderLayout.WEST);
         pnlDetalle.add(cabeceraPagos, BorderLayout.NORTH);
         pnlDetalle.add(new JScrollPane(tblPagos), BorderLayout.CENTER);
 
