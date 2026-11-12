@@ -38,9 +38,9 @@ public class ThemeBotonesTest {
     }
 
     @Test
-    public void ajustesDeSofia_lilaOscuroYAzul() {
-        assertEquals("lila", Theme.variantForText("Reset Pass"));
-        assertEquals("lila", Theme.variantForText("Registrar Pago de Deuda"));
+    public void ajustesDeSofia_jerarquiaDeBotones() {
+        assertEquals("secondary", Theme.variantForText("Reset Pass"));
+        assertEquals("primary", Theme.variantForText("Registrar Pago de Deuda"));
         assertEquals("primary", Theme.variantForText("Ver Ticket"));
         assertEquals("primary", Theme.variantForText("Editar datos del cliente"));
         assertEquals("info", Theme.variantForText("Actualización Masiva"));

@@ -482,9 +482,8 @@ public final class Theme {
         if (t.isEmpty()) return "secondary";
         // Irreversibles: terminan algo, borran algo o lo anulan (rojo en todas las pantallas).
         if (has(t, "cerrar caja", "cerrar turno", "eliminar", "borrar", "anular")) return "destructive";
-        // Lila: acciones delicadas que no borran nada (cambiar la contraseña de otro usuario,
-        // cobrar una deuda de fiado). Va antes del "registrar" genérico.
-        if (has(t, "reset", "pago de deuda")) return "lila";
+        // "Registrar Pago de Deuda" cae en el "registrar" genérico (oscuro), igual que "Registrar Pago";
+        // "Reset Pass" queda como botón común (secondary). Antes eran lila, ahora siguen la jerarquía.
         // Oscuro aunque empiecen con "Ver"/sean ediciones: son las acciones principales de su pantalla.
         if (has(t, "ver ticket", "editar")) return "primary";
         // Azul suave: acciones de consulta o de ajuste que no cobran ni registran plata.

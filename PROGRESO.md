@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 236: jerarquía de botones: se quita el lila; 'Registrar Pago de Deuda' queda oscuro como 'Registrar Pago' y 'Reset Pass' como botón común. Auditoría/Logs: la columna Acción se muestra en castellano con mayúscula inicial, sin guiones bajos.
 - 235: Auditoría / Logs: filas blancas y el color va solo en la columna Acción (rojo en bajas, ámbar en cambios de contraseña), misma regla que el resto del sistema.
 - 234: Productos: la fila de stock bajo pasa a amarillo claro (igual que el botón y la celda); el botón 'Stock bajo', al activarlo, queda naranja con letra oscura en vez de marrón.
 - 233: Productos, Proveedores y Usuarios: los botones propios de cada pantalla (Stock bajo/Por vencer/Actualización Masiva, Ver Historial, Reset Pass) suben a la derecha de la fila de filtros y 'Mostrar Inactivos' baja a la botonera, junto a Eliminar.

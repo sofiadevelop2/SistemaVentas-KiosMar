@@ -454,7 +454,8 @@ public class LogsActividadFrame extends JInternalFrame {
             case "INSERT": return "Alta";
             case "UPDATE": return "Modificación";
             case "DELETE": return "Baja";
-            default: return raw;
+            // El resto, legible: sin guiones bajos y con mayúscula inicial ("REGISTRAR_COMPRA" -> "Registrar compra").
+            default: return Theme.textoDeEstado(raw.replace('_', ' '));
         }
     }
 
