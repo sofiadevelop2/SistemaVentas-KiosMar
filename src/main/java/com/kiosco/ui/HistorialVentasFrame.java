@@ -12,6 +12,8 @@ import com.kiosco.service.VentaService;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.BarraResumen;
 import com.kiosco.ui.soporte.FilaDeControles;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import com.kiosco.ui.soporte.TareaEnSegundoPlano;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
@@ -95,6 +97,9 @@ public class HistorialVentasFrame extends JInternalFrame {
 
     /** Las ventas que muestra la tabla, tal como las trajo la búsqueda. */
     private List<Venta> ventasMostradas = new ArrayList<>();
+    // Lo traído por fecha (sin el filtro de texto), para filtrar al tipear sin reconsultar la base.
+    private List<Venta> ventasDelRango = new ArrayList<>();
+    private Map<Integer, List<VentaPago>> pagosDelRango = new HashMap<>();
 
     /**
      * Construye la pantalla y carga las ventas del período por defecto (último mes).
@@ -196,6 +201,14 @@ public class HistorialVentasFrame extends JInternalFrame {
     private void conectarEventos() {
         btnBuscar.addActionListener(e -> buscarVentas());
         btnLimpiar.addActionListener(e -> limpiarFiltros());
+        // Búsqueda instantánea: al escribir se filtra lo ya traído (sin reconsultar la base en cada tecla).
+        javax.swing.Timer debounce = new javax.swing.Timer(200, e -> filtrarEnMemoria());
+        debounce.setRepeats(false);
+        txtBusquedaGeneral.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { debounce.restart(); }
+            @Override public void removeUpdate(DocumentEvent e) { debounce.restart(); }
+            @Override public void changedUpdate(DocumentEvent e) { debounce.restart(); }
+        });
         btnAnular.addActionListener(e -> anularSeleccionada());
         btnDetalle.addActionListener(e -> verDetalleSeleccionado());
         btnTicket.addActionListener(e -> verTicketSeleccionado());
@@ -315,6 +328,12 @@ public class HistorialVentasFrame extends JInternalFrame {
      * Vuelca las ventas en la tabla. Los pagos llegan ya leídos (una consulta por lote, en
      * segundo plano) para mostrar la forma de pago principal.
      */
+    /** Aplica el texto de búsqueda sobre lo ya traído por fecha, sin tocar la base (búsqueda instantánea). */
+    private void filtrarEnMemoria() {
+        String busqueda = txtBusquedaGeneral.getText().trim().toLowerCase();
+        mostrarEnTabla(filtrar(ventasDelRango, pagosDelRango, busqueda), pagosDelRango);
+    }
+
     private void mostrarEnTabla(List<Venta> ventas,
                              Map<Integer, List<VentaPago>> pagosPorVenta) {
         ventasMostradas = ventas;
@@ -381,7 +400,6 @@ public class HistorialVentasFrame extends JInternalFrame {
         // El rango de fechas se acota en SQL (no se trae todo a memoria); el texto se filtra después.
         LocalDate desde = Theme.spinnerDate(spnDesde);
         LocalDate hasta = Theme.spinnerDate(spnHasta);
-        String busqueda = txtBusquedaGeneral.getText().trim().toLowerCase();
         TareaEnSegundoPlano.ejecutar(this, "el historial de ventas",
             () -> {
                 // Primero los pagos de todas las ventas del rango: el texto también busca por forma de pago.
@@ -394,9 +412,13 @@ public class HistorialVentasFrame extends JInternalFrame {
                 } catch (Exception e) {
                     pagos = new HashMap<>(); // la columna "Pago" muestra "-" y el resto se arma igual
                 }
-                return new ResultadoBusqueda(filtrar(delRango, pagos, busqueda), pagos);
+                return new ResultadoBusqueda(delRango, pagos); // sin filtrar: el texto se aplica en memoria
             },
-            r -> mostrarEnTabla(r.ventas, r.pagos));
+            r -> {
+                ventasDelRango = r.ventas;
+                pagosDelRango = r.pagos;
+                filtrarEnMemoria(); // aplica el texto actual sobre lo traído
+            });
     }
 
     /**

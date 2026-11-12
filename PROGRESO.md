@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 228: Historial de Ventas: el buscador filtra al escribir (sobre lo ya traído por fecha). Historial de Caja: filtros en un renglón y 'Solo con diferencia' + 'Ver Detalles' en otro, con espacio antes de la tabla, como Historial de Ventas.
 - 227: Detalle de Caja: el Resumen queda todo en negro (títulos en negrita con dos puntos, importes sin negrita). En la columna Tipo, 'Venta efectivo' pasa a un verde distinto del 'Ingreso'.
 - 226: Abrir Caja: el botón queda centrado. Detalle de Caja: en el Resumen el color va solo en el título (en negrita y con dos puntos) y el importe queda en negro, sin color ni negrita.
 - 225: Abrir Caja: el botón pasa a oscuro con letras blancas, se quita el botón Cancelar (se cierra con la X) y el aviso amarillo; el bloqueo por caja de días anteriores queda en rojo.

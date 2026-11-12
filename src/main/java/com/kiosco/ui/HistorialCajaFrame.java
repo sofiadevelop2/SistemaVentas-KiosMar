@@ -297,12 +297,14 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /**
-     * Filtros arriba, con "Ver Detalles" en la misma fila después de "Solo con diferencia";
-     * el resto es la tabla.
+     * Dos renglones: filtros (fechas, Buscar, Limpiar) arriba y acciones ("Solo con diferencia",
+     * "Ver Detalles") abajo, como Historial de Ventas; el resto es la tabla.
      */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
+        // Dos renglones, como Historial de Ventas: arriba los filtros; abajo "Solo con diferencia" y
+        // "Ver Detalles". Y un respiro antes de la tabla, para que no quede amontonado.
         JPanel panelFiltros = FilaDeControles.panel();
         panelFiltros.add(new JLabel("Desde:"));
         panelFiltros.add(spnDesde);
@@ -310,14 +312,18 @@ public class HistorialCajaFrame extends JInternalFrame {
         panelFiltros.add(spnHasta);
         panelFiltros.add(btnBuscar);
         panelFiltros.add(btnLimpiar);
-        panelFiltros.add(Box.createHorizontalStrut(10));
-        panelFiltros.add(chkSoloConDiferencia);
-        panelFiltros.add(Box.createHorizontalStrut(10));
-        panelFiltros.add(btnVerDetalles);
-        // Un respiro entre la fila de filtros y la tabla, para que no queden amontonadas.
-        panelFiltros.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
 
-        add(panelFiltros, BorderLayout.NORTH);
+        JPanel panelAcciones = FilaDeControles.panel();
+        panelAcciones.add(chkSoloConDiferencia);
+        panelAcciones.add(Box.createHorizontalStrut(10));
+        panelAcciones.add(btnVerDetalles);
+        panelAcciones.setBorder(BorderFactory.createEmptyBorder(0, 6, 10, 0));
+
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(panelFiltros, BorderLayout.NORTH);
+        arriba.add(panelAcciones, BorderLayout.CENTER);
+
+        add(arriba, BorderLayout.NORTH);
         add(scrollPane, BorderLayout.CENTER);
     }
 
