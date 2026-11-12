@@ -61,6 +61,10 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     private final List<T> filas = new ArrayList<>();
 
     private final BarraResumen botonera = new BarraResumen();
+    /** Lado derecho de la fila de filtros, donde algunas pantallas ponen sus botones propios. */
+    private JPanel filtrosDerecha;
+    /** Si no es null, {@link #accionDeFila}/{@link #accionDePantalla} agregan acá y no en la botonera. */
+    private JPanel destinoExtra = null;
     private JButton btnBaja;
     /** Botones que actúan sobre la fila elegida: grises hasta que haya una. */
     private final List<JButton> botonesDeFila = new ArrayList<>();
@@ -104,6 +108,8 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     protected void filtrosExtra(JPanel filtros) { }
     /** Para agregar botones propios con {@link #accionDeFila} o {@link #accionDePantalla}. */
     protected void accionesExtra() { }
+    /** true: los botones propios van a la derecha de la fila de filtros, no a la botonera. */
+    protected boolean accionesEnLaFilaDeFiltros() { return false; }
     /** Para ajustar la tabla (anchos, renderers de columnas). En la tabla, el índice 0 es el id oculto. */
     protected void configurarTabla(JTable tabla) { }
     /**
@@ -151,13 +157,17 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
      * la pantalla, Limpiar y "mostrar inactivos". Limpiar deja todo como al abrir.
      */
     private JPanel armarFiltros() {
-        JPanel filtros = FilaDeControles.panel();
-        filtros.add(new JLabel("Buscar:"));
-        filtros.add(txtBuscar);
-        filtrosExtra(filtros);
+        JPanel izq = FilaDeControles.panel();
+        izq.add(new JLabel("Buscar:"));
+        izq.add(txtBuscar);
+        filtrosExtra(izq);
         JButton btnLimpiar = new JButton("Limpiar");
-        filtros.add(btnLimpiar);
-        filtros.add(chkMostrarInactivos);
+        izq.add(btnLimpiar);
+        // A la derecha de la fila van los botones propios de la pantalla (Stock bajo, Ver Historial, ...).
+        filtrosDerecha = FilaDeControles.panel();
+        JPanel filtros = new JPanel(new BorderLayout());
+        filtros.add(izq, BorderLayout.WEST);
+        filtros.add(filtrosDerecha, BorderLayout.EAST);
 
         // Búsqueda instantánea: la lista se filtra sola a medida que se escribe, sin botón "Buscar".
         // Un pequeño retardo evita consultar la base en cada tecla cuando se escribe rápido.
@@ -193,10 +203,14 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         Dimension conEliminar = btnBaja.getPreferredSize();
         btnBaja.setPreferredSize(new Dimension(Math.max(conReactivar.width, conEliminar.width),
             Math.max(conReactivar.height, conEliminar.height)));
+        botonera.agregarAccion(chkMostrarInactivos); // "Mostrar Inactivos" después de Eliminar
         JLabel ayuda = new JLabel("  (doble clic en una fila para editar)");
         ayuda.setForeground(Theme.TEXT_INACTIVE);
         botonera.agregarAccion(ayuda);
+        // Los botones propios van a la fila de filtros (derecha) o a la botonera, según la pantalla.
+        destinoExtra = accionesEnLaFilaDeFiltros() ? filtrosDerecha : null;
         accionesExtra();
+        destinoExtra = null;
     }
 
     /**
@@ -239,7 +253,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
             if (item != null) ejecutar(texto.toLowerCase(), () -> accion.ejecutar(item));
         });
         botonesDeFila.add(b);
-        botonera.agregarAccion(b);
+        agregarAccionBtn(b);
         b.setEnabled(false);
         return b;
     }
@@ -248,8 +262,14 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     protected final JButton accionDePantalla(String texto, Runnable accion) {
         JButton b = new JButton(texto);
         b.addActionListener(e -> accion.run());
-        botonera.agregarAccion(b);
+        agregarAccionBtn(b);
         return b;
+    }
+
+    /** Agrega el botón al destino actual: la fila de filtros (derecha) o la botonera. */
+    private void agregarAccionBtn(JButton b) {
+        if (destinoExtra != null) destinoExtra.add(b);
+        else botonera.agregarAccion(b);
     }
 
     /** Acción sobre un registro que puede fallar (la base muestra el error). */

@@ -64,6 +64,9 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
 
     /** "Ver Historial": compras, pagos y deuda del proveedor elegido. */
     @Override
+    protected boolean accionesEnLaFilaDeFiltros() { return true; } // sus botones van arriba, en los filtros
+
+    @Override
     protected void accionesExtra() {
         accionDeFila("Ver Historial", p -> {
             Proveedor actual = leer(p);

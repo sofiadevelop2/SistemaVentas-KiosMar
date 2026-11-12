@@ -92,6 +92,9 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     }
 
     @Override
+    protected boolean accionesEnLaFilaDeFiltros() { return true; } // sus botones van arriba, en los filtros
+
+    @Override
     protected void accionesExtra() {
         // Filtros rápidos: se pintan como etiquetas de estado (no como acciones graves).
         btnStockBajo = accionDePantalla("Stock bajo", () -> alternarFiltro(true));

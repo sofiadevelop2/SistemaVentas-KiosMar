@@ -67,6 +67,9 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
 
     /** "Reset Pass": contraseña temporal para el usuario elegido. */
     @Override
+    protected boolean accionesEnLaFilaDeFiltros() { return true; } // sus botones van arriba, en los filtros
+
+    @Override
     protected void accionesExtra() {
         accionDeFila("Reset Pass", this::resetearPassword);
     }
