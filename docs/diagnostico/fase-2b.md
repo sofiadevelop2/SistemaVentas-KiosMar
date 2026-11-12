@@ -476,3 +476,36 @@ service sigue mandando.
 **Datos que dejaron los programas de prueba en `kiosco_demo`** (es la base de demo, no la de
 Sofia): algunos clientes, productos, una categoría y un proveedor "Diag …", con un pago de $100.
 No afectan nada.
+
+---
+
+## Resultados y decisiones (después del informe)
+
+**Consultas en la base real** (Sofia, 2026-11-12, phpMyAdmin):
+- **S2B-01, `sql_mode` vacío:** el servidor no está en modo estricto. Igual **se descarta para la
+  aplicación**.
+  - Se probó en MariaDB con `SET GLOBAL sql_mode=''`: los 7 casos de largo siguieron rechazados con
+    `MysqlDataTruncation`.
+  - El motivo es el conector: Connector/J tiene `jdbcCompliantTruncation=true` por defecto.
+    Ninguna configuración de la app lo cambia (`grep jdbcCompliantTruncation src .env.example` →
+    0).
+  - Lo que sí queda expuesto: una edición a mano en phpMyAdmin con un texto largo se corta sin
+    aviso. Además, sin modo estricto MySQL acepta otros datos inválidos cargados a mano, como
+    fechas `0000-00-00`.
+- **S2B-02, ventas huérfanas:** 0. **Descartada.** La FK de F2B-08 se puede agregar sin limpiar
+  nada antes.
+
+**Decisiones de Sofia:**
+- **DNI:** "DNI argentino", es decir 7 u 8 dígitos. **F2B-03 corregido en la tanda 250**:
+  - `ValidationUtils.validarDni` lo usan el service y el diálogo;
+  - con el documento vacío, el mensaje dice "es obligatorio";
+  - se reprodujo contra MariaDB: el DNI 5123456 queda aceptado;
+  - se borraron `validarSoloNumerosLongitud` y `validarCampoObligatorioNumerico`, que habían
+    quedado sin uso.
+- **Actividad:** "un elemento que se usó (venta, compra, etc.) no se elimina; si no tiene nada
+  vinculado, se puede eliminar o desactivar". **F2B-05 corregido en la tanda 251**:
+  - `tieneHistorial` incluye `MovimientoStock`, y `delete` ya no borra movimientos;
+  - un test reproduce el caso: falla con el código anterior y pasa con el nuevo;
+  - la auditoría **no** cuenta como vínculo: es la opción (a).
+- **El vendedor y los clientes inactivos:** queda pendiente; ver la recomendación en la respuesta
+  a Sofia.
