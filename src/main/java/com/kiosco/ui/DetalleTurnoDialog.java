@@ -31,7 +31,7 @@ import javax.swing.table.DefaultTableModel;
  * Ventana emergente (diálogo) con el detalle de un turno de caja.
  * <ul>
  *   <li>Arriba: operador, apertura, cierre ("En curso" si sigue abierto) y estado en letras de color.</li>
- *   <li>Debajo, en un renglón, la cuenta del efectivo: apertura, ventas en efectivo, ingresos
+ *   <li>Debajo, en un recuadro "Resumen", la cuenta del efectivo: apertura, ventas en efectivo, ingresos
  *       manuales, retiros y egresos y, si ya se cerró, lo contado al cierre.</li>
  *   <li>Movimientos del turno: fecha y hora, tipo, descripción, monto y el saldo del cajón después
  *       de cada uno (los mismos que muestra Control de Caja).</li>
@@ -95,18 +95,16 @@ public class DetalleTurnoDialog extends JDialog {
             ? Theme.BADGE_ACTIVE_TEXT : Theme.BADGE_NEUTRAL_TEXT);
         cabecera.add(lblEstado);
 
-        // Debajo de los datos, en un renglón (sin recuadro), la cuenta del efectivo; se llena en cargar().
-        lblCuenta = new JLabel(" ");
-        lblCuenta.setBorder(BorderFactory.createEmptyBorder(2, 10, 8, 10));
+        cabecera.setBorder(BorderFactory.createEmptyBorder(8, 4, 4, 10));
+        add(cabecera, BorderLayout.NORTH);
 
-        JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(cabecera, BorderLayout.NORTH);
-        arriba.add(lblCuenta, BorderLayout.CENTER);
-        // Una línea fina separa los datos de la tabla.
-        arriba.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER_LIGHT),
-            BorderFactory.createEmptyBorder(6, 4, 0, 0)));
-        add(arriba, BorderLayout.NORTH);
+        // --- RESUMEN --- Recuadro con la cuenta del efectivo (apertura, ventas, ingresos, egresos,
+        // contado), igual estilo que "Movimientos del turno". El texto se llena en cargar().
+        lblCuenta = new JLabel(" ");
+        lblCuenta.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+        JPanel pResumen = new JPanel(new BorderLayout());
+        pResumen.setBorder(BorderFactory.createTitledBorder("Resumen"));
+        pResumen.add(lblCuenta, BorderLayout.CENTER);
 
         // --- MOVIMIENTOS --- "Saldo" = lo que queda en el cajón después de esa fila.
         model = new DefaultTableModel(new String[]{"Fecha", "Tipo", "Descripción", "Monto", "Saldo"}, 0) {
@@ -136,7 +134,8 @@ public class DetalleTurnoDialog extends JDialog {
         pPie.setBorder(BorderFactory.createEmptyBorder(8, 6, 4, 6));
 
         JPanel centro = new JPanel(new BorderLayout(0, 6));
-        centro.setBorder(BorderFactory.createEmptyBorder(6, 6, 8, 6));
+        centro.setBorder(BorderFactory.createEmptyBorder(0, 6, 8, 6));
+        centro.add(pResumen, BorderLayout.NORTH);
         centro.add(pMovimientos, BorderLayout.CENTER);
         centro.add(pPie, BorderLayout.SOUTH);
         add(centro, BorderLayout.CENTER);
