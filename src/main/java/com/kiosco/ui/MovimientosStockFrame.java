@@ -8,7 +8,6 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.CompraService;
 import com.kiosco.service.ProductoService;
 import com.kiosco.ui.soporte.Avisos;
-import com.kiosco.ui.soporte.BarraResumen;
 import com.kiosco.ui.soporte.FilaDeControles;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
@@ -24,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JInternalFrame;
@@ -87,8 +87,6 @@ public class MovimientosStockFrame extends JInternalFrame {
     private JButton btnLimpiar;
     /** Abre la compra que originó el movimiento; solo se habilita en filas con comprobante. */
     private JButton btnVerComprobante;
-    /** Barra de acciones de arriba de la tabla, con "Ver Comprobante". */
-    private final BarraResumen barraResumen = new BarraResumen();
 
     private JTable tabla;
     private DefaultTableModel model;
@@ -143,8 +141,6 @@ public class MovimientosStockFrame extends JInternalFrame {
 
         pFiltros.add(new JLabel("Producto:"));
         pFiltros.add(txtProducto);
-        pFiltros.add(new JLabel("Tipo:"));
-        pFiltros.add(cmbTipo);
         pFiltros.add(new JLabel("Desde:"));
         pFiltros.add(spnDesde);
         pFiltros.add(new JLabel("Hasta:"));
@@ -182,11 +178,17 @@ public class MovimientosStockFrame extends JInternalFrame {
         btnVerComprobante = new JButton("Ver Comprobante");
         btnVerComprobante.setToolTipText("Abre la compra que originó este movimiento");
         btnVerComprobante.setEnabled(false);
-        barraResumen.agregarAccion(btnVerComprobante);
+
+        // Segundo renglón: el filtro Tipo (que filtra esta tabla) seguido de "Ver Comprobante".
+        JPanel pAcciones = FilaDeControles.panel();
+        pAcciones.add(new JLabel("Tipo:"));
+        pAcciones.add(cmbTipo);
+        pAcciones.add(Box.createHorizontalStrut(10));
+        pAcciones.add(btnVerComprobante);
 
         JPanel arriba = new JPanel(new BorderLayout());
         arriba.add(pFiltros, BorderLayout.NORTH);
-        arriba.add(barraResumen, BorderLayout.CENTER);
+        arriba.add(pAcciones, BorderLayout.CENTER);
         add(arriba, BorderLayout.NORTH);
 
         // El botón solo tiene sentido si la fila elegida vino de un comprobante (COMPRA);
@@ -199,6 +201,7 @@ public class MovimientosStockFrame extends JInternalFrame {
             }
         });
 
+        cmbTipo.addActionListener(e -> cargarDatos()); // el filtro Tipo ahora sí aplica al cambiarlo
         btnBuscar.addActionListener(e -> cargarDatos()); // re-consulta acotada por el rango de fechas
         btnLimpiar.addActionListener(e -> {
             txtProducto.setText("");

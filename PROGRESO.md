@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 229: Movimientos de Stock: el filtro Tipo ahora aplica al cambiarlo (antes no hacía nada) y baja a un segundo renglón junto a 'Ver Comprobante'; arriba quedan Producto, fechas, Buscar y Limpiar.
 - 228: Historial de Ventas: el buscador filtra al escribir (sobre lo ya traído por fecha). Historial de Caja: filtros en un renglón y 'Solo con diferencia' + 'Ver Detalles' en otro, con espacio antes de la tabla, como Historial de Ventas.
 - 227: Detalle de Caja: el Resumen queda todo en negro (títulos en negrita con dos puntos, importes sin negrita). En la columna Tipo, 'Venta efectivo' pasa a un verde distinto del 'Ingreso'.
 - 226: Abrir Caja: el botón queda centrado. Detalle de Caja: en el Resumen el color va solo en el título (en negrita y con dos puntos) y el importe queda en negro, sin color ni negrita.
