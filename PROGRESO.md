@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 244: Tanda 244: limpieza de código sin uso (diagnóstico F1-04/05/06/08): cancelarVenta del presenter, isCajaAbierta de la apertura de caja, 4 constantes de Theme y 5 imports.
 - 243: Tanda 243: limpieza de código sin uso (diagnóstico F1-01/02/03/13): totales por método de pago y conteo de ventas del turno sin llamadores, dependencia vacía hibernate-entitymanager y comentarios del pom desactualizados.
 - 241: Tanda 241: color lavanda para los botones que modifican datos existentes (Editar datos del cliente, Reset Pass, Configurar Límite/Estado, Actualización Masiva).
 - 240: Tanda 240: el nombre del local y su logo se ven en la cabecera del menú y en el título de la ventana, y se actualizan al guardar Configuración sin cerrar sesión (LogoDelNegocio compartido con el login).

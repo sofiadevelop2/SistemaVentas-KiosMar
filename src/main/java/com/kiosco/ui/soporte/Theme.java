@@ -110,8 +110,6 @@ public final class Theme {
 
     /** Fondo de fila de un registro dado de baja (cliente, producto, proveedor o usuario inactivo). */
     public static final Color FILA_INACTIVA    = new Color(0xFFF0F0);
-    /** Fondo de fila con deuda o saldo pendiente. */
-    public static final Color FILA_PELIGRO     = new Color(0xFFE4E4);
     /** Fondo de fila de un producto vencido. */
     public static final Color FILA_VENCIDA     = new Color(0xFFB4B4);
     /** Fondo de fila de un producto por vencer (menos de 7 días). */
@@ -166,14 +164,8 @@ public final class Theme {
     public static final Font FONT_DESTACADO       = new Font("Segoe UI", Font.BOLD, 14);
     /** Título de diálogo o total de una compra. */
     public static final Font FONT_TITULO          = new Font("Segoe UI", Font.BOLD, 16);
-    /** Título grande de una ventana o de un botón principal (Cobrar). */
-    public static final Font FONT_TITULO_GRANDE   = new Font("Segoe UI", Font.BOLD, 18);
-    /** El total a cobrar: tiene que ser lo más grande de la pantalla de venta. */
-    public static final Font FONT_TOTAL           = new Font("Segoe UI", Font.BOLD, 22);
     /** Texto que se escribe en un campo importante (importe, búsqueda). */
     public static final Font FONT_ENTRADA         = new Font("Segoe UI", Font.PLAIN, 14);
-    /** Campo de búsqueda del punto de venta, pensado para leerse a distancia. */
-    public static final Font FONT_ENTRADA_GRANDE  = new Font("Segoe UI", Font.PLAIN, 16);
     /** Aclaraciones y textos de ayuda en cursiva. */
     public static final Font FONT_AYUDA           = new Font("Segoe UI", Font.ITALIC, 11);
     /** Texto chico (botones secundarios dentro de un aviso). */

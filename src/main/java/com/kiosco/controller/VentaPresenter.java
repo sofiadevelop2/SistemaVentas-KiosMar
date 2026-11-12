@@ -417,11 +417,6 @@ public class VentaPresenter {
                 + ventaActual.getTotalFinal() + ")";
     }
 
-    /** Cancela la venta en curso y arranca una nueva. No toca la base: la venta aún no se había guardado. */
-    public void cancelarVenta() {
-        iniciarNuevaVenta();
-    }
-
     /** Vuelca a la pantalla el carrito, los totales (subtotal, deuda previa, faltante) y los pagos. */
     private void actualizarVista() {
         view.actualizarCarrito(ventaActual.getDetalles());

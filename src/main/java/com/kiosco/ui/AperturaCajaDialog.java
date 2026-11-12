@@ -69,8 +69,6 @@ public class AperturaCajaDialog extends JDialog {
     /** Mensaje de estado: caja ya abierta, caja vieja pendiente de cierre o falta abrir. */
     private JLabel lblEstado;
     
-    /** true si al cerrar el diálogo hay una caja operativa (se abrió ahora o ya estaba abierta hoy). */
-    private boolean cajaAbierta = false;
     /** Temporizador que cierra el diálogo a los 3 s cuando ya hay caja abierta; se cancela si se cierra antes. */
     private Timer cierreAutomatico;
     
@@ -188,12 +186,9 @@ public class AperturaCajaDialog extends JDialog {
                 btnAbrirCaja.setEnabled(false);
                 txtMontoApertura.setEnabled(false);
                 
-                // Se da la caja por operativa y el diálogo se cierra solo a los 3 segundos,
-                // dejando tiempo para leer el aviso (el Timer corre una sola vez).
-                cierreAutomatico = new Timer(3000, e -> {
-                    cajaAbierta = true;
-                    dispose();
-                });
+                // El diálogo se cierra solo a los 3 segundos, dejando tiempo para leer el
+                // aviso (el Timer corre una sola vez).
+                cierreAutomatico = new Timer(3000, e -> dispose());
                 cierreAutomatico.setRepeats(false);
                 cierreAutomatico.start();
             } else if (turnoAbierto != null) {
@@ -235,7 +230,6 @@ public class AperturaCajaDialog extends JDialog {
         cajaService.abrirCaja(usuarioActual, montoApertura);
         
         Avisos.exito(this, "Caja abierta exitosamente");
-        cajaAbierta = true;
         dispose();
         
     } catch (SinPermisoException ex) {
@@ -290,13 +284,6 @@ public class AperturaCajaDialog extends JDialog {
     } catch (NumberFormatException ex) {
         throw new IllegalArgumentException("El monto ingresado no es un formato numérico válido.");
     }
-    }
-    /**
-     * @return true si, al cerrarse el diálogo, hay una caja operativa: la acaba de abrir este
-     *         diálogo o ya estaba abierta hoy. false si canceló o no pudo abrirse.
-     */
-    public boolean isCajaAbierta() {
-        return cajaAbierta;
     }
 
     /** Cierra el diálogo y cancela el temporizador de cierre automático, si estaba corriendo. */

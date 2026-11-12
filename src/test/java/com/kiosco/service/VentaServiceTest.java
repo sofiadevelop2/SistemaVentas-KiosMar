@@ -1,11 +1,9 @@
 package com.kiosco.service;
 
-import com.kiosco.constants.EstadoCaja;
 import com.kiosco.constants.EstadoVenta;
 import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
-import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.model.CajaTurno;
 import com.kiosco.model.Cliente;
 import com.kiosco.model.MovimientoStock;
