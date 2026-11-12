@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 212: Control de Caja: columna con fecha y hora, Monto en negro y Saldo sin negrita; Historial de Caja con 'Ver Detalles' en la fila de filtros; el Detalle de Caja se titula con la fecha de apertura, no con el número de turno.
 - 211: Historial de Caja como Historial de Ventas: la lista queda con Operador, Apertura, Cierre, Diferencia y Estado; esperado y contado pasan solo al detalle, para no repetir los números.
 - 209: Historial de Compras, Movimientos de Stock y Logs abren con el último mes, igual que Ventas y Caja.
 - 208: sin columnas repetidas: Historial de Caja con esperado, contado y diferencia (la cuenta completa queda en el detalle); Movimientos de Stock sin Origen; Cuentas Corrientes sin Saldo Ant. y con descripción corta.

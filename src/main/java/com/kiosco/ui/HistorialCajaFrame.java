@@ -6,7 +6,6 @@ import com.kiosco.model.CajaTurno;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.CajaService;
 import com.kiosco.ui.soporte.Avisos;
-import com.kiosco.ui.soporte.BarraResumen;
 import com.kiosco.ui.soporte.FilaDeControles;
 import com.kiosco.ui.soporte.TareaEnSegundoPlano;
 import com.kiosco.ui.soporte.Theme;
@@ -64,8 +63,8 @@ import javax.swing.table.TableRowSorter;
  *       amplía el rango hasta el primer turno registrado.</li>
  *   <li>"Solo con diferencia" deja en la tabla solo los turnos cerrados con arqueo no exacto.</li>
  *   <li>Se puede ordenar por cualquier columna; en los importes el primer clic ordena de mayor a menor.</li>
- *   <li>"Ver Detalles" (o doble clic) abre {@code DetalleTurnoDialog}: los movimientos del turno y su
- *       resumen, igual que los demás detalles.</li>
+ *   <li>"Ver Detalles" (en la fila de filtros, o doble clic) abre {@code DetalleTurnoDialog}: los
+ *       movimientos del turno y su resumen.</li>
  * </ul>
  * Se abre desde el menú con el permiso {@code CAJA_REPORTES}, que también exige
  * {@code CajaService} al consultar. Es de solo lectura: no abre ni cierra turnos.
@@ -107,8 +106,6 @@ public class HistorialCajaFrame extends JInternalFrame {
     private JSpinner spnHasta;
     /** Filtro en memoria: deja solo los turnos cerrados con diferencia de arqueo distinta de cero. */
     private JCheckBox chkSoloConDiferencia;
-    /** Barra de acciones de arriba de la tabla (Ver Detalles). */
-    private final BarraResumen barraResumen = new BarraResumen();
 
     /**
      * Construye la pantalla y carga el rango por defecto (último mes).
@@ -300,7 +297,7 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /**
-     * Filtros arriba y, debajo, la barra con "Ver Detalles" (igual que Historial de Ventas);
+     * Filtros arriba, con "Ver Detalles" en la misma fila después de "Solo con diferencia";
      * el resto es la tabla.
      */
     private void ubicarComponentes() {
@@ -315,14 +312,10 @@ public class HistorialCajaFrame extends JInternalFrame {
         panelFiltros.add(btnLimpiar);
         panelFiltros.add(Box.createHorizontalStrut(10));
         panelFiltros.add(chkSoloConDiferencia);
+        panelFiltros.add(Box.createHorizontalStrut(10));
+        panelFiltros.add(btnVerDetalles);
 
-        barraResumen.agregarAccion(btnVerDetalles);
-
-        JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(panelFiltros, BorderLayout.NORTH);
-        arriba.add(barraResumen, BorderLayout.CENTER);
-
-        add(arriba, BorderLayout.NORTH);
+        add(panelFiltros, BorderLayout.NORTH);
         add(scrollPane, BorderLayout.CENTER);
     }
 

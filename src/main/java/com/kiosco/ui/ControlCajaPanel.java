@@ -16,7 +16,6 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.Frame;
 import java.awt.GridLayout;
 import java.awt.Insets;
@@ -114,7 +113,7 @@ public class ControlCajaPanel extends JPanel {
         // "Saldo" = cuánta plata queda en el cajón DESPUÉS de esa fila; permite saber
         // con cuánto se quedó tras un retiro sin sumar a mano.
         modeloTabla = new DefaultTableModel(
-                new String[]{"Hora", "Tipo", "Monto", "Saldo", "Descripción", "Usuario"}, 0) {
+                new String[]{"Fecha y hora", "Tipo", "Monto", "Saldo", "Descripción", "Usuario"}, 0) {
             @Override public boolean isCellEditable(int row, int col) { return false; }
         };
         tablaMovimientos = new JTable(modeloTabla);
@@ -226,7 +225,9 @@ public class ControlCajaPanel extends JPanel {
                 // acumula debe leerse de arriba hacia abajo en el orden en que ocurrieron
                 // los hechos. El acumulado lo calcula el service (es la fórmula del efectivo
                 // esperado paso a paso), para tener una sola manera de contar la plata.
-                DateTimeFormatter df = DateTimeFormatter.ofPattern("HH:mm:ss");
+                // Con la fecha: un turno puede cruzar la medianoche (una venta a las 23:58 y la
+                // siguiente a las 00:00 del otro día), y solo con la hora no se entendería el orden.
+                DateTimeFormatter df = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
                 for (CajaService.MovimientoConSaldo ms : cajaService.movimientosConSaldo(turno)) {
                     CajaMovimiento m = ms.movimiento;
@@ -326,7 +327,7 @@ public class ControlCajaPanel extends JPanel {
         if(d.isAceptado()) refrescarDatos();
     }
     
-    /** Renderer de la columna Monto: importe formateado como moneda, alineado a la derecha y en verde. */
+    /** Renderer de la columna Monto: importe formateado como moneda, alineado a la derecha y en negro. */
     class DineroRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -334,17 +335,14 @@ public class ControlCajaPanel extends JPanel {
             if(value instanceof BigDecimal) {
                 setText(Formato.moneda((BigDecimal)value));
                 setHorizontalAlignment(RIGHT);
-                setForeground(isSelected ? Theme.TEXTO_SOBRE_OSCURO : Theme.TEXT_OK);
+                setForeground(isSelected ? Theme.TEXTO_SOBRE_OSCURO : Theme.TEXT_PRIMARY);
             }
             return c;
         }
     }
 
     /**
-     * Renderer de la columna Saldo (acumulado): en negrita y en negro, distinto del Monto.
-     *
-     * La columna Monto va en verde porque es "lo que entró o salió en este movimiento";
-     * el saldo es otra cosa (cuánto hay en el cajón) y se diferencia visualmente.
+     * Renderer de la columna Saldo (acumulado): el saldo del cajón después de ese movimiento.
      * Se pinta en rojo si quedó negativo, situación que no debería ocurrir.
      */
     class SaldoRenderer extends DefaultTableCellRenderer {
@@ -355,7 +353,6 @@ public class ControlCajaPanel extends JPanel {
                 BigDecimal saldo = (BigDecimal) value;
                 setText(Formato.moneda(saldo));
                 setHorizontalAlignment(RIGHT);
-                setFont(getFont().deriveFont(Font.BOLD));
                 if (!isSelected) {
                     setForeground(saldo.signum() < 0 ? Theme.TEXT_DANGER
                                                      : Theme.TEXT_PRIMARY);

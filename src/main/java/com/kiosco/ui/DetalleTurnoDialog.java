@@ -62,7 +62,11 @@ public class DetalleTurnoDialog extends JDialog {
      * @param cajaService service de caja (movimientos y resumen)
      */
     public DetalleTurnoDialog(Window parent, CajaTurno turno, CajaService cajaService) {
-        super(parent, "Detalle de Caja #" + turno.getId(), ModalityType.APPLICATION_MODAL);
+        // En el título va la fecha de apertura, no el id del turno: así se sabe cuál es sin tener
+        // que recordar números ("Detalle de Caja #22" no le dice nada a quien lo abre).
+        super(parent, turno.getFechaApertura() != null
+            ? "Detalle de Caja - " + turno.getFechaApertura().format(DF)
+            : "Detalle de Caja #" + turno.getId(), ModalityType.APPLICATION_MODAL);
         this.turno = turno;
         this.cajaService = cajaService;
         construirPantalla();
