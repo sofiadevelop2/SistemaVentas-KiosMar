@@ -169,11 +169,12 @@ public class DetalleTurnoDialog extends JDialog {
      */
     private void armarResumen(CajaService.ResumenTurno r) {
         // Cuenta del efectivo en un renglón, con los rótulos en negrita.
-        lblCuenta.setText("<html><b>Apertura</b> " + Formato.moneda(turno.getMontoApertura())
-            + " &nbsp;·&nbsp; <b>Ventas en efectivo</b> " + Formato.moneda(r.ventasEfectivo)
-            + " &nbsp;·&nbsp; <b>Ingresos manuales</b> " + Formato.moneda(r.ingresosManuales)
-            + " &nbsp;·&nbsp; <b>Retiros y egresos</b> − " + Formato.moneda(r.egresos)
-            + (r.tieneArqueo() ? " &nbsp;·&nbsp; <b>Contado al cierre</b> " + Formato.moneda(turno.getMontoCierre()) : "")
+        String sep = "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"; // aire entre datos, sin puntos
+        lblCuenta.setText("<html><b>Apertura</b> " + Formato.moneda(turno.getMontoApertura()) + sep
+            + "<b>Ventas en efectivo</b> " + Formato.moneda(r.ventasEfectivo) + sep
+            + "<b>Ingresos manuales</b> " + Formato.moneda(r.ingresosManuales) + sep
+            + "<b>Retiros y egresos</b> − " + Formato.moneda(r.egresos)
+            + (r.tieneArqueo() ? sep + "<b>Contado al cierre</b> " + Formato.moneda(turno.getMontoCierre()) : "")
             + "</html>");
 
         // Diferencia = contado - esperado: positiva es sobrante (verde), negativa faltante (rojo).
