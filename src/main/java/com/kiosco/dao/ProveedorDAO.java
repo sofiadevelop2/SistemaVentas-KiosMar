@@ -194,14 +194,6 @@ public class ProveedorDAO {
         });
     }
 
-    /**
-     * Si el proveedor tiene compras en estado PENDIENTE (pedidas pero cuyo stock todavía
-     * no se recibió). El service lo consulta para decidir si se lo puede dar de baja.
-     *
-     * @param proveedorId id del proveedor
-     * @return {@code true} si hay al menos una compra pendiente
-     * @throws SQLException si falla la consulta
-     */
     /** Indica si el proveedor está asignado a algún producto activo (está en uso). */
     public boolean tieneProductosActivos(Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneProductosActivos proveedor", em ->
@@ -211,11 +203,22 @@ public class ProveedorDAO {
                 .getSingleResult() > 0);
     }
 
+    /**
+     * Si al proveedor todavía se le debe plata: alguna compra no cancelada con saldo pendiente
+     * mayor a cero (lo que muestra Cuentas a Pagar). El service no deja desactivar a un
+     * proveedor con deuda.
+     *
+     * @param proveedorId id del proveedor
+     * @return {@code true} si hay al menos una compra con saldo impago
+     * @throws SQLException si falla la consulta
+     */
     public boolean tieneComprasPendientes(Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneComprasPendientes proveedor", em ->
             em.createQuery(
-                "SELECT COUNT(c) FROM Compra c WHERE c.proveedor.id = :id AND c.estadoCompra = 'PENDIENTE'", Long.class)
+                "SELECT COUNT(c) FROM Compra c WHERE c.proveedor.id = :id "
+                + "AND c.saldoPendiente > 0 AND (c.estadoCompra IS NULL OR c.estadoCompra <> :cancelada)", Long.class)
                 .setParameter("id", proveedorId)
+                .setParameter("cancelada", com.kiosco.constants.EstadoCompra.CANCELADA)
                 .getSingleResult() > 0);
     }
 

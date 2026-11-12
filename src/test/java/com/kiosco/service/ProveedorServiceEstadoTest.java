@@ -134,9 +134,12 @@ public class ProveedorServiceEstadoTest {
         assertEquals(1, auditorias("ACTIVAR_PROVEEDOR"));
     }
 
-    /** Con una compra pendiente la baja se rechaza y el proveedor sigue activo. */
+    /**
+     * Con una compra impaga (recibida, con saldo pendiente: así queda toda compra a crédito)
+     * la baja se rechaza y el proveedor sigue activo.
+     */
     @Test
-    public void desactivar_conCompraPendiente_seRechaza() throws Exception {
+    public void desactivar_conCompraImpaga_seRechaza() throws Exception {
         Usuario admin = crearUsuario(ROL_ADMIN, "admin_prov2");
         Proveedor p = crearProveedor("Proveedor Dos");
         Producto prod = new Producto();
@@ -164,15 +167,6 @@ public class ProveedorServiceEstadoTest {
         d.setPrecioUnitario(new BigDecimal("10.00"));
         c.getDetalles().add(d);
         new CompraService().registrarCompra(c, new ArrayList<CompraPago>(), admin);
-
-        em = HibernateUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
-            em.createNativeQuery("UPDATE compras SET estado = 'PENDIENTE'").executeUpdate();
-            em.getTransaction().commit();
-        } finally {
-            em.close();
-        }
 
         try {
             proveedorService.cambiarEstado(p.getId(), false, admin);

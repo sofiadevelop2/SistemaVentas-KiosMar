@@ -1,6 +1,7 @@
 package com.kiosco.service;
 
 import com.kiosco.constants.FormaPago;
+import com.kiosco.model.Categoria;
 import com.kiosco.model.Pago;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Rol;
@@ -54,7 +55,7 @@ public class ProductoServiceEdicionTest {
             // lo limpia y sus filas impedirían borrar los productos.
             for (String tabla : new String[] {"auditoria", "movimientos_stock", "venta_pagos",
                     "cc_movimientos", "venta_detalles", "ventas", "caja_movimientos", "caja_turnos",
-                    "productos", "usuarios"}) {
+                    "productos", "categorias", "usuarios"}) {
                 em.createNativeQuery("DELETE FROM " + tabla).executeUpdate();
             }
             em.getTransaction().commit();
@@ -191,5 +192,83 @@ public class ProductoServiceEdicionTest {
 
         assertEquals(Integer.valueOf(15), productoService.findById(enPantalla.getId()).getStockActual());
         assertEquals("Queda el ajuste registrado", 1, ajustesManuales(enPantalla.getId()));
+    }
+
+    /** Un alta con stock negativo se rechaza: el negativo solo puede venir de una venta forzada. */
+    @Test
+    public void alta_conStockNegativo_seRechaza() throws Exception {
+        Usuario admin = crearAdmin();
+        try {
+            crearProducto(admin, -5);
+            fail("El stock no se carga en negativo");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("no puede ser negativo"));
+        }
+    }
+
+    /** Un producto que ya quedó en negativo (venta forzada) se puede seguir editando sin tocar el stock. */
+    @Test
+    public void conStockYaNegativo_cambiarElPrecio_seGuarda() throws Exception {
+        Usuario admin = crearAdmin();
+        Producto producto = crearProducto(admin, 0);
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.createNativeQuery("UPDATE productos SET stock_actual = -3 WHERE id = " + producto.getId()).executeUpdate();
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
+        Producto enPantalla = productoService.findById(producto.getId());
+        enPantalla.setPrecioVenta(new BigDecimal("1200.00"));
+
+        productoService.save(enPantalla, -3, admin);
+
+        Producto enBase = productoService.findById(producto.getId());
+        assertEquals(0, new BigDecimal("1200.00").compareTo(enBase.getPrecioVenta()));
+        assertEquals(Integer.valueOf(-3), enBase.getStockActual());
+    }
+
+    /** Una categoría desactivada no se asigna en un alta; si el producto ya la tenía, se conserva. */
+    @Test
+    public void categoriaDesactivada_noSeAsignaEnElAlta_peroSeConservaAlEditar() throws Exception {
+        Usuario admin = crearAdmin();
+        Producto producto = crearProducto(admin, 0);
+        Categoria categoria = new Categoria();
+        categoria.setNombre("Bebidas Viejas");
+        categoria.setActiva(true);
+        CategoriaService categoriaService = new CategoriaService();
+        categoria = categoriaService.save(categoria, admin);
+        Producto conCategoria = productoService.findById(producto.getId());
+        conCategoria.setCategoria(categoria);
+        productoService.save(conCategoria, admin);
+        // Dato heredado: la categoría quedó desactivada con el producto adentro (la regla de hoy
+        // no deja desactivarla con productos activos, por eso se fuerza en la base).
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.createNativeQuery("UPDATE categorias SET activa = false WHERE id = " + categoria.getId()).executeUpdate();
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
+
+        Producto nuevo = new Producto();
+        nuevo.setNombre("Gaseosa Nueva");
+        nuevo.setPrecioVenta(new BigDecimal("900.00"));
+        nuevo.setStockActual(0);
+        nuevo.setActivo(true);
+        nuevo.setCategoria(categoriaService.findById(categoria.getId()));
+        try {
+            productoService.save(nuevo, admin);
+            fail("Una categoría desactivada no se asigna a un producto nuevo");
+        } catch (IllegalArgumentException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("desactivada"));
+        }
+
+        Producto editado = productoService.findById(producto.getId());
+        editado.setPrecioVenta(new BigDecimal("1100.00"));
+        productoService.save(editado, admin);   // la conserva sin error
+        assertEquals(categoria.getId(), productoService.findById(producto.getId()).getCategoria().getId());
     }
 }

@@ -349,6 +349,29 @@ public class ProductoService {
         return stockPantalla;
     }
 
+    /**
+     * Una categoría o un proveedor desactivados no se asignan a un producto: en el alta, o al
+     * cambiar la categoría o el proveedor en la edición. Si el producto ya tenía uno que después
+     * se desactivó, se lo puede seguir guardando sin cambiarlo (la ficha lo conserva).
+     */
+    private static void exigirCategoriaYProveedorActivos(Producto producto, Integer categoriaAnterior,
+                                                         Integer proveedorAnterior, EntityManager em) {
+        if (producto.getCategoria() != null && producto.getCategoria().getId() != null
+                && !producto.getCategoria().getId().equals(categoriaAnterior)) {
+            Categoria categoria = em.find(Categoria.class, producto.getCategoria().getId());
+            if (categoria != null && !categoria.isActiva())
+                throw new IllegalArgumentException(
+                    "La categoría '" + categoria.getNombre() + "' está desactivada: elegí otra o reactivala.");
+        }
+        if (producto.getProveedor() != null && producto.getProveedor().getId() != null
+                && !producto.getProveedor().getId().equals(proveedorAnterior)) {
+            Proveedor proveedor = em.find(Proveedor.class, producto.getProveedor().getId());
+            if (proveedor != null && !proveedor.isActivo())
+                throw new IllegalArgumentException(
+                    "El proveedor '" + proveedor.getNombre() + "' está desactivado: elegí otro o reactivalo.");
+        }
+    }
+
     private Producto guardar(Producto producto, Integer stockAlAbrir, Usuario usuario) throws SQLException {
         usuarioService.exigirPermiso(usuario, Permisos.PRODUCTOS_GESTION,
             "No tiene permiso para crear o editar productos.");
@@ -380,15 +403,23 @@ public class ProductoService {
             //    generaría el MovimientoStock).
             int stockAnterior = 0;
             boolean estabaActivo = true; // un alta cuenta como "pasar a inactivo" si nace inactivo
+            Integer categoriaAnterior = null, proveedorAnterior = null;
             if (!esNuevo) {
                 Producto anterior = em.find(Producto.class, producto.getId(),
                     javax.persistence.LockModeType.PESSIMISTIC_WRITE);
                 if (anterior == null) throw new IllegalArgumentException("El producto ya no existe.");
                 stockAnterior = anterior.getStockActual() != null ? anterior.getStockActual() : 0;
                 estabaActivo = anterior.isActivo();
+                categoriaAnterior = anterior.getCategoria() != null ? anterior.getCategoria().getId() : null;
+                proveedorAnterior = anterior.getProveedor() != null ? anterior.getProveedor().getId() : null;
                 producto.setStockActual(stockAGuardar(producto, stockAlAbrir, stockAnterior));
             }
             int stockNuevo = producto.getStockActual() != null ? producto.getStockActual() : 0;
+            // El stock no se carga en negativo a mano. Un negativo que ya estaba (una venta forzada
+            // por el administrador) se conserva si en la ficha no se tocó el stock.
+            if (stockNuevo < 0 && stockNuevo != stockAnterior)
+                throw new IllegalArgumentException("El stock actual no puede ser negativo.");
+            exigirCategoriaYProveedorActivos(producto, categoriaAnterior, proveedorAnterior, em);
             // Destildar "Activo" en la ficha es desactivar: misma regla que cambiarEstado().
             if (estabaActivo && !producto.isActivo() && stockNuevo > 0)
                 throw new IllegalArgumentException(NO_DESACTIVAR_CON_STOCK);
