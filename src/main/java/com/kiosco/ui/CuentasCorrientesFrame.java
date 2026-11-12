@@ -41,7 +41,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
-import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -156,9 +155,12 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         setLayout(new BorderLayout());
         add(armarBusquedaYAcciones(), BorderLayout.NORTH);
 
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, armarTablaDeCuentas(), armarHistorial());
-        split.setResizeWeight(0.45);
-        add(split, BorderLayout.CENTER);
+        // Cuentas arriba y movimientos abajo, justo a la mitad cada uno y fijos (sin división
+        // arrastrable). Con muchos clientes, la tabla de cuentas se recorre con la barra.
+        JPanel centro = new JPanel(new java.awt.GridLayout(2, 1, 0, 6));
+        centro.add(armarTablaDeCuentas());
+        centro.add(armarHistorial());
+        add(centro, BorderLayout.CENTER);
     }
 
     /**

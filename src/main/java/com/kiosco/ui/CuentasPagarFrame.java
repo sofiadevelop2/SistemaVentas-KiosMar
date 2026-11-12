@@ -205,7 +205,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         btnAnularPago.setEnabled(false);
         Theme.destructive(btnAnularPago); // no se deshace: mismo estilo que Eliminar
 
-        chkSoloDeuda = new JCheckBox("Solo con deuda", true); // al abrir, solo lo que falta pagar
+        chkSoloDeuda = new JCheckBox("Solo con deuda"); // al abrir se ve todo; el que quiere filtra
 
         // Búsqueda por proveedor o factura, para ubicar rápido una deuda en una lista larga.
         txtBuscar = new JTextField(20); // mismo ancho que en los demás listados
@@ -260,7 +260,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         JPanel pnlFacturas = new JPanel(new BorderLayout());
         pnlFacturas.add(Theme.tablaConEstadoVacio(tblCompras,
             "No hay facturas para mostrar",
-            "Probá cambiar los filtros o destildar \"Solo con deuda\""), BorderLayout.CENTER);
+            "Probá cambiar los filtros"), BorderLayout.CENTER);
 
         JPanel centro = new JPanel(new BorderLayout(0, 6));
         centro.add(pnlFacturas, BorderLayout.CENTER);
@@ -287,8 +287,8 @@ public class CuentasPagarFrame extends JInternalFrame {
         // Limpiar vuelve a lo que se ve al abrir: sin texto y solo las pendientes.
         btnLimpiar.addActionListener(e -> {
             txtBuscar.setText("");
-            if (!chkSoloDeuda.isSelected()) {
-                chkSoloDeuda.setSelected(true); // vuelve a mostrar solo lo que falta pagar
+            if (chkSoloDeuda.isSelected()) {
+                chkSoloDeuda.setSelected(false); // vuelve a mostrar todo, como al abrir
                 cargarDatos();
             } else {
                 aplicarFiltros();
@@ -338,8 +338,8 @@ public class CuentasPagarFrame extends JInternalFrame {
     // --- Lógica de Carga de Datos ---
 
     /**
-     * Consulta las compras (solo las que tienen deuda, o todas si se destilda "Solo con
-     * deuda"), rearma la tabla y selecciona la primera fila para mostrar sus pagos.
+     * Consulta las compras (todas, o solo las que tienen deuda si se tilda "Solo con deuda"),
+     * rearma la tabla y selecciona la primera fila para mostrar sus pagos.
      * <ul>
      *   <li>1) Pide la lista al service según el checkbox.</li>
      *   <li>2) Copia cada compra como fila del modelo, guardando los valores tipados (fecha, importe) y
