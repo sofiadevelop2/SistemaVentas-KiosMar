@@ -5,6 +5,7 @@ import com.kiosco.service.ConfiguracionService;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.session.SesionActual;
 import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.LogoDelNegocio;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.util.MensajesDeError;
 
@@ -13,11 +14,8 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.image.BufferedImage;
-import java.io.File;
 import java.util.concurrent.ExecutionException;
 
-import javax.imageio.ImageIO;
 import javax.swing.*;
 
 
@@ -212,34 +210,9 @@ public class LoginFrame extends JFrame {
      * @return una etiqueta con la imagen, o {@code null} si no hay un logo válido
      */
     private JLabel cargarLogo(String logoPath) {
-        if (logoPath == null || logoPath.trim().isEmpty()) return null;
-        File f = new File(logoPath.trim());
-        if (!f.isFile()) return null;
-
-        BufferedImage original;
-        try {
-            original = ImageIO.read(f);
-        } catch (Exception ex) {
-            return null;
-        }
-        if (original == null) return null;
-
-        int iw = original.getWidth(), ih = original.getHeight();
-        if (iw <= 0 || ih <= 0) return null;
-        double scale = Math.min(180.0 / iw, 100.0 / ih);
-        if (scale > 1) scale = 1; // no agrandar
-        int nw = Math.max(1, (int) Math.round(iw * scale));
-        int nh = Math.max(1, (int) Math.round(ih * scale));
-
-        BufferedImage scaled = new BufferedImage(nw, nh, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = scaled.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.drawImage(original, 0, 0, nw, nh, null);
-        g.dispose();
-
-        JLabel l = new JLabel(new ImageIcon(scaled));
+        ImageIcon logo = LogoDelNegocio.escalado(logoPath, 180, 100);
+        if (logo == null) return null;
+        JLabel l = new JLabel(logo);
         l.setHorizontalAlignment(SwingConstants.CENTER);
         return l;
     }

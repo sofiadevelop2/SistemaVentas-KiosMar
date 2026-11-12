@@ -16,6 +16,7 @@ import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Window;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
@@ -189,7 +190,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         g.gridx = 0;
         g.gridy = y;
         g.weightx = 0;
-        form.add(new JLabel("Logo (login):"), g);
+        form.add(new JLabel("Logo:"), g);
         txtLogo = new JTextField(22);
         JButton btnExaminar = new JButton("Examinar...");
         Accesibilidad.nombreExplicito(btnExaminar, "Examinar logo del login");
@@ -537,8 +538,13 @@ public class ConfiguracionFrame extends JInternalFrame {
             // Muestra la ruta definitiva del logo (la copia), no la que se eligió en disco.
             txtLogo.setText(logoPath);
 
-            Avisos.info(this,
-                    "Configuración guardada.\nEl nombre y el logo se verán al volver a iniciar sesión.");
+            // El nombre y el logo se ven enseguida en la ventana principal (sin cerrar sesión).
+            Window ventana = SwingUtilities.getWindowAncestor(this);
+            if (ventana instanceof MainWindow) {
+                ((MainWindow) ventana).refrescarNombreYLogo();
+            }
+
+            Avisos.info(this, "Configuración guardada.");
         } catch (SinPermisoException ex) {
             UiErrores.sinPermiso(this, ex);
         } catch (SQLException ex) {

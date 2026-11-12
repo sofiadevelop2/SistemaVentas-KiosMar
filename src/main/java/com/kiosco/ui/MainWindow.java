@@ -9,6 +9,7 @@ import com.kiosco.service.UsuarioService;
 import com.kiosco.session.SesionActual;
 import com.kiosco.ui.soporte.Accesibilidad;
 import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.LogoDelNegocio;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
 
@@ -124,7 +125,7 @@ public class MainWindow extends JFrame {
      * temporizador del bloqueo por inactividad.
      */
     private void construirPantalla() {
-        setTitle("KiosMar - " + usuarioActual.getNombreCompleto());
+        setTitle(nombreDelNegocio() + " - " + usuarioActual.getNombreCompleto());
         setSize(1200, 800);
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -211,6 +212,7 @@ public class MainWindow extends JFrame {
         // Centrada como el separador y la lista de abajo: en un BoxLayout, alineaciones
         // distintas corren los componentes (antes el nombre quedaba desplazado a la derecha).
         cabecera.setAlignmentX(Component.CENTER_ALIGNMENT);
+        cabecera.add(crearMarcaDelNegocio(), BorderLayout.NORTH);
         cabecera.add(crearTarjetaUsuario(), BorderLayout.CENTER);
         JPanel contBotonOcultar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 12));
         contBotonOcultar.setBackground(Theme.CARD_WHITE);
@@ -329,6 +331,56 @@ public class MainWindow extends JFrame {
     }
 
     /** Tarjeta con nombre y rol del usuario logueado, arriba del todo del sidebar. */
+    /** Logo y nombre del local, arriba de todo del sidebar. Se actualizan con refrescarNombreYLogo(). */
+    private JLabel lblMarcaDelNegocio;
+
+    /**
+     * Arma la línea con el logo (chico) y el nombre del local que se cargaron en Configuración.
+     * Si no hay logo configurado se muestra solo el nombre.
+     */
+    private JPanel crearMarcaDelNegocio() {
+        lblMarcaDelNegocio = new JLabel();
+        lblMarcaDelNegocio.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblMarcaDelNegocio.setForeground(Theme.TEXT_PRIMARY);
+        lblMarcaDelNegocio.setIconTextGap(10);
+        // Alto fijo (el del logo): así la cabecera no cambia de tamaño si después se carga un logo.
+        lblMarcaDelNegocio.setPreferredSize(new Dimension(200, 40));
+        mostrarNombreYLogo();
+
+        JPanel marca = new JPanel(new BorderLayout());
+        marca.setBackground(Theme.CARD_WHITE);
+        marca.setBorder(BorderFactory.createEmptyBorder(14, 16, 0, 16));
+        marca.add(lblMarcaDelNegocio, BorderLayout.CENTER);
+        return marca;
+    }
+
+    /** Nombre del local guardado en Configuración ("KiosMar" si todavía no se cargó). */
+    private String nombreDelNegocio() {
+        String nombre = new ConfiguracionService().getString("nombre_negocio", "KiosMar");
+        return nombre == null || nombre.isBlank() ? "KiosMar" : nombre.trim();
+    }
+
+    /** Lee el nombre y el logo de Configuración y los pone en la cabecera del sidebar. */
+    private void mostrarNombreYLogo() {
+        String nombre = nombreDelNegocio();
+        lblMarcaDelNegocio.setText(nombre);
+        lblMarcaDelNegocio.setToolTipText(nombre);
+        String rutaLogo = new ConfiguracionService().getString("logo_path", "");
+        lblMarcaDelNegocio.setIcon(LogoDelNegocio.escalado(rutaLogo, 48, 40));
+    }
+
+    /**
+     * Vuelve a leer el nombre y el logo del local y actualiza el título de la ventana y la
+     * cabecera del sidebar. Lo llama Configuración al guardar, para que el cambio se vea
+     * enseguida sin tener que cerrar sesión.
+     */
+    public void refrescarNombreYLogo() {
+        setTitle(nombreDelNegocio() + " - " + usuarioActual.getNombreCompleto());
+        mostrarNombreYLogo();
+        lblMarcaDelNegocio.revalidate();
+        lblMarcaDelNegocio.repaint();
+    }
+
     private JPanel crearTarjetaUsuario() {
         JPanel tarjeta = new JPanel();
         tarjeta.setLayout(new BoxLayout(tarjeta, BoxLayout.Y_AXIS));

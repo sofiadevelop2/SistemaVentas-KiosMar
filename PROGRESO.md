@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 240: Tanda 240: el nombre del local y su logo se ven en la cabecera del menú y en el título de la ventana, y se actualizan al guardar Configuración sin cerrar sesión (LogoDelNegocio compartido con el login).
 - 239: Cuentas Corrientes: cuentas y movimientos a la mitad cada uno, fijos (sin división arrastrable). Cuentas a Pagar: abre con todas las compras; 'Solo con deuda' lo tilda quien quiera.
 - 238: listados en dos renglones reales: Buscar, filtros, Limpiar y los botones propios (Stock bajo, etc.) van todos en la misma fila; abajo la botonera. 'Editar datos del cliente' deja de ser oscuro: el único botón oscuro por pantalla es la acción principal.
 - 237: colores de movimientos de caja con un color por significado (un verde lo que entra, un rojo lo que sale, un azul apertura y cierre), igual en Control de Caja y en el Detalle; en los listados, los botones propios de la derecha quedan en una sola línea (Productos ya no muestra tres renglones).
