@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 231: Cuentas Corrientes: el botón Limpiar baja junto a los filtros de Tipo, Desde y Hasta de los movimientos; arriba queda solo la búsqueda de cliente.
 - 230: Historial de Compras: el filtro Estado baja a un segundo renglón junto a Ver Detalle y Anular Compra; arriba quedan Buscar, fechas, Buscar y Limpiar.
 - 229: Movimientos de Stock: el filtro Tipo ahora aplica al cambiarlo (antes no hacía nada) y baja a un segundo renglón junto a 'Ver Comprobante'; arriba quedan Producto, fechas, Buscar y Limpiar.
 - 228: Historial de Ventas: el buscador filtra al escribir (sobre lo ya traído por fecha). Historial de Caja: filtros en un renglón y 'Solo con diferencia' + 'Ver Detalles' en otro, con espacio antes de la tabla, como Historial de Ventas.

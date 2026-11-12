@@ -162,17 +162,14 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     }
 
     /**
-     * Arriba, la búsqueda del cliente (filtra solo al escribir) y Limpiar; debajo, los botones que
-     * actúan sobre la cuenta elegida. Los filtros de Tipo y fechas van abajo, junto a los movimientos.
+     * Arriba, la búsqueda del cliente (filtra solo al escribir); debajo, los botones que actúan sobre
+     * la cuenta elegida. Los filtros de Tipo y fechas, con Limpiar, van abajo junto a los movimientos.
      */
     private JPanel armarBusquedaYAcciones() {
         JPanel pTop = FilaDeControles.panel();
         pTop.add(new JLabel("Buscar Cliente:"));
         txtBuscar = new JTextField(20);
         pTop.add(txtBuscar);
-        JButton btnLimpiar = new JButton("Limpiar");
-        btnLimpiar.addActionListener(e -> limpiar());
-        pTop.add(btnLimpiar);
         // Búsqueda instantánea del cliente: la lista se filtra sola al escribir, sin botón Buscar.
         javax.swing.Timer debounce = new javax.swing.Timer(200, e -> buscar());
         debounce.setRepeats(false);
@@ -265,6 +262,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         filtrosMov.add(new JLabel("Tipo:"));  filtrosMov.add(cmbTipo);
         filtrosMov.add(new JLabel("Desde:")); filtrosMov.add(spnDesde);
         filtrosMov.add(new JLabel("Hasta:")); filtrosMov.add(spnHasta);
+        JButton btnLimpiar = new JButton("Limpiar"); // junto a los filtros, abajo
+        btnLimpiar.addActionListener(e -> limpiar());
+        filtrosMov.add(btnLimpiar);
 
         barraResumen.usarLetraChica();
 
