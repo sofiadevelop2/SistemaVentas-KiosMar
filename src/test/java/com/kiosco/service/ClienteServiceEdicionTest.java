@@ -321,4 +321,21 @@ public class ClienteServiceEdicionTest {
         BigDecimal saldo = ccService.findByClienteId(enPantalla.getId()).getSaldoDeuda();
         assertEquals("La deuda no vuelve a $0", 0, new BigDecimal("300.00").compareTo(saldo));
     }
+
+    /** Un nombre más largo que su columna se rechaza con un mensaje que nombra el campo. */
+    @Test
+    public void nombreMasLargoQueLaColumna_mensajeQueNombraElCampo() throws Exception {
+        Usuario admin = crearAdmin();
+        Cliente c = new Cliente();
+        c.setNombre("a".repeat(101));
+        c.setApellido("Largo");
+        c.setDocumento("30111222");
+        c.setTelefono("3764000000");
+        try {
+            clienteService.save(c, admin);
+            fail("Un nombre de 101 caracteres no entra en la columna");
+        } catch (IllegalArgumentException e) {
+            assertEquals("El campo Nombre no debe superar los 100 caracteres.", e.getMessage());
+        }
+    }
 }

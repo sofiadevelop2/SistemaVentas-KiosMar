@@ -247,6 +247,11 @@ public class UsuarioService {
         
         if (usuario.getRol() == null || usuario.getRol().getId() == null)
             throw new IllegalArgumentException("Debe seleccionar un rol.");
+
+        // Largos máximos de las columnas de usuarios (el mensaje nombra el campo).
+        ValidationUtils.validarLongitudMaxima(usuario.getNombre(), "Nombre", 100);
+        ValidationUtils.validarLongitudMaxima(usuario.getApellido(), "Apellido", 100);
+        ValidationUtils.validarLongitudMaxima(usuario.getEmail(), "Email", 100);
         
         if (usuario.getEmail() != null && !usuario.getEmail().isEmpty())
             ValidationUtils.validarEmail(usuario.getEmail(), "Email");

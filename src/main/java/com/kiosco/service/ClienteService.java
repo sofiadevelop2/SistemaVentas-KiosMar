@@ -140,6 +140,13 @@ public class ClienteService {
      * @throws IllegalArgumentException con un mensaje apto para mostrar al usuario
      */
     private void validarFormato(Cliente cliente) {
+        // Largos máximos de las columnas de clientes: así el mensaje nombra el campo en lugar
+        // del error técnico de la base.
+        ValidationUtils.validarLongitudMaxima(cliente.getNombre(), "Nombre", 100);
+        ValidationUtils.validarLongitudMaxima(cliente.getApellido(), "Apellido", 100);
+        ValidationUtils.validarLongitudMaxima(cliente.getTelefono(), "Teléfono", 20);
+        ValidationUtils.validarLongitudMaxima(cliente.getEmail(), "Email", 100);
+        ValidationUtils.validarLongitudMaxima(cliente.getDireccion(), "Dirección", 200);
         ValidationUtils.validarCampoObligatorioLetras(
             cliente.getNombre(), "Nombre");
         ValidationUtils.validarCampoObligatorioLetras(

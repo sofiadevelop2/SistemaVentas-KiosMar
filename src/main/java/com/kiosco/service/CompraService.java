@@ -113,6 +113,7 @@ public class CompraService {
         if (factura.isEmpty())
             throw new IllegalArgumentException("Ingresá el número de factura.");
         compra.setNumeroFactura(factura);
+        com.kiosco.util.ValidationUtils.validarLongitudMaxima(factura, "N° de factura", 50);
         if (compraDAO.existeFactura(proveedor.getId(), factura))
             throw new IllegalArgumentException(
                 "Ya hay una compra con la factura " + factura + " de " + proveedor.getNombre() + ".");

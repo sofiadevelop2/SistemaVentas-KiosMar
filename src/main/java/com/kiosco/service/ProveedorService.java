@@ -79,6 +79,10 @@ public class ProveedorService {
     private void validarFormato(Proveedor proveedor) {
         if (proveedor.getNombre() == null || proveedor.getNombre().trim().isEmpty())
             throw new IllegalArgumentException("El nombre del proveedor es obligatorio.");
+        // Largos máximos de las columnas de proveedores (el mensaje nombra el campo).
+        ValidationUtils.validarLongitudMaxima(proveedor.getNombre(), "Nombre", 150);
+        ValidationUtils.validarLongitudMaxima(proveedor.getTelefono(), "Teléfono", 20);
+        ValidationUtils.validarLongitudMaxima(proveedor.getEmail(), "Email", 100);
         
         // CUIT es obligatorio y debe ser válido
         ValidationUtils.validarCUIT(proveedor.getCuit(), "CUIT");

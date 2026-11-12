@@ -244,6 +244,10 @@ public class ProductoService {
     private void validarFormato(Producto producto) {
         if (producto.getNombre() == null || producto.getNombre().trim().isEmpty())
             throw new IllegalArgumentException("El nombre del producto es obligatorio.");
+        // Largos máximos de las columnas de productos (el mensaje nombra el campo).
+        com.kiosco.util.ValidationUtils.validarLongitudMaxima(producto.getNombre(), "Nombre", 150);
+        com.kiosco.util.ValidationUtils.validarLongitudMaxima(producto.getCodigoBarras(), "Código de barras", 50);
+        com.kiosco.util.ValidationUtils.validarLongitudMaxima(producto.getUnidadMedida(), "Unidad de medida", 20);
         
         if (producto.getPrecioVenta() == null || producto.getPrecioVenta().compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El precio de venta debe ser mayor a cero.");

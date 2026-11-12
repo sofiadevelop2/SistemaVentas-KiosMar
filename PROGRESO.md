@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 254: Tanda 254: largos máximos validados en los services de clientes, productos, proveedores, usuarios y compras (diagnóstico F2B-01): el mensaje nombra el campo en lugar del error técnico de la base.
 - 253: Tanda 253: reglas de la 2B en el service (F2B-02/06/07): stock negativo no se carga a mano, categoría o proveedor desactivados no se asignan a un producto, y un proveedor con compras impagas no se desactiva (el chequeo miraba un estado que nunca se usa); 3 tests nuevos y 1 corregido.
 - 252: Tanda 252: un producto sin ventas ni compras se puede eliminar aunque tenga movimientos de stock de alta o ajuste (cargado por error); la auditoría guarda nombre, stock y cuántos movimientos se borraron. Con ventas o compras, solo se desactiva.
 - 251: Tanda 251: un producto con ventas, compras o movimientos de stock no se elimina, solo se desactiva; eliminar ya no borra el historial de stock (diagnóstico F2B-05), con 2 tests.
