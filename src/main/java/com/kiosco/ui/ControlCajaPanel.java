@@ -284,14 +284,11 @@ public class ControlCajaPanel extends JPanel {
                 // ventas anuladas): si no, no cerraría contra Salidas, que incluye la anulación.
                 BigDecimal ingresos = cajaService.calcularIngresosManuales(turno);
                 BigDecimal entradas = cajaService.calcularVentasEfectivo(turno).add(ingresos);
-                long cantidad = cajaService.contarVentasDelTurno(turno);
-                lblEntradas.setText(recuadro("Entradas", Formato.moneda(entradas), Theme.TEXT_OK,
-                    cantidad + (cantidad == 1 ? " venta" : " ventas")));
+                lblEntradas.setText(recuadro("Entradas", Formato.moneda(entradas), Theme.TEXT_OK));
 
                 // Salidas = retiros, gastos y pagos a proveedor en efectivo.
                 BigDecimal salidas = cajaService.calcularEgresos(turno);
-                lblSalidas.setText(recuadro("Salidas", Formato.moneda(salidas), Theme.TEXT_DANGER,
-                    "retiros, gastos y pagos"));
+                lblSalidas.setText(recuadro("Salidas", Formato.moneda(salidas), Theme.TEXT_DANGER));
 
                 // Con la cuenta inicio + entradas − salidas = en caja, los tres de arriba explican
                 // este número. Un saldo negativo no debería ocurrir; si ocurre, se resalta en rojo.

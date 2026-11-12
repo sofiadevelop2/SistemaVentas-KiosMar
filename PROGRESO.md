@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 215: Control de Caja: se quitan los textos chicos debajo de Entradas y Salidas; las tarjetas quedan solo con el título y el importe.
 - 214: resumen rápido de Control de Caja como una cuenta que cierra sola: Estado · Inicio + Entradas − Salidas = En Caja, cada uno con su color; Entradas usa las ventas en efectivo brutas para que coincida con el efectivo esperado.
 - 213: columna Tipo de Control de Caja y del Detalle de Caja con mayúscula inicial y en color: verde lo que entra, rojo lo que sale y celeste apertura y cierre.
 - 212: Control de Caja: columna con fecha y hora, Monto en negro y Saldo sin negrita; Historial de Caja con 'Ver Detalles' en la fila de filtros; el Detalle de Caja se titula con la fecha de apertura, no con el número de turno.
