@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 238: listados en dos renglones reales: Buscar, filtros, Limpiar y los botones propios (Stock bajo, etc.) van todos en la misma fila; abajo la botonera. 'Editar datos del cliente' deja de ser oscuro: el único botón oscuro por pantalla es la acción principal.
 - 237: colores de movimientos de caja con un color por significado (un verde lo que entra, un rojo lo que sale, un azul apertura y cierre), igual en Control de Caja y en el Detalle; en los listados, los botones propios de la derecha quedan en una sola línea (Productos ya no muestra tres renglones).
 - 236: jerarquía de botones: se quita el lila; 'Registrar Pago de Deuda' queda oscuro como 'Registrar Pago' y 'Reset Pass' como botón común. Auditoría/Logs: la columna Acción se muestra en castellano con mayúscula inicial, sin guiones bajos.
 - 235: Auditoría / Logs: filas blancas y el color va solo en la columna Acción (rojo en bajas, ámbar en cambios de contraseña), misma regla que el resto del sistema.

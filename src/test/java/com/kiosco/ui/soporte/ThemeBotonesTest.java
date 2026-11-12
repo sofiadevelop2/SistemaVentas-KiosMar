@@ -42,7 +42,7 @@ public class ThemeBotonesTest {
         assertEquals("secondary", Theme.variantForText("Reset Pass"));
         assertEquals("primary", Theme.variantForText("Registrar Pago de Deuda"));
         assertEquals("primary", Theme.variantForText("Ver Ticket"));
-        assertEquals("primary", Theme.variantForText("Editar datos del cliente"));
+        assertEquals("secondary", Theme.variantForText("Editar datos del cliente"));
         assertEquals("info", Theme.variantForText("Actualización Masiva"));
         assertEquals("info", Theme.variantForText("Configurar Límite/Estado"));
         assertEquals("Registrar Pago (proveedores) sigue oscuro", "primary", Theme.variantForText("Registrar Pago"));

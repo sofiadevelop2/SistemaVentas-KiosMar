@@ -484,8 +484,8 @@ public final class Theme {
         if (has(t, "cerrar caja", "cerrar turno", "eliminar", "borrar", "anular")) return "destructive";
         // "Registrar Pago de Deuda" cae en el "registrar" genérico (oscuro), igual que "Registrar Pago";
         // "Reset Pass" queda como botón común (secondary). Antes eran lila, ahora siguen la jerarquía.
-        // Oscuro aunque empiecen con "Ver"/sean ediciones: son las acciones principales de su pantalla.
-        if (has(t, "ver ticket", "editar")) return "primary";
+        // "Ver Ticket" es la acción principal del Historial de Ventas: oscuro aunque empiece con "Ver".
+        if (has(t, "ver ticket")) return "primary";
         // Azul suave: acciones de consulta o de ajuste que no cobran ni registran plata.
         if (has(t, "actualización masiva", "actualizacion masiva", "configurar")) return "info";
         // Sacan plata del cajón, pero son un movimiento más: se corrigen con otro.

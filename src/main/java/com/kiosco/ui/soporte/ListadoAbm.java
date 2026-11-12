@@ -157,19 +157,15 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
      * la pantalla, Limpiar y "mostrar inactivos". Limpiar deja todo como al abrir.
      */
     private JPanel armarFiltros() {
-        JPanel izq = FilaDeControles.panel();
-        izq.add(new JLabel("Buscar:"));
-        izq.add(txtBuscar);
-        filtrosExtra(izq);
+        // Una sola fila: Buscar, los filtros propios (combos), Limpiar y, seguido, los botones propios
+        // de la pantalla (Stock bajo, Ver Historial, ...). Todo en el mismo renglón.
+        JPanel filtros = FilaDeControles.panel();
+        filtros.add(new JLabel("Buscar:"));
+        filtros.add(txtBuscar);
+        filtrosExtra(filtros);
         JButton btnLimpiar = new JButton("Limpiar");
-        izq.add(btnLimpiar);
-        // A la derecha de la fila van los botones propios de la pantalla (Stock bajo, Ver Historial, ...),
-        // en una sola línea (FlowLayout, no la distribución que se parte en dos).
-        filtrosDerecha = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 2));
-        filtrosDerecha.setOpaque(false);
-        JPanel filtros = new JPanel(new BorderLayout());
-        filtros.add(izq, BorderLayout.WEST);
-        filtros.add(filtrosDerecha, BorderLayout.EAST);
+        filtros.add(btnLimpiar);
+        filtrosDerecha = filtros; // los botones propios se agregan en esta misma fila, después de Limpiar
 
         // Búsqueda instantánea: la lista se filtra sola a medida que se escribe, sin botón "Buscar".
         // Un pequeño retardo evita consultar la base en cada tecla cuando se escribe rápido.
