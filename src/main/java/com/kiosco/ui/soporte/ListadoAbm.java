@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -27,7 +29,7 @@ import javax.swing.table.TableColumn;
  *
  * <p>Qué resuelve la base:</p>
  * <ul>
- *   <li>Fila de filtros: "Buscar:", Buscar, Limpiar y "Mostrar Inactivos" (y lo propio de cada
+ *   <li>Fila de filtros: "Buscar:" (filtra solo al escribir), Limpiar y "Mostrar Inactivos" (y lo propio de cada
  *       pantalla con {@link #filtrosExtra(JPanel)}).</li>
  *   <li>Botonera: "Nuevo ...", Eliminar (o Reactivar si la fila elegida está inactiva), la ayuda
  *       "(doble clic en una fila para editar)" y las acciones propias de cada pantalla
@@ -145,22 +147,28 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     }
 
     /**
-     * Fila de filtros: búsqueda por texto, los filtros propios de la pantalla, Buscar, Limpiar y
-     * "mostrar inactivos". Limpiar deja todo como al abrir.
+     * Fila de filtros: búsqueda por texto (instantánea, sin botón Buscar), los filtros propios de
+     * la pantalla, Limpiar y "mostrar inactivos". Limpiar deja todo como al abrir.
      */
     private JPanel armarFiltros() {
         JPanel filtros = FilaDeControles.panel();
         filtros.add(new JLabel("Buscar:"));
         filtros.add(txtBuscar);
         filtrosExtra(filtros);
-        JButton btnBuscar = new JButton("Buscar");
         JButton btnLimpiar = new JButton("Limpiar");
-        filtros.add(btnBuscar);
         filtros.add(btnLimpiar);
         filtros.add(chkMostrarInactivos);
 
-        btnBuscar.addActionListener(e -> recargar());
-        txtBuscar.addActionListener(e -> recargar());
+        // Búsqueda instantánea: la lista se filtra sola a medida que se escribe, sin botón "Buscar".
+        // Un pequeño retardo evita consultar la base en cada tecla cuando se escribe rápido.
+        javax.swing.Timer debounce = new javax.swing.Timer(200, e -> recargar());
+        debounce.setRepeats(false);
+        txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { debounce.restart(); }
+            @Override public void removeUpdate(DocumentEvent e) { debounce.restart(); }
+            @Override public void changedUpdate(DocumentEvent e) { debounce.restart(); }
+        });
+        txtBuscar.addActionListener(e -> recargar()); // Enter: busca ya, sin esperar el retardo
         // Limpiar deja todo como al abrir: sin texto, sin inactivos y sin los filtros propios.
         btnLimpiar.addActionListener(e -> {
             txtBuscar.setText("");

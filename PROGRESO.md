@@ -77,6 +77,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 220: búsqueda instantánea en Productos, Categorías, Clientes, Usuarios y Proveedores: la lista se filtra sola al escribir (y al elegir en los combos) y se quita el botón Buscar.
 - 219: Detalle de Caja: la cuenta de arriba sin los puntos entre los datos y con más espacio, para que no quede amontonada.
 - 218: Detalle de Caja reordenado: la cuenta del efectivo arriba en un renglón (sin recuadro), los movimientos en el medio y al pie una línea con Diferencia (izquierda), Observaciones (medio) y Efectivo esperado (derecha).
 - 217: Historial de Caja con espacio entre la fila de filtros y la tabla; el buscador de Historial de Ventas queda sin el texto de ayuda adentro.
