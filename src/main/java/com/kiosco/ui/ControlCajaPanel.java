@@ -118,6 +118,7 @@ public class ControlCajaPanel extends JPanel {
         };
         tablaMovimientos = new JTable(modeloTabla);
         tablaMovimientos.setRowHeight(25);
+        tablaMovimientos.getColumnModel().getColumn(1).setCellRenderer(new TipoRenderer());
         tablaMovimientos.getColumnModel().getColumn(2).setCellRenderer(new DineroRenderer());
         tablaMovimientos.getColumnModel().getColumn(3).setCellRenderer(new SaldoRenderer());
         
@@ -327,6 +328,21 @@ public class ControlCajaPanel extends JPanel {
         if(d.isAceptado()) refrescarDatos();
     }
     
+    /**
+     * Renderer de la columna Tipo: el código con mayúscula inicial ("VENTA_EFECTIVO" -> "Venta
+     * efectivo") y en color: verde lo que entra, rojo lo que sale, celeste apertura y cierre.
+     */
+    class TipoRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            String tipo = String.valueOf(value);
+            setText(Theme.textoDeEstado(tipo.replace('_', ' ')));
+            if (!isSelected) setForeground(Theme.colorDeMovimientoCaja(tipo));
+            return c;
+        }
+    }
+
     /** Renderer de la columna Monto: importe formateado como moneda, alineado a la derecha y en negro. */
     class DineroRenderer extends DefaultTableCellRenderer {
         @Override

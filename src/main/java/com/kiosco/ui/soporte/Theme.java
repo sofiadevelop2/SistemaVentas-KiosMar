@@ -568,6 +568,30 @@ public final class Theme {
      *
      * @return arreglo de dos colores: posición 0 fondo, posición 1 texto
      */
+    /**
+     * Color del texto para un tipo de movimiento de caja, para pintar la columna Tipo: verde si
+     * entra plata (apertura cuenta como entrada visual junto al ingreso y la venta), rojo si sale
+     * (egreso, retiro, pago a proveedor) y celeste para apertura y cierre, que son los extremos del
+     * turno. Compara por el código guardado ("VENTA_EFECTIVO", "EGRESO", ...).
+     */
+    public static Color colorDeMovimientoCaja(String tipo) {
+        if (tipo == null) return TEXT_PRIMARY;
+        switch (tipo) {
+            case "VENTA_EFECTIVO":
+            case "INGRESO":
+                return TEXT_OK;
+            case "EGRESO":
+            case "RETIRO":
+            case "PAGO_PROVEEDOR":
+                return TEXT_DANGER;
+            case "APERTURA":
+            case "CIERRE":
+                return TEXT_INFO;
+            default:
+                return TEXT_PRIMARY;
+        }
+    }
+
     public static Color[] coloresPara(Object value) {
         if (value instanceof Boolean) {
             return ((Boolean) value) ? new Color[]{BADGE_ACTIVE_BG, BADGE_ACTIVE_TEXT}

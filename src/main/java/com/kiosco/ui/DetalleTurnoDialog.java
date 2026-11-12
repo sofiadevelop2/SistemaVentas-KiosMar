@@ -11,6 +11,7 @@ import com.kiosco.util.Formato;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.Window;
@@ -103,6 +104,15 @@ public class DetalleTurnoDialog extends JDialog {
         JTable table = new JTable(model);
         table.setRowHeight(24);
         table.getTableHeader().setBackground(Theme.COOL_CREAM); // títulos de columna en crema, como los otros detalles
+        table.getColumnModel().getColumn(1).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int col) {
+                Component comp = super.getTableCellRendererComponent(t, v, sel, foc, r, col);
+                String tipo = String.valueOf(v);
+                setText(Theme.textoDeEstado(tipo.replace('_', ' ')));  // "VENTA_EFECTIVO" -> "Venta efectivo"
+                if (!sel) comp.setForeground(Theme.colorDeMovimientoCaja(tipo));
+                return comp;
+            }
+        });
         table.getColumnModel().getColumn(3).setCellRenderer(moneda());
         table.getColumnModel().getColumn(4).setCellRenderer(moneda());
         table.getColumnModel().getColumn(2).setPreferredWidth(320);
@@ -129,8 +139,7 @@ public class DetalleTurnoDialog extends JDialog {
                 CajaMovimiento m = ms.movimiento;
                 model.addRow(new Object[]{
                     m.getFechaMovimiento() != null ? m.getFechaMovimiento().format(HORA) : "-",
-                    // "VENTA_EFECTIVO" -> "Venta efectivo"
-                    m.getTipoMovimiento() != null ? Theme.textoDeEstado(m.getTipoMovimiento().replace('_', ' ')) : "",
+                    m.getTipoMovimiento(),  // el renderer lo muestra con mayúscula inicial y en color
                     m.getDescripcion() != null ? m.getDescripcion() : "",
                     m.getMonto(),
                     ms.saldo
