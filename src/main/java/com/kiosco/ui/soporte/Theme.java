@@ -495,7 +495,7 @@ public final class Theme {
         // genérico (primary, el color de "Guardar"/"Confirmar"). Un ingreso de plata a la
         // caja es una buena noticia, igual que "Abrir Caja", que también es positive.
         if (has(t, "registrar ingreso")) return "positive";
-        if (has(t, "abrir caja")) return "positive";
+        if (has(t, "abrir caja")) return "primary"; // oscuro, letras blancas
         if (has(t, "cobrar", "guardar", "registrar", "confirmar", "aceptar", "finalizar")) return "primary";
         // Dar de alta: "Nuevo Producto", "Nueva Categoría" (igual que Guardar/Registrar).
         if (t.startsWith("nuevo") || t.startsWith("nueva")) return "primary";
@@ -569,10 +569,10 @@ public final class Theme {
      * @return arreglo de dos colores: posición 0 fondo, posición 1 texto
      */
     /**
-     * Color del texto para un tipo de movimiento de caja, para pintar la columna Tipo: verde si
-     * entra plata (apertura cuenta como entrada visual junto al ingreso y la venta), rojo si sale
-     * (egreso, retiro, pago a proveedor) y celeste para apertura y cierre, que son los extremos del
-     * turno. Compara por el código guardado ("VENTA_EFECTIVO", "EGRESO", ...).
+     * Color del texto para un tipo de movimiento de caja, para pintar la columna Tipo: verde lo que
+     * entra (venta en efectivo, ingreso), ámbar lo que sale (egreso, retiro, pago a proveedor) y
+     * celeste la apertura y el cierre, que son los extremos del turno. Compara por el código
+     * guardado ("VENTA_EFECTIVO", "EGRESO", ...).
      */
     public static Color colorDeMovimientoCaja(String tipo) {
         if (tipo == null) return TEXT_PRIMARY;
@@ -583,7 +583,7 @@ public final class Theme {
             case "EGRESO":
             case "RETIRO":
             case "PAGO_PROVEEDOR":
-                return TEXT_DANGER;
+                return BADGE_WARNING_TEXT;
             case "APERTURA":
             case "CIERRE":
                 return TEXT_INFO;

@@ -169,11 +169,14 @@ public class DetalleTurnoDialog extends JDialog {
     private void armarResumen(CajaService.ResumenTurno r) {
         // Cuenta del efectivo en un renglón, con los rótulos en negrita.
         String sep = "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"; // aire entre datos, sin puntos
-        lblCuenta.setText("<html><b>Apertura</b> " + Formato.moneda(turno.getMontoApertura()) + sep
-            + "<b>Ventas en efectivo</b> " + Formato.moneda(r.ventasEfectivo) + sep
-            + "<b>Ingresos manuales</b> " + Formato.moneda(r.ingresosManuales) + sep
-            + "<b>Retiros y egresos</b> − " + Formato.moneda(r.egresos)
-            + (r.tieneArqueo() ? sep + "<b>Contado al cierre</b> " + Formato.moneda(turno.getMontoCierre()) : "")
+        // Cada dato con su color: Monto Inicio y Monto Cierre en azul, ventas e ingresos en verde,
+        // egresos en ámbar (los mismos colores que la columna Tipo de los movimientos).
+        lblCuenta.setText("<html>"
+            + seg("Monto Inicio", turno.getMontoApertura(), Theme.TEXT_INFO) + sep
+            + seg("Ventas en efectivo", r.ventasEfectivo, Theme.TEXT_OK) + sep
+            + seg("Ingresos manuales", r.ingresosManuales, Theme.TEXT_OK) + sep
+            + seg("Egresos", r.egresos, Theme.BADGE_WARNING_TEXT)
+            + (r.tieneArqueo() ? sep + seg("Monto Cierre", turno.getMontoCierre(), Theme.TEXT_INFO) : "")
             + "</html>");
 
         // Diferencia = contado - esperado: positiva es sobrante (verde), negativa faltante (rojo).
@@ -217,6 +220,12 @@ public class DetalleTurnoDialog extends JDialog {
         }
         pPie.revalidate();
         pPie.repaint();
+    }
+
+    /** Un dato de la cuenta: rótulo en negrita y el importe, todo del color indicado. */
+    private static String seg(String rotulo, java.math.BigDecimal valor, Color color) {
+        String hex = String.format("#%06x", color.getRGB() & 0xFFFFFF);
+        return "<font color='" + hex + "'><b>" + rotulo + "</b> " + Formato.moneda(valor) + "</font>";
     }
 
     /** Muestra un BigDecimal como plata ("$1.400,00"), a la derecha; el modelo guarda el número. */
