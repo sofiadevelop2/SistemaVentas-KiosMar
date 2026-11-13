@@ -4,6 +4,7 @@ import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.Permisos;
 import com.kiosco.dao.AuditoriaDAO;
 import com.kiosco.infra.BaseDeDatos;
+import com.kiosco.infra.GestorDePermisos;
 import com.kiosco.model.Auditoria;
 import com.kiosco.model.Usuario;
 
@@ -25,7 +26,7 @@ import java.util.List;
  *       auditoría no debe deshacer ni romper la operación principal; si no se puede
  *       escribir, se deja un error en el log.</li>
  *   <li>Lectura ({@code buscar}, {@code getAccionesDistintas}): alimenta la pantalla de
- *       logs. Exige AUDITORIA_VER, que se consulta con {@code UsuarioService}.</li>
+ *       logs. Exige AUDITORIA_VER, que se consulta con {@code GestorDePermisos}.</li>
  * </ul>
  *
  * <p>La tabla de auditoría sólo crece, por eso las consultas siempre llevan rango de
@@ -39,20 +40,8 @@ public class AuditoriaService {
     // Acceso a la tabla de auditoría (inserta filas y las busca por fecha, acción y usuario).
     private final AuditoriaDAO auditoriaDAO;
 
-    // Se crea de forma perezosa y no en el constructor: UsuarioService construye a su vez
-    // un AuditoriaService (para auditar acciones de usuarios); si ambos se instanciaran
-    // mutuamente en el constructor habría recursión infinita (StackOverflowError).
-    // Mismo patrón que UsuarioService.caja() para CajaService.
-    private UsuarioService usuarioService;
-
     public AuditoriaService() {
         this.auditoriaDAO = new AuditoriaDAO();
-    }
-
-    // Devuelve el UsuarioService, creándolo la primera vez que se necesita.
-    private UsuarioService usuarios() {
-        if (usuarioService == null) usuarioService = new UsuarioService();
-        return usuarioService;
     }
 
     /**
@@ -63,7 +52,7 @@ public class AuditoriaService {
      * @throws SinPermisoException si el usuario es null o no tiene el permiso
      */
     private void exigirVerAuditoria(Usuario usuario) {
-        usuarios().exigirPermiso(usuario, Permisos.AUDITORIA_VER,
+        GestorDePermisos.instancia().exigir(usuario, Permisos.AUDITORIA_VER,
             "No tiene permiso para ver la auditoría del sistema.");
     }
     

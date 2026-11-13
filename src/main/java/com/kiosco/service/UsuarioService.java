@@ -45,13 +45,8 @@ public class UsuarioService {
     /** Registro de quién hizo cada acción administrativa. */
     private final AuditoriaService auditoriaService;
 
-    /**
-     * CajaService se crea de forma perezosa y no en el constructor: CajaService necesita
-     * a su vez un UsuarioService para validar permisos, y si se construyeran mutuamente
-     * en los constructores habría recursión infinita (StackOverflowError).
-     * Se usa en un solo lugar: la regla "no cambiar de rol con caja abierta".
-     */
-    private CajaService cajaService;
+    /** Para la regla "no desactivar ni cambiar de rol a quien tiene la caja abierta". */
+    private final CajaService cajaService;
 
     /** Nombre de usuario válido: letras, números y guión bajo, de 3 a 20 caracteres. */
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-zA-Z0-9_]{3,20}$");
@@ -65,12 +60,7 @@ public class UsuarioService {
     public UsuarioService() {
         this.usuarioDAO = new UsuarioDAO();
         this.auditoriaService = new AuditoriaService();
-    }
-
-    /** Devuelve el {@code CajaService}, creándolo la primera vez que se necesita. */
-    private CajaService caja() {
-        if (cajaService == null) cajaService = new CajaService();
-        return cajaService;
+        this.cajaService = new CajaService();
     }
 
     // --- Autenticación con hash ---
@@ -376,7 +366,7 @@ public class UsuarioService {
                 cambiandoRol = true;
                 
                 // Verificar si el usuario afectado tiene caja abierta
-                CajaTurno turnoAbierto = caja().getTurnoActivo();
+                CajaTurno turnoAbierto = cajaService.getTurnoActivo();
                 if (turnoAbierto != null && turnoAbierto.getUsuario() != null &&
                     turnoAbierto.getUsuario().getId().equals(usuario.getId())) {
                     throw new IllegalStateException(
@@ -517,7 +507,7 @@ public class UsuarioService {
     private void validarQueSePuedaDesactivar(Integer id, Usuario usuarioActual) throws SQLException {
         if (usuarioActual != null && id.equals(usuarioActual.getId()))
             throw new IllegalStateException("No podés desactivar tu propio usuario.");
-        CajaTurno turnoAbierto = caja().getTurnoActivo();
+        CajaTurno turnoAbierto = cajaService.getTurnoActivo();
         if (turnoAbierto != null && turnoAbierto.getUsuario() != null
                 && id.equals(turnoAbierto.getUsuario().getId()))
             throw new IllegalStateException(
@@ -613,6 +603,6 @@ public class UsuarioService {
      * @throws SinPermisoException si no lo tiene
      */
     public void exigirPermiso(Usuario usuario, String permiso, String mensaje) {
-        if (!tienePermiso(usuario, permiso)) throw new SinPermisoException(permiso, mensaje);
+        GestorDePermisos.instancia().exigir(usuario, permiso, mensaje);
     }
 }

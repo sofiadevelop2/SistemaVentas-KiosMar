@@ -1,5 +1,6 @@
 package com.kiosco.infra;
 
+import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Usuario;
 
 import java.sql.SQLException;
@@ -86,6 +87,18 @@ public class GestorDePermisos {
                     permiso, e.getMessage(), e);
             return false;
         }
+    }
+
+    /**
+     * Corta la operación si el usuario no tiene el permiso. Es la primera línea de cada
+     * operación protegida de los services; todos la usan (directo o a través de
+     * {@code UsuarioService.exigirPermiso}), así la regla "quién puede qué" se pide en un solo lugar.
+     *
+     * @param mensaje lo que ve el usuario, por ejemplo "No tiene permiso para anular ventas."
+     * @throws SinPermisoException si no lo tiene (o si no se pudo verificar)
+     */
+    public void exigir(Usuario usuario, String permiso, String mensaje) {
+        if (!tienePermiso(usuario, permiso)) throw new SinPermisoException(permiso, mensaje);
     }
 
     /**
