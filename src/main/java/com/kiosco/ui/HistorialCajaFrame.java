@@ -398,6 +398,8 @@ public class HistorialCajaFrame extends JInternalFrame {
         Historial h = new Historial();
         // 1) Consulta (con validación de permiso y de fechas en el service).
         List<CajaTurno> turnos = cajaService.getHistorialTurnos(desde, hasta, usuarioActual);
+        // Los totales de todos los turnos salen de una sola consulta agrupada.
+        java.util.Map<Integer, CajaService.ResumenTurno> resumenes = cajaService.resumirTurnos(turnos);
 
         // 2) Una fila por turno.
         for (CajaTurno turno : turnos) {
@@ -408,9 +410,7 @@ public class HistorialCajaFrame extends JInternalFrame {
             // congelado.
             boolean abierto = !EstadoCaja.CERRADO.equals(turno.getEstado());
 
-            // resumirTurno calcula ventas en efectivo, egresos, esperado y
-            // diferencia en una sola pasada por turno.
-            CajaService.ResumenTurno res = cajaService.resumirTurno(turno);
+            CajaService.ResumenTurno res = resumenes.get(turno.getId());
 
             BigDecimal ventas   = abierto ? res.ventasEfectivo : turno.getMontoVentas();
             BigDecimal retiros  = abierto ? res.egresos        : turno.getMontoRetiros();

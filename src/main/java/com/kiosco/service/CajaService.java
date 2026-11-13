@@ -443,9 +443,38 @@ public class CajaService {
         if (turno == null) return new ResumenTurno(BigDecimal.ZERO, BigDecimal.ZERO,
             BigDecimal.ZERO, BigDecimal.ZERO, null);
 
-        BigDecimal ventas   = calcularVentasEfectivo(turno);
-        BigDecimal ingresos = calcularIngresosManuales(turno);
-        BigDecimal egresos  = calcularEgresos(turno);
+        return armarResumen(turno, calcularVentasEfectivo(turno), calcularIngresosManuales(turno),
+            calcularEgresos(turno));
+    }
+
+    /**
+     * El mismo arqueo que {@link #resumirTurno} para varios turnos, con UNA consulta agrupada
+     * en lugar de tres por turno (el Historial de Caja muestra años de turnos).
+     *
+     * @return turno id → su resumen, en el mismo orden que la lista recibida
+     * @throws SQLException si falla la consulta
+     */
+    public java.util.Map<Integer, ResumenTurno> resumirTurnos(List<CajaTurno> turnos) throws SQLException {
+        java.util.Map<Integer, ResumenTurno> resumenes = new java.util.LinkedHashMap<>();
+        if (turnos == null || turnos.isEmpty()) return resumenes;
+        List<Integer> ids = new ArrayList<>();
+        for (CajaTurno t : turnos) ids.add(t.getId());
+        java.util.Map<Integer, java.util.Map<String, BigDecimal>> sumas = cajaMovimientoDAO.sumarPorTurnoYTipo(ids);
+        for (CajaTurno t : turnos) {
+            java.util.Map<String, BigDecimal> porTipo = sumas.getOrDefault(t.getId(), java.util.Map.of());
+            BigDecimal ventas = porTipo.getOrDefault(TipoMovimientoCaja.VENTA_EFECTIVO, BigDecimal.ZERO);
+            BigDecimal ingresos = porTipo.getOrDefault(TipoMovimientoCaja.INGRESO, BigDecimal.ZERO);
+            BigDecimal egresos = BigDecimal.ZERO;
+            for (String tipo : TipoMovimientoCaja.SALEN)
+                egresos = egresos.add(porTipo.getOrDefault(tipo, BigDecimal.ZERO));
+            resumenes.put(t.getId(), armarResumen(t, ventas, ingresos, egresos));
+        }
+        return resumenes;
+    }
+
+    /** Arma el resumen con las sumas ya calculadas: una sola definición de esperado y diferencia. */
+    private static ResumenTurno armarResumen(CajaTurno turno, BigDecimal ventas, BigDecimal ingresos,
+                                            BigDecimal egresos) {
         BigDecimal apertura = turno.getMontoApertura() != null
             ? turno.getMontoApertura() : BigDecimal.ZERO;
 

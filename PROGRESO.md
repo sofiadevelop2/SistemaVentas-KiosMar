@@ -59,7 +59,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - categoría o proveedor desactivados no se asignan a un producto.
 - **Diagnóstico por fases (noviembre 2026):** `docs/diagnostico/fase-0.md` a `fase-3.md`, con
   evidencia y severidad. Lo huérfano y las reglas de datos se corrigieron en las tandas 243–255.
-- **Tests:** 357, todos en verde.
+- **Tests:** 358, todos en verde.
 - **Documentación:** una sola guía, `docs/GUIA-EXPOSICION.md`, para la defensa.
 
 ## Pendiente
@@ -76,7 +76,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - control de versión (`@Version`) para dos fichas editadas a la vez;
   - quitar la columna `auditoria.ip_address`, que no se usa;
   - escapar los textos libres que se muestran en tablas;
-  - Historial de Caja hace una consulta por turno (N+1).
+  - (hecho en la tanda 264) Historial de Caja en una sola consulta.
 
 ## Decisiones
 - Sofia decide y une a `main`. La IA trabaja solo en sus ramas `soso/...`.
@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 264: Tanda 264: el Historial de Caja calcula los totales de todos los turnos con una consulta agrupada (CajaService.resumirTurnos) en lugar de tres por turno; con 3 años de datos, de 3.285 consultas y 995 ms a 3 consultas y 249 ms, con resultados iguales (diagnóstico F5-01).
 - 263: Tanda 263: el estado de pago de una compra se compara contra constantes de Compra (PAGO_PAGADA, ...), con isCancelada() y getSaldoQueSeDebe() en un solo lugar; el color del estado sale de un solo método (diagnóstico F6-05).
 - 262: Tanda 262: comentarios de pantallas, Venta y pom.xml en presente, sin historia ni fechas (diagnóstico F6-01/F6-02).
 - 261: Tanda 261: comentarios de infra y services reescritos en presente (sin "antes...") y referencia rota a CompraService.resumirSaldos quitada (diagnóstico F6-01/F6-02).

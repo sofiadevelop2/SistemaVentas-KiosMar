@@ -491,4 +491,36 @@ public class CajaServiceTest {
         assertFalse(cajaService.getHistorialTurnos(
             java.time.LocalDate.now().minusDays(1), java.time.LocalDate.now(), admin).isEmpty());
     }
+
+    /**
+     * El Historial de Caja usa resumirTurnos (una consulta para todos los turnos): tiene que dar
+     * exactamente lo mismo que resumirTurno turno por turno, con un turno cerrado y uno abierto.
+     */
+    @Test
+    public void resumirTurnos_daLoMismoQueResumirTurnoPorTurno() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_hist");
+        Producto producto = crearProducto("Galletitas Hist", new BigDecimal("700.00"), 20);
+        cajaService.abrirCaja(admin, new BigDecimal("1000.00"));
+        venderEfectivo(admin, producto, 2);
+        cajaService.registrarIngreso(new BigDecimal("300.00"), "cambio", admin);
+        cajaService.registrarEgreso(new BigDecimal("200.00"), "retiro", admin);
+        cajaService.cerrarCaja(new BigDecimal("2450.00"), "obs", admin);
+        cajaService.abrirCaja(admin, new BigDecimal("500.00"));
+        venderEfectivo(admin, producto, 1);
+
+        java.util.List<CajaTurno> turnos = cajaService.getHistorialTurnos(admin);
+        java.util.Map<Integer, CajaService.ResumenTurno> todos = cajaService.resumirTurnos(turnos);
+
+        assertEquals(2, todos.size());
+        for (CajaTurno t : turnos) {
+            CajaService.ResumenTurno uno = cajaService.resumirTurno(t);
+            CajaService.ResumenTurno lote = todos.get(t.getId());
+            assertEquals(0, uno.ventasEfectivo.compareTo(lote.ventasEfectivo));
+            assertEquals(0, uno.ingresosManuales.compareTo(lote.ingresosManuales));
+            assertEquals(0, uno.egresos.compareTo(lote.egresos));
+            assertEquals(0, uno.esperado.compareTo(lote.esperado));
+            assertEquals(uno.diferencia == null, lote.diferencia == null);
+            if (uno.diferencia != null) assertEquals(0, uno.diferencia.compareTo(lote.diferencia));
+        }
+    }
 }

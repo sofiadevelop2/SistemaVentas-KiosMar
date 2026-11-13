@@ -6,7 +6,11 @@ import com.kiosco.model.CajaMovimiento;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.persistence.EntityManager;
 
@@ -90,6 +94,34 @@ public class CajaMovimientoDAO {
                 BigDecimal.class
             ).setParameter("turnoId", turnoId).setParameter("tipos", tipos).getSingleResult();
             return total != null ? total : BigDecimal.ZERO;
+        });
+    }
+
+    /**
+     * Sumas de varios turnos a la vez: para cada turno, el total de cada tipo de movimiento.
+     * Una consulta agrupada (en lotes de 500 turnos) en lugar de varias consultas por turno;
+     * la usa el Historial de Caja. Un turno sin movimientos de un tipo no trae ese tipo.
+     *
+     * @return turno id → (tipo de movimiento → suma)
+     * @throws SQLException si falla la consulta
+     */
+    public Map<Integer, Map<String, BigDecimal>> sumarPorTurnoYTipo(Collection<Integer> turnoIds) throws SQLException {
+        Map<Integer, Map<String, BigDecimal>> sumas = new HashMap<>();
+        if (turnoIds == null || turnoIds.isEmpty()) return sumas;
+        List<Integer> ids = new ArrayList<>(turnoIds);
+        return BaseDeDatos.leer("Error sumando movimientos de caja por turno", em -> {
+            for (int desde = 0; desde < ids.size(); desde += 500) {
+                List<Integer> lote = ids.subList(desde, Math.min(desde + 500, ids.size()));
+                List<Object[]> filas = em.createQuery(
+                    "SELECT m.cajaTurno.id, m.tipoMovimiento, SUM(m.monto) FROM CajaMovimiento m " +
+                    "WHERE m.cajaTurno.id IN :ids GROUP BY m.cajaTurno.id, m.tipoMovimiento",
+                    Object[].class).setParameter("ids", lote).getResultList();
+                for (Object[] f : filas) {
+                    sumas.computeIfAbsent((Integer) f[0], k -> new HashMap<>())
+                         .put((String) f[1], f[2] != null ? (BigDecimal) f[2] : BigDecimal.ZERO);
+                }
+            }
+            return sumas;
         });
     }
 }
