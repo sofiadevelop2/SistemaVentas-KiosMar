@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 274: Tanda 274: el ajuste masivo de precios guarda los precios y su auditoría (con los precios anteriores) en una sola transacción; si la auditoría falla, ningún precio cambia (diagnóstico F3-01 completo).
 - 273: Tanda 273: la anulación, la devolución, el cierre de caja y los ingresos y retiros guardan su auditoría en la misma transacción: quedan la operación y su registro, o ninguno (diagnóstico F3-01, opción A); test AuditoriaEnLaTransaccionTest.
 - 272: Tanda 272: toda exportación (Reportes, Exportación y Stock, CSV o TXT) pasa por ReporteService.exportar, que exige REPORTES_EXPORTAR y la registra en la auditoría con reporte, filas y archivo; imprimir un reporte también queda registrado (diagnóstico F3-02, decisión de Sofia).
 - 271: Tanda 271: el bloqueo por inactividad, la apertura de caja y el cambio de contraseña ya no muestran el texto técnico de la base: "No se pudo X." y qué revisar, en dos líneas, con el detalle en el log (F3-04 completo); la etiqueta de la apertura de caja ya no aplasta los campos.

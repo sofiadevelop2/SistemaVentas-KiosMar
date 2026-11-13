@@ -689,16 +689,24 @@ public class ProductoService {
             previos.append(a.producto.getId()).append(':').append(a.precioViejo.toPlainString());
         }
 
-        // 3) Guardar todos los precios juntos.
-        productoDAO.aplicarPrecios(nuevos);
-
-        // 4) Auditar con filtros usados y precios anteriores.
-        if (usr != null) {
-            auditoriaService.registrarAccion(usr, AccionAuditoria.UPDATE_MASIVO, "productos",
+        // 3) Guardar todos los precios y la auditoría (filtros usados y precios anteriores) en
+        //    UNA transacción: si la auditoría no se puede escribir, ningún precio cambia, porque
+        //    sin los precios anteriores el ajuste no se podría deshacer.
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            productoDAO.aplicarPrecios(nuevos, em);
+            auditoriaService.registrarEnLaTransaccion(em, usr, AccionAuditoria.UPDATE_MASIVO, "productos",
                 "Ajuste " + pct + "% sobre " + ajustes.size() + " producto(s)"
               + " | Categoria: " + (catId != null ? catId : "todas")
               + " | Proveedor: " + (provId != null ? provId : "todos"),
                 previos.toString());
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw new SQLException("Error al actualizar los precios: " + e.getMessage(), e);
+        } finally {
+            em.close();
         }
         return ajustes.size();
     }

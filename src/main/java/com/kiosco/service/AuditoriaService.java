@@ -144,7 +144,16 @@ public class AuditoriaService {
      */
     public void registrarEnLaTransaccion(EntityManager em, Usuario usuario, AccionAuditoria accion,
                                          String tabla, String detalle) {
-        auditoriaDAO.insert(em, usuario.getId(), tabla, 0, accion.name(), null, detalle, null);
+        registrarEnLaTransaccion(em, usuario, accion, tabla, detalle, null);
+    }
+
+    /**
+     * Igual que el anterior, guardando además el estado ANTERIOR de lo que se modificó (para
+     * un ajuste masivo, la lista {@code id:precio} que permite deshacerlo).
+     */
+    public void registrarEnLaTransaccion(EntityManager em, Usuario usuario, AccionAuditoria accion,
+                                         String tabla, String detalle, String valoresAnteriores) {
+        auditoriaDAO.insert(em, usuario.getId(), tabla, 0, accion.name(), valoresAnteriores, detalle, null);
     }
 
     /**

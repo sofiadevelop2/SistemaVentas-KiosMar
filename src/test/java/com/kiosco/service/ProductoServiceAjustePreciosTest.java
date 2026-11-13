@@ -183,4 +183,38 @@ public class ProductoServiceAjustePreciosTest {
         assertEquals(new BigDecimal("100.00"), precioDe(yerba));
         assertEquals(0, filasDeAuditoria());
     }
+
+    /**
+     * Si la auditoría no se puede escribir, ningún precio cambia: sin los precios anteriores
+     * el ajuste no se podría deshacer (diagnóstico F3-01). La falla se provoca en la base con
+     * una restricción CHECK que rechaza esa acción.
+     */
+    @Test
+    public void siLaAuditoriaFalla_ningunPrecioCambia() throws Exception {
+        Usuario admin = crearUsuario("admin_precios_tx", ROL_ADMIN);
+        Producto yerba = crearProducto("Yerba Tx", "100.00", true);
+        Producto azucar = crearProducto("Azucar Tx", "200.00", true);
+        sql("ALTER TABLE auditoria ADD CONSTRAINT chk_test_sin_update_masivo CHECK (accion <> 'UPDATE_MASIVO')");
+        try {
+            productoService.actualizarPreciosPorPorcentaje(null, null, 10d, admin);
+            fail("Sin auditoría, el ajuste no debía aplicarse");
+        } catch (java.sql.SQLException esperado) {
+            // correcto
+        } finally {
+            sql("ALTER TABLE auditoria DROP CONSTRAINT chk_test_sin_update_masivo");
+        }
+        assertEquals(new BigDecimal("100.00"), precioDe(yerba));
+        assertEquals(new BigDecimal("200.00"), precioDe(azucar));
+    }
+
+    private void sql(String sentencia) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.createNativeQuery(sentencia).executeUpdate();
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
+    }
 }

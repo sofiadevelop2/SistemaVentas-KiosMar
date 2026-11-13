@@ -176,3 +176,4 @@ verificación mínima que las confirmaría o descartaría.
 | 4 — F3-04 (resto) | **Hecho (tanda 271).** Bloqueo por inactividad, apertura de caja y cambio de contraseña. Suite de 370 a 372. |
 | Decisión — F3-02 | **Hecho (tanda 272).** Exportar pasa por el service con permiso y auditoría; imprimir también se registra. Suite de 372 a 375. |
 | Decisión — F3-01 | **4 de 5 hechas (tanda 273):** anulación, devolución, cierre e ingresos/retiros guardan su auditoría en la misma transacción. Falta el ajuste masivo (274). Suite de 375 a 379. |
+| Decisión — F3-01 | **Completo (tanda 274):** también el ajuste masivo. Suite de 379 a 380. |

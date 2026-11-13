@@ -464,20 +464,19 @@ public class ProductoDAO {
      *  2. Para poder deshacer hay que saber qué precio había antes, y eso exige leer
      *     los productos igual; ya que se leen, se calculan en Java.
      *
-     * <p>Todo o nada: si falla algún producto, se hace rollback y ningún precio queda
-     * cambiado. Se usa {@code BigDecimal} (decimal exacto) para los importes.</p>
+     * <p>Corre en la transacción de quien llama (no hace commit), para que los precios y la
+     * auditoría con los precios anteriores se guarden juntos: todo o nada. Se usa
+     * {@code BigDecimal} (decimal exacto) para los importes.</p>
      *
      * @param nuevosPrecios id de producto → precio nuevo, ya redondeado
-     * @throws SQLException si falla la escritura; antes se hace rollback
+     * @param em            la transacción abierta del ajuste
      */
-    public void aplicarPrecios(java.util.Map<Integer, java.math.BigDecimal> nuevosPrecios) throws SQLException {
-        BaseDeDatos.enTransaccion("Error en aplicarPrecios", em -> {
-            for (java.util.Map.Entry<Integer, java.math.BigDecimal> e : nuevosPrecios.entrySet()) {
-                em.createQuery("UPDATE Producto p SET p.precioVenta = :precio WHERE p.id = :id")
-                    .setParameter("precio", e.getValue())
-                    .setParameter("id", e.getKey())
-                    .executeUpdate();
-            }
-        });
+    public void aplicarPrecios(java.util.Map<Integer, java.math.BigDecimal> nuevosPrecios, EntityManager em) {
+        for (java.util.Map.Entry<Integer, java.math.BigDecimal> e : nuevosPrecios.entrySet()) {
+            em.createQuery("UPDATE Producto p SET p.precioVenta = :precio WHERE p.id = :id")
+                .setParameter("precio", e.getValue())
+                .setParameter("id", e.getKey())
+                .executeUpdate();
+        }
     }
 }
