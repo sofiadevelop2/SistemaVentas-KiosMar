@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 275: Tanda 275: decisión registrada: regenerar schema.sql queda pospuesto hasta que el sistema se instale en otra PC o se venda; para la defensa se usa la instalación del README, ya verificada. Sin cambios de código.
 - 274: Tanda 274: el ajuste masivo de precios guarda los precios y su auditoría (con los precios anteriores) en una sola transacción; si la auditoría falla, ningún precio cambia (diagnóstico F3-01 completo).
 - 273: Tanda 273: la anulación, la devolución, el cierre de caja y los ingresos y retiros guardan su auditoría en la misma transacción: quedan la operación y su registro, o ninguno (diagnóstico F3-01, opción A); test AuditoriaEnLaTransaccionTest.
 - 272: Tanda 272: toda exportación (Reportes, Exportación y Stock, CSV o TXT) pasa por ReporteService.exportar, que exige REPORTES_EXPORTAR y la registra en la auditoría con reporte, filas y archivo; imprimir un reporte también queda registrado (diagnóstico F3-02, decisión de Sofia).

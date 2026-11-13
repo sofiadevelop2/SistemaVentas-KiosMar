@@ -177,3 +177,4 @@ verificación mínima que las confirmaría o descartaría.
 | Decisión — F3-02 | **Hecho (tanda 272).** Exportar pasa por el service con permiso y auditoría; imprimir también se registra. Suite de 372 a 375. |
 | Decisión — F3-01 | **4 de 5 hechas (tanda 273):** anulación, devolución, cierre e ingresos/retiros guardan su auditoría en la misma transacción. Falta el ajuste masivo (274). Suite de 375 a 379. |
 | Decisión — F3-01 | **Completo (tanda 274):** también el ajuste masivo. Suite de 379 a 380. |
+| 5 — Esquema (F7-02, regenerar `schema.sql`) | **Pospuesto por decisión de Sofia (2026-11-13).** Por ahora el sistema lo usa solo ella y el objetivo es la defensa, no venderlo. La instalación desde cero siguiendo el README (schema.sql + 2 migraciones obligatorias + usuario `kiosmar_app`) ya está verificada (Fase 7 §5), así que regenerar el esquema antes de la defensa sumaría riesgo sin beneficio. Se retoma si el sistema se instala en otra PC o se vende. |
