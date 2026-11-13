@@ -16,7 +16,7 @@ import java.util.List;
  *   <li>Armado: la pantalla ({@code PointOfSaleFrame}, a través de {@code VentaPresenter})
  *       agrega productos con {@link #agregarDetalle}, un descuento y pagos con
  *       {@link #agregarPago}. Nada de esto toca la base todavía.</li>
- *   <li>Confirmación: {@code VentaService.procesarVenta} valida y guarda cabecera,
+ *   <li>Confirmación: {@code VentaService.procesarVentaCompleta} valida y guarda cabecera,
  *       detalles y pagos en una sola transacción (si algo falla se deshace todo), descuenta
  *       stock y registra los movimientos de caja o de cuenta corriente.</li>
  *   <li>Anulación: la venta no se borra; pasa a estado ANULADA con su motivo y el usuario

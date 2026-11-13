@@ -210,7 +210,7 @@ public class MainWindow extends JFrame {
         JPanel cabecera = new JPanel(new BorderLayout());
         cabecera.setBackground(Theme.CARD_WHITE);
         // Centrada como el separador y la lista de abajo: en un BoxLayout, alineaciones
-        // distintas corren los componentes (antes el nombre quedaba desplazado a la derecha).
+        // distintas corren los componentes (el nombre quedaría desplazado a la derecha).
         cabecera.setAlignmentX(Component.CENTER_ALIGNMENT);
         cabecera.add(crearMarcaDelNegocio(), BorderLayout.NORTH);
         cabecera.add(crearTarjetaUsuario(), BorderLayout.CENTER);

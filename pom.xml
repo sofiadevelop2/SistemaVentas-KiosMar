@@ -20,15 +20,10 @@
 
     <dependencies>
         <!-- MySQL Connector -->
-<!-- MySQL Connector -->
 <dependency>
-    <!-- Antes: mysql:mysql-connector-java:8.0.33 — esas coordenadas quedaron
-         discontinuadas y esa versión puntual tiene un CVE conocido
-         (CVE-2023-22102, corregido recién en 8.2.0). Se sube a 8.4.0, la
-         última versión que sigue siendo "familia 8.x" antes de que el
-         proyecto renumerara a 9.x/26.x — mismo comportamiento esperado,
-         sin el salto de varios años de cambios que implicaría ir a la
-         última versión disponible. -->
+    <!-- 8.4.0: la última de la familia 8.x (sin el CVE-2023-22102, corregido en
+         8.2.0). Coordenadas actuales com.mysql:mysql-connector-j; las viejas
+         mysql:mysql-connector-java están discontinuadas. -->
     <groupId>com.mysql</groupId>
     <artifactId>mysql-connector-j</artifactId>
     <version>8.4.0</version>
@@ -64,43 +59,25 @@
         </dependency>
 
         <!--
-            Logging: EN USO, este comentario estaba desactualizado (decia que no
-            habia ni un Logger ni logback.xml - hoy hay 11 archivos en src/ con
-            import org.slf4j y un src/main/resources/logback.xml real, con
-            appender de consola + archivo rotativo en ~/.kiosco-sistema/logs/,
-            ver ese archivo para el detalle). Corregido 2026-09-21 al auditar el
-            repo (Seccion 10) y notar que la practica ya no coincidia con lo que
-            decia el comentario.
-
-            Todavia quedan printStackTrace/System.err en SetupAdminInicial.java,
-            pero es una herramienta de linea de comandos aparte (no corre dentro
-            de la app), asi que salida por consola ahi es apropiada, no un
-            resabio de la migracion.
+            Logging: SLF4J como interfaz y Logback como implementación, configurado
+            en src/main/resources/logback.xml (consola + archivo rotativo en
+            ~/.kiosco-sistema/logs/). Las herramientas de consola de herramientas/
+            escriben en System.err a propósito: no corren dentro de la app.
         -->
         <dependency>
-            <!-- 2.0.20 — subida junto con logback-classic (ver el comentario de
-                 abajo), no por separado: logback 1.5.x espera el mecanismo de
-                 binding de SLF4J 2.x (ServiceLoader), no el StaticLoggerBinder
-                 de la rama 1.x. Probado en ejecución real: con slf4j-api 1.7.36
-                 y logback-classic 1.5.38 juntos, el logging no tiraba ningún
-                 error — simplemente dejaba de escribir nada ("SLF4J: Defaulting
-                 to no-operation (NOP) logger implementation"), silencioso y
-                 fácil de no notar hasta que hace falta mirar un log real. -->
+            <!-- 2.x obligatorio con logback 1.5.x: logback se engancha a SLF4J por
+                 ServiceLoader (mecanismo de SLF4J 2). Con slf4j-api 1.x el log no da
+                 ningún error: simplemente no escribe nada ("NOP logger"). Subir las
+                 dos dependencias juntas. -->
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
             <version>2.0.20</version>
         </dependency>
 
         <dependency>
-            <!-- Historia: 1.2.12 (CVE-2023-6378, alto, en el "receiver" — no
-                 explotable acá, logback.xml solo tiene appenders de archivo) ->
-                 1.2.13 (mismo fix, sin cambiar de rama) -> 1.5.38 (2026-10-07,
-                 rama activamente mantenida; la 1.2.x fue declarada EOL por el
-                 propio proyecto Logback, sin parches de seguridad futuros).
-                 Requirió subir slf4j-api de 1.x a 2.x junto con esta (ver
-                 comentario de arriba) — probado en ejecución real: mvn test,
-                 mvn package, y un logueo real con Logger/MDC después de armar
-                 el .jar final, sin el NOP logger ni ningún otro error. -->
+            <!-- Rama 1.5.x: la que el proyecto Logback mantiene con parches de
+                 seguridad (la 1.2.x está fuera de soporte). Va junto con
+                 slf4j-api 2.x (ver el comentario de arriba). -->
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
             <version>1.5.38</version>

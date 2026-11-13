@@ -255,8 +255,8 @@ public class CuentasPagarFrame extends JInternalFrame {
         mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
         pnlDetalle.add(pieTotales, BorderLayout.SOUTH);
 
-        // Las compras ocupan el espacio que sobra y los pagos van pegados al pie (sin la división
-        // arrastrable de antes, igual que el historial del proveedor y los detalles).
+        // Las compras ocupan el espacio que sobra y los pagos van pegados al pie, sin división
+        // arrastrable, igual que el historial del proveedor y los detalles.
         JPanel pnlFacturas = new JPanel(new BorderLayout());
         pnlFacturas.add(Theme.tablaConEstadoVacio(tblCompras,
             "No hay facturas para mostrar",

@@ -353,8 +353,8 @@ public final class Theme {
      * para que las cifras de una columna se comparen de un vistazo. Solo afecta a las celdas que
      * usan el dibujado por defecto y cuyo valor es un número o un importe ya formateado como
      * texto ("$1.234,50", "-$200,00") o un porcentaje ("12,5%"); las columnas con su propio
-     * dibujado (estados) no cambian, y el resto del texto queda como estaba. Antes los importes
-     * en texto quedaban a la izquierda, pegados a la columna Cantidad.
+     * dibujado (estados) no cambian, y el resto del texto queda como estaba. Sin esto, un importe
+     * guardado como texto queda a la izquierda, pegado a la columna anterior.
      * Se aplica una sola vez por tabla.
      */
     public static void alinearNumeros(JTable tabla) {
