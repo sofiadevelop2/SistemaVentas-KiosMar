@@ -459,3 +459,12 @@ pidió Sofia: algo que nunca hace nada.
 - ningún service conoce Swing y ningún DAO conoce services;
 - el presenter coordina de verdad;
 - los 4 flujos de dinero siguen el mismo esquema (valida, permiso, una transacción, audita).
+
+---
+
+## Estado después de las tandas 257 y 258
+
+| ID | Estado |
+|---|---|
+| F4-07 | **Corregido (tanda 257).** `TipoMovimientoCaja.ENTRAN` y `SALEN` (con `entra(tipo)` y `sale(tipo)`, que toleran null) son la única definición. La usan cuatro lugares, no dos como decía el hallazgo: `CajaService.movimientosConSaldo`, `CajaMovimientoDAO.sumarIngresos/EgresosPorTurno` (el efectivo esperado del cierre), `ReporteDAO.resumenCajaPorTurno` y `Theme.colorDeMovimientoCaja`. El test nuevo `TipoMovimientoCajaTest` encontró que `List.of(...).contains(null)` lanza una excepción, y se corrigió antes de commitear. **Verificado contra MariaDB:** el reporte de caja da 44 turnos y $287.630 de retiros, y el efectivo esperado del turno abierto da $2.600, iguales a una suma hecha directamente en SQL. De paso se devolvió a su lugar el Javadoc de `Theme.coloresPara`, que había quedado separado de su método. |
+| F4-02 | **Corregido (tanda 258).** `GestorDePermisos.exigir(usuario, permiso, mensaje)` es el único lugar que lanza `SinPermisoException`, y `UsuarioService.exigirPermiso` le delega. `CajaService` y `AuditoriaService` ya no dependen de `UsuarioService`, y se borraron los dos trucos de creación perezosa (`UsuarioService.caja()` y `AuditoriaService.usuarios()`). `grafo.py` ya no encuentra ese ciclo. Prueba de humo contra MariaDB: la ventana principal arranca y un fiado deja el saldo correcto. |

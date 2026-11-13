@@ -648,7 +648,7 @@ mismas bases que KiosMar:
 | **Template Method** | Una clase base arma todo lo común y deja "huecos" (métodos abstractos) que cada subclase completa. | `ui/soporte/ListadoAbm`: filtros, botonera, tabla, baja y errores de los 5 ABM. Cada pantalla (`CategoriasFrame`, `ClientesFrame`…) solo dice sus columnas, cómo busca y qué service llama. Cambiar algo de todos los ABM es tocar un archivo. |
 | **Inyección por constructor** | Una clase recibe lo que necesita en vez de crearlo adentro: se puede testear con otra cosa. | `new LoginFrame(usuarioService)`, `VentaPresenter(view, ...)`. |
 | **SRP** (una responsabilidad) | Un solo dueño por tarea. | Plata en caja: sólo `CajaService.asentar`. Deuda de cliente: sólo `CuentaCorrienteService.aplicarMovimiento`. |
-| **DRY** (no repetir) | Lo mismo no se escribe dos veces. | Movimientos de caja: todos por `asentar`. Permisos: `usuarioService.exigirPermiso(...)`, una línea. Acceso a la base: `BaseDeDatos`. |
+| **DRY** (no repetir) | Lo mismo no se escribe dos veces. | Movimientos de caja: todos por `asentar`, y qué tipos suman o restan está en un solo lugar (`TipoMovimientoCaja.ENTRAN` / `SALEN`), que usan el cierre, la grilla, el reporte y los colores. Permisos: una línea (`exigirPermiso`), resuelta siempre en `GestorDePermisos.exigir`. Acceso a la base: `BaseDeDatos`. |
 | **Open/Closed** | Se agrega sin modificar lo que anda. | Medio de pago nuevo = una línea en `MedioPago`. Pantalla nueva en el menú = una línea en `ui/Modulo`. Acción de auditoría nueva = una línea en `AccionAuditoria` (código + frase). |
 | **Excepciones estándar** | Se reusan las de Java en vez de inventar (Effective Java, ítem 72). | Regla de negocio = `IllegalArgumentException` / `IllegalStateException`; `UiErrores` las muestra siempre como "Atención". |
 | **KISS / YAGNI** | Simple, y no programar lo que no se pidió. | Sin frameworks extra (sin Spring): los services se crean con `new`. Se borró código que nadie usaba (tanda 58). |
@@ -775,7 +775,7 @@ hallazgo clasificado por severidad. Está completo en `docs/diagnostico/fase-N.m
 | 2 | Bugs activos y latentes | 6 (3 MEDIA, 3 BAJA) | Descuento por porcentaje (248) |
 | 2B | Reglas de datos y bajas | 10 (1 ALTA, 4 MEDIA, 5 BAJA) | DNI, bajas de producto, proveedor con deuda, stock negativo, inactivos, largos, botones por permiso (250–255) |
 | 3 | Seguridad | 8 (4 MEDIA, 4 BAJA), ninguno grave | Pendientes, ver 7.3 |
-| 4 | Capas y diseño | 9 (2 MEDIA, 7 BAJA): sin ciclos entre paquetes; los 4 flujos de plata siguen el mismo esquema | Pendientes |
+| 4 | Capas y diseño | 9 (2 MEDIA, 7 BAJA): sin ciclos entre paquetes; los 4 flujos de plata siguen el mismo esquema | Los 2 MEDIA: signo de los movimientos de caja en un solo lugar (257) y ciclo entre services cortado (258) |
 
 Si preguntan *"¿cómo sabés que no hay errores?"*: *"No lo sé de memoria: lo medí. Cada regla se
 probó llamando al service con datos inválidos contra MySQL (texto largo, vacío, negativo, tres
