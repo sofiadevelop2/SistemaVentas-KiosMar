@@ -99,14 +99,17 @@ cuentas corrientes.
   `~/.kiosco-sistema/logs/kiosco.log` (10 MB por archivo, tope de 100 MB).
   La aplicacion en si no usa `printStackTrace` ni `System.err`: un fallo en
   produccion deja rastro consultable en vez de perderse en una consola que
-  nadie mira. (La unica excepcion es `SetupAdminInicial`, una herramienta de
-  linea de comandos aparte que no corre dentro de la app y usa `System.err`
-  a proposito, porque se ejecuta antes de que haya nada mas mirando el log).
+  nadie mira. (Las excepciones son las tres herramientas de consola de
+  `herramientas/` —`SetupAdminInicial`, `ResetPasswordEmergencia` y
+  `CargarDatosDemo`—, que no corren dentro de la app y escriben en la consola
+  a proposito, porque las usa una persona mirando esa ventana).
   La severidad se asigna por consecuencia real: `ERROR` cuando la
   operacion que el usuario pidio no se completo, `WARN` cuando falla una carga
   secundaria y la aplicacion sigue operando.
 - Los mensajes registran el hecho, no los datos del negocio: numero de venta si,
-  carrito y saldo del cliente no; nombre de usuario si, contrasena nunca.
+  saldo del cliente no; nombre de usuario si, contrasena nunca. (Pendiente: el
+  aviso de una venta que no se pudo guardar incluye su total; ver
+  `docs/diagnostico/fase-3.md`, F3-05).
 
 ### Integridad de los datos
 
@@ -115,9 +118,11 @@ cuentas corrientes.
   que los mantenia con una formula distinta, de modo que el mismo turno mostraba
   cifras diferentes segun la pantalla; el trigger se elimino y quedo una unica
   fuente de verdad.
-- Las 18 entidades JPA implementan `equals`/`hashCode` por identidad de base,
-  resolviendo el proxy de Hibernate con `Hibernate.getClass()` para que una
-  entidad cargada de forma diferida siga siendo igual a si misma.
+- 20 de las 21 entidades JPA heredan de `EntidadBase`, que implementa
+  `equals`/`hashCode` por identidad de base, resolviendo el proxy de Hibernate
+  con `Hibernate.getClass()` para que una entidad cargada de forma diferida siga
+  siendo igual a si misma. La que no hereda es `VentaSecuencia`: una sola fila
+  (el contador de numeros de venta) que nunca se compara.
 
 ## Base de datos
 
@@ -159,10 +164,16 @@ mysql -u root kiosco_ventas < database/schema.sql
 # Numeración de ventas (V-00000001, ...): schema.sql todavía no trae esta tabla.
 # Sin este paso, la primera venta falla con "Table 'venta_secuencia' doesn't exist".
 mysql -u root kiosco_ventas < database/migrations/2026-09-21_secuencia_numero_venta.sql
+# Garantía en la base de una sola caja abierta a la vez (schema.sql no la trae).
+mysql -u root kiosco_ventas < database/migrations/2026-11-09_una_sola_caja_abierta.sql
+# Opcionales: quitan columnas que la aplicación ya no usa.
+mysql -u root kiosco_ventas < database/migrations/2026-11-12_quitar_deuda_total_clientes.sql
+mysql -u root kiosco_ventas < database/migrations/2026-11-12_quitar_fecha_ultima_compra.sql
 mysql -u root kiosco_ventas < database/seed.sql    # opcional: datos de ejemplo
 
 # Usuario con privilegios acotados para que use la app en tiempo de ejecucion
-# (editar antes la contrasena del script, no dejar el placeholder):
+# (editar ANTES la contrasena del script: si queda 'CAMBIAR_ESTA_PASSWORD',
+# cualquiera en la PC entra a la base con esa clave publicada en el repo):
 mysql -u root kiosco_ventas < database/migrations/2026-09-24_usuario_bd_privilegios_acotados.sql
 ```
 
@@ -171,13 +182,21 @@ iniciales): es un usuario administrativo que vos usas una vez, nunca el que
 la app guarda en su configuracion. La app en si corre con `kiosmar_app`,
 creado por la migracion de arriba.
 
-**En una instalacion nueva van solo las dos migraciones de arriba**: la de la
-secuencia de ventas (es lo unico que `schema.sql` todavia no trae, verificado
-instalando desde cero en MariaDB) y la del usuario `kiosmar_app`. El resto ya
-esta incorporado en `schema.sql`; alguna incluso falla si se corre encima
-(`fk_auditoria_usuario`: `Duplicate key`). `database/migrations/` sirve para
-poner al dia una base que ya esta en uso: se aplican, en orden de fecha, solo
-las posteriores a la fecha del esquema.
+**En una instalacion nueva van solo las migraciones de arriba** (verificado
+instalando desde cero en MariaDB, 2026-11-13: 22 tablas, sin errores):
+
+| Migracion | En una instalacion nueva |
+|---|---|
+| `2026-09-21_secuencia_numero_venta` | **Obligatoria** (crea `venta_secuencia`) |
+| `2026-11-09_una_sola_caja_abierta` | **Obligatoria** (indice unico de caja abierta) |
+| `2026-09-24_usuario_bd_privilegios_acotados` | **Obligatoria**, editando antes la contrasena |
+| `2026-11-12_quitar_deuda_total_clientes`, `2026-11-12_quitar_fecha_ultima_compra` | Opcionales (columnas sin uso) |
+| `2026-08-09_fk_auditoria_usuario` | **No correr**: ya esta en `schema.sql` y falla con `Duplicate key` |
+| Las demas | No hacen nada: ya estan en `schema.sql` o corrigen datos viejos |
+
+`database/migrations/` sirve sobre todo para poner al dia una base que ya esta
+en uso: se aplican, en orden de fecha, solo las posteriores a la ultima que se
+corrio. Todas se pueden correr dos veces salvo `fk_auditoria_usuario`.
 
 La collation `utf8mb4_spanish_ci` no es decorativa: hace que los `LIKE` de las
 busquedas por nombre no distingan mayusculas ni acentos. Con otra collation, el

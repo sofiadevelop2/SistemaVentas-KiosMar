@@ -61,14 +61,18 @@ Es lo más probable que te pidan. Seguilo con los archivos abiertos.
    pantalla sólo a través de `VentaView` (`view.actualizarCarrito(...)`,
    `view.mostrarError(...)`). Por eso se puede testear sin abrir ventanas
    (`VentaPresenterSinConexionTest`).
-5. **Pagos** — los botones de medio de pago salen de `MedioPago.paraVentas()`. Lo tipeado se
+5. **Descuento** — se escribe en porcentaje y el presenter guarda el **porcentaje**, no el monto
+   (`VentaPresenter.aplicarDescuentoPorcentaje`). Si después se quita o se agrega un producto,
+   el monto se recalcula sobre el nuevo subtotal, así nunca supera el subtotal ni el tope del
+   vendedor (test `VentaPresenterDescuentoTest`).
+6. **Pagos** — los botones de medio de pago salen de `MedioPago.paraVentas()`. Lo tipeado se
    arma con `ArmadoPagos.armar(total, pagos)`: el efectivo se toma hasta lo que falta (el resto es
    vuelto), y si no se cubre el total no se puede cobrar.
-6. **COBRAR** — `VentaPresenter.finalizarVenta()`:
+7. **COBRAR** — `VentaPresenter.finalizarVenta()`:
    - chequea que haya carrito;
    - `ventaService.hayConexion()`: si la base no responde avisa al instante, sin congelar;
    - llama a `ventaService.procesarVentaCompleta(venta, usuario)`.
-7. **El service hace todo en UNA transacción** — `service/VentaService.java`,
+8. **El service hace todo en UNA transacción** — `service/VentaService.java`,
    `procesarVentaCompleta`:
    - verifica el permiso `Permisos.VENTAS_NUEVA` (si no, `SinPermisoException`);
    - `em.getTransaction().begin()`;
@@ -78,7 +82,7 @@ Es lo más probable que te pidan. Seguilo con los archivos abiertos.
    - registra los pagos: el efectivo entra a la caja con `CajaService.asentar(...)`, el fiado
      suma deuda con `CuentaCorrienteService.aplicarMovimiento(...)`;
    - `commit()`. Si algo falla, `rollback()`: **o se guarda todo, o nada**.
-8. **Ticket** — el service arma el texto (`TicketTexto`); la pantalla lo muestra
+9. **Ticket** — el service arma el texto (`TicketTexto`); la pantalla lo muestra
    (`TicketPreviewDialog`) y se puede imprimir (`TicketPrinter`). Ninguna capa de abajo
    conoce a la UI.
 
@@ -105,7 +109,7 @@ Al apretar **Eliminar** en cualquier listado sale el mismo diálogo (`ui/soporte
 |---|---|---|
 | Qué hace en la base | `UPDATE ... SET activo = false`: la fila sigue. | `DELETE`: la fila desaparece. |
 | ¿Se puede deshacer? | Sí, con "Mostrar inactivos" y reactivar. | No. |
-| ¿Cuándo se permite? | Casi siempre (ver reglas abajo). | Solo si **nunca** se usó (sin ventas, compras, etc.). |
+| ¿Cuándo se permite? | Casi siempre (ver reglas abajo). | Solo si **no tiene nada vinculado** (ventas, compras, fiado, etc.). |
 | Para qué sirve | Dejar de usar algo sin perder el historial. | Corregir una carga equivocada (un duplicado). |
 
 **¿Por qué no borrar siempre?** Porque una venta vieja apunta a su producto y a su cliente. Si
@@ -116,17 +120,22 @@ claves foráneas (FK) impiden borrar una fila que otra tabla usa.
 
 | Entidad | Alta / Modificación | Desactivar se rechaza si... | Eliminar se rechaza si... | Archivo |
 |---|---|---|---|---|
-| **Producto** | Nombre y código de barras sin duplicar; precios y stock válidos. Cada cambio de stock deja un movimiento. | Tiene **stock** (hay que dejarlo en 0) | Alguna vez se **vendió o compró** | `ProductoService` |
+| **Producto** | Nombre y código de barras sin duplicar; precio > 0 con 2 decimales; **stock no negativo**; **categoría y proveedor activos**. Cada cambio de stock deja un movimiento. | Tiene **stock** (hay que dejarlo en 0) | Alguna vez se **vendió o compró**. Si solo tiene movimientos de alta o ajuste (un producto cargado por error), se elimina con ellos y la auditoría guarda nombre, stock y cuántos movimientos se borraron. | `ProductoService` |
 | **Categoría** | Nombre sin duplicar. | Tiene **productos activos** | Tiene **productos** (activos o no) | `CategoriaService` |
-| **Proveedor** | CUIT, teléfono y email con formato válido. | Tiene **compras sin pagar** | Tiene **compras o productos** | `ProveedorService` |
-| **Cliente** | Nombre, apellido, DNI de 7 u 8 dígitos sin duplicar, y teléfono o email. **Al darlo de alta se le crea su cuenta de fiado.** | Tiene **deuda** | Tiene **ventas o movimientos de fiado** | `ClienteService` |
+| **Proveedor** | CUIT (con dígito verificador), teléfono y email con formato válido. | Tiene **compras con saldo impago** o **productos activos** | Tiene **compras o productos** | `ProveedorService` |
+| **Cliente** | Nombre, apellido, DNI argentino (7 u 8 dígitos, sin puntos) sin duplicar, y teléfono o email. **Al darlo de alta se le crea su cuenta de fiado.** | Tiene **deuda** | Tiene **ventas o movimientos de fiado** | `ClienteService` |
 | **Usuario** | Usuario único, contraseña con política (se guarda con hash BCrypt). | — | Es **uno mismo**, o tiene **ventas, caja o auditoría** | `UsuarioService` |
 
 Además, en todas:
 - **Permisos:** cada operación exige su permiso (por ejemplo `PRODUCTOS_GESTION`,
   `CLIENTES_ELIMINAR`). Sin permiso, el service lanza `SinPermisoException`.
+- **Largos máximos:** cada texto se valida contra el tamaño de su columna en el service, con un
+  mensaje que nombra el campo ("El campo Nombre no debe superar los 100 caracteres.").
 - **Auditoría:** cada alta, modificación, desactivación y borrado queda registrada (pantalla
   Auditoría / Logs).
+- **Botones según el permiso:** en Clientes, el vendedor ve la lista (también los inactivos)
+  pero no el botón Eliminar/Reactivar, que exige `CLIENTES_ELIMINAR`. La pantalla solo lo
+  oculta: quien lo bloquea de verdad es el service.
 
 ### Cómo interactúan las ventas con lo desactivado
 
@@ -727,7 +736,15 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
    no se validan contra `<`. Un texto que empiece con `<html>` se mostraría como HTML. No es
    grave (solo lo cargan usuarios autorizados), pero se puede escapar en el dibujo de la tabla.
 4. **Instalación:** confirmar en WampServer que MySQL escuche solo en localhost y usar el
-   usuario `kiosmar_app` en vez de root.
+   usuario `kiosmar_app` en vez de root, **con una contraseña propia** (el script trae
+   `CAMBIAR_ESTA_PASSWORD` de ejemplo y la app no lo impide: diagnóstico F3-07).
+5. **Exportar a CSV desde el service** (hoy el permiso se mira en la pantalla) y que quede en la
+   auditoría qué se exportó (F3-02).
+6. **Auditoría en la misma transacción** para anulación, devolución, cierre de caja y ajuste
+   masivo: hoy se escribe justo después y, si fallara en ese instante, solo queda en el log
+   (F3-01).
+7. **Mensajes técnicos:** fuera de "sin conexión", un error inesperado muestra el texto de
+   Hibernate; conviene un mensaje fijo y dejar el detalle solo en el log (F3-04).
 
 ---
 
@@ -743,7 +760,26 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
   avisa al instante ("Se perdió la conexión...") y el carrito no se pierde.
 - **Pantallas que no se congelan:** historial y reportes cargan en segundo plano.
 - **Código limpio:** se borró el código sin uso y `util` se separó en `ui/soporte`, `infra` y
-  `util` (tandas 58–60).
+  `util` (tandas 58–60). En el diagnóstico de noviembre se volvió a barrer (tandas 243–247):
+  métodos, constantes, imports, una dependencia vacía y dos columnas que nadie leía.
+
+### 8.1 Diagnóstico técnico (noviembre 2026)
+
+Se hizo una auditoría por fases, con evidencia (archivo:línea y el comando que lo prueba) y cada
+hallazgo clasificado por severidad. Está completo en `docs/diagnostico/fase-N.md`.
+
+| Fase | Tema | Hallazgos | Corregidos |
+|---|---|---|---|
+| 0 | Mapa y línea base | — (147 clases, 34.000 líneas, suite en verde) | — |
+| 1 | Código muerto | 15 (1 MEDIA, 14 BAJA) | Todo lo huérfano (tandas 243–247) |
+| 2 | Bugs activos y latentes | 6 (3 MEDIA, 3 BAJA) | Descuento por porcentaje (248) |
+| 2B | Reglas de datos y bajas | 10 (1 ALTA, 4 MEDIA, 5 BAJA) | DNI, bajas de producto, proveedor con deuda, stock negativo, inactivos, largos, botones por permiso (250–255) |
+| 3 | Seguridad | 8 (4 MEDIA, 4 BAJA), ninguno grave | Pendientes, ver 7.3 |
+
+Si preguntan *"¿cómo sabés que no hay errores?"*: *"No lo sé de memoria: lo medí. Cada regla se
+probó llamando al service con datos inválidos contra MySQL (texto largo, vacío, negativo, tres
+decimales); lo que falló quedó documentado, se corrigió con un test que lo reproduce, y el test
+falla con el código anterior."*
 
 ---
 

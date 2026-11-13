@@ -45,20 +45,28 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - Ficha de producto vs. ventas: de +71 unidades fantasma a 0.
   - Último producto vendido por dos cajas: se rechaza la segunda venta.
 - **Reportes:** validados por Sofia en MySQL 9.1. Los 5 reportes dan $4.920.850 / 1060 ventas.
-  Algunas consultas de MySQL (`ReporteDAO`, `ConfiguracionDAO`, la racha de
-  `CuentaCorrienteDAO`) quedan fuera de la suite H2 y se verifican a mano.
+  Las 5 consultas nativas de MySQL (los reportes de ventas de `ReporteDAO`) quedan fuera de la
+  suite H2 y se verifican a mano.
 - **Diseño:** FlatLaf. Listados con la barra común arriba (`BarraResumen` + `FilaDeControles`):
   filtros, botones del mismo alto y el conteo a la derecha. Nada debajo de la tabla. Menú lateral
   que se oculta.
 - **Desactivados:**
   - no se vende un producto ni a un cliente desactivado (control en el POS y en el service);
   - un producto con stock no se desactiva;
-  - nada con historial se borra: se desactiva.
-- **Tests:** 307, todos en verde.
+  - nada vinculado (ventas, compras, fiado) se borra: se desactiva. Un producto cargado por error
+    sí se elimina con sus movimientos de alta y ajuste, y queda en la auditoría;
+  - un proveedor con compras impagas no se desactiva;
+  - categoría o proveedor desactivados no se asignan a un producto.
+- **Diagnóstico por fases (noviembre 2026):** `docs/diagnostico/fase-0.md` a `fase-3.md`, con
+  evidencia y severidad. Lo huérfano y las reglas de datos se corrigieron en las tandas 243–255.
+- **Tests:** 354, todos en verde.
 - **Documentación:** una sola guía, `docs/GUIA-EXPOSICION.md`, para la defensa.
 
 ## Pendiente
-- **Antes de instalar desde cero:** seguir el README (schema.sql + migración de la secuencia de ventas + usuario `kiosmar_app`). Pendiente de fondo: regenerar `schema.sql` desde la base real para que ya traiga `venta_secuencia`.
+- **Antes de instalar desde cero:** seguir el README (schema.sql + migraciones de la secuencia de ventas y de caja única + usuario `kiosmar_app` con contraseña propia). Pendiente de fondo: regenerar `schema.sql` desde la base real para que ya traiga todo.
+- **Seguridad (diagnóstico fase 3):** exportar desde el service y auditado (F3-02), auditoría en la
+  misma transacción para las acciones críticas (F3-01), mensajes técnicos al usuario (F3-04),
+  impedir la contraseña de ejemplo de `kiosmar_app` (F3-07).
 - **Producción:** usar el usuario `kiosmar_app` (migración `2026-09-24_...`) en vez de root, y
   dejar MySQL escuchando solo en la PC (localhost).
 - **dependency-check:** correrlo de punta a punta con una `NVD_API_KEY` y revisar todo lo que
@@ -77,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 256: Tanda 256: documentación al día para la defensa: README (instalación verificada desde cero, entidades, consola), GUIA (reglas de baja, descuento por porcentaje, resumen del diagnóstico, mejoras pendientes) y PROGRESO.
 - 255: Tanda 255: en Clientes, el botón Eliminar/Reactivar solo aparece para quien tiene CLIENTES_ELIMINAR (el vendedor ve la lista e inactivos, pero no el botón que el service le rechaza; diagnóstico F2B-09).
 - 254: Tanda 254: largos máximos validados en los services de clientes, productos, proveedores, usuarios y compras (diagnóstico F2B-01): el mensaje nombra el campo en lugar del error técnico de la base.
 - 253: Tanda 253: reglas de la 2B en el service (F2B-02/06/07): stock negativo no se carga a mano, categoría o proveedor desactivados no se asignan a un producto, y un proveedor con compras impagas no se desactiva (el chequeo miraba un estado que nunca se usa); 3 tests nuevos y 1 corregido.
