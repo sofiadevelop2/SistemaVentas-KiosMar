@@ -775,6 +775,7 @@ hallazgo clasificado por severidad. Está completo en `docs/diagnostico/fase-N.m
 | 2 | Bugs activos y latentes | 6 (3 MEDIA, 3 BAJA) | Descuento por porcentaje (248) |
 | 2B | Reglas de datos y bajas | 10 (1 ALTA, 4 MEDIA, 5 BAJA) | DNI, bajas de producto, proveedor con deuda, stock negativo, inactivos, largos, botones por permiso (250–255) |
 | 3 | Seguridad | 8 (4 MEDIA, 4 BAJA), ninguno grave | Pendientes, ver 7.3 |
+| 4 | Capas y diseño | 9 (2 MEDIA, 7 BAJA): sin ciclos entre paquetes; los 4 flujos de plata siguen el mismo esquema | Pendientes |
 
 Si preguntan *"¿cómo sabés que no hay errores?"*: *"No lo sé de memoria: lo medí. Cada regla se
 probó llamando al service con datos inválidos contra MySQL (texto largo, vacío, negativo, tres
@@ -784,6 +785,12 @@ falla con el código anterior."*
 ---
 
 ## 9. Preguntas probables y cómo contestarlas
+
+**¿Por qué las pantallas de alta y baja llaman al service sin pasar por un controller?** *"El
+controller existe donde hay algo que coordinar: el punto de venta tiene carrito, pagos y descuento,
+y `VentaPresenter` coordina todo eso (lo medí: ninguno de sus 18 métodos solo reenvía al service).
+En las pantallas de alta y baja, un controller serían 30 clases que solo pasan la llamada. Por
+KISS, ahí la pantalla llama al service, y la regla de negocio y el permiso siguen en el service."*
 
 1. **¿Por qué Java y Swing y no web?** Es un kiosco con una PC: aplicación de escritorio, sin
    servidor web ni internet. Swing viene con Java; FlatLaf le da aspecto moderno.
