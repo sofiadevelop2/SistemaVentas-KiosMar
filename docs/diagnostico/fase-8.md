@@ -162,3 +162,11 @@ Las cinco tandas del orden de ataque cubren las dos cosas sin cambiar el diseño
 
 Las sospechas que quedaron abiertas en cada fase siguen en su sección "Sospechas", con la
 verificación mínima que las confirmaría o descartaría.
+
+---
+
+## Avance del orden de ataque
+
+| Orden | Estado |
+|---|---|
+| 1 — F7-01 | **Hecho (tanda 267).** 6 tests nuevos; suite de 358 a 364. |

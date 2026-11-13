@@ -627,7 +627,7 @@ mismas bases que KiosMar:
 |---|---|
 | **Maven** (`pom.xml`) | Descarga las librerías y compila. `mvnw.cmd clean package` arma el `.jar`. |
 | **`.jar`** | El programa empaquetado; `jar-with-dependencies` trae todas las librerías adentro. |
-| **JUnit** | Librería de tests automáticos (`@Test`). Hay 358 tests en `src/test`. |
+| **JUnit** | Librería de tests automáticos (`@Test`). Hay 364 tests en `src/test`. |
 | **Git / rama / commit** | Control de versiones: cada cambio queda registrado con su explicación. |
 | **logback / log** | Registro de errores en archivo (`log.error(...)`), para investigar sin mostrar detalles técnicos al cajero. |
 | **`.env`** | Archivo con usuario y clave de la base, **fuera del proyecto** (`~/.kiosco-sistema/.env`) para que nunca termine en GitHub ni dentro del `.jar`. |
@@ -750,7 +750,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 
 ## 8. Evidencia de calidad (números para citar)
 
-- **358 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
+- **364 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
   compras, permisos, login, fechas y montos.
 - **Reportes validados en MySQL 9.1:** los 5 reportes dan el mismo total ($4.920.850 en
   1060 ventas).
@@ -781,7 +781,7 @@ hallazgo clasificado por severidad. Está completo en `docs/diagnostico/fase-N.m
 | 4 | Capas y diseño | 9 (2 MEDIA, 7 BAJA): sin ciclos entre paquetes; los 4 flujos de plata siguen el mismo esquema | Los 2 MEDIA: signo de los movimientos de caja en un solo lugar (257) y ciclo entre services cortado (258) |
 | 5 | Rendimiento con 3 años de datos (medido: 164.000 ventas) | 5 (1 MEDIA, 4 BAJA): POS, COBRAR y caja abierta siguen debajo de 100 ms | Historial de Caja: de 3.285 consultas a 3 (tanda 264) |
 | 6 | Comentarios y nombres | 5 (1 MEDIA, 4 BAJA): Javadoc de contrato en el 99–100 % de services y DAO | Comentarios con historia y estado de pago como texto (tandas 261–263) |
-| 7 | Seguridad para modificar y factibilidad a 12 meses | 3 MEDIA: ajuste masivo de precios, reset de contraseña y grilla de caja sin test; una entidad sin migración pasa los tests; la búsqueda sin acentos depende de MySQL. Instalación limpia siguiendo el README: funciona | Pendientes |
+| 7 | Seguridad para modificar y factibilidad a 12 meses | 3 MEDIA: ajuste masivo de precios, reset de contraseña y grilla de caja sin test; una entidad sin migración pasa los tests; la búsqueda sin acentos depende de MySQL. Instalación limpia siguiendo el README: funciona | Los 3 flujos críticos ya tienen test (267) |
 | 8 | Consolidación | 61 en total: 0 CRÍTICA, 1 ALTA, 19 MEDIA, 41 BAJA. Top 5 y orden de ataque en `fase-8.md` | 29 corregidos y 2 resueltos con documentación; de los 30 pendientes, 6 conviene no tocarlos |
 
 Si preguntan *"¿cómo sabés que no hay errores?"*: *"No lo sé de memoria: lo medí. Cada regla se
@@ -841,7 +841,7 @@ KISS, ahí la pantalla llama al service, y la regla de negocio y el permiso sigu
 18. **¿Qué es MVP?** La pantalla de venta (`PointOfSaleFrame`) sólo muestra; la lógica está en
     `VentaPresenter`, que le habla por la interfaz `VentaView`. Así la lógica se testea sin abrir
     ventanas.
-19. **¿Cómo probás que funciona?** 358 tests automáticos (`mvnw.cmd test`), datos de prueba
+19. **¿Cómo probás que funciona?** 364 tests automáticos (`mvnw.cmd test`), datos de prueba
     realistas (`CargarDatosDemo`) y pruebas manuales con checklist en cada cambio.
 20. **¿Cómo trabajaste? ¿Scrum?** Por iteraciones cortas ("tandas") con un backlog priorizado:
     cada tanda tiene un objetivo, se prueba, se registra en `PROGRESO.md` y se integra a `main`
@@ -873,7 +873,7 @@ KISS, ahí la pantalla llama al service, y la regla de negocio y el permiso sigu
    agregar uno real: con explicarlo alcanza.
 3. **Base caída:** con la app abierta, detener MySQL desde WampServer y apretar COBRAR → aviso
    inmediato, carrito intacto. Volver a iniciar MySQL y cobrar normal.
-4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 358,
+4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 364,
    Failures: 0".
 5. **Venta completa:** escanear, pagar mitad efectivo y mitad fiado a un cliente, mostrar el
    ticket y después la deuda en Cuentas corrientes y el ingreso en Caja.

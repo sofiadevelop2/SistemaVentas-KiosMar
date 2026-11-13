@@ -2,6 +2,7 @@ package com.kiosco.service;
 
 import static org.junit.Assert.*;
 
+import com.kiosco.constants.SinPermisoException;
 import com.kiosco.dao.UsuarioDAO;
 import com.kiosco.model.Rol;
 import com.kiosco.model.Usuario;
@@ -240,5 +241,64 @@ public class UsuarioServiceLoginTest {
         ResetPasswordEmergencia.Resultado r = ResetPasswordEmergencia.resetear("baja2", new UsuarioDAO(), new AuditoriaService());
         assertTrue(r.cuentaInactiva);
         assertFalse(new UsuarioDAO().findByUsername("baja2").isActivo());
+    }
+
+    /** Crea un administrador (rol 1, con el permiso de gestionar usuarios). */
+    private Usuario crearAdmin(String username) throws Exception {
+        Usuario u = crear(username, PasswordUtils.hashear("clave-admin-77"), true, false);
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.createNativeQuery("UPDATE usuarios SET rol_id = 1 WHERE id = " + u.getId()).executeUpdate();
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
+        return new UsuarioDAO().findById(u.getId());
+    }
+
+    /**
+     * Reset hecho por el administrador desde Usuarios: la contraseña vieja deja de servir, la
+     * temporal entra, obliga a cambiarla en el próximo ingreso y queda en la auditoría.
+     */
+    @Test
+    public void resetearPassword_dejaUnaTemporalQueEntra_yObligaACambiarla() throws Exception {
+        Usuario admin = crearAdmin("admin_reset");
+        Usuario cajero = crear("cajero_reset", PasswordUtils.hashear("vieja-clave-12"), true, false);
+
+        String temporal = service.resetearPassword(cajero.getId(), admin);
+
+        assertNotNull(temporal);
+        Usuario releido = new UsuarioDAO().findById(cajero.getId());
+        assertTrue("Obliga a cambiar la contraseña", releido.isDebeCambiarPassword());
+        assertFalse("La vieja ya no sirve", PasswordUtils.verificar("vieja-clave-12", releido.getPasswordHash()));
+        Usuario logueado = service.autenticar("cajero_reset", temporal);
+        assertTrue(logueado.isDebeCambiarPassword());
+
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            Number n = (Number) em.createNativeQuery(
+                "SELECT COUNT(*) FROM auditoria WHERE accion = 'RESET_PASSWORD'").getSingleResult();
+            assertEquals(1, n.intValue());
+        } finally {
+            em.close();
+        }
+    }
+
+    /** Un vendedor no puede resetear la contraseña de otro, y la contraseña no cambia. */
+    @Test
+    public void resetearPassword_sinPermiso_seRechaza_yLaClaveNoCambia() throws Exception {
+        Usuario vendedor = crear("vendedor_reset", PasswordUtils.hashear("clave-vend-34"), true, false);
+        Usuario otro = crear("otro_reset", PasswordUtils.hashear("clave-otro-56"), true, false);
+
+        try {
+            service.resetearPassword(otro.getId(), vendedor);
+            fail("Un vendedor no debía poder resetear contraseñas");
+        } catch (SinPermisoException esperado) {
+            // correcto
+        }
+        Usuario releido = new UsuarioDAO().findById(otro.getId());
+        assertTrue(PasswordUtils.verificar("clave-otro-56", releido.getPasswordHash()));
+        assertFalse(releido.isDebeCambiarPassword());
     }
 }

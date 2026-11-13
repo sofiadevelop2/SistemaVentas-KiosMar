@@ -523,4 +523,33 @@ public class CajaServiceTest {
             if (uno.diferencia != null) assertEquals(0, uno.diferencia.compareTo(lote.diferencia));
         }
     }
+
+    /**
+     * La grilla de Control de Caja: cada fila muestra el saldo del cajón después de ese
+     * movimiento, y el de la última fila es el efectivo esperado del arqueo.
+     */
+    @Test
+    public void movimientosConSaldo_acumulaFilaPorFila_yTerminaEnElEfectivoEsperado() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_grilla");
+        Producto producto = crearProducto("Fernet Grilla", new BigDecimal("4000.00"), 10);
+        cajaService.abrirCaja(admin, new BigDecimal("1000.00"));
+
+        venderEfectivo(admin, producto, 1);                                                   // +4000
+        cajaService.registrarIngreso(new BigDecimal("500.00"), "Cambio", admin);              // +500
+        cajaService.registrarEgreso(new BigDecimal("300.00"), "Bolsas", admin);               // -300
+
+        CajaTurno turno = cajaService.getTurnoActivo();
+        java.util.List<CajaService.MovimientoConSaldo> filas = cajaService.movimientosConSaldo(turno);
+
+        int n = filas.size();
+        assertTrue("Tiene que haber al menos venta, ingreso y egreso", n >= 3);
+        assertEquals(new BigDecimal("5000.00"), filas.get(n - 3).saldo);
+        assertEquals(new BigDecimal("5500.00"), filas.get(n - 2).saldo);
+        assertEquals(new BigDecimal("5200.00"), filas.get(n - 1).saldo);
+        // Lo que haya antes de la venta (la fila de apertura) no mueve el saldo inicial.
+        for (int i = 0; i < n - 3; i++) {
+            assertEquals(0, new BigDecimal("1000.00").compareTo(filas.get(i).saldo));
+        }
+        assertEquals(cajaService.calcularEfectivoEsperado(turno), filas.get(n - 1).saldo);
+    }
 }
