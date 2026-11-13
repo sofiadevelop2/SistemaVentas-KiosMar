@@ -138,7 +138,7 @@ public class HistorialComprasFrame extends JInternalFrame {
         // Un solo estado por compra (Compra.getEstadoPago): si se le debe algo al proveedor o si
         // se anuló. "Recibida" no se muestra: toda compra se registra recibida, no distingue nada.
         cmbEstadoFiltro = new JComboBox<>(new String[]{
-            "Todos", "Pagada", "Pago parcial", "Sin pagos", "Cancelada"});
+            "Todos", Compra.PAGO_PAGADA, Compra.PAGO_PARCIAL, Compra.PAGO_SIN_PAGOS, Compra.PAGO_CANCELADA});
     }
 
     /** Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por {@link FilaCompraRenderer}. */
@@ -165,13 +165,16 @@ public class HistorialComprasFrame extends JInternalFrame {
         tbl.setDefaultRenderer(Object.class, new FilaCompraRenderer());
     }
 
-    /** Color de cada estado en la tabla (también lo usa el historial de un proveedor). */
+    /**
+     * Color del estado de pago de una compra (único lugar): lo usan esta tabla y el historial
+     * de un proveedor.
+     */
     static Color colorDeEstado(String estado) {
         switch (estado) {
-            case "Pagada":       return Theme.TEXT_OK;
-            case "Pago parcial": return Theme.BADGE_WARNING_TEXT;
-            case "Sin pagos":    return Theme.TEXT_DANGER;
-            default:             return Theme.TEXT_INACTIVE; // Cancelada
+            case Compra.PAGO_PAGADA:    return Theme.TEXT_OK;
+            case Compra.PAGO_PARCIAL:   return Theme.BADGE_WARNING_TEXT;
+            case Compra.PAGO_SIN_PAGOS: return Theme.TEXT_DANGER;
+            default:                    return Theme.TEXT_INACTIVE; // Cancelada
         }
     }
 
@@ -198,7 +201,7 @@ public class HistorialComprasFrame extends JInternalFrame {
             int colModelo = table.convertColumnIndexToModel(col);
             if (!isSel) {
                 c.setBackground(Theme.ROW_BACKGROUND);
-                if ("Cancelada".equals(estado)) {
+                if (Compra.PAGO_CANCELADA.equals(estado)) {
                     c.setForeground(Theme.TEXT_INACTIVE);
                 } else if (colModelo == COL_ESTADO) {
                     c.setForeground(colorDeEstado(estado));

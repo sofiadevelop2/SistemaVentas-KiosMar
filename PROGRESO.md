@@ -59,7 +59,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - categoría o proveedor desactivados no se asignan a un producto.
 - **Diagnóstico por fases (noviembre 2026):** `docs/diagnostico/fase-0.md` a `fase-3.md`, con
   evidencia y severidad. Lo huérfano y las reglas de datos se corrigieron en las tandas 243–255.
-- **Tests:** 356, todos en verde.
+- **Tests:** 357, todos en verde.
 - **Documentación:** una sola guía, `docs/GUIA-EXPOSICION.md`, para la defensa.
 
 ## Pendiente
@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 263: Tanda 263: el estado de pago de una compra se compara contra constantes de Compra (PAGO_PAGADA, ...), con isCancelada() y getSaldoQueSeDebe() en un solo lugar; el color del estado sale de un solo método (diagnóstico F6-05).
 - 262: Tanda 262: comentarios de pantallas, Venta y pom.xml en presente, sin historia ni fechas (diagnóstico F6-01/F6-02).
 - 261: Tanda 261: comentarios de infra y services reescritos en presente (sin "antes...") y referencia rota a CompraService.resumirSaldos quitada (diagnóstico F6-01/F6-02).
 - 258: Tanda 258: se corta el ciclo UsuarioService ↔ CajaService ↔ AuditoriaService (diagnóstico F4-02): el permiso se exige con GestorDePermisos.exigir y desaparecen los dos trucos de creación perezosa.

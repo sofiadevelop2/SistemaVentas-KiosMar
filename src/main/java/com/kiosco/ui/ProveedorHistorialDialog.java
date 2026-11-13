@@ -177,8 +177,8 @@ public class ProveedorHistorialDialog extends JDialog {
                     String estado = String.valueOf(comprasModel.getValueAt(m, COL_ESTADO));
                     c.setBackground(Theme.ROW_BACKGROUND);
                     if (col == COL_ESTADO) {
-                        c.setForeground(Theme.coloresPara(estado)[1]); // solo la letra en color
-                    } else if ("Cancelada".equals(estado)) {
+                        c.setForeground(HistorialComprasFrame.colorDeEstado(estado)); // solo la letra en color
+                    } else if (Compra.PAGO_CANCELADA.equals(estado)) {
                         c.setForeground(Theme.TEXT_INACTIVE);
                     } else if (col == COL_SALDO && v instanceof BigDecimal && ((BigDecimal) v).signum() > 0) {
                         c.setForeground(Theme.TEXT_DANGER);

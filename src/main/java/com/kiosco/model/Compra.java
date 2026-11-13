@@ -189,12 +189,34 @@ public class Compra extends EntidadBase {
      */
     @Transient
     public String getEstadoPago() {
-        if (EstadoCompra.CANCELADA.equalsIgnoreCase(estadoCompra)) return "Cancelada";
+        if (isCancelada()) return PAGO_CANCELADA;
         // Se apoya en tieneSaldoPendiente() para que "Pagada" y "tiene saldo" nunca discrepen.
-        if (!tieneSaldoPendiente()) return "Pagada";
+        if (!tieneSaldoPendiente()) return PAGO_PAGADA;
         BigDecimal total = totalCompra != null ? totalCompra : BigDecimal.ZERO;
-        if (getSaldoPendienteOCero().compareTo(total) >= 0) return "Sin pagos";
-        return "Pago parcial";
+        if (getSaldoPendienteOCero().compareTo(total) >= 0) return PAGO_SIN_PAGOS;
+        return PAGO_PARCIAL;
+    }
+
+    // Estados de pago que devuelve getEstadoPago(). Son también el texto que se muestra: las
+    // pantallas comparan contra estas constantes, nunca contra el texto escrito a mano.
+    public static final String PAGO_PAGADA    = "Pagada";
+    public static final String PAGO_PARCIAL   = "Pago parcial";
+    public static final String PAGO_SIN_PAGOS = "Sin pagos";
+    public static final String PAGO_CANCELADA = "Cancelada";
+
+    /** true si la compra se anuló (estado logístico CANCELADA). */
+    @Transient
+    public boolean isCancelada() {
+        return EstadoCompra.CANCELADA.equalsIgnoreCase(estadoCompra);
+    }
+
+    /**
+     * Lo que se le debe hoy al proveedor por esta compra: el saldo pendiente, o cero si se
+     * anuló (una compra cancelada no se debe aunque conserve un saldo viejo).
+     */
+    @Transient
+    public BigDecimal getSaldoQueSeDebe() {
+        return isCancelada() ? BigDecimal.ZERO : getSaldoPendienteOCero();
     }
 
     public String getObservaciones() { return observaciones; }

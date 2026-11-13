@@ -445,9 +445,7 @@ public class CuentasPagarFrame extends JInternalFrame {
             mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
             return;
         }
-        // Una compra cancelada ya no se debe, aunque conserve un saldo viejo.
-        mostrarTotales("Cancelada".equals(compra.getEstadoPago()) ? BigDecimal.ZERO : compra.getSaldoPendienteOCero(),
-            compra.getTotalCompra());
+        mostrarTotales(compra.getSaldoQueSeDebe(), compra.getTotalCompra());
 
         try {
             List<CompraPago> pagos = cuentaPagarService.getPagosDeCompra(compra.getId());

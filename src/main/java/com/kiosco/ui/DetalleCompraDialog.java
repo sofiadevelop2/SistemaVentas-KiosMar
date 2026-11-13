@@ -129,8 +129,7 @@ public class DetalleCompraDialog extends JDialog {
         pPagos.add(sinMarcaDeFoco(new JScrollPane(tablePagos)), BorderLayout.CENTER);
         // Debajo de los pagos, dentro del mismo recuadro: saldo pendiente (cero si está pagada o
         // cancelada) y total de la compra, igual que en el Detalle de Venta.
-        BigDecimal saldo = "Cancelada".equals(compra.getEstadoPago()) ? BigDecimal.ZERO : compra.getSaldoPendienteOCero();
-        pPagos.add(CuadroDeTotales.lineas(saldo, compra.getTotalCompra()), BorderLayout.SOUTH);
+        pPagos.add(CuadroDeTotales.lineas(compra.getSaldoQueSeDebe(), compra.getTotalCompra()), BorderLayout.SOUTH);
 
         JPanel centro = new JPanel(new BorderLayout(0, 6));
         centro.setBorder(BorderFactory.createEmptyBorder(0, 6, 8, 6));
