@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 265: Tanda 265: diagnóstico Fase 7 (docs/diagnostico/fase-7.md): cobertura por service, flujos críticos sin test, acoplamiento, radio de explosión, diferencias H2/MySQL, instalación limpia verificada y factibilidad a 12 meses. Sin cambios de código.
 - 264: Tanda 264: el Historial de Caja calcula los totales de todos los turnos con una consulta agrupada (CajaService.resumirTurnos) en lugar de tres por turno; con 3 años de datos, de 3.285 consultas y 995 ms a 3 consultas y 249 ms, con resultados iguales (diagnóstico F5-01).
 - 263: Tanda 263: el estado de pago de una compra se compara contra constantes de Compra (PAGO_PAGADA, ...), con isCancelada() y getSaldoQueSeDebe() en un solo lugar; el color del estado sale de un solo método (diagnóstico F6-05).
 - 262: Tanda 262: comentarios de pantallas, Venta y pom.xml en presente, sin historia ni fechas (diagnóstico F6-01/F6-02).
