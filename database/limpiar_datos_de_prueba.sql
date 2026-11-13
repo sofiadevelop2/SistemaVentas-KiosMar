@@ -16,36 +16,56 @@
 -- phpMyAdmin: Exportar). Lo que borra este script no se puede recuperar sin backup.
 --
 -- CÓMO: en phpMyAdmin, entrar a la base (por ejemplo kiosco_ventas), pestaña SQL,
--- pegar este archivo completo y Continuar. Como root, no con kiosmar_app: el usuario de
--- la app no tiene permiso para TRUNCATE, a propósito.
+-- pegar este archivo completo y Continuar (o Importar el archivo). Como root, no con
+-- kiosmar_app: el usuario de la app no tiene permiso para ALTER, a propósito.
+-- Si se corta a la mitad, se puede volver a correr: termina de vaciar lo que falte.
 --
 -- Igual que el resto de los scripts, no trae USE: se corre sobre la base que esté
 -- elegida, así no termina vaciando otra por error.
 --
--- Probado sobre una copia de la base de demo (MariaDB, 2026-11-13): después de correrlo
--- se abrió la caja, se cargó un producto y la primera venta salió como V-00000001.
+-- Probado sobre una copia de la base de demo (2026-11-13), con la revisión de claves
+-- foráneas activa como la deja phpMyAdmin: después de correrlo se abrió la caja, se cargó
+-- un producto y la primera venta salió como V-00000001.
 -- =============================================================================
 
-SET FOREIGN_KEY_CHECKS = 0;
+-- Se borra de las tablas "hijas" a las "padres" (por ejemplo, los pagos de una venta antes
+-- que la venta), así ninguna clave foránea queda apuntando a una fila que ya no existe.
+-- Se usa DELETE y no TRUNCATE: MySQL 8 no deja hacer TRUNCATE de una tabla a la que
+-- otra apunta con una clave foránea, aunque esté vacía.
+DELETE FROM venta_pagos;
+DELETE FROM venta_detalles;
+DELETE FROM cc_movimientos;
+DELETE FROM ventas;
+DELETE FROM cuentas_corrientes;
+DELETE FROM caja_movimientos;
+DELETE FROM caja_turnos;
+DELETE FROM compra_pagos;
+DELETE FROM compra_detalles;
+DELETE FROM compras;
+DELETE FROM movimientos_stock;
+DELETE FROM productos;
+DELETE FROM categorias;
+DELETE FROM proveedores;
+DELETE FROM clientes;
+DELETE FROM auditoria;
 
-TRUNCATE TABLE venta_pagos;
-TRUNCATE TABLE venta_detalles;
-TRUNCATE TABLE ventas;
-TRUNCATE TABLE cc_movimientos;
-TRUNCATE TABLE cuentas_corrientes;
-TRUNCATE TABLE caja_movimientos;
-TRUNCATE TABLE caja_turnos;
-TRUNCATE TABLE compra_pagos;
-TRUNCATE TABLE compra_detalles;
-TRUNCATE TABLE compras;
-TRUNCATE TABLE movimientos_stock;
-TRUNCATE TABLE productos;
-TRUNCATE TABLE categorias;
-TRUNCATE TABLE proveedores;
-TRUNCATE TABLE clientes;
-TRUNCATE TABLE auditoria;
-
-SET FOREIGN_KEY_CHECKS = 1;
+-- Los números (id) vuelven a empezar en 1: el primer producto, la primera caja, etc.
+ALTER TABLE venta_pagos AUTO_INCREMENT = 1;
+ALTER TABLE venta_detalles AUTO_INCREMENT = 1;
+ALTER TABLE cc_movimientos AUTO_INCREMENT = 1;
+ALTER TABLE ventas AUTO_INCREMENT = 1;
+ALTER TABLE cuentas_corrientes AUTO_INCREMENT = 1;
+ALTER TABLE caja_movimientos AUTO_INCREMENT = 1;
+ALTER TABLE caja_turnos AUTO_INCREMENT = 1;
+ALTER TABLE compra_pagos AUTO_INCREMENT = 1;
+ALTER TABLE compra_detalles AUTO_INCREMENT = 1;
+ALTER TABLE compras AUTO_INCREMENT = 1;
+ALTER TABLE movimientos_stock AUTO_INCREMENT = 1;
+ALTER TABLE productos AUTO_INCREMENT = 1;
+ALTER TABLE categorias AUTO_INCREMENT = 1;
+ALTER TABLE proveedores AUTO_INCREMENT = 1;
+ALTER TABLE clientes AUTO_INCREMENT = 1;
+ALTER TABLE auditoria AUTO_INCREMENT = 1;
 
 -- La numeración de ventas arranca de nuevo (la próxima es la 1).
 UPDATE venta_secuencia SET valor = 0 WHERE id = 1;

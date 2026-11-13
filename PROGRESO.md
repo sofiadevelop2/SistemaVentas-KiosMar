@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 277: Tanda 277: limpiar_datos_de_prueba.sql usa DELETE en orden de hijas a padres y reinicia AUTO_INCREMENT, en lugar de TRUNCATE (MySQL 8 rechazaba TRUNCATE de ventas con #1701 en phpMyAdmin); probado con la revisión de claves foráneas activa, desde el estado a medias y corriéndolo dos veces.
 - 276: Tanda 276: script database/limpiar_datos_de_prueba.sql para vaciar los datos cargados y empezar con la misma base (deja usuarios, roles, permisos y configuración; la numeración de ventas vuelve a V-00000001); probado sobre una copia de la base de demo.
 - 275: Tanda 275: decisión registrada: regenerar schema.sql queda pospuesto hasta que el sistema se instale en otra PC o se venda; para la defensa se usa la instalación del README, ya verificada. Sin cambios de código.
 - 274: Tanda 274: el ajuste masivo de precios guarda los precios y su auditoría (con los precios anteriores) en una sola transacción; si la auditoría falla, ningún precio cambia (diagnóstico F3-01 completo).
