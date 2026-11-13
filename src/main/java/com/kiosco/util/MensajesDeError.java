@@ -17,7 +17,23 @@ public final class MensajesDeError {
         + "Revisá que MySQL esté iniciado (WampServer en verde) y volvé a intentar.\n"
         + "Lo que estabas haciendo NO se guardó; si era una venta, el carrito sigue cargado.";
 
+    /**
+     * Se agrega al "No se pudo …" de una falla técnica (no de conexión ni de regla de negocio).
+     * El texto de Hibernate o del driver no le sirve al cajero y puede mostrar nombres internos
+     * (usuario de la base, tablas, columnas); completo queda en {@code ~/.kiosco-sistema/logs/kiosco.log}.
+     */
+    public static final String DETALLE_EN_EL_REGISTRO = "El detalle quedó en el registro del sistema.";
+
     private MensajesDeError() {}
+
+    /**
+     * Texto para una falla técnica: qué no se pudo hacer, sin el mensaje de la excepción.
+     *
+     * @param accion en infinitivo y minúscula: "guardar la venta", "buscar el producto"
+     */
+    public static String fallaTecnica(String accion) {
+        return "No se pudo " + accion + ".\n\n" + DETALLE_EN_EL_REGISTRO;
+    }
 
     /**
      * Texto para un rechazo por permiso. Con la base caída, {@code GestorDePermisos} no puede

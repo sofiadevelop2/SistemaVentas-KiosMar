@@ -86,4 +86,35 @@ public class VentaPresenterReglasTest {
 
         assertEquals(List.of(regla), errores);
     }
+
+    /**
+     * Una falla técnica al guardar la venta (por ejemplo una restricción de la base): el cajero
+     * ve "No se pudo guardar la venta" sin el texto de Hibernate, que puede nombrar tablas.
+     */
+    @Test
+    public void fallaTecnica_noMuestraElTextoDeHibernate() {
+        cobrarCon(new VentaServiceQueRechaza(new javax.persistence.PersistenceException(
+            "could not execute statement: Duplicate entry '7' for key 'ventas.uq_numero_venta'")));
+
+        assertEquals(List.of("No se pudo guardar la venta.\n\nEl detalle quedó en el registro del sistema."), errores);
+    }
+
+    /** ClienteService que rechaza el alta con la excepción indicada. */
+    private static final class ClienteServiceQueRechaza extends com.kiosco.service.ClienteService {
+        private final RuntimeException rechazo;
+        ClienteServiceQueRechaza(RuntimeException rechazo) { this.rechazo = rechazo; }
+        @Override public com.kiosco.model.Cliente save(com.kiosco.model.Cliente c, Usuario u) { throw rechazo; }
+    }
+
+    /** Alta de cliente desde el POS con una regla incumplida: el motivo se ve tal cual. */
+    @Test
+    public void altaDeClienteConRegla_muestraElMotivoTalCual() {
+        String regla = "Ya existe un cliente con ese DNI.";
+        VentaPresenter presenter = new VentaPresenter(vista(), new Usuario(), null, null,
+            new ClienteServiceQueRechaza(new IllegalArgumentException(regla)), null);
+
+        presenter.guardarNuevoClienteYSetear(new com.kiosco.model.Cliente());
+
+        assertEquals(List.of(regla), errores);
+    }
 }

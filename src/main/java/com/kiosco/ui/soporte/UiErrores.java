@@ -1,12 +1,12 @@
 package com.kiosco.ui.soporte;
 
+import com.kiosco.constants.SinPermisoException;
 import com.kiosco.infra.HibernateUtil;
+import com.kiosco.util.MensajesDeError;
+
 import java.awt.Component;
 
 import javax.swing.JOptionPane;
-
-import com.kiosco.constants.SinPermisoException;
-import com.kiosco.util.MensajesDeError;
 
 /**
  * Punto único para avisarle al usuario que algo falló.
@@ -33,8 +33,10 @@ import com.kiosco.util.MensajesDeError;
  * hubiera roto.
  * <p>
  * Si la causa es una base de datos inalcanzable, el mensaje técnico se reemplaza por uno en
- * lenguaje llano (ver {@link MensajesDeError#siEsFalloDeConexion}). El detalle completo, con el
- * rastro de la excepción, queda siempre en el log.
+ * lenguaje llano (ver {@link MensajesDeError#siEsFalloDeConexion}). Cualquier otra falla técnica
+ * se muestra como "No se pudo …" sin el texto de la excepción, que no le sirve al usuario y puede
+ * nombrar tablas o el usuario de la base. El detalle completo, con el rastro de la excepción,
+ * queda siempre en el log.
  */
 public final class UiErrores {
 
@@ -64,7 +66,7 @@ public final class UiErrores {
         log.error("Fallo al {}: {}", accion, detalle(e), e);
         String mensajeConexion = MensajesDeError.siEsFalloDeConexion(e);
         JOptionPane.showMessageDialog(padre,
-            mensajeConexion != null ? mensajeConexion : "No se pudo " + accion + ".\n\n" + detalle(e),
+            mensajeConexion != null ? mensajeConexion : MensajesDeError.fallaTecnica(accion),
             "Error", JOptionPane.ERROR_MESSAGE);
     }
 
@@ -93,7 +95,8 @@ public final class UiErrores {
         log.warn("No se pudieron cargar {}: {}", queSeCargaba, detalle(e), e);
         String mensajeConexion = MensajesDeError.siEsFalloDeConexion(e);
         JOptionPane.showMessageDialog(padre,
-            mensajeConexion != null ? mensajeConexion : "No se pudieron cargar " + queSeCargaba + ".\n\n" + detalle(e),
+            mensajeConexion != null ? mensajeConexion
+                : "No se pudieron cargar " + queSeCargaba + ".\n\n" + MensajesDeError.DETALLE_EN_EL_REGISTRO,
             "Error", JOptionPane.ERROR_MESSAGE);
     }
 
@@ -117,9 +120,8 @@ public final class UiErrores {
     }
 
     /**
-     * Mensaje del error para mostrarle al usuario. Si la excepción no trae mensaje,
-     * en lugar de "null" se indica al menos de qué tipo fue, que es lo que el usuario
-     * puede informar al pedir ayuda.
+     * Mensaje del error para el log. Si la excepción no trae mensaje, en lugar de "null" se
+     * indica al menos de qué tipo fue.
      */
     private static String detalle(Exception e) {
         String msg = e.getMessage();

@@ -74,15 +74,16 @@ public class VentaPresenterSinConexionTest {
         assertEquals("Durante la pausa no se vuelve a esperar a la base", 1, productos.consultas);
     }
 
+    /** Otra falla técnica: se dice qué no se pudo hacer, sin el texto de la base (queda en el log). */
     @Test
-    public void otroErrorDeBase_seMuestraConSuDetalle() {
+    public void otroErrorDeBase_seMuestraSinElTextoTecnico() {
         ProductoServiceSinBase productos = new ProductoServiceSinBase(new SQLException("Tabla dañada", "HY000"));
         VentaPresenter presenter = new VentaPresenter(vista(), new Usuario(), null, productos, null, null);
 
         presenter.buscarProductos("c");
 
         assertEquals(1, errores.size());
-        assertEquals("No se pudo buscar el producto: Tabla dañada", errores.get(0));
+        assertEquals("No se pudo buscar el producto.\n\nEl detalle quedó en el registro del sistema.", errores.get(0));
     }
 
     /** VentaService con la base caída: el ping falla y cuenta si se intentó guardar igual. */

@@ -370,7 +370,7 @@ public class LoginFrame extends JFrame {
             log.error("Fallo técnico al autenticar al usuario '{}': {}",
                     user, e.getMessage(), e);
             String mensajeConexion = MensajesDeError.siEsFalloDeConexion(e);
-            Avisos.error(this, mensajeConexion != null ? mensajeConexion : "Error técnico: " + e.getMessage());
+            Avisos.error(this, mensajeConexion != null ? mensajeConexion : MensajesDeError.fallaTecnica("ingresar"));
         }
     }
 

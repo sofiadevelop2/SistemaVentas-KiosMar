@@ -116,7 +116,7 @@ public class VentaPresenter {
             ultimoFalloConexion = 0;
             return encontrados;
         } catch (SQLException e) {
-            mostrarErrorDeBase("No se pudo buscar el producto: ", e, true);
+            mostrarErrorDeBase("buscar el producto", e, true);
             return java.util.List.of();
         }
     }
@@ -181,7 +181,7 @@ public class VentaPresenter {
             actualizarVista();
             
         } catch (SQLException e) {
-             mostrarErrorDeBase("No se pudo consultar la cuenta del cliente: ", e, false);
+             mostrarErrorDeBase("consultar la cuenta del cliente", e, false);
         }
     }
 
@@ -195,8 +195,12 @@ public class VentaPresenter {
         try {
             Cliente guardado = clienteService.save(cliente, usuarioActual);
             setClienteEnVenta(guardado);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            view.mostrarError(ex.getMessage());   // regla de negocio: DNI repetido, dato inválido
+        } catch (com.kiosco.constants.SinPermisoException ex) {
+            view.mostrarError(MensajesDeError.sinPermiso(ex, ventaService.hayConexion()));
         } catch (Exception ex) {
-            mostrarErrorDeBase("No se pudo guardar el cliente: ", ex, false);
+            mostrarErrorDeBase("guardar el cliente", ex, false);
         }
     }
 
@@ -208,7 +212,7 @@ public class VentaPresenter {
             ultimoFalloConexion = 0;
             return encontrados;
         } catch (SQLException e) {
-            mostrarErrorDeBase("No se pudo buscar el cliente: ", e, true);
+            mostrarErrorDeBase("buscar el cliente", e, true);
             return java.util.List.of();
         }
     }
@@ -326,8 +330,9 @@ public class VentaPresenter {
      *       incumplida (caja cerrada, descuento mayor al subtotal...). Se muestra el mensaje tal
      *       cual y no va al log: no es una falla, el cajero lo corrige. Es el mismo criterio que
      *       {@code UiErrores} usa en el resto de las pantallas.</li>
-     *   <li>{@code SQLException}: la venta no se guardó por un problema de base de datos; se deja en el log.</li>
-     *   <li>Cualquier otra excepción: error inesperado, también al log.</li>
+     *   <li>Cualquier otra excepción ({@code SQLException} o de Hibernate): la venta no se
+     *       guardó. Va al log; el cajero ve el aviso de conexión o "No se pudo guardar la venta",
+     *       sin el texto técnico.</li>
      * </ul>
      * Si el service falla, la venta en curso no se reinicia (solo se reinicia tras un éxito),
      * así el cajero puede corregir y reintentar. La transacción del service hace rollback
@@ -389,18 +394,13 @@ public class VentaPresenter {
         // Regla de negocio incumplida (caja cerrada, descuento mayor al subtotal...): el
         // mensaje del service ya dice qué corregir.
         view.mostrarError(e.getMessage());
-    } catch (SQLException e) {
-        // La venta no se guardó: es lo más grave que puede pasar en el POS, por eso se
-        // deja en el log. Se registra el número de venta para rastrearla, no el detalle
-        // del carrito ni los datos del cliente.
-        log.error("Fallo de base de datos al guardar la venta {}: {}",
-                ventaParaLog(), e.getMessage(), e);
-        mostrarErrorDeBase("Error de base de datos al guardar: ", e, false);
     } catch (Exception e) {
-        log.error("Error inesperado al finalizar la venta {}: {}",
-                ventaParaLog(), e.getMessage(), e);
-        // Una caída de la base también puede llegar como RuntimeException de Hibernate.
-        mostrarErrorDeBase("Error crítico: ", e, false);
+        // La venta no se guardó (SQLException, o RuntimeException de Hibernate): es lo más
+        // grave que puede pasar en el POS, por eso se deja en el log. Se registra el número de
+        // venta para rastrearla, no el detalle del carrito ni los datos del cliente.
+        log.error("No se pudo guardar la venta {}: {}", ventaParaLog(), e.getMessage(), e);
+        String sinConexion = MensajesDeError.siEsFalloDeConexion(e);
+        view.mostrarError(sinConexion != null ? sinConexion : MensajesDeError.fallaTecnica("guardar la venta"));
     }
     }
 
@@ -420,21 +420,22 @@ public class VentaPresenter {
     }
 
     /**
-     * Muestra una falla al consultar o guardar. Si la causa es que la base no responde, en
-     * lugar del texto técnico se muestra el aviso en castellano (ver {@code UiErrores}); el
-     * detalle queda en el log.
+     * Muestra una falla al consultar o guardar, sin el texto técnico de la excepción: si la
+     * base no responde, el aviso de conexión; si es otra falla, "No se pudo …" (ver
+     * {@code MensajesDeError.fallaTecnica}). El detalle queda en el log.
      *
-     * @param prefijo    qué no se pudo hacer, para los errores que no son de conexión
+     * @param accion     qué no se pudo hacer, en infinitivo: "buscar el producto"
      * @param esBusqueda si es una búsqueda por tecla: el aviso de conexión se muestra una sola
      *                   vez por corte (no uno por letra) y se pausa la búsqueda
      */
-    private void mostrarErrorDeBase(String prefijo, Exception e, boolean esBusqueda) {
+    private void mostrarErrorDeBase(String accion, Exception e, boolean esBusqueda) {
         String sinConexion = MensajesDeError.siEsFalloDeConexion(e);
         if (sinConexion == null) {
-            view.mostrarError(prefijo + e.getMessage());
+            log.error("No se pudo {}: {}", accion, e.getMessage(), e);
+            view.mostrarError(MensajesDeError.fallaTecnica(accion));
             return;
         }
-        log.warn("Sin conexión con la base ({}): {}", prefijo.trim(), e.getMessage());
+        log.warn("Sin conexión con la base ({}): {}", accion, e.getMessage());
         if (esBusqueda) {
             boolean yaAvisado = ultimoFalloConexion != 0;
             ultimoFalloConexion = System.currentTimeMillis();
