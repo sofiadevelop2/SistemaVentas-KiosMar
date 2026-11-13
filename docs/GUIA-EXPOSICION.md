@@ -780,6 +780,7 @@ hallazgo clasificado por severidad. Está completo en `docs/diagnostico/fase-N.m
 | 3 | Seguridad | 8 (4 MEDIA, 4 BAJA), ninguno grave | Pendientes, ver 7.3 |
 | 4 | Capas y diseño | 9 (2 MEDIA, 7 BAJA): sin ciclos entre paquetes; los 4 flujos de plata siguen el mismo esquema | Los 2 MEDIA: signo de los movimientos de caja en un solo lugar (257) y ciclo entre services cortado (258) |
 | 5 | Rendimiento con 3 años de datos (medido: 164.000 ventas) | 5 (1 MEDIA, 4 BAJA): POS, COBRAR y caja abierta siguen debajo de 100 ms | Pendiente: Historial de Caja hace 3 consultas por turno |
+| 6 | Comentarios y nombres | 5 (1 MEDIA, 4 BAJA): Javadoc de contrato en el 99–100 % de services y DAO | Pendientes (comentarios con historia, estado de pago como texto) |
 
 Si preguntan *"¿cómo sabés que no hay errores?"*: *"No lo sé de memoria: lo medí. Cada regla se
 probó llamando al service con datos inválidos contra MySQL (texto largo, vacío, negativo, tres
