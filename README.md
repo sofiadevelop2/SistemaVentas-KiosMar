@@ -199,6 +199,12 @@ instalando desde cero en MariaDB, 2026-11-13: 22 tablas, sin errores):
 en uso: se aplican, en orden de fecha, solo las posteriores a la ultima que se
 corrio. Todas se pueden correr dos veces salvo `fk_auditoria_usuario`.
 
+**Empezar a usarlo en serio con la base que ya existe:** `database/limpiar_datos_de_prueba.sql`
+vacia todo lo cargado (ventas, caja, compras, fiado, stock, productos, categorias,
+proveedores, clientes y Logs) y deja usuarios, roles, permisos y configuracion. La
+proxima venta vuelve a ser V-00000001. Se corre como root desde phpMyAdmin, despues de
+hacer un backup.
+
 La collation `utf8mb4_spanish_ci` no es decorativa: hace que los `LIKE` de las
 busquedas por nombre no distingan mayusculas ni acentos. Con otra collation, el
 buscador de productos y clientes se comporta distinto.
