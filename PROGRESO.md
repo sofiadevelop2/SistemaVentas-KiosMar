@@ -59,7 +59,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - categoría o proveedor desactivados no se asignan a un producto.
 - **Diagnóstico por fases (noviembre 2026):** `docs/diagnostico/fase-0.md` a `fase-3.md`, con
   evidencia y severidad. Lo huérfano y las reglas de datos se corrigieron en las tandas 243–255.
-- **Tests:** 354, todos en verde.
+- **Tests:** 356, todos en verde.
 - **Documentación:** una sola guía, `docs/GUIA-EXPOSICION.md`, para la defensa.
 
 ## Pendiente
@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 257: Tanda 257: qué movimientos de caja suman o restan está en un solo lugar (TipoMovimientoCaja.ENTRAN/SALEN), usado por el cierre, la grilla, el reporte de caja y los colores (diagnóstico F4-07); verificado contra MariaDB.
 - 256: Tanda 256: documentación al día para la defensa: README (instalación verificada desde cero, entidades, consola), GUIA (reglas de baja, descuento por porcentaje, resumen del diagnóstico, mejoras pendientes) y PROGRESO.
 - 255: Tanda 255: en Clientes, el botón Eliminar/Reactivar solo aparece para quien tiene CLIENTES_ELIMINAR (el vendedor ve la lista e inactivos, pero no el botón que el service le rechaza; diagnóstico F2B-09).
 - 254: Tanda 254: largos máximos validados en los services de clientes, productos, proveedores, usuarios y compras (diagnóstico F2B-01): el mensaje nombra el campo en lugar del error técnico de la base.

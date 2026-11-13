@@ -390,14 +390,10 @@ public class CajaService {
             BigDecimal monto = m.getMonto() != null ? m.getMonto() : BigDecimal.ZERO;
             String tipo = m.getTipoMovimiento();
 
-            // Entran al cajón: ventas en efectivo e ingresos manuales. Salen: retiros, egresos
-            // y pagos a proveedores.
-            if (TipoMovimientoCaja.VENTA_EFECTIVO.equals(tipo)
-             || TipoMovimientoCaja.INGRESO.equals(tipo)) {
+            // Qué entra y qué sale del cajón lo define TipoMovimientoCaja (ENTRAN / SALEN).
+            if (TipoMovimientoCaja.entra(tipo)) {
                 saldo = saldo.add(monto);
-            } else if (TipoMovimientoCaja.RETIRO.equals(tipo)
-                    || TipoMovimientoCaja.EGRESO.equals(tipo)
-                    || TipoMovimientoCaja.PAGO_PROVEEDOR.equals(tipo)) {
+            } else if (TipoMovimientoCaja.sale(tipo)) {
                 saldo = saldo.subtract(monto);
             }
             // APERTURA y CIERRE: el saldo no cambia (ver el javadoc).

@@ -1,5 +1,7 @@
 package com.kiosco.ui.soporte;
 
+import com.kiosco.constants.TipoMovimientoCaja;
+
 import java.awt.*;
 import java.awt.event.WindowEvent;
 import java.time.LocalDate;
@@ -550,6 +552,21 @@ public final class Theme {
     }
 
     /**
+     * Color del texto para un tipo de movimiento de caja (un color por significado): verde lo que
+     * entra (venta en efectivo, ingreso), rojo lo que sale (egreso, retiro, pago a proveedor) y
+     * celeste la apertura y el cierre, que son los extremos del turno. Compara por el código
+     * guardado ("VENTA_EFECTIVO", "EGRESO", ...).
+     */
+    public static Color colorDeMovimientoCaja(String tipo) {
+        if (tipo == null) return TEXT_PRIMARY;
+        if (TipoMovimientoCaja.entra(tipo)) return TEXT_OK;       // entra plata: verde
+        if (TipoMovimientoCaja.sale(tipo)) return TEXT_DANGER;    // sale plata: rojo
+        if (TipoMovimientoCaja.APERTURA.equals(tipo) || TipoMovimientoCaja.CIERRE.equals(tipo))
+            return TEXT_INFO;                                     // extremos del turno: azul
+        return TEXT_PRIMARY;
+    }
+
+    /**
      * Devuelve {bg, fg} (fondo y texto) para un valor de estado (paleta AMELIA).
      * <p>
      * Un {@code Boolean} da verde si es true y rojo si es false. Un texto se pasa a
@@ -560,30 +577,6 @@ public final class Theme {
      *
      * @return arreglo de dos colores: posición 0 fondo, posición 1 texto
      */
-    /**
-     * Color del texto para un tipo de movimiento de caja (un color por significado): verde lo que
-     * entra (venta en efectivo, ingreso), rojo lo que sale (egreso, retiro, pago a proveedor) y
-     * celeste la apertura y el cierre, que son los extremos del turno. Compara por el código
-     * guardado ("VENTA_EFECTIVO", "EGRESO", ...).
-     */
-    public static Color colorDeMovimientoCaja(String tipo) {
-        if (tipo == null) return TEXT_PRIMARY;
-        switch (tipo) {
-            case "VENTA_EFECTIVO":
-            case "INGRESO":
-                return TEXT_OK;      // entra plata: verde
-            case "EGRESO":
-            case "RETIRO":
-            case "PAGO_PROVEEDOR":
-                return TEXT_DANGER;  // sale plata: rojo
-            case "APERTURA":
-            case "CIERRE":
-                return TEXT_INFO;    // extremos del turno: azul
-            default:
-                return TEXT_PRIMARY;
-        }
-    }
-
     public static Color[] coloresPara(Object value) {
         if (value instanceof Boolean) {
             return ((Boolean) value) ? new Color[]{BADGE_ACTIVE_BG, BADGE_ACTIVE_TEXT}

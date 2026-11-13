@@ -55,15 +55,12 @@ public class CajaMovimientoDAO {
 
     /** Ingresos del turno: ventas en efectivo + ingresos manuales. */
     public BigDecimal sumarIngresosPorTurno(Integer turnoId) throws SQLException {
-        return sumarPorTipos(turnoId,
-            List.of(TipoMovimientoCaja.VENTA_EFECTIVO, TipoMovimientoCaja.INGRESO));
+        return sumarPorTipos(turnoId, TipoMovimientoCaja.ENTRAN);
     }
 
     /** Egresos del turno: retiros + egresos + pagos a proveedor (cuadra con CuentaPagarService). */
     public BigDecimal sumarEgresosPorTurno(Integer turnoId) throws SQLException {
-        return sumarPorTipos(turnoId,
-            List.of(TipoMovimientoCaja.RETIRO, TipoMovimientoCaja.EGRESO,
-                    TipoMovimientoCaja.PAGO_PROVEEDOR));
+        return sumarPorTipos(turnoId, TipoMovimientoCaja.SALEN);
     }
 
     /**

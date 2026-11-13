@@ -255,12 +255,12 @@ public class ReporteDAO {
         String jpql = "SELECT t.id, u.nombre, u.apellido, t.fechaApertura, t.fechaCierre, t.montoApertura, t.montoCierre, "
                 + "COALESCE(SUM(CASE WHEN m.tipoMovimiento = '" + TipoMovimientoCaja.VENTA_EFECTIVO + "' THEN m.monto ELSE 0 END),0), "
                 + "COALESCE(SUM(CASE WHEN m.tipoMovimiento = '" + TipoMovimientoCaja.INGRESO + "' THEN m.monto ELSE 0 END),0), "
-                // Egresos: los TRES tipos que sacan plata del cajón (RETIRO, EGRESO y
-                // PAGO_PROVEEDOR), igual que CajaMovimientoDAO.sumarEgresosPorTurno.
+                // Egresos: los tipos que sacan plata del cajón (TipoMovimientoCaja.SALEN), la
+                // misma lista que usa el efectivo esperado del cierre. Son constantes, no texto
+                // del usuario.
                 + "COALESCE(SUM(CASE WHEN m.tipoMovimiento IN ('"
-                + TipoMovimientoCaja.RETIRO + "','"
-                + TipoMovimientoCaja.EGRESO + "','"
-                + TipoMovimientoCaja.PAGO_PROVEEDOR + "') THEN m.monto ELSE 0 END),0) "
+                + String.join("','", TipoMovimientoCaja.SALEN)
+                + "') THEN m.monto ELSE 0 END),0) "
                 + "FROM CajaTurno t JOIN t.usuario u "
                 + "LEFT JOIN CajaMovimiento m ON m.cajaTurno = t "
                 + "WHERE t.fechaApertura BETWEEN :desde AND :hasta "
