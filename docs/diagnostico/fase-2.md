@@ -331,3 +331,11 @@ documentado:
 
 **Totales:** 3 MEDIA y 3 BAJA. No hay CRÍTICA ni ALTA. Quedan 3 sospechas, una de ellas
 descartada en la práctica.
+
+---
+
+## Estado después de la tanda 268
+
+| ID | Estado |
+|---|---|
+| F2-01 | **Corregido (tanda 268).** `VentaPresenter.finalizarVenta` trata `IllegalArgumentException` igual que `IllegalStateException`: muestra el mensaje del service tal cual, no lo registra como `ERROR` y el carrito queda para corregirlo. Es el mismo criterio de `UiErrores.esReglaDeNegocio`. Test nuevo `VentaPresenterReglasTest` (2): con el código anterior falla con `but was:<[Error crítico: El descuento no puede superar el subtotal de la venta.]>`. |

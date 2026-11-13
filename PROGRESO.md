@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 268: Tanda 268: el POS muestra las reglas de negocio del service (IllegalArgumentException, por ejemplo descuento mayor al subtotal) como aviso con el mensaje tal cual, no como "Error crítico" ni como ERROR en el log (diagnóstico F2-01); test VentaPresenterReglasTest.
 - 267: Tanda 267: tests para los tres flujos críticos sin cobertura (diagnóstico F7-01): ajuste masivo de precios (redondeo, vista previa, auditoría, tope y permiso), reset de contraseña por el administrador y grilla de Control de Caja; verificados rompiendo el código a propósito. Sin cambios de producción; suite de 358 a 364.
 - 266: Tanda 266: diagnóstico Fase 8 (docs/diagnostico/fase-8.md): tabla de consolidación de los 61 hallazgos (29 corregidos, 2 documentados, 30 pendientes), top 5, orden de ataque y lista de lo que no conviene tocar. Sin cambios de código.
 - 265: Tanda 265: diagnóstico Fase 7 (docs/diagnostico/fase-7.md): cobertura por service, flujos críticos sin test, acoplamiento, radio de explosión, diferencias H2/MySQL, instalación limpia verificada y factibilidad a 12 meses. Sin cambios de código.

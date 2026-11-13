@@ -322,7 +322,10 @@ public class VentaPresenter {
      * Errores que distingue:
      * <ul>
      *   <li>{@code SinPermisoException}: el usuario no tiene permiso; no es una falla técnica.</li>
-     *   <li>{@code IllegalStateException}: regla de negocio incumplida (por ejemplo, caja cerrada).</li>
+     *   <li>{@code IllegalStateException} o {@code IllegalArgumentException}: regla de negocio
+     *       incumplida (caja cerrada, descuento mayor al subtotal...). Se muestra el mensaje tal
+     *       cual y no va al log: no es una falla, el cajero lo corrige. Es el mismo criterio que
+     *       {@code UiErrores} usa en el resto de las pantallas.</li>
      *   <li>{@code SQLException}: la venta no se guardó por un problema de base de datos; se deja en el log.</li>
      *   <li>Cualquier otra excepción: error inesperado, también al log.</li>
      * </ul>
@@ -382,8 +385,9 @@ public class VentaPresenter {
         // Falta de permiso (no es una falla técnica). Se informa por la vista
         // para no usar Swing dentro del presenter.
         view.mostrarError(MensajesDeError.sinPermiso(e, ventaService.hayConexion()));
-    } catch (IllegalStateException e) {
-        // Errores de regla de negocio (Caja cerrada, etc.)
+    } catch (IllegalStateException | IllegalArgumentException e) {
+        // Regla de negocio incumplida (caja cerrada, descuento mayor al subtotal...): el
+        // mensaje del service ya dice qué corregir.
         view.mostrarError(e.getMessage());
     } catch (SQLException e) {
         // La venta no se guardó: es lo más grave que puede pasar en el POS, por eso se

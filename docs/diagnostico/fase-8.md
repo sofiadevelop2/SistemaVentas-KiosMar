@@ -170,3 +170,4 @@ verificación mínima que las confirmaría o descartaría.
 | Orden | Estado |
 |---|---|
 | 1 — F7-01 | **Hecho (tanda 267).** 6 tests nuevos; suite de 358 a 364. |
+| 2 — F2-01 | **Hecho (tanda 268).** Un archivo de producción (`VentaPresenter`) y 2 tests; suite de 364 a 366. |
