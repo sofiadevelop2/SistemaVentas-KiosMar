@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 271: Tanda 271: el bloqueo por inactividad, la apertura de caja y el cambio de contraseña ya no muestran el texto técnico de la base: "No se pudo X." y qué revisar, en dos líneas, con el detalle en el log (F3-04 completo); la etiqueta de la apertura de caja ya no aplasta los campos.
 - 270: Tanda 270: un error técnico (no de conexión ni de regla) ya no muestra el texto de Hibernate: "No se pudo X. El detalle quedó en el registro del sistema." en UiErrores, LoginFrame y VentaPresenter, con el detalle en el log (diagnóstico F3-04); en el alta de cliente desde el POS una regla se ve tal cual.
 - 269: Tanda 269: la app no arranca con la contraseña de base de ejemplo (COMPLETAR o CAMBIAR_ESTA_PASSWORD) y dice qué cambiar (F3-07); con MySQL apagado o sin .env el login ahora abre y explica el motivo al ingresar, antes no aparecía nada (F3-09, ConfiguracionService.getString); F7-03 verificado sin cambios: schema.sql fija la collation en cada columna.
 - 268: Tanda 268: el POS muestra las reglas de negocio del service (IllegalArgumentException, por ejemplo descuento mayor al subtotal) como aviso con el mensaje tal cual, no como "Error crítico" ni como ERROR en el log (diagnóstico F2-01); test VentaPresenterReglasTest.

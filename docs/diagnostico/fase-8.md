@@ -173,3 +173,4 @@ verificación mínima que las confirmaría o descartaría.
 | 2 — F2-01 | **Hecho (tanda 268).** Un archivo de producción (`VentaPresenter`) y 2 tests; suite de 364 a 366. |
 | 3 — F3-07 + F7-03 | **Hecho (tanda 269).** La app no arranca con la contraseña de ejemplo. F7-03 no necesitó código: `schema.sql` fija la collation en cada columna (verificado). De paso se corrigió F3-09: con MySQL apagado o sin `.env` la app no mostraba nada. Ahora abre el login y explica el motivo. Suite de 366 a 368. |
 | 4 — F3-04 | **Hecho en los 3 lugares del hallazgo (tanda 270).** 4 archivos de producción y 2 tests nuevos; suite de 368 a 370. Quedan 3 pantallas chicas para la tanda 271. |
+| 4 — F3-04 (resto) | **Hecho (tanda 271).** Bloqueo por inactividad, apertura de caja y cambio de contraseña. Suite de 370 a 372. |

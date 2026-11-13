@@ -36,6 +36,18 @@ public final class MensajesDeError {
     }
 
     /**
+     * Versión corta, para la etiqueta roja de un diálogo chico: qué no se pudo hacer y, en la
+     * línea siguiente, qué revisar. Sin el texto de la excepción, que va al log.
+     *
+     * @param accion en infinitivo y minúscula: "cambiar la contraseña"
+     */
+    public static String fallaBreve(String accion, Throwable e) {
+        return "No se pudo " + accion + ".\n" + (siEsFalloDeConexion(e) != null
+            ? "Revisá que MySQL esté iniciado (WampServer en verde)."
+            : DETALLE_EN_EL_REGISTRO);
+    }
+
+    /**
      * Texto para un rechazo por permiso. Con la base caída, {@code GestorDePermisos} no puede
      * leer los permisos y niega por seguridad: sin esta verificación el usuario vería "Acción no
      * autorizada" y buscaría un problema de permisos que no existe.

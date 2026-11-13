@@ -4,6 +4,8 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.MensajesDeError;
 
 import java.awt.*;
 import java.awt.event.ActionEvent;
@@ -34,6 +36,9 @@ import javax.swing.*;
  * nada: la próxima vez vuelve a pedirlo.
  */
 public class CambiarPasswordDialog extends JDialog {
+
+    private static final org.slf4j.Logger log =
+        org.slf4j.LoggerFactory.getLogger(CambiarPasswordDialog.class);
 
     /** Service que valida la política de contraseñas y guarda el hash nuevo. */
     private final UsuarioService usuarioService;
@@ -158,10 +163,11 @@ public class CambiarPasswordDialog extends JDialog {
             usuarioActualizado = usuarioService.cambiarPasswordPropia(usuario, actual, nueva);
             Avisos.exito(this, "Contraseña actualizada.");
             dispose();
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException | IllegalStateException ex) {
             lblError.setText(ex.getMessage());
         } catch (Exception ex) {
-            lblError.setText("Error al cambiar la contraseña: " + ex.getMessage());
+            log.error("No se pudo cambiar la contraseña de {}: {}", usuario.getUsername(), ex.getMessage(), ex);
+            lblError.setText(UiErrores.paraEtiqueta(MensajesDeError.fallaBreve("cambiar la contraseña", ex)));
         }
     }
 

@@ -204,4 +204,33 @@ public class BloqueoInactividadTest {
             SwingUtilities.invokeAndWait(() -> ventana[0].dispose());
         }
     }
+
+    /** UsuarioService cuya base falla con la excepción indicada. */
+    private static UsuarioService servicioQueFalla(RuntimeException falla) {
+        return new UsuarioService() {
+            @Override public Usuario autenticar(String username, String password) { throw falla; }
+        };
+    }
+
+    /** Una falla técnica no muestra el texto de Hibernate: dice qué pasó y que el detalle está en el log. */
+    @Test
+    public void verificar_fallaTecnica_noMuestraElTextoDeLaBase() {
+        Usuario u = new Usuario();
+        u.setUsername("cajera");
+        String mensaje = BloqueoInactividad.verificar(servicioQueFalla(new javax.persistence.PersistenceException(
+            "could not extract ResultSet: Table 'kiosco_ventas.usuarios' doesn't exist")), u, "algo");
+
+        assertEquals("No se pudo verificar la contraseña.\nEl detalle quedó en el registro del sistema.", mensaje);
+    }
+
+    /** Con la base caída, el mensaje dice qué revisar. */
+    @Test
+    public void verificar_sinConexion_diceQueRevisarMySQL() {
+        Usuario u = new Usuario();
+        u.setUsername("cajera");
+        String mensaje = BloqueoInactividad.verificar(servicioQueFalla(new RuntimeException("sin base",
+            new java.sql.SQLException("Communications link failure", "08S01"))), u, "algo");
+
+        assertEquals("No se pudo verificar la contraseña.\nRevisá que MySQL esté iniciado (WampServer en verde).", mensaje);
+    }
 }

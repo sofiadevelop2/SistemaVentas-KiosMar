@@ -9,6 +9,7 @@ import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.Formato;
+import com.kiosco.util.MensajesDeError;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -53,7 +54,10 @@ import javax.swing.Timer;
  * {@link #isCajaAbierta()} para saber si quedó una caja operativa.
  */
 public class AperturaCajaDialog extends JDialog {
-    
+
+    private static final org.slf4j.Logger log =
+        org.slf4j.LoggerFactory.getLogger(AperturaCajaDialog.class);
+
     /** Service que sabe si hay turno abierto y que lo abre; aplica permisos y validaciones. */
     private final CajaService cajaService;
 
@@ -203,7 +207,8 @@ public class AperturaCajaDialog extends JDialog {
                 txtMontoApertura.requestFocus();
             }
         } catch (SQLException ex) {
-            lblEstado.setText("Error al verificar estado de caja: " + ex.getMessage());
+            log.error("No se pudo verificar el estado de la caja: {}", ex.getMessage(), ex);
+            lblEstado.setText(UiErrores.paraEtiqueta(MensajesDeError.fallaBreve("verificar el estado de la caja", ex)));
             lblEstado.setForeground(Theme.TEXT_DANGER);
         }
     }

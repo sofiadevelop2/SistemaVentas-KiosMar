@@ -120,6 +120,16 @@ public final class UiErrores {
     }
 
     /**
+     * Texto para una etiqueta (JLabel): si trae saltos de línea, se muestra en varias líneas
+     * (un JLabel ignora el "\n"). Si no, queda igual.
+     */
+    public static String paraEtiqueta(String texto) {
+        if (texto == null || !texto.contains("\n")) return texto;
+        String seguro = texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return "<html>" + seguro.replace("\n", "<br>") + "</html>";
+    }
+
+    /**
      * Mensaje del error para el log. Si la excepción no trae mensaje, en lugar de "null" se
      * indica al menos de qué tipo fue.
      */

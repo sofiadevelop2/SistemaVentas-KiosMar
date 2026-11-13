@@ -3,6 +3,8 @@ package com.kiosco.ui;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.UsuarioService;
 import com.kiosco.ui.soporte.Theme;
+import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.MensajesDeError;
 
 import java.awt.*;
 import java.awt.event.AWTEventListener;
@@ -35,6 +37,9 @@ import javax.swing.*;
  * (0 significa que no se usa). Todo se maneja en el EDT (el hilo de la interfaz de Swing).
  */
 public class BloqueoInactividad {
+
+    private static final org.slf4j.Logger log =
+        org.slf4j.LoggerFactory.getLogger(BloqueoInactividad.class);
 
     /** Ventana principal: se usa de dueña del diálogo y para copiar su posición y tamaño. */
     private final JFrame ventana;
@@ -153,7 +158,7 @@ public class BloqueoInactividad {
             if (error == null) {
                 d.dispose();
             } else {
-                lblError.setText(error);
+                lblError.setText(UiErrores.paraEtiqueta(error));
                 txtPass.setText("");
                 txtPass.requestFocusInWindow();
             }
@@ -197,8 +202,11 @@ public class BloqueoInactividad {
             return (u != null && u.getId().equals(usuario.getId())) ? null : "Contraseña incorrecta.";
         } catch (IllegalArgumentException e) {
             return "Contraseña incorrecta.";
+        } catch (IllegalStateException e) {
+            return e.getMessage();   // cuenta bloqueada por intentos fallidos
         } catch (Exception e) {
-            return e.getMessage() != null ? e.getMessage() : "No se pudo verificar la contraseña.";
+            log.error("No se pudo verificar la contraseña de {}: {}", usuario.getUsername(), e.getMessage(), e);
+            return MensajesDeError.fallaBreve("verificar la contraseña", e);
         }
     }
 }
