@@ -1,12 +1,13 @@
 package com.kiosco.ui;
 
 import com.kiosco.constants.AccionAuditoria;
+import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Categoria;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Usuario;
-import com.kiosco.service.AuditoriaService;
 import com.kiosco.service.CategoriaService;
 import com.kiosco.service.ProductoService;
+import com.kiosco.service.ReporteService;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.BarraResumen;
 import com.kiosco.ui.soporte.FilaDeControles;
@@ -19,12 +20,8 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.io.Writer;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -82,8 +79,8 @@ public class ReporteStockFrame extends JInternalFrame {
     private final ProductoService productoService;
     /** Origen de las categorías para el combo de filtro. */
     private final CategoriaService categoriaService;
-    /** Registra en la auditoría cada exportación. */
-    private final AuditoriaService auditoriaService;
+    /** Exige el permiso de exportar, escribe el archivo y lo registra en la auditoría. */
+    private final ReporteService reporteService;
     /** Usuario con la sesión iniciada; figura como autor en la auditoría. */
     private final Usuario usuarioActual;
 
@@ -115,7 +112,7 @@ public class ReporteStockFrame extends JInternalFrame {
         this.usuarioActual = usuarioActual;
         this.productoService = new ProductoService();
         this.categoriaService = new CategoriaService();
-        this.auditoriaService = new AuditoriaService();
+        this.reporteService = new ReporteService();
 
         construirPantalla();
         cargarDatos();
@@ -480,11 +477,25 @@ public class ReporteStockFrame extends JInternalFrame {
     }
     
     private void alExportarCsv(ActionEvent e) {
-        exportarCSV();
+        if (puedeExportar()) exportarCSV();
     }
     
     private void alExportarTxt(ActionEvent e) {
-        exportarTXT();
+        if (puedeExportar()) exportarTXT();
+    }
+
+    /**
+     * Pregunta el permiso REPORTES_EXPORTAR antes de abrir el selector de archivo, para no
+     * hacer elegir un destino en vano. {@code ReporteService.exportar} lo vuelve a exigir.
+     */
+    private boolean puedeExportar() {
+        try {
+            reporteService.exigirExportar(usuarioActual);
+            return true;
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
+            return false;
+        }
     }
     
     /**
@@ -519,19 +530,13 @@ public class ReporteStockFrame extends JInternalFrame {
                     }
                     csv.append(CsvUtil.fila(fila));
                 }
-                CsvUtil.escribir(fileChooser.getSelectedFile().toPath(), csv.toString());
+                reporteService.exportar(usuarioActual, AccionAuditoria.EXPORTAR_REPORTE_STOCK_CSV,
+                    "Reporte de stock | " + tableModel.getRowCount() + " fila(s)",
+                    fileChooser.getSelectedFile().toPath(), csv.toString());
 
-                // Auditoría
-                auditoriaService.registrarAccion(
-                    usuarioActual,
-                    AccionAuditoria.EXPORTAR_REPORTE_STOCK_CSV,
-                    "reporte_stock",
-                    "Exportación de reporte de stock a CSV"
-                );
-                
                 Avisos.exito(this, "Reporte exportado exitosamente");
                     
-            } catch (IOException ex) {
+            } catch (IOException | RuntimeException ex) {
                 UiErrores.operacion(this, "exportar el reporte a CSV", ex);
             }
         }
@@ -553,25 +558,25 @@ public class ReporteStockFrame extends JInternalFrame {
             LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".txt"));
         
         if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-            try (Writer writer = new OutputStreamWriter(
-                    new FileOutputStream(fileChooser.getSelectedFile()), StandardCharsets.UTF_8)) {
-                // Escribir encabezado
-                writer.write("REPORTE DE STOCK\n");
-                writer.write("Fecha: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")) + "\n");
-                writer.write("Filtros aplicados: " + describirFiltros() + "\n");
-                writer.write("\n");
+            try {
+                StringBuilder txt = new StringBuilder();
+                // Encabezado
+                txt.append("REPORTE DE STOCK\n");
+                txt.append("Fecha: ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"))).append("\n");
+                txt.append("Filtros aplicados: ").append(describirFiltros()).append("\n");
+                txt.append("\n");
                 
-                // Escribir estadísticas
-                writer.write("ESTADISTICAS\n");
-                for (String linea : lineasEstadisticas) writer.write(linea + "\n");
-                writer.write("\n");
+                // Estadísticas
+                txt.append("ESTADISTICAS\n");
+                for (String linea : lineasEstadisticas) txt.append(linea).append("\n");
+                txt.append("\n");
                 
-                // Escribir encabezados de tabla
-                writer.write(String.format("%-5s %-15s %-30s %-20s %-10s %-10s %-10s %-12s %-15s %-12s %-10s\n",
+                // Encabezados de tabla
+                txt.append(String.format("%-5s %-15s %-30s %-20s %-10s %-10s %-10s %-12s %-15s %-12s %-10s\n",
                     "ID", "Código", "Nombre", "Categoría", "Stock", "Mínimo", "Máximo", "Precio", "Valor Total", "Vencimiento", "Estado"));
-                writer.write("-".repeat(150) + "\n");
+                txt.append("-".repeat(150)).append("\n");
                 
-                // Escribir datos
+                // Datos
                 for (int i = 0; i < tableModel.getRowCount(); i++) {
                     String row = String.format("%-5d %-15s %-30s %-20s %-10d %-10d %-10d $%-11.2f $%-14.2f %-12s %-10s",
                         (Integer) tableModel.getValueAt(i, 0),
@@ -586,20 +591,17 @@ public class ReporteStockFrame extends JInternalFrame {
                         (String) tableModel.getValueAt(i, 9),
                         (String) tableModel.getValueAt(i, 10)
                     );
-                    writer.write(row + "\n");
+                    txt.append(row).append("\n");
                 }
-                
-                // Auditoría
-                auditoriaService.registrarAccion(
-                    usuarioActual,
-                    AccionAuditoria.EXPORTAR_REPORTE_STOCK_TXT,
-                    "reporte_stock",
-                    "Archivo: " + fileChooser.getSelectedFile().getName()
-                );
+
+                // ReporteService lo escribe (UTF-8) y lo registra en la auditoría.
+                reporteService.exportar(usuarioActual, AccionAuditoria.EXPORTAR_REPORTE_STOCK_TXT,
+                    "Reporte de stock | " + tableModel.getRowCount() + " fila(s)",
+                    fileChooser.getSelectedFile().toPath(), txt.toString());
                 
                 Avisos.exito(this, "Reporte exportado exitosamente");
                     
-            } catch (IOException ex) {
+            } catch (IOException | RuntimeException ex) {
                 UiErrores.operacion(this, "exportar el reporte a TXT", ex);
             }
         }

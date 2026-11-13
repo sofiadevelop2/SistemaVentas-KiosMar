@@ -1,7 +1,7 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.FormaPago;
-import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Producto;
 import com.kiosco.model.ReporteCajaTurnoItem;
@@ -11,7 +11,6 @@ import com.kiosco.model.Usuario;
 import com.kiosco.service.ConfiguracionService;
 import com.kiosco.service.ProductoService;
 import com.kiosco.service.ReporteService;
-import com.kiosco.service.UsuarioService;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.TareaEnSegundoPlano;
 import com.kiosco.ui.soporte.Theme;
@@ -762,10 +761,11 @@ public class ReportesFrame extends JInternalFrame {
      */
     private void exportarTablaActual() {
         // Exportar saca datos del sistema: exige REPORTES_EXPORTAR, aparte de poder ver reportes.
-        if (!new UsuarioService().tienePermiso(usuarioActual,
-                Permisos.REPORTES_EXPORTAR)) {
-            UiErrores.sinPermiso(this, new SinPermisoException(
-                Permisos.REPORTES_EXPORTAR, "No tiene permiso para exportar reportes."));
+        // Se pregunta antes del selector de archivo; ReporteService.exportar lo vuelve a exigir.
+        try {
+            reporteService.exigirExportar(usuarioActual);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
             return;
         }
         JTable table = getTablaActual();
@@ -787,11 +787,25 @@ public class ReportesFrame extends JInternalFrame {
         }
 
         try {
-            String csv = toCsv(table);
-            CsvUtil.escribir(path, csv);
+            reporteService.exportar(usuarioActual, AccionAuditoria.EXPORTAR_REPORTE_CSV,
+                tituloDeLaTablaActual() + " | " + table.getRowCount() + " fila(s)", path, toCsv(table));
             Avisos.info(this, "Exportado: " + path);
         } catch (Exception ex) {
             UiErrores.operacion(this, "exportar el reporte", ex);
+        }
+    }
+
+    /** Nombre del reporte que se ve, para el encabezado al imprimir y para la auditoría. */
+    private String tituloDeLaTablaActual() {
+        switch (tabs.getSelectedIndex()) {
+            case TAB_VENTAS:
+                return "Reporte de Ventas - " + tabsVentas.getTitleAt(tabsVentas.getSelectedIndex());
+            case TAB_CAJA:
+                return "Reporte de Caja";
+            case TAB_RENTABILIDAD:
+                return "Reporte de Rentabilidad";
+            default:
+                return "Reporte de Fiado";
         }
     }
 
@@ -834,26 +848,12 @@ public class ReportesFrame extends JInternalFrame {
             return;
         }
 
-        String titulo = "Reportes";
-        int tab = tabs.getSelectedIndex();
-        switch (tab) {
-            case TAB_VENTAS:
-                titulo = "Reporte de Ventas - " + tabsVentas.getTitleAt(tabsVentas.getSelectedIndex());
-                break;
-            case TAB_CAJA:
-                titulo = "Reporte de Caja";
-                break;
-            case TAB_RENTABILIDAD:
-                titulo = "Reporte de Rentabilidad";
-                break;
-            default:
-                titulo = "Reporte de Fiado";
-                break;
-        }
-
+        String titulo = tituloDeLaTablaActual();
         try {
             boolean ok = table.print(JTable.PrintMode.FIT_WIDTH, new MessageFormat(titulo), new MessageFormat("Página {0}"));
-            if (!ok) {
+            if (ok) {
+                reporteService.registrarImpresion(usuarioActual, titulo + " | " + table.getRowCount() + " fila(s)");
+            } else {
                 Avisos.info(this, "Impresión cancelada");
             }
         } catch (Exception ex) {

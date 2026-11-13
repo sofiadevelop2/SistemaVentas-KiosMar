@@ -80,6 +80,8 @@ public enum AccionAuditoria {
     CAMBIO_CONFIGURACION("cambió la configuración"),
     EXPORTAR_REPORTE_STOCK_CSV("exportó el reporte de stock a CSV"),
     EXPORTAR_REPORTE_STOCK_TXT("exportó el reporte de stock a texto"),
+    EXPORTAR_REPORTE_CSV("exportó un reporte a CSV"),
+    IMPRIMIR_REPORTE("imprimió un reporte"),
 
     // Solo en registros de versiones anteriores del sistema: ya no se escriben, pero las
     // filas viejas de la base tienen que seguir leyéndose bien en Logs.

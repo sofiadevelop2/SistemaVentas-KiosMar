@@ -1,5 +1,6 @@
 package com.kiosco.service;
 
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import com.kiosco.dao.ReporteDAO;
@@ -7,6 +8,12 @@ import com.kiosco.model.ReporteCajaTurnoItem;
 import com.kiosco.model.ReporteMorosoItem;
 import com.kiosco.model.ReporteVentaItem;
 import com.kiosco.model.Usuario;
+import com.kiosco.util.CsvUtil;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,10 +40,13 @@ public class ReporteService {
     private final ReporteDAO reporteDAO;
     /** Verifica los permisos del usuario. */
     private final UsuarioService usuarioService;
+    /** Deja constancia de cada exportación e impresión. */
+    private final AuditoriaService auditoriaService;
 
     public ReporteService() {
         this.reporteDAO = new ReporteDAO();
         this.usuarioService = new UsuarioService();
+        this.auditoriaService = new AuditoriaService();
     }
 
     /**
@@ -162,6 +172,52 @@ public class ReporteService {
     public List<ReporteVentaItem> fiadoAging(Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
         return reporteDAO.fiadoAging();
+    }
+
+    /**
+     * Corta con {@code SinPermisoException} si el usuario no puede exportar. Las pantallas lo
+     * llaman antes de abrir el selector de archivo, para no hacer elegir un destino en vano;
+     * {@link #exportar} lo vuelve a exigir igual.
+     */
+    public void exigirExportar(Usuario usuario) {
+        usuarioService.exigirPermiso(usuario, Permisos.REPORTES_EXPORTAR,
+            "No tiene permiso para exportar reportes.");
+    }
+
+    /**
+     * Guarda un reporte en un archivo y deja constancia en la auditoría: quién, qué reporte,
+     * cuántas filas y con qué nombre de archivo. Exportar saca datos del negocio fuera del
+     * sistema, por eso exige REPORTES_EXPORTAR acá y no solo en la pantalla.
+     * <p>
+     * Un {@code .csv} se escribe con {@code CsvUtil} (UTF-8 con BOM, para que Excel respete
+     * las tildes); cualquier otro archivo, en UTF-8 sin BOM.
+     *
+     * @param accion  qué se exportó, para la auditoría (por ejemplo {@code EXPORTAR_REPORTE_CSV})
+     * @param detalle descripción para la auditoría: "Reporte de Ventas - Por día | 31 fila(s)"
+     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_EXPORTAR
+     * @throws IOException         si no se pudo escribir el archivo (en ese caso no se audita)
+     */
+    public void exportar(Usuario usuario, AccionAuditoria accion, String detalle,
+                         Path destino, String contenido) throws IOException {
+        exigirExportar(usuario);
+        if (destino.toString().toLowerCase().endsWith(".csv")) {
+            CsvUtil.escribir(destino, contenido);
+        } else {
+            Files.writeString(destino, contenido, StandardCharsets.UTF_8);
+        }
+        auditoriaService.registrarAccion(usuario, accion, "reportes",
+            detalle + " | Archivo: " + destino.getFileName());
+    }
+
+    /**
+     * Deja constancia de que se imprimió un reporte. Imprimir también saca los datos del
+     * sistema (en papel), así que se registra igual que una exportación. No pide un permiso
+     * aparte: quien puede ver el reporte lo puede imprimir, como hasta ahora.
+     *
+     * @param detalle qué se imprimió: "Reporte de Caja | 12 fila(s)"
+     */
+    public void registrarImpresion(Usuario usuario, String detalle) {
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.IMPRIMIR_REPORTE, "reportes", detalle);
     }
 
     /**

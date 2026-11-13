@@ -87,4 +87,57 @@ public class ReporteYBackupServiceTest {
         String[] creados = carpeta.list();
         assertEquals("No se escribió ningún archivo", 0, creados == null ? 0 : creados.length);
     }
+
+    /** Filas de auditoría de un usuario con una acción dada: {valores_nuevos} de cada una. */
+    private java.util.List<?> auditoriaDe(Usuario u, String accion) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return em.createNativeQuery("SELECT valores_nuevos FROM auditoria WHERE usuario_id = "
+                + u.getId() + " AND accion = '" + accion + "'").getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    /** Exportar escribe el archivo y deja en la auditoría qué reporte, cuántas filas y el archivo. */
+    @Test
+    public void exportar_conPermiso_escribeElArchivoYLoRegistra() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_exp");
+        java.nio.file.Path destino = Files.createTempDirectory("kiosco_exp").resolve("ventas.csv");
+
+        new ReporteService().exportar(admin, com.kiosco.constants.AccionAuditoria.EXPORTAR_REPORTE_CSV,
+            "Reporte de Ventas - Por día | 2 fila(s)", destino, "Fecha;Total\n01/11/2026;100\n");
+
+        assertTrue(Files.readString(destino).endsWith("Fecha;Total\n01/11/2026;100\n"));
+        java.util.List<?> filas = auditoriaDe(admin, "EXPORTAR_REPORTE_CSV");
+        assertEquals(1, filas.size());
+        assertEquals("Reporte de Ventas - Por día | 2 fila(s) | Archivo: ventas.csv", filas.get(0));
+    }
+
+    /** Sin REPORTES_EXPORTAR no se escribe el archivo ni queda nada en la auditoría. */
+    @Test
+    public void exportar_sinPermiso_noEscribeNiRegistra() throws Exception {
+        Usuario vendedor = crearUsuario(ROL_VENDEDOR, "vend_exp");
+        java.nio.file.Path destino = Files.createTempDirectory("kiosco_exp").resolve("ventas.csv");
+
+        try {
+            new ReporteService().exportar(vendedor, com.kiosco.constants.AccionAuditoria.EXPORTAR_REPORTE_CSV,
+                "Reporte de Ventas", destino, "x");
+            fail("Un vendedor no debía poder exportar");
+        } catch (SinPermisoException esperado) {
+            // correcto
+        }
+        assertFalse(Files.exists(destino));
+        assertTrue(auditoriaDe(vendedor, "EXPORTAR_REPORTE_CSV").isEmpty());
+    }
+
+    /** Imprimir un reporte también queda registrado. */
+    @Test
+    public void registrarImpresion_quedaEnLaAuditoria() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_imp");
+
+        new ReporteService().registrarImpresion(admin, "Reporte de Caja | 12 fila(s)");
+
+        assertEquals(java.util.List.of("Reporte de Caja | 12 fila(s)"), auditoriaDe(admin, "IMPRIMIR_REPORTE"));
+    }
 }

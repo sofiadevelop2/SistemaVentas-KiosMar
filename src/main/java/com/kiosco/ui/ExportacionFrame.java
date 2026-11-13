@@ -1,6 +1,6 @@
 package com.kiosco.ui;
 
-import com.kiosco.constants.Permisos;
+import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Cliente;
 import com.kiosco.model.CuentaCorriente;
@@ -9,7 +9,7 @@ import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
 import com.kiosco.service.CuentaCorrienteService;
 import com.kiosco.service.ProductoService;
-import com.kiosco.service.UsuarioService;
+import com.kiosco.service.ReporteService;
 import com.kiosco.service.VentaService;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.UiErrores;
@@ -60,6 +60,8 @@ public class ExportacionFrame extends JInternalFrame {
     private final CuentaCorrienteService cuentaCorrienteService;
     /** Usuario logueado; la consulta de ventas valida sus permisos. */
     private final Usuario usuarioActual;
+    /** Exige el permiso de exportar, escribe el archivo y lo registra en la auditoría. */
+    private final ReporteService reporteService = new ReporteService();
 
     /** Pestañas: Productos (0), Ventas (1) y Fiados / Cuentas (2); la pestaña activa define qué tabla se exporta. */
     private JTabbedPane tabs;
@@ -261,11 +263,12 @@ public class ExportacionFrame extends JInternalFrame {
      * lo resuelve {@code CsvUtil}, para que todas las exportaciones del sistema sean iguales.
      */
     private void exportarTablaActual() {
-        // Exportar saca datos del sistema: exige REPORTES_EXPORTAR.
-        if (!new UsuarioService().tienePermiso(usuarioActual,
-                Permisos.REPORTES_EXPORTAR)) {
-            UiErrores.sinPermiso(this, new SinPermisoException(
-                Permisos.REPORTES_EXPORTAR, "No tiene permiso para exportar reportes."));
+        // Exportar saca datos del sistema: exige REPORTES_EXPORTAR. Se pregunta antes del
+        // selector de archivo; ReporteService.exportar lo vuelve a exigir.
+        try {
+            reporteService.exigirExportar(usuarioActual);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
             return;
         }
         // 1) La pestaña activa define qué tabla se exporta.
@@ -298,8 +301,11 @@ public class ExportacionFrame extends JInternalFrame {
                     }
                     sb.append("\n");
                 }
-                // 5) Se escribe en UTF-8 con BOM para que Excel respete las tildes.
-                CsvUtil.escribir(path, sb.toString());
+                // 5) ReporteService lo escribe (UTF-8 con BOM, para que Excel respete las
+                //    tildes) y deja constancia en la auditoría.
+                reporteService.exportar(usuarioActual, AccionAuditoria.EXPORTAR_REPORTE_CSV,
+                    "Exportación - " + tabs.getTitleAt(tabs.getSelectedIndex()) + " | " + table.getRowCount() + " fila(s)",
+                    path, sb.toString());
                 Avisos.info(this, "Exportación exitosa en: " + path);
             } catch (Exception ex) { error("exportar el archivo", ex); }
         }
