@@ -162,9 +162,8 @@ public class ProductoService {
      * Resume una lista ya cargada: la usa el contador de la pantalla de Productos,
      * que tiene que reflejar los filtros que el usuario aplicó.
      *
-     * Hay dos formas de obtenerlo pero una sola definición de la cuenta (igual que en
-     * {@code CompraService.resumirSaldos}): así "productos con problema de stock" no
-     * tiene dos significados según la pantalla.
+     * Hay dos formas de obtenerlo pero una sola definición de la cuenta: así "productos con
+     * problema de stock" no tiene dos significados según la pantalla.
      *
      * EL UMBRAL sale de {@code stock_bajo_porcentaje} (por defecto 100). Con 100 avisa
      * al llegar al mínimo; con 150 avisa a la mitad de camino, antes de llegar al mínimo.
@@ -338,9 +337,9 @@ public class ProductoService {
     }
 
     /**
-     * Decide el stock que se guarda en una edición, comparando con la fila actual (ya leída y
-     * bloqueada dentro de la transacción, así ninguna venta se cuela entre la lectura y el
-     * guardado; antes se leía afuera y una venta en ese instante podía perderse).
+     * Decide el stock que se guarda en una edición, comparando con la fila actual. La fila se
+     * lee y se bloquea dentro de la transacción: si se leyera antes de abrirla, una venta hecha
+     * en ese instante quedaría pisada por el stock de la pantalla.
      */
     private static int stockAGuardar(Producto producto, Integer stockAlAbrir, int stockBase) {
         int stockPantalla = producto.getStockActual() != null ? producto.getStockActual() : 0;

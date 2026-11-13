@@ -121,9 +121,9 @@ public class HibernateUtil {
     private static volatile String modoLeido;
 
     /**
-     * Lee los datos de conexión una sola vez (el ping de COBRAR y de los permisos los pide en
-     * cada operación; antes se volvía a leer el .env del disco cada vez). Si cambia el modo
-     * (tests), se vuelven a leer.
+     * Lee los datos de conexión una sola vez y los guarda: el chequeo de conexión de COBRAR y
+     * de los permisos los pide en cada operación, y leer el .env del disco cada vez sería
+     * lento. Si cambia el modo (tests), se vuelven a leer.
      */
     private static Properties loadDbProperties() {
         String modo = String.valueOf(System.getProperty("kiosco.env"));

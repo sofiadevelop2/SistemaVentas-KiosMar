@@ -758,8 +758,8 @@ public class VentaService {
 
     /**
      * Pagos de varias ventas a la vez (una sola consulta), agrupados por venta. Lo usa el
-     * historial para mostrar la forma de pago principal de cada fila; antes la pantalla
-     * leía el DAO directamente, salteando el control de permisos.
+     * historial para mostrar la forma de pago principal de cada fila. Pasa por el service, y
+     * no directo al DAO, para que se exija el mismo permiso que el historial.
      *
      * @throws SinPermisoException si el usuario no tiene VENTAS_HISTORIAL
      */

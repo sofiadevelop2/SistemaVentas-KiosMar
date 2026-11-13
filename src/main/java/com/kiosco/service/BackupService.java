@@ -344,9 +344,8 @@ public class BackupService {
      * @throws BackupException si no se pueden leer los datos o la URL no tiene el formato esperado
      */
     private ConexionInfo leerConexion() throws BackupException {
-        // Las mismas credenciales con las que se conecta la aplicación (~/.kiosco-sistema/.env).
-        // Antes se buscaba un db.properties dentro del programa que ya no existe (las
-        // credenciales se mudaron al .env), y el respaldo fallaba siempre.
+        // Las mismas credenciales con las que se conecta la aplicación (~/.kiosco-sistema/.env):
+        // el respaldo no tiene configuración propia, así nunca queda apuntando a otra base.
         Properties props;
         try {
             props = com.kiosco.infra.HibernateUtil.propiedadesConexion();

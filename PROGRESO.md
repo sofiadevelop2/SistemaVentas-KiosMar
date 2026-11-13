@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 261: Tanda 261: comentarios de infra y services reescritos en presente (sin "antes...") y referencia rota a CompraService.resumirSaldos quitada (diagnóstico F6-01/F6-02).
 - 258: Tanda 258: se corta el ciclo UsuarioService ↔ CajaService ↔ AuditoriaService (diagnóstico F4-02): el permiso se exige con GestorDePermisos.exigir y desaparecen los dos trucos de creación perezosa.
 - 257: Tanda 257: qué movimientos de caja suman o restan está en un solo lugar (TipoMovimientoCaja.ENTRAN/SALEN), usado por el cierre, la grilla, el reporte de caja y los colores (diagnóstico F4-07); verificado contra MariaDB.
 - 256: Tanda 256: documentación al día para la defensa: README (instalación verificada desde cero, entidades, consola), GUIA (reglas de baja, descuento por porcentaje, resumen del diagnóstico, mejoras pendientes) y PROGRESO.

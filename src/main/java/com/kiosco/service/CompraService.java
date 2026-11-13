@@ -338,8 +338,8 @@ public class CompraService {
             if (producto == null) continue;
 
             int stockAnterior = producto.getStockActual();
-            // Si ya se vendió parte de lo que entró, no se puede sacar todo: antes el stock se
-            // dejaba en 0 y el movimiento registraba otra cantidad (los números no cerraban).
+            // Si ya se vendió parte de lo que entró, no se puede sacar todo: dejar el stock en 0
+            // haría que el movimiento registre una cantidad distinta de la que realmente salió.
             if (stockAnterior < d.getCantidad())
                 throw new IllegalStateException("No se puede cancelar la compra: de '" + producto.getNombre()
                     + "' entraron " + d.getCantidad() + " y quedan " + stockAnterior
