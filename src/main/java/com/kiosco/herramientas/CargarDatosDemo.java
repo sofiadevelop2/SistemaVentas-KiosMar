@@ -57,7 +57,7 @@ import java.util.Random;
  * vencimientos muestren un mes real). El día de hoy queda con la caja abierta y algunas ventas.</p>
  *
  * <p>Requisitos: una base vacía (recién creada con {@code schema.sql} o vaciada con
- * {@code database/limpiar_datos.sql}). Se niega a correr si ya hay productos, ventas, compras
+ * {@code database/limpiar_datos_de_prueba.sql}). Se niega a correr si ya hay productos, ventas, compras
  * o turnos de caja, para no ensuciar nunca una base en uso.</p>
  *
  * <p>Cómo correrla (desde la raíz del proyecto, con el .jar ya compilado):</p>
@@ -65,7 +65,8 @@ import java.util.Random;
  *   java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar ^
  *        com.kiosco.herramientas.CargarDatosDemo
  * </pre>
- * Los vendedores que crea entran con la contraseña {@value #PASSWORD_VENDEDORES}.
+ * Los usuarios que crea (una encargada y nueve vendedores) entran con la contraseña
+ * {@value #PASSWORD_VENDEDORES}.
  */
 public final class CargarDatosDemo {
 
@@ -125,7 +126,7 @@ public final class CargarDatosDemo {
         for (String tabla : new String[] {"productos", "ventas", "compras", "caja_turnos"}) {
             if (contar("SELECT COUNT(*) FROM " + tabla) > 0)
                 throw new IllegalStateException("la base ya tiene datos (" + tabla + "). Vaciala antes con "
-                    + "database/limpiar_datos.sql (solo en una base de prueba).");
+                    + "database/limpiar_datos_de_prueba.sql (solo en una base de prueba).");
         }
         admin = new UsuarioDAO().findByUsername("admin");
         if (admin == null) throw new IllegalStateException("no existe el usuario admin (¿se aplicó schema.sql?).");
@@ -136,6 +137,14 @@ public final class CargarDatosDemo {
         System.out.println("Cargando catálogo, clientes y vendedores...");
         lucia = asegurarVendedor("lucia", "Lucía", "Gómez");
         martin = asegurarVendedor("martin", "Martín", "Sosa");
+        // El resto del personal: existe y puede entrar, pero las ventas simuladas las hacen
+        // Lucía y Martín (los dos turnos de todos los días).
+        asegurarUsuario("carla", "Carla", "Benítez", ROL_ENCARGADO);
+        for (String[] v : new String[][] {{"nicolas", "Nicolás", "Duarte"}, {"florencia", "Florencia", "Ríos"},
+                {"matias", "Matías", "Giménez"}, {"camila", "Camila", "Ortiz"}, {"agustin", "Agustín", "Ramírez"},
+                {"valentina", "Valentina", "Cabrera"}, {"joaquin", "Joaquín", "Villalba"}}) {
+            asegurarVendedor(v[0], v[1], v[2]);
+        }
         cargarCatalogo();
         cargarClientes();
         fechar(primerDia.minusDays(1).atTime(18, 30));
@@ -402,7 +411,15 @@ public final class CargarDatosDemo {
 
     // ═══════════════════════════ Catálogo y personas ═══════════════════════════
 
+    private static final int ROL_VENDEDOR = 2;
+    private static final int ROL_ENCARGADO = 3;
+
     private Usuario asegurarVendedor(String username, String nombre, String apellido) throws Exception {
+        return asegurarUsuario(username, nombre, apellido, ROL_VENDEDOR);
+    }
+
+    /** Crea el usuario con ese rol si no existe (pasa por UsuarioService, con sus validaciones). */
+    private Usuario asegurarUsuario(String username, String nombre, String apellido, int rolId) throws Exception {
         Usuario u = new UsuarioDAO().findByUsername(username);
         if (u != null) return u;
         u = new Usuario();
@@ -412,7 +429,7 @@ public final class CargarDatosDemo {
         u.setActivo(true);
         EntityManager em = HibernateUtil.getEntityManager();
         try {
-            u.setRol(em.find(Rol.class, 2)); // VENDEDOR
+            u.setRol(em.find(Rol.class, rolId));
         } finally {
             em.close();
         }
@@ -423,7 +440,7 @@ public final class CargarDatosDemo {
     private void cargarCatalogo() throws Exception {
         CategoriaService categorias = new CategoriaService();
         String[] nombresCat = {"Bebidas", "Golosinas", "Cigarrillos", "Almacén", "Lácteos",
-            "Snacks", "Limpieza", "Varios"};
+            "Snacks", "Limpieza", "Varios", "Panificados", "Perfumería"};
         List<Categoria> cats = new ArrayList<>();
         for (String n : nombresCat) {
             Categoria c = new Categoria();
@@ -438,7 +455,12 @@ public final class CargarDatosDemo {
             {"Golosinas Mayorista Norte", "11 4758-2210", "Ruta 8 km 26, Pilar"},
             {"Tabacalera Distribuciones", "11 4911-7733", "Av. La Plata 2215, CABA"},
             {"Lácteos La Pradera", "2324 42-1180", "Ruta 6 km 4, Luján"},
-            {"Almacén Mayorista Sosa", "11 4209-3344", "Belgrano 455, Lanús"}};
+            {"Almacén Mayorista Sosa", "11 4209-3344", "Belgrano 455, Lanús"},
+            {"Panificadora Posadas", "376 442-1890", "Av. Uruguay 2350, Posadas"},
+            {"Perfumería Mayorista Misiones", "376 443-7712", "Bolívar 1780, Posadas"},
+            {"Distribuidora Itapúa", "376 445-3021", "Av. Quaranta 4410, Posadas"},
+            {"Bebidas del Litoral", "376 446-9905", "Ruta 12 km 7, Garupá"},
+            {"Mayorista El Yerbal", "376 447-2268", "Av. Lavalle 3150, Posadas"}};
         for (int i = 0; i < provs.length; i++) {
             Proveedor p = new Proveedor();
             p.setNombre(provs[i][0]);
@@ -473,7 +495,9 @@ public final class CargarDatosDemo {
             {"Lavandina Ayudín 1 L", 6, 4, 1200, 3, 3}, {"Detergente Magistral 300 ml", 6, 4, 2200, 3, 3},
             {"Papel higiénico Higienol x 4", 6, 4, 3300, 4, 3},
             {"Pilas Duracell AA x 2", 7, 4, 3600, 3, 3}, {"Carga SUBE / recarga", 7, 4, 0, 0, 0},
-            {"Preservativos Prime x 3", 7, 4, 2900, 2, 3}, {"Hielo bolsa 2 kg", 7, 0, 1800, 5, 4}};
+            {"Preservativos Prime x 3", 7, 4, 2900, 2, 3}, {"Hielo bolsa 2 kg", 7, 0, 1800, 5, 4},
+            {"Chipá x 100 g", 8, 5, 1200, 9, 6}, {"Bizcochitos Don Satur 200 g", 8, 5, 1400, 6, 5},
+            {"Desodorante Rexona 150 ml", 9, 6, 3800, 3, 3}, {"Jabón Dove 90 g", 9, 6, 2100, 3, 3}};
         int codigo = 1;
         for (Object[] it : items) {
             int precio = (Integer) it[3];
@@ -512,7 +536,11 @@ public final class CargarDatosDemo {
             {"Romina", "Benítez", "35111222", "11 2299-0011", 25000},
             {"Diego", "Acosta", "33987654", "11 6677-1122", 0},
             {"Sofía", "Herrera", "40123987", "11 5544-8899", 0},
-            {"Verónica", "Paz", "29345678", "11 4012-5566", 0}};
+            {"Verónica", "Paz", "29345678", "11 4012-5566", 0},
+            {"Ramón", "Benítez", "22456789", "376 451-2233", 35000},
+            {"Mirta", "Kowalczuk", "16789012", "376 452-8841", 20000},
+            {"Lucas", "Fernández", "42345678", "376 453-6610", 0},
+            {"Natalia", "Schmidt", "38765432", "376 454-1177", 0}};
         for (Object[] d : datos) {
             Cliente c = new Cliente((String) d[0], (String) d[1]);
             c.setDocumento((String) d[2]);
@@ -636,7 +664,8 @@ public final class CargarDatosDemo {
         System.out.println("   " + comprasHechas + " compras, " + pagosProveedor + " pagos a proveedores");
         System.out.println("   Caja de hoy ABIERTA, efectivo esperado: "
             + Formato.moneda(caja.calcularEfectivoEsperado(turno)));
-        System.out.println("   Vendedores: lucia / martin, contraseña " + PASSWORD_VENDEDORES);
+        System.out.println("   Usuarios: carla (encargada), lucia, martin y 7 vendedores más,");
+        System.out.println("   todos con la contraseña " + PASSWORD_VENDEDORES);
         System.out.println("==================================================================");
     }
 }

@@ -238,7 +238,7 @@ corren desde la raiz del proyecto, con el `.jar` ya compilado:
 |---|---|
 | `SetupAdminInicial` | Habilita la cuenta `admin` despues de instalar (una sola vez). |
 | `ResetPasswordEmergencia <usuario>` | Contrasena temporal si nadie puede entrar. |
-| `CargarDatosDemo` | Llena una base de PRUEBA vacia con un mes de kiosco. |
+| `CargarDatosDemo` | Llena una base vacia (por ejemplo, despues de `database/limpiar_datos_de_prueba.sql`) con un mes de kiosco: 10 o mas registros por pantalla, todo cargado por los services, con sus validaciones. |
 
 ```
 java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.CargarDatosDemo
