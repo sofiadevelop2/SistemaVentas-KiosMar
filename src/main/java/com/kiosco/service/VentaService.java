@@ -830,9 +830,11 @@ public class VentaService {
 
             devolverStockDeLaVenta(venta, usuario, em);
 
+            // Queda en la auditoría siempre que se anula, desde cualquier pantalla, y en la
+            // misma transacción: si no se puede registrar, la anulación no se hace.
+            auditoriaService.registrarAnulacionVenta(em, usuario, ventaId, motivo);
+
             em.getTransaction().commit();
-            // Queda en la auditoría siempre que se anula, desde cualquier pantalla.
-            auditoriaService.registrarAnulacionVenta(usuario, ventaId, motivo);
         } catch (IllegalArgumentException | IllegalStateException e) {
             // Regla de negocio (ya anulada, turno cerrado, ítems devueltos...): se deshace y
             // llega tal cual, para que la pantalla la muestre como aviso con su motivo.
@@ -1033,13 +1035,14 @@ public class VentaService {
             BigDecimal aEfectivo = reparto.aEfectivo;
             BigDecimal aTransferencia = reparto.aTransferencia;
 
-            em.getTransaction().commit();
-
-            auditoriaService.registrarAccion(usuario, AccionAuditoria.DEVOLUCION_ITEM, "venta_detalles",
+            // Auditoría en la misma transacción: devolución y registro quedan juntos o ninguno.
+            auditoriaService.registrarEnLaTransaccion(em, usuario, AccionAuditoria.DEVOLUCION_ITEM, "venta_detalles",
                 "Venta #" + venta.getNumeroVenta() + " | detalle " + detalleId +
                 " | x" + cantidadADevolver + " | " + com.kiosco.util.Formato.moneda(montoDevuelto) +
                 " (CC " + com.kiosco.util.Formato.moneda(aCuentaCorriente) + " | Efectivo " + com.kiosco.util.Formato.moneda(aEfectivo)
                 + " | Transferencia " + com.kiosco.util.Formato.moneda(aTransferencia) + ")");
+
+            em.getTransaction().commit();
             return resumenDevolucion(aCuentaCorriente, aEfectivo, aTransferencia);
 
         } catch (RuntimeException e) {

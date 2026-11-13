@@ -627,7 +627,7 @@ mismas bases que KiosMar:
 |---|---|
 | **Maven** (`pom.xml`) | Descarga las librerías y compila. `mvnw.cmd clean package` arma el `.jar`. |
 | **`.jar`** | El programa empaquetado; `jar-with-dependencies` trae todas las librerías adentro. |
-| **JUnit** | Librería de tests automáticos (`@Test`). Hay 375 tests en `src/test`. |
+| **JUnit** | Librería de tests automáticos (`@Test`). Hay 379 tests en `src/test`. |
 | **Git / rama / commit** | Control de versiones: cada cambio queda registrado con su explicación. |
 | **logback / log** | Registro de errores en archivo (`log.error(...)`), para investigar sin mostrar detalles técnicos al cajero. |
 | **`.env`** | Archivo con usuario y clave de la base, **fuera del proyecto** (`~/.kiosco-sistema/.env`) para que nunca termine en GitHub ni dentro del `.jar`. |
@@ -743,9 +743,10 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
    Exportación y Stock, CSV o TXT) pasa por `ReporteService.exportar`, que exige
    `REPORTES_EXPORTAR` y deja en Logs qué reporte, cuántas filas y el nombre del archivo.
    Imprimir un reporte también queda registrado.
-6. **Auditoría en la misma transacción** para anulación, devolución, cierre de caja y ajuste
-   masivo: hoy se escribe justo después y, si fallara en ese instante, solo queda en el log
-   (F3-01).
+6. **Auditoría en la misma transacción** (F3-01, decisión de Sofia: opción A). Desde la tanda
+   273, la anulación, la devolución, el cierre de caja y los ingresos y retiros guardan su
+   registro de Logs junto con la operación: quedan los dos o ninguno. El ajuste masivo de
+   precios va en la tanda 274.
 7. **Mensajes técnicos** (hecho en la tanda 270, F3-04): un error inesperado ya no muestra el
    texto de Hibernate sino "No se pudo X. El detalle quedó en el registro del sistema."; el
    detalle completo queda en el log. En la tanda 271 se completó en las tres pantallas chicas
@@ -755,7 +756,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 
 ## 8. Evidencia de calidad (números para citar)
 
-- **375 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
+- **379 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
   compras, permisos, login, fechas y montos.
 - **Reportes validados en MySQL 9.1:** los 5 reportes dan el mismo total ($4.920.850 en
   1060 ventas).
@@ -782,7 +783,7 @@ hallazgo clasificado por severidad. Está completo en `docs/diagnostico/fase-N.m
 | 1 | Código muerto | 15 (1 MEDIA, 14 BAJA) | Todo lo huérfano (tandas 243–247) |
 | 2 | Bugs activos y latentes | 6 (3 MEDIA, 3 BAJA) | Descuento por porcentaje (248) y el POS ya no muestra "Error crítico" por una regla de negocio (268) |
 | 2B | Reglas de datos y bajas | 10 (1 ALTA, 4 MEDIA, 5 BAJA) | DNI, bajas de producto, proveedor con deuda, stock negativo, inactivos, largos, botones por permiso (250–255) |
-| 3 | Seguridad | 8 (4 MEDIA, 4 BAJA), ninguno grave | La app no arranca con la contraseña de ejemplo (269); errores técnicos con mensaje claro (270–271); exportar e imprimir quedan en Logs (272); el resto, ver 7.3 |
+| 3 | Seguridad | 8 (4 MEDIA, 4 BAJA), ninguno grave | La app no arranca con la contraseña de ejemplo (269); errores técnicos con mensaje claro (270–271); exportar e imprimir quedan en Logs (272); auditoría en la misma transacción (273); el resto, ver 7.3 |
 | 4 | Capas y diseño | 9 (2 MEDIA, 7 BAJA): sin ciclos entre paquetes; los 4 flujos de plata siguen el mismo esquema | Los 2 MEDIA: signo de los movimientos de caja en un solo lugar (257) y ciclo entre services cortado (258) |
 | 5 | Rendimiento con 3 años de datos (medido: 164.000 ventas) | 5 (1 MEDIA, 4 BAJA): POS, COBRAR y caja abierta siguen debajo de 100 ms | Historial de Caja: de 3.285 consultas a 3 (tanda 264) |
 | 6 | Comentarios y nombres | 5 (1 MEDIA, 4 BAJA): Javadoc de contrato en el 99–100 % de services y DAO | Comentarios con historia y estado de pago como texto (tandas 261–263) |
@@ -846,7 +847,7 @@ KISS, ahí la pantalla llama al service, y la regla de negocio y el permiso sigu
 18. **¿Qué es MVP?** La pantalla de venta (`PointOfSaleFrame`) sólo muestra; la lógica está en
     `VentaPresenter`, que le habla por la interfaz `VentaView`. Así la lógica se testea sin abrir
     ventanas.
-19. **¿Cómo probás que funciona?** 375 tests automáticos (`mvnw.cmd test`), datos de prueba
+19. **¿Cómo probás que funciona?** 379 tests automáticos (`mvnw.cmd test`), datos de prueba
     realistas (`CargarDatosDemo`) y pruebas manuales con checklist en cada cambio.
 20. **¿Cómo trabajaste? ¿Scrum?** Por iteraciones cortas ("tandas") con un backlog priorizado:
     cada tanda tiene un objetivo, se prueba, se registra en `PROGRESO.md` y se integra a `main`
@@ -878,7 +879,7 @@ KISS, ahí la pantalla llama al service, y la regla de negocio y el permiso sigu
    agregar uno real: con explicarlo alcanza.
 3. **Base caída:** con la app abierta, detener MySQL desde WampServer y apretar COBRAR → aviso
    inmediato, carrito intacto. Volver a iniciar MySQL y cobrar normal.
-4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 375,
+4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 379,
    Failures: 0".
 5. **Venta completa:** escanear, pagar mitad efectivo y mitad fiado a un cliente, mostrar el
    ticket y después la deuda en Cuentas corrientes y el ingreso en Caja.

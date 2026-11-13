@@ -12,6 +12,8 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
+import javax.persistence.EntityManager;
+
 
 /**
  * Consulta y registro de la auditoría: la bitácora de acciones relevantes del sistema
@@ -20,11 +22,15 @@ import java.util.List;
  *
  * <p>Tiene dos mitades con reglas distintas:
  * <ul>
- *   <li>Escritura ({@code registrarAccion}, {@code registrarAnulacionVenta}): la llaman
- *       los demás services después de cada acción importante (vender, anular, ajustar
- *       precios, etc.). No exige permiso y nunca lanza excepciones, porque un fallo de
- *       auditoría no debe deshacer ni romper la operación principal; si no se puede
- *       escribir, se deja un error en el log.</li>
+ *   <li>Escritura. No exige permiso. Hay dos formas:
+ *     <ul>
+ *       <li>{@code registrarEnLaTransaccion} y {@code registrarAnulacionVenta}: para lo que
+ *           mueve plata (anulación, devolución, cierre de caja, ingresos y retiros, ajuste
+ *           masivo). Se escribe en la misma transacción: o quedan la operación y su
+ *           registro, o ninguno.</li>
+ *       <li>{@code registrarAccion}: para el resto. Se escribe después y nunca lanza
+ *           excepciones; si no se puede escribir, se deja un error en el log.</li>
+ *     </ul></li>
  *   <li>Lectura ({@code buscar}, {@code getAccionesDistintas}): alimenta la pantalla de
  *       logs. Exige AUDITORIA_VER, que se consulta con {@code GestorDePermisos}.</li>
  * </ul>
@@ -109,31 +115,36 @@ public class AuditoriaService {
     }
 
     /**
-     * Deja constancia de la anulación de una venta (se guarda como UPDATE, porque anular
-     * cambia el estado de la venta). Escribe en la tabla 'ventas' con el id de la venta,
-     * el texto "ANULACION_VENTA: " seguido del detalle recibido, y "localhost" como
-     * dirección (el sistema es de escritorio y no tiene un cliente remoto). No lanza
-     * excepciones: si no se puede escribir, sólo queda un error en el log.
+     * Deja constancia de la anulación de una venta, DENTRO de la transacción que la anula
+     * (ver {@link #registrarEnLaTransaccion}). Escribe en la tabla 'ventas' con el id de la
+     * venta, el texto "ANULACION_VENTA: " seguido del detalle recibido, y "localhost" como
+     * dirección (el sistema es de escritorio y no tiene un cliente remoto).
      *
+     * @param em       la transacción abierta de la anulación
      * @param usuario  quien anuló la venta
      * @param ventaId  id de la venta anulada
      * @param detalles texto libre con el motivo u otros datos de la anulación
      */
-    public void registrarAnulacionVenta(Usuario usuario, Integer ventaId, String detalles) {
-        try {
-            auditoriaDAO.insert(
-                usuario.getId(),
-                "ventas",
-                ventaId,
-                AccionAuditoria.ANULAR_VENTA.name(),
-                null,
-                "ANULACION_VENTA: " + detalles,
-                "localhost"
-            );
-        } catch (SQLException e) {
-            log.error("No se pudo registrar la auditoría de la anulación de la venta #{}: {}",
-                    ventaId, e.getMessage(), e);
-        }
+    public void registrarAnulacionVenta(EntityManager em, Usuario usuario, Integer ventaId, String detalles) {
+        auditoriaDAO.insert(em, usuario.getId(), "ventas", ventaId,
+            AccionAuditoria.ANULAR_VENTA.name(), null, "ANULACION_VENTA: " + detalles, "localhost");
+    }
+
+    /**
+     * Registra la acción DENTRO de la transacción de la operación que describe, para las que
+     * mueven plata y no se pueden quedar sin rastro: anulación, devolución, cierre de caja,
+     * ingresos y retiros, y ajuste masivo de precios. Se guardan las dos cosas o ninguna. Si la
+     * auditoría no se puede escribir, la excepción sube y la operación entera se deshace (es
+     * preferible avisar "no se pudo" a que quede una anulación que no figure en Logs).
+     * <p>
+     * El resto de las acciones usa {@link #registrarAccion}, que escribe aparte y, si falla,
+     * solo deja el error en el log.
+     *
+     * @param em la transacción abierta de la operación; no se hace commit acá
+     */
+    public void registrarEnLaTransaccion(EntityManager em, Usuario usuario, AccionAuditoria accion,
+                                         String tabla, String detalle) {
+        auditoriaDAO.insert(em, usuario.getId(), tabla, 0, accion.name(), null, detalle, null);
     }
 
     /**

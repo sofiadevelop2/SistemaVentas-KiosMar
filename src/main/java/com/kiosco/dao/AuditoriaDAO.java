@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 
 /**
@@ -38,21 +39,29 @@ public class AuditoriaDAO {
      */
     public void insert(Integer usuarioId, String tablaAfectada, Integer registroId, String accion,
                        String valoresAnteriores, String valoresNuevos, String ipAddress) throws SQLException {
-        BaseDeDatos.enTransaccion("Error al registrar auditoría", em -> {
+        BaseDeDatos.enTransaccion("Error al registrar auditoría", em ->
+            insert(em, usuarioId, tablaAfectada, registroId, accion, valoresAnteriores, valoresNuevos, ipAddress));
+    }
 
-            Auditoria a = new Auditoria();
-            // getReference setea el FK usuario_id sin cargar el Usuario completo
-            a.setUsuario(em.getReference(Usuario.class, usuarioId));
-            a.setTablaAfectada(tablaAfectada);
-            a.setRegistroId(registroId != null ? registroId : 0); // registro_id es NOT NULL
-            a.setAccion(accion);
-            a.setValoresAnteriores(valoresAnteriores);
-            a.setValoresNuevos(valoresNuevos);
-            a.setIpAddress(ipAddress);
-            // fecha_accion la estampa la BD (DEFAULT CURRENT_TIMESTAMP)
+    /**
+     * Igual que el anterior, pero dentro de la transacción de quien llama (no hace commit):
+     * la fila de auditoría se guarda o se deshace junto con la operación que describe.
+     * Los parámetros son los mismos.
+     */
+    public void insert(EntityManager em, Integer usuarioId, String tablaAfectada, Integer registroId,
+                       String accion, String valoresAnteriores, String valoresNuevos, String ipAddress) {
+        Auditoria a = new Auditoria();
+        // getReference setea el FK usuario_id sin cargar el Usuario completo
+        a.setUsuario(em.getReference(Usuario.class, usuarioId));
+        a.setTablaAfectada(tablaAfectada);
+        a.setRegistroId(registroId != null ? registroId : 0); // registro_id es NOT NULL
+        a.setAccion(accion);
+        a.setValoresAnteriores(valoresAnteriores);
+        a.setValoresNuevos(valoresNuevos);
+        a.setIpAddress(ipAddress);
+        // fecha_accion la estampa la BD (DEFAULT CURRENT_TIMESTAMP)
 
-            em.persist(a);
-        });
+        em.persist(a);
     }
 
     /**

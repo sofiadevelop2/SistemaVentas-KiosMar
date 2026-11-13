@@ -162,7 +162,8 @@ public class CajaService {
      * Pasos: 1) verificar permiso y validar el monto contado, 2) calcular el efectivo esperado con la
      * fórmula única, 3) obtener los totales de ventas y egresos para guardarlos en el turno, 4) en
      * una transacción marcar el turno como CERRADO (fecha, monto contado, observaciones con la
-     * diferencia, totales) y registrar el movimiento CIERRE, 5) auditar con esperado, contado y diferencia.
+     * diferencia, totales), registrar el movimiento CIERRE y auditar con esperado, contado y
+     * diferencia (todo en la misma transacción: si la auditoría falla, el cierre no se hace).
      * <p>
      * La diferencia es contado menos esperado: negativa significa faltante en el cajón y positiva, sobrante.
      * Cerrar con diferencia no está prohibido; queda asentada para que se pueda revisar después.
@@ -225,6 +226,13 @@ public class CajaService {
             cajaMovimientoDAO.save(nuevoMovimiento(managed, TipoMovimientoCaja.CIERRE, montoFisico,
                 "Cierre de Caja. Dif: " + diferencia, usuarioGestionado, null, null), em);
 
+            // Auditoría en la misma transacción: cierre y registro quedan juntos o ninguno.
+            auditoriaService.registrarEnLaTransaccion(em, usuario, AccionAuditoria.CERRAR_CAJA, "caja_turnos",
+                "Cierre ID: " + turno.getId() +
+                " | Sistema: $" + com.kiosco.util.Formato.numero(saldoEsperado) +
+                " | Reportado: $" + com.kiosco.util.Formato.numero(montoFisico) +
+                " | Diferencia: $" + com.kiosco.util.Formato.numero(diferencia));
+
             em.getTransaction().commit();
         } catch (IllegalStateException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
@@ -237,13 +245,6 @@ public class CajaService {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             em.close();
         }
-
-        auditoriaService.registrarAccion(usuario, AccionAuditoria.CERRAR_CAJA, "caja_turnos",
-            "Cierre ID: " + turno.getId() + 
-            " | Sistema: $" + com.kiosco.util.Formato.numero(saldoEsperado) +
-            " | Reportado: $" + com.kiosco.util.Formato.numero(montoFisico) +
-            " | Diferencia: $" + com.kiosco.util.Formato.numero(diferencia));
-        
     }
 
     /**
@@ -576,10 +577,11 @@ public class CajaService {
         try {
             em.getTransaction().begin();
             asentar(tipo, monto, desc, null, null, accion, usr, em);
-            em.getTransaction().commit();
-            auditoriaService.registrarAccion(usr,
+            // Auditoría en la misma transacción: movimiento y registro quedan juntos o ninguno.
+            auditoriaService.registrarEnLaTransaccion(em, usr,
                 TipoMovimientoCaja.INGRESO.equals(tipo) ? AccionAuditoria.INGRESO_CAJA : AccionAuditoria.RETIRO_CAJA, "caja_movimientos",
                 "Monto: " + com.kiosco.util.Formato.moneda(monto) + " | " + desc);
+            em.getTransaction().commit();
         } catch (IllegalStateException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw e; // caja cerrada o sin efectivo: es un aviso para el usuario, no una falla
