@@ -297,3 +297,14 @@ que lo nuevo la siga.
 - Las partes difíciles explican su porqué.
 - No hay métodos que mientan.
 - La convención de nombres es coherente.
+
+---
+
+## Estado después de las tandas 261 a 263
+
+| ID | Estado |
+|---|---|
+| F6-01 | **Corregido (tandas 261 y 262).** Los 8 comentarios de Java y los 4 bloques del `pom.xml` se reescribieron en presente, conservando el porqué (incluidos los 3 ejemplos propuestos). |
+| F6-02 | **Corregido en Java** (`Venta.java`: `procesarVentaCompleta`; `ProductoService`: se quitó la referencia a `resumirSaldos`). Los 2 de `schema.sql` quedan para cuando se regenere el esquema. |
+| F6-05 | **Corregido (tanda 263).** `Compra.PAGO_PAGADA/PARCIAL/SIN_PAGOS/CANCELADA`, `isCancelada()` y `getSaldoQueSeDebe()` reemplazan los 8 textos escritos a mano. El color del estado sale de un solo método, `HistorialComprasFrame.colorDeEstado`, que ahora sí usa también el historial del proveedor, como decía su comentario. Hay un test de modelo nuevo y se revisaron por captura Cuentas a Pagar e Historial de Compras. |
+| F6-03, F6-04 | Pendientes (BAJA). |

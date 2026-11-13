@@ -286,3 +286,24 @@ distintos) y el costo de dibujar en pantalla una `JTable` de 55.000 filas.
 
 **Conclusión:** con 3 años de un kiosco con mucho movimiento, la operación diaria sigue por debajo
 de 100 ms. El único punto que va a empeorar con el tiempo es el Historial de Caja.
+
+---
+
+## Estado después de la tanda 264
+
+**F5-01: corregido.**
+- `CajaService.resumirTurnos(turnos)` calcula el resumen de todos los turnos con **una consulta
+  agrupada** (`CajaMovimientoDAO.sumarPorTurnoYTipo`, en lotes de 500), y `resumirTurno` comparte
+  con él la misma cuenta (`armarResumen`).
+- Se volvió a medir sobre la base de 3 años, regenerada:
+
+  | Método | Tiempo | Consultas |
+  |---|---:|---:|
+  | Uno por uno (antes) | 995 ms | 3.285 |
+  | `resumirTurnos` | 249 ms | 3 |
+
+  Los resultados son iguales en los 1.095 turnos.
+- Test `CajaServiceTest.resumirTurnos_daLoMismoQueResumirTurnoPorTurno`: un turno cerrado y uno
+  abierto, con ventas, ingreso y retiro.
+- El filtro por defecto ("desde el primer turno") se dejó como estaba: con una consulta, toda la
+  historia carga rápido y no hace falta cambiarle la pantalla a Sofia.
