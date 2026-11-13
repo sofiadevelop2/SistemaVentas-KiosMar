@@ -759,6 +759,9 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 - **Base caída:** antes COBRAR tardaba 8–10 s y mostraba un "no tiene permiso" falso; ahora
   avisa al instante ("Se perdió la conexión...") y el carrito no se pierde.
 - **Pantallas que no se congelan:** historial y reportes cargan en segundo plano.
+- **Rendimiento medido con 3 años de datos** (164.250 ventas, 410.625 renglones): buscar en el POS
+  8 ms, COBRAR 30 ms, historial de ventas del mes 68 ms, reporte de ventas por día de un año
+  60 ms (`docs/diagnostico/fase-5.md`).
 - **Código limpio:** se borró el código sin uso y `util` se separó en `ui/soporte`, `infra` y
   `util` (tandas 58–60). En el diagnóstico de noviembre se volvió a barrer (tandas 243–247):
   métodos, constantes, imports, una dependencia vacía y dos columnas que nadie leía.
@@ -776,6 +779,7 @@ hallazgo clasificado por severidad. Está completo en `docs/diagnostico/fase-N.m
 | 2B | Reglas de datos y bajas | 10 (1 ALTA, 4 MEDIA, 5 BAJA) | DNI, bajas de producto, proveedor con deuda, stock negativo, inactivos, largos, botones por permiso (250–255) |
 | 3 | Seguridad | 8 (4 MEDIA, 4 BAJA), ninguno grave | Pendientes, ver 7.3 |
 | 4 | Capas y diseño | 9 (2 MEDIA, 7 BAJA): sin ciclos entre paquetes; los 4 flujos de plata siguen el mismo esquema | Los 2 MEDIA: signo de los movimientos de caja en un solo lugar (257) y ciclo entre services cortado (258) |
+| 5 | Rendimiento con 3 años de datos (medido: 164.000 ventas) | 5 (1 MEDIA, 4 BAJA): POS, COBRAR y caja abierta siguen debajo de 100 ms | Pendiente: Historial de Caja hace 3 consultas por turno |
 
 Si preguntan *"¿cómo sabés que no hay errores?"*: *"No lo sé de memoria: lo medí. Cada regla se
 probó llamando al service con datos inválidos contra MySQL (texto largo, vacío, negativo, tres
