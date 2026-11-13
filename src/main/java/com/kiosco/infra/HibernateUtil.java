@@ -1,8 +1,5 @@
 package com.kiosco.infra;
 
-import javax.persistence.EntityManager;
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.Persistence;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -10,6 +7,10 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
+
+import javax.persistence.EntityManager;
+import javax.persistence.EntityManagerFactory;
+import javax.persistence.Persistence;
 
 /**
  * Fábrica de EntityManager (la sesión de persistencia de JPA, Java Persistence API, con
@@ -190,7 +191,32 @@ public class HibernateUtil {
         } catch (IOException e) {
             throw new IllegalStateException("No se pudo leer " + archivo + ".", e);
         }
+        exigirPasswordPropia(props.getProperty("db.password"), archivo);
         return props;
+    }
+
+    /**
+     * Contraseñas de ejemplo que trae el repositorio: COMPLETAR en .env.example y
+     * CAMBIAR_ESTA_PASSWORD en la migración que crea el usuario kiosmar_app. Están
+     * publicadas, así que una base que las use la puede abrir cualquiera que tenga acceso a
+     * la PC, sin pasar por el login ni por la auditoría.
+     */
+    private static final java.util.List<String> PASSWORDS_DE_EJEMPLO =
+        java.util.List.of("COMPLETAR", "CAMBIAR_ESTA_PASSWORD");
+
+    /**
+     * La app no arranca con la contraseña de ejemplo: avisa qué cambiar y dónde, en vez de
+     * funcionar con una contraseña que figura en el repositorio.
+     *
+     * @throws IllegalStateException si {@code db.password} es una de las contraseñas de ejemplo
+     */
+    static void exigirPasswordPropia(String password, Path archivo) {
+        if (password != null && PASSWORDS_DE_EJEMPLO.contains(password.trim())) {
+            throw new IllegalStateException(
+                "La contraseña de la base de datos sigue siendo la de ejemplo (" + password.trim()
+                + ").\n\nElegí una contraseña propia, cambiala en MySQL y en " + archivo
+                + "\n(ver README.md, sección \"Puesta en marcha\").");
+        }
     }
 
     /**

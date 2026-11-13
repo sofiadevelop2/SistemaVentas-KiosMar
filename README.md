@@ -173,7 +173,8 @@ mysql -u root kiosco_ventas < database/seed.sql    # opcional: datos de ejemplo
 
 # Usuario con privilegios acotados para que use la app en tiempo de ejecucion
 # (editar ANTES la contrasena del script: si queda 'CAMBIAR_ESTA_PASSWORD',
-# cualquiera en la PC entra a la base con esa clave publicada en el repo):
+# cualquiera en la PC entra a la base con esa clave publicada en el repo; por eso
+# la app no arranca si el .env tiene 'CAMBIAR_ESTA_PASSWORD' o 'COMPLETAR'):
 mysql -u root kiosco_ventas < database/migrations/2026-09-24_usuario_bd_privilegios_acotados.sql
 ```
 
@@ -239,7 +240,7 @@ java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herram
 
 ## Pruebas
 
-`mvn test` corre 366 tests en 58 clases contra una base H2 en memoria
+`mvn test` corre 368 tests en 59 clases contra una base H2 en memoria
 (activada con `-Dkiosco.env=test`, ver `src/test/resources/db-test.properties`),
 sin tocar MySQL:
 

@@ -5,6 +5,7 @@ import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import com.kiosco.dao.ConfiguracionDAO;
 import com.kiosco.model.Usuario;
+
 import java.sql.SQLException;
 
 /**
@@ -95,7 +96,10 @@ public class ConfiguracionService {
                 return defaultValue;
             }
             return v;
-        } catch (SQLException ex) {
+        } catch (SQLException | RuntimeException ex) {
+            // RuntimeException: la base nunca llegó a conectarse (MySQL apagado, falta el .env
+            // o tiene la contraseña de ejemplo). Así la ventana de login abre igual con el
+            // nombre por defecto, y el motivo se muestra al intentar ingresar.
             return defaultValue;
         }
     }

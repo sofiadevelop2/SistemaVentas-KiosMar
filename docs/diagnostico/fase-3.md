@@ -334,3 +334,17 @@ claro, en castellano y no técnico. Lo técnico es el resto de los errores (F3-0
 
 **Totales:** 4 MEDIA y 4 BAJA. No hay CRÍTICA ni ALTA. Quedan 3 sospechas que se verifican en la PC
 de Sofia.
+
+---
+
+## Estado después de la tanda 269
+
+| ID | Estado |
+|---|---|
+| F3-07 | **Corregido (tanda 269).** `HibernateUtil.exigirPasswordPropia`: si `db.password` del `.env` es `COMPLETAR` o `CAMBIAR_ESTA_PASSWORD`, la app no se conecta y el login muestra "La contraseña de la base de datos sigue siendo la de ejemplo (…). Elegí una contraseña propia, cambiala en MySQL y en <ruta del .env>". Test `HibernateUtilPasswordTest` (2) y captura del login real con el `.env` de prueba. El script de la migración no se tocó: sigue trayendo el texto de ejemplo, que ahora es inofensivo porque la app no arranca con él. |
+
+**Hallazgo nuevo encontrado al probar F3-07 (F3-09, MEDIA, CONFIRMADO, corregido en la misma tanda):**
+- **Problema:** con MySQL apagado (WampServer sin iniciar) o sin el archivo `.env`, al abrir la app no aparecía nada.
+- **Causa:** `LoginFrame` lee el nombre del negocio con `ConfiguracionService.getString`, que solo atrapaba `SQLException`. La falla al crear la conexión es una `RuntimeException` (`ServiceException` de Hibernate, o `IllegalStateException`), salía de la construcción de la ventana y el hilo de Swing la descartaba.
+- **Evidencia:** `Exception in thread "AWT-EventQueue-0" org.hibernate.service.spi.ServiceException: Unable to create requested service [...JdbcEnvironment]` con MariaDB detenido; con el `.env` renombrado, `IllegalStateException: …/.env no existe`. En los dos casos la captura de pantalla quedaba vacía.
+- **Corrección:** `getString` también atrapa `RuntimeException` y devuelve el valor por defecto, como ya prometía su Javadoc ("nunca lanza excepción"). La ventana abre con "KiosMar", y al apretar INGRESAR se ve el motivo: "Se perdió la conexión… Revisá que MySQL esté iniciado (WampServer en verde)", "…/.env no existe. Copiá .env.example…" o el aviso de la contraseña de ejemplo. Verificado con capturas de los tres casos.

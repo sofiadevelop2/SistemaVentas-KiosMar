@@ -279,3 +279,9 @@ nuevo, un ajuste de precios, un reporte) quedan protegidos.
 |---|---|
 | F7-01 | **Corregido (tanda 267).** Seis tests nuevos, sin tocar código de producción. `ProductoServiceAjustePreciosTest` (3): +10 % con redondeo al centavo (100,05 → 110,06), la vista previa igual a lo guardado, el inactivo sin tocar, los precios anteriores en la auditoría, y el rechazo de −99,5 % y sin permiso sin cambiar nada. `UsuarioServiceLoginTest` (+2): el reset deja una temporal que entra, la vieja ya no sirve, obliga a cambiarla y queda auditado; un vendedor no puede resetear. `CajaServiceTest` (+1): la grilla acumula 5.000 → 5.500 → 5.200 y la última fila es el efectivo esperado. **Se comprobó que detectan errores:** con el redondeo cambiado a DOWN, con la resta de caja cambiada por suma y con el reset sin la marca de "debe cambiar", falla un test en cada caso. La suite pasa de 358 a 364. |
 | F7-02, F7-03 | Pendientes. |
+
+## Estado después de la tanda 269
+
+| ID | Estado |
+|---|---|
+| F7-03 | **Revisado: baja a BAJA, sin cambios de código.** Al preparar el control al arrancar se verificó el riesgo de verdad: base `diag_col` creada con `COLLATE utf8mb4_bin` (otra collation por defecto), más `schema.sql`. Resultado: `information_schema.COLUMNS` da `utf8mb4_spanish_ci` en todas las columnas de texto, porque `schema.sql` la declara en cada tabla y columna (21 de 21 tablas), y `nombre LIKE '%cafe molido%'` encuentra "Café Molido" (1). La búsqueda depende de `schema.sql`, no de cómo se creó la base, así que un control al arrancar no agregaría nada (YAGNI). Lo que sigue en pie es la limitación de la suite: H2 no puede probar esa búsqueda. |

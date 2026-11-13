@@ -171,3 +171,4 @@ verificación mínima que las confirmaría o descartaría.
 |---|---|
 | 1 — F7-01 | **Hecho (tanda 267).** 6 tests nuevos; suite de 358 a 364. |
 | 2 — F2-01 | **Hecho (tanda 268).** Un archivo de producción (`VentaPresenter`) y 2 tests; suite de 364 a 366. |
+| 3 — F3-07 + F7-03 | **Hecho (tanda 269).** La app no arranca con la contraseña de ejemplo. F7-03 no necesitó código: `schema.sql` fija la collation en cada columna (verificado). De paso se corrigió F3-09: con MySQL apagado o sin `.env` la app no mostraba nada. Ahora abre el login y explica el motivo. Suite de 366 a 368. |
