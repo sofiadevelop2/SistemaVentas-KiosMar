@@ -262,7 +262,7 @@ public class ProductoEditFrame extends JDialog {
             seleccionarOAgregar(cmbCategoria, producto.getCategoria());
             seleccionarOAgregar(cmbProveedor, producto.getProveedor());
             txtPrecioVenta.setText(producto.getPrecioVenta().toString());
-            txtPrecioCompra.setText(producto.getPrecioCompra() != null ? producto.getPrecioCompra().toString() : "0.00");
+            txtPrecioCompra.setText(producto.getPrecioCompra() != null ? producto.getPrecioCompra().toString() : "");
             txtStockActual.setText(producto.getStockActual().toString());
             txtStockMinimo.setText(producto.getStockMinimo().toString());
             chkActivo.setSelected(producto.isActivo());
@@ -276,8 +276,9 @@ public class ProductoEditFrame extends JDialog {
             // Valores por defecto
             txtStockActual.setText("0");
             txtStockMinimo.setText("5");
-            txtPrecioVenta.setText("0.00");
-            txtPrecioCompra.setText("0.00");
+            // Precios vacíos y no "0.00": así, si no se completan, se marcan en rojo al guardar.
+            txtPrecioVenta.setText("");
+            txtPrecioCompra.setText("");
         }
     }
     
@@ -315,9 +316,36 @@ public class ProductoEditFrame extends JDialog {
         return r == JOptionPane.YES_OPTION;
     }
 
+    /**
+     * Marca en rojo el precio de venta o de costo que valga 0 o menos (el service exige los dos
+     * mayores a cero) y avisa. Un texto que no es número lo deja pasar: ese error lo informa
+     * el armado del producto con su propio mensaje.
+     *
+     * @return true si los dos son mayores a cero
+     */
+    private boolean preciosMayoresACero() {
+        boolean ok = true;
+        for (JTextField campo : new JTextField[] {txtPrecioVenta, txtPrecioCompra}) {
+            try {
+                if (Formato.parsearImporte(campo.getText()).signum() <= 0) {
+                    Formularios.marcarError(campo, "Debe ser mayor a cero.");
+                    ok = false;
+                } else if ("Debe ser mayor a cero.".equals(campo.getToolTipText())) {
+                    Formularios.marcarError(campo, null);   // ya se corrigió
+                }
+            } catch (NumberFormatException noEsNumero) {
+                // lo informa armarProductoDelFormulario()
+            }
+        }
+        if (!ok) Avisos.advertencia(this, "Los precios de venta y de costo deben ser mayores a cero.");
+        return ok;
+    }
+
     private void guardarProducto(ActionEvent e) {
         // Todos los obligatorios vacíos en rojo de una vez (el detalle de cada regla lo da el service).
         if (!Formularios.completos(this, txtCodigoBarras, txtNombre, cmbCategoria, txtPrecioVenta, txtPrecioCompra)) return;
+        // Un precio en 0 tampoco sirve: se marca en rojo igual que uno vacío.
+        if (!preciosMayoresACero()) return;
         try {
             // ── Obligatorios ────────────────────────────────────────────────
             //
@@ -452,8 +480,8 @@ public class ProductoEditFrame extends JDialog {
     private void limpiarCampos() {
         txtCodigoBarras.setText("");
         txtNombre.setText("");
-        txtPrecioVenta.setText("0.00");
-        txtPrecioCompra.setText("0.00");
+        txtPrecioVenta.setText("");
+        txtPrecioCompra.setText("");
         txtStockActual.setText("0");
         txtStockMinimo.setText("5");
         txtFechaVencimiento.setText("");

@@ -388,24 +388,23 @@ public class MainWindow extends JFrame {
         tarjeta.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         tarjeta.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Texto simple (no HTML): si el nombre no entra termina en "..." y el completo
+        // Arriba el rol (qué puede hacer) y abajo el nombre completo de quien está usando el
+        // sistema. Texto simple (no HTML): si el nombre no entra termina en "..." y el completo
         // aparece al pasar el mouse.
-        JLabel lblNombre = new JLabel(usuarioActual.getNombreCompleto());
-        lblNombre.setToolTipText(usuarioActual.getNombreCompleto());
-        lblNombre.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblNombre.setForeground(Theme.TEXT_PRIMARY);
-        lblNombre.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        // Segunda línea: con qué usuario entró y su rol en letra normal ("admin · Administrador"),
-        // en vez de repetir el rol en mayúsculas debajo del nombre.
-        JLabel lblRol = new JLabel(usuarioActual.getUsername() + " · " + rolLegible(usuarioActual));
-        lblRol.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblRol.setForeground(Theme.TEXT_SECONDARY);
+        JLabel lblRol = new JLabel(rolLegible(usuarioActual));
+        lblRol.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblRol.setForeground(Theme.TEXT_PRIMARY);
         lblRol.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        lblRol.setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
-        tarjeta.add(lblNombre);
+        JLabel lblNombre = new JLabel(usuarioActual.getNombreCompleto());
+        lblNombre.setToolTipText(usuarioActual.getNombreCompleto() + " (usuario " + usuarioActual.getUsername() + ")");
+        lblNombre.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblNombre.setForeground(Theme.TEXT_SECONDARY);
+        lblNombre.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        lblNombre.setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
         tarjeta.add(lblRol);
+        tarjeta.add(lblNombre);
         return tarjeta;
     }
 

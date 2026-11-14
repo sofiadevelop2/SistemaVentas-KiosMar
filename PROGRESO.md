@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 286: Tanda 286: en Producto los precios arrancan vacíos (antes "0.00", que no se marcaba en rojo) y un precio en 0 también se marca en rojo; la tarjeta del usuario muestra arriba el rol y abajo el nombre completo de quien usa el sistema.
 - 285: Tanda 285: email de usuario opcional también en la pantalla (como en el service); la tarjeta del usuario en la ventana principal muestra debajo del nombre el usuario y el rol legible ("admin · Administrador") en vez del rol en mayúsculas.
 - 284: Tanda 284: Producto y el alta rápida pintan en rojo los obligatorios vacíos al guardar (código, nombre, categoría, precio de venta y de costo), igual que los demás formularios.
 - 283: Tanda 283: al apretar Guardar, Categoría, Cliente, Proveedor y Usuario pintan en rojo todos los obligatorios vacíos y avisan una sola vez (Formularios.completos); el rojo se va al completar; DNI del cliente validado al salir del campo.
