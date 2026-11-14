@@ -7,6 +7,7 @@ import com.kiosco.service.CategoriaService;
 import com.kiosco.service.ProveedorService;
 import com.kiosco.ui.soporte.Accesibilidad;
 import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Formularios;
 import com.kiosco.ui.soporte.Theme;
 import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.Formato;
@@ -259,6 +260,7 @@ public class ProductoRapidoDialog extends JDialog {
      * queda en 0 y el proveedor es el de la compra.
      */
     private void guardarProducto() {
+        if (!Formularios.completos(this, txtNombre, txtPrecioVenta, txtCosto, cmbCategoria)) return;
         String nombre = txtNombre.getText().trim();
         if (nombre.isEmpty()) {
             Avisos.advertencia(this, "El nombre es obligatorio.");

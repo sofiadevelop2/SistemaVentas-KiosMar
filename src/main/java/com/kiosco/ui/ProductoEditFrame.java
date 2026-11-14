@@ -10,6 +10,7 @@ import com.kiosco.service.ProductoService;
 import com.kiosco.service.ProveedorService;
 import com.kiosco.ui.soporte.Accesibilidad;
 import com.kiosco.ui.soporte.Avisos;
+import com.kiosco.ui.soporte.Formularios;
 import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.Formato;
 
@@ -315,6 +316,8 @@ public class ProductoEditFrame extends JDialog {
     }
 
     private void guardarProducto(ActionEvent e) {
+        // Todos los obligatorios vacíos en rojo de una vez (el detalle de cada regla lo da el service).
+        if (!Formularios.completos(this, txtCodigoBarras, txtNombre, cmbCategoria, txtPrecioVenta, txtPrecioCompra)) return;
         try {
             // ── Obligatorios ────────────────────────────────────────────────
             //

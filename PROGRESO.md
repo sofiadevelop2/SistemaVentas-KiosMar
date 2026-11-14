@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 284: Tanda 284: Producto y el alta rápida pintan en rojo los obligatorios vacíos al guardar (código, nombre, categoría, precio de venta y de costo), igual que los demás formularios.
 - 283: Tanda 283: al apretar Guardar, Categoría, Cliente, Proveedor y Usuario pintan en rojo todos los obligatorios vacíos y avisan una sola vez (Formularios.completos); el rojo se va al completar; DNI del cliente validado al salir del campo.
 - 282: Tanda 282: proveedor con teléfono obligatorio y email opcional (service y pantalla iguales); usuario nuevo obligado a cambiar la contraseña en su primer ingreso (decisiones de Sofia).
 - 281: Tanda 281: producto con categoría y precio de costo obligatorios (mayor a cero) en ProductoService; el alta rápida pide el costo y marca la categoría como obligatoria; el proveedor sigue opcional (decisión de Sofia).
