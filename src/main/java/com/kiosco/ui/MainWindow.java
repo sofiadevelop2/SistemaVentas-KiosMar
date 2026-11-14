@@ -396,7 +396,9 @@ public class MainWindow extends JFrame {
         lblNombre.setForeground(Theme.TEXT_PRIMARY);
         lblNombre.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblRol = new JLabel(usuarioActual.getRol().getNombre());
+        // Segunda línea: con qué usuario entró y su rol en letra normal ("admin · Administrador"),
+        // en vez de repetir el rol en mayúsculas debajo del nombre.
+        JLabel lblRol = new JLabel(usuarioActual.getUsername() + " · " + rolLegible(usuarioActual));
         lblRol.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblRol.setForeground(Theme.TEXT_SECONDARY);
         lblRol.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -405,6 +407,12 @@ public class MainWindow extends JFrame {
         tarjeta.add(lblNombre);
         tarjeta.add(lblRol);
         return tarjeta;
+    }
+
+    /** El nombre del rol con mayúscula inicial: "ADMINISTRADOR" → "Administrador". */
+    private static String rolLegible(Usuario usuario) {
+        String rol = usuario.getRol() != null ? usuario.getRol().getNombre() : "";
+        return rol.isEmpty() ? rol : rol.substring(0, 1).toUpperCase() + rol.substring(1).toLowerCase();
     }
 
     /** Encabezado de grupo (ej. "OPERACIÓN DIARIA") + panel donde le siguen sus ítems. */

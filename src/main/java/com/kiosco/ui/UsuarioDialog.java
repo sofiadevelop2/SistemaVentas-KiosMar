@@ -146,7 +146,7 @@ public class UsuarioDialog extends JDialog {
         Formularios.validarAlSalir(txtUsername, v -> ValidationUtils.validarUsername(v, "Usuario"));
         Formularios.validarAlSalir(txtNombre, v -> ValidationUtils.validarCampoObligatorioLetras(v, "Nombre"));
         Formularios.validarAlSalir(txtApellido, v -> ValidationUtils.validarCampoObligatorioLetras(v, "Apellido"));
-        Formularios.validarAlSalir(txtEmail, v -> ValidationUtils.validarEmail(v, "Email"));
+        Formularios.validarAlSalir(txtEmail, v -> { if (!v.isEmpty()) ValidationUtils.validarEmail(v, "Email"); });
     }
 
     /**
@@ -206,7 +206,7 @@ public class UsuarioDialog extends JDialog {
         g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Apellido (*):", txtApellido, KeyEvent.VK_A), g);
         g.gridx=1; pForm.add(txtApellido, g); y++;
         
-        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Email (*):", txtEmail, KeyEvent.VK_E), g);
+        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Email:", txtEmail, KeyEvent.VK_E), g);
         g.gridx=1; pForm.add(txtEmail, g); y++;
         
         g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Rol (*):", cmbRol, KeyEvent.VK_O), g);
@@ -262,9 +262,9 @@ public class UsuarioDialog extends JDialog {
     private void guardarUsuario(ActionEvent e) {
         // En el alta también son obligatorias la contraseña y su repetición.
         boolean completos = isEditMode
-            ? Formularios.completos(this, txtUsername, txtNombre, txtApellido, txtEmail, cmbRol)
+            ? Formularios.completos(this, txtUsername, txtNombre, txtApellido, cmbRol)
             : Formularios.completos(this, txtUsername, txtPassword, txtConfirmPassword, txtNombre,
-                txtApellido, txtEmail, cmbRol);
+                txtApellido, cmbRol);
         if (!completos) return;
         try {
             validar();
@@ -297,7 +297,7 @@ public class UsuarioDialog extends JDialog {
      *   <li>Usuario, nombre y apellido obligatorios (nombre y apellido solo con letras).</li>
      *   <li>Formato del usuario (3 a 20 caracteres: letras, números y guión bajo).</li>
      *   <li>Rol elegido.</li>
-     *   <li>Email obligatorio y con formato válido.</li>
+     *   <li>Email opcional (el sistema no manda correos); si se carga, con formato válido.</li>
      *   <li>Solo en el alta: contraseña obligatoria, que cumpla la política
      *       ({@code PasswordPolicy}: largo mínimo, no ser el usuario ni una clave
      *       demasiado común) y que coincida con su repetición.</li>
@@ -322,9 +322,8 @@ public class UsuarioDialog extends JDialog {
             throw new IllegalArgumentException("Debe seleccionar un Rol.");
         }
         
-        // 4. Email obligatorio + formato
-        ValidationUtils.validarObligatorio(email, "Email");
-        ValidationUtils.validarEmail(email, "Email");
+        // 4. Email opcional (decisión de Sofia, igual que en UsuarioService); si viene, con formato
+        if (!email.isEmpty()) ValidationUtils.validarEmail(email, "Email");
         
         // 5. Validar contraseñas solo para usuarios nuevos
         if (!isEditMode) {

@@ -99,3 +99,4 @@ validaciones**. Ninguna rechazó un dato. Sobre una base vaciada con
 | Email del proveedor | Opcional; teléfono obligatorio | **Hecho (tanda 282)** en `ProveedorService` y en la pantalla (el email ya no lleva (*)). |
 | Usuario nuevo | Que cambie la contraseña en el primer ingreso | **Hecho (tanda 282)** en `UsuarioService`: queda con `debe_cambiar_password`, igual que después de un reset. |
 | Bordes rojos en obligatorios | Marcar al apretar Guardar | **Hecho (tandas 283 y 284).** `Formularios.completos` pinta en rojo todos los obligatorios vacíos de una vez y avisa una sola vez; el rojo se va al escribir o al elegir. Lo usan Categoría, Cliente (con Teléfono o Email: si faltan los dos, se marcan los dos), Proveedor y Usuario (283), y Producto y el alta rápida (284). En Cliente, el DNI también se valida al salir del campo. |
+| Email del usuario | Opcional | **Hecho (tanda 285)** en la pantalla, que ahora coincide con `UsuarioService`: el sistema no manda correos. |
