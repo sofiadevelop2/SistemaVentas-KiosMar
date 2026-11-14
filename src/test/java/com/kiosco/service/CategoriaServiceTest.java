@@ -53,7 +53,10 @@ public class CategoriaServiceTest {
     }
 
     /** Sufijo propio de cada test: la base H2 se comparte con el resto de la suite. */
-    private final String sufijo = " " + System.nanoTime();
+    /** Sufijo en letras para que los nombres no choquen entre tests (una categoría no admite números). */
+    private final String sufijo = " " + Long.toString(System.nanoTime(), 26).chars()
+        .mapToObj(c -> String.valueOf((char) (Character.isDigit(c) ? 'a' + (c - '0') : c + 10)))
+        .collect(java.util.stream.Collectors.joining());
 
     private Categoria crearCategoria(String nombre, Usuario admin) throws Exception {
         Categoria c = new Categoria();
@@ -168,5 +171,23 @@ public class CategoriaServiceTest {
             assertTrue(e.getMessage().contains("productos activos"));
         }
         assertTrue(categoriaService.findById(categoria.getId()).isActiva());
+    }
+
+    /** El nombre de una categoría lleva solo letras y al menos 2 (decisión de Sofia). */
+    @Test
+    public void save_nombreSinLetrasSuficientes_rechaza_yConAcentosYEspacios_acepta() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_cat_letras");
+        for (String malo : new String[] {"12345", "x", "@@##!!", "Bebidas 2"}) {
+            Categoria c = new Categoria();
+            c.setNombre(malo);   // sin el sufijo del ayudante: se prueba el nombre tal cual
+            c.setActiva(true);
+            try {
+                categoriaService.save(c, admin);
+                fail("Debía rechazar la categoría '" + malo + "'");
+            } catch (IllegalArgumentException esperado) {
+                // correcto
+            }
+        }
+        assertNotNull(crearCategoria("Lácteos y Fiambres", admin).getId());
     }
 }

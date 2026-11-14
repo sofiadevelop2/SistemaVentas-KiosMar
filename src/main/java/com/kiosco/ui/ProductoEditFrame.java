@@ -34,6 +34,7 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
@@ -293,6 +294,26 @@ public class ProductoEditFrame extends JDialog {
      * validación; la falta de permiso con el aviso de permisos; cualquier otra falla (por ejemplo, la
      * base de datos) como error de la operación. En todos los casos el formulario queda abierto.
      */
+    /**
+     * Si el precio de venta es menor que el de costo, pregunta antes de guardar. No se prohíbe
+     * (puede ser una liquidación a propósito), pero casi siempre es un error de tipeo y vender
+     * así es perder plata en cada unidad. Es un aviso de la pantalla, no una regla del service.
+     *
+     * @return true si se puede seguir guardando
+     */
+    private boolean confirmaVentaAPerdida(Producto p) {
+        if (p.getPrecioCompra() == null || p.getPrecioVenta() == null
+                || p.getPrecioVenta().compareTo(p.getPrecioCompra()) >= 0) {
+            return true;
+        }
+        int r = JOptionPane.showConfirmDialog(this,
+            "El precio de venta (" + Formato.moneda(p.getPrecioVenta()) + ") es menor que el de costo ("
+                + Formato.moneda(p.getPrecioCompra()) + "):\nse pierde plata en cada unidad que se venda.\n\n"
+                + "¿Guardar igual?",
+            "Precio de venta menor que el costo", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        return r == JOptionPane.YES_OPTION;
+    }
+
     private void guardarProducto(ActionEvent e) {
         try {
             // ── Obligatorios ────────────────────────────────────────────────
@@ -332,6 +353,7 @@ public class ProductoEditFrame extends JDialog {
             }
             
             Producto prodToSave = armarProductoDelFormulario();
+            if (!confirmaVentaAPerdida(prodToSave)) return;
             productoService.save(prodToSave, stockAlAbrir, usuarioActual);
             
             saved = true;

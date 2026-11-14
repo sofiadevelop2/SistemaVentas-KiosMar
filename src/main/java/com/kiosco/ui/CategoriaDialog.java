@@ -107,7 +107,7 @@ public class CategoriaDialog extends JDialog {
 
         // Teclado: Enter guarda, el cursor arranca en Nombre, y el nombre se revisa al salir del campo.
         Formularios.preparar(this, btnGuardar, txtNombre);
-        Formularios.validarAlSalir(txtNombre, v -> ValidationUtils.validarNombreComercial(v, "Nombre"));
+        Formularios.validarAlSalir(txtNombre, v -> ValidationUtils.validarNombreDeCategoria(v, "Nombre"));
     }
     
     /** Deja el formulario en blanco, listo para cargar otra categoría. */

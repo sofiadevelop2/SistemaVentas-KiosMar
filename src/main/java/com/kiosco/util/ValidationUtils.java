@@ -69,6 +69,20 @@ public class ValidationUtils {
     }
     
     /**
+     * Valida el nombre de una categoría: obligatorio, solo letras y espacios (con acentos y ñ) y
+     * al menos 2 letras. Una categoría agrupa productos ("Bebidas", "Golosinas"), así que un
+     * nombre como "12345", "x" o "@@##" es casi seguro un error de carga.
+     *
+     * @throws IllegalArgumentException con el motivo, si no cumple
+     */
+    public static void validarNombreDeCategoria(String valor, String nombreCampo) throws IllegalArgumentException {
+        validarCampoObligatorioLetras(valor, nombreCampo);
+        if (valor.replaceAll("[^\\p{L}]", "").length() < 2) {
+            throw new IllegalArgumentException("El campo " + nombreCampo + " debe tener al menos 2 letras.");
+        }
+    }
+
+    /**
      * Valida un nombre de comercio, proveedor o categoría: obligatorio y formado por letras,
      * números, espacios y los signos habituales de una marca (. , - ' & / ( ) % + °).
      * A diferencia de {@link #validarSoloLetras}, acepta dígitos, porque "Gaseosas 2L" o

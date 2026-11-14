@@ -86,3 +86,12 @@ validaciones**. Ninguna rechazó un dato. Sobre una base vaciada con
 - 11 usuarios: admin, una encargada y 9 vendedores;
 - un mes de movimiento: 31 compras, unas 1.080 ventas con anulaciones, devoluciones y cobros
   de deuda, y 31 turnos de caja (el de hoy, abierto).
+
+## Decisiones de Sofia y estado (tanda 279)
+
+| Caso | Decisión | Estado |
+|---|---|---|
+| Nombre de categoría | Solo letras | **Hecho.** `ValidationUtils.validarNombreDeCategoria`: letras, espacios y acentos, con al menos 2 letras. Lo exigen `CategoriaService` y la pantalla (borde rojo al salir del campo). "12345", "x", "@@##!!" y "Bebidas 2" se rechazan; "Lácteos y Fiambres" se acepta. |
+| Stock mínimo mayor que máximo | Rechazar | **Hecho** en `ProductoService`: "El stock mínimo no puede ser mayor que el stock máximo." |
+| Venta menor que costo | Avisar y pedir confirmación | **Hecho** en `ProductoEditFrame`: pregunta "¿Guardar igual?" mostrando los dos precios. No es una regla del service: una liquidación a propósito se puede guardar. |
+| Código de barras con letras | Dejarlo así | Sin cambios: sirve como código interno. |

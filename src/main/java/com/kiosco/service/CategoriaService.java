@@ -56,6 +56,8 @@ public class CategoriaService {
     private void validarFormato(Categoria categoria) {
         if (categoria.getNombre() == null || categoria.getNombre().trim().isEmpty())
             throw new IllegalArgumentException("El nombre es obligatorio.");
+        // Solo letras y al menos 2 (decisión de Sofia): "12345", "x" o "@@##" no son categorías.
+        com.kiosco.util.ValidationUtils.validarNombreDeCategoria(categoria.getNombre().trim(), "Nombre");
 
         if (categoria.getNombre().trim().length() > NOMBRE_MAX)
             throw new IllegalArgumentException(

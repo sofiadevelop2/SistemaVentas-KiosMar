@@ -271,4 +271,21 @@ public class ProductoServiceEdicionTest {
         productoService.save(editado, admin);   // la conserva sin error
         assertEquals(categoria.getId(), productoService.findById(producto.getId()).getCategoria().getId());
     }
+
+    /** El stock mínimo (aviso de reponer) no puede quedar por encima del máximo. */
+    @Test
+    public void stockMinimoMayorQueMaximo_rechaza_eIgual_acepta() throws Exception {
+        Usuario admin = crearAdmin();
+        Producto p = crearProducto(admin, 10);
+        p.setStockMinimo(50);
+        p.setStockMaximo(10);
+        try {
+            productoService.save(p, p.getStockActual(), admin);
+            fail("Un mínimo de 50 con un máximo de 10 debía rechazarse");
+        } catch (IllegalArgumentException esperado) {
+            assertTrue(esperado.getMessage(), esperado.getMessage().contains("mínimo no puede ser mayor"));
+        }
+        p.setStockMinimo(10);
+        productoService.save(p, p.getStockActual(), admin);
+    }
 }

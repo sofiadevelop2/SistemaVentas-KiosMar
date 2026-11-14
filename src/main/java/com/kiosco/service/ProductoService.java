@@ -259,6 +259,11 @@ public class ProductoService {
         
         if (producto.getStockMinimo() != null && producto.getStockMinimo() < 0)
             throw new IllegalArgumentException("El stock mínimo no puede ser negativo.");
+        // El mínimo es el aviso de "hay que reponer" y el máximo, hasta cuánto conviene tener:
+        // un mínimo por encima del máximo es un error de carga.
+        if (producto.getStockMinimo() != null && producto.getStockMaximo() != null
+                && producto.getStockMinimo() > producto.getStockMaximo())
+            throw new IllegalArgumentException("El stock mínimo no puede ser mayor que el stock máximo.");
         
         // Vencimiento: si controla, la fecha es obligatoria
         if (Boolean.TRUE.equals(producto.getControlaVencimiento()) &&
