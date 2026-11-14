@@ -182,12 +182,12 @@ public class ProductoEditFrame extends JDialog {
         // Filas del formulario (GridBagLayout)
         agregarFila(panelForm, gbc, 0, Accesibilidad.etiqueta("Código Barras (*):", txtCodigoBarras, KeyEvent.VK_C), txtCodigoBarras);
         agregarFila(panelForm, gbc, 1, Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), txtNombre);
-        agregarFila(panelForm, gbc, 2, Accesibilidad.etiqueta("Categoría:", cmbCategoria, KeyEvent.VK_A),
+        agregarFila(panelForm, gbc, 2, Accesibilidad.etiqueta("Categoría (*):", cmbCategoria, KeyEvent.VK_A),
             conBotonAlLado(cmbCategoria, btnNuevaCategoria));
         agregarFila(panelForm, gbc, 3, Accesibilidad.etiqueta("Proveedor:", cmbProveedor, KeyEvent.VK_P),
             conBotonAlLado(cmbProveedor, btnNuevoProveedor));
         agregarFila(panelForm, gbc, 4, Accesibilidad.etiqueta("Precio Venta (*):", txtPrecioVenta, KeyEvent.VK_V), txtPrecioVenta);
-        agregarFila(panelForm, gbc, 5, Accesibilidad.etiqueta("Precio Costo:", txtPrecioCompra, KeyEvent.VK_O), txtPrecioCompra);
+        agregarFila(panelForm, gbc, 5, Accesibilidad.etiqueta("Precio Costo (*):", txtPrecioCompra, KeyEvent.VK_O), txtPrecioCompra);
 
         JPanel pnlStock = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         pnlStock.add(txtStockActual);
@@ -318,21 +318,16 @@ public class ProductoEditFrame extends JDialog {
         try {
             // ── Obligatorios ────────────────────────────────────────────────
             //
-            // Solo tres, por dos motivos distintos:
+            // NOMBRE, PRECIO DE VENTA, CATEGORÍA y PRECIO DE COSTO los exige ProductoService (este
+            // último mayor a cero), así que valen también para el alta rápida.
             //
-            // NOMBRE y PRECIO VENTA son los que exige ProductoService y los únicos NOT NULL de la
-            // tabla: el producto no existe sin ellos.
+            // CÓDIGO DE BARRAS es obligatorio por una REGLA DEL NEGOCIO de esta pantalla: el POS
+            // vende con lector, y un producto sin código obliga al cajero a buscarlo a mano en
+            // cada venta. No debe quitarse "para emparejar con el Service".
             //
-            // CÓDIGO DE BARRAS es obligatorio por una REGLA DEL NEGOCIO, no por una restricción
-            // técnica (ni el Service ni la columna lo piden): el POS vende con lector, y un
-            // producto sin código obliga al cajero a buscarlo a mano en cada venta. No debe
-            // quitarse "para emparejar con el Service".
-            //
-            // Categoría, Proveedor, Precio Costo y Stock actual/mínimo son opcionales: son NULL-ables
-            // en la base y el Service no los exige. Así esta pantalla no es más estricta que el alta
-            // rápida (ProductoRapidoDialog): un producto creado desde el POS sin proveedor
-            // ("(ninguno)") se puede volver a guardar aquí sin inventarle uno.
-            // armarProductoDelFormulario() tolera los vacíos (código → null, costo → ZERO).
+            // Proveedor y Stock actual/mínimo son opcionales: a veces se compra en el súper, y el
+            // stock arranca en 0. armarProductoDelFormulario() tolera los vacíos (código → null,
+            // costo → ZERO, que el service rechaza con su mensaje).
             if (txtNombre.getText().trim().isEmpty()) {
                 throw new IllegalArgumentException("El nombre es obligatorio.");
             }

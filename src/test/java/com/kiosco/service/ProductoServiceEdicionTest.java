@@ -90,6 +90,7 @@ public class ProductoServiceEdicionTest {
         p.setNombre("Yerba Edicion");
         p.setPrecioVenta(new BigDecimal("1000.00"));
         p.setPrecioCompra(new BigDecimal("600.00"));
+        p.setCategoria(DatosDePrueba.categoria());
         p.setStockActual(stock);
         p.setStockMinimo(1);
         p.setControlaStock(true);
@@ -256,6 +257,7 @@ public class ProductoServiceEdicionTest {
         Producto nuevo = new Producto();
         nuevo.setNombre("Gaseosa Nueva");
         nuevo.setPrecioVenta(new BigDecimal("900.00"));
+        nuevo.setPrecioCompra(new BigDecimal("500.00"));
         nuevo.setStockActual(0);
         nuevo.setActivo(true);
         nuevo.setCategoria(categoriaService.findById(categoria.getId()));
@@ -287,5 +289,35 @@ public class ProductoServiceEdicionTest {
         }
         p.setStockMinimo(10);
         productoService.save(p, p.getStockActual(), admin);
+    }
+
+    /** Categoría y precio de costo son obligatorios (decisión de Sofia); el proveedor no. */
+    @Test
+    public void sinCategoriaOConCostoCero_rechaza_ySinProveedor_acepta() throws Exception {
+        Usuario admin = crearAdmin();
+        Producto p = new Producto();
+        p.setNombre("Chipa Obligatorios");
+        p.setPrecioVenta(new BigDecimal("1200.00"));
+        p.setPrecioCompra(new BigDecimal("700.00"));
+        p.setStockActual(0);
+        p.setControlaStock(true);
+        p.setControlaVencimiento(false);
+        p.setActivo(true);
+        try {
+            productoService.save(p, admin);
+            fail("Sin categoría debía rechazarse");
+        } catch (IllegalArgumentException esperado) {
+            assertEquals("La categoría es obligatoria.", esperado.getMessage());
+        }
+        p.setCategoria(DatosDePrueba.categoria());
+        p.setPrecioCompra(BigDecimal.ZERO);
+        try {
+            productoService.save(p, admin);
+            fail("Con costo 0 debía rechazarse");
+        } catch (IllegalArgumentException esperado) {
+            assertTrue(esperado.getMessage(), esperado.getMessage().contains("costo es obligatorio"));
+        }
+        p.setPrecioCompra(new BigDecimal("700.00"));
+        assertNotNull("Sin proveedor se guarda", productoService.save(p, admin).getId());
     }
 }

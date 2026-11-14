@@ -155,6 +155,7 @@ public class ImportesServiciosTest {
         ProductoService ps = new ProductoService();
         Producto p = new Producto();
         p.setNombre("Producto precios");
+        p.setCategoria(DatosDePrueba.categoria());
         p.setStockActual(1);
         p.setActivo(true);
 
@@ -164,7 +165,7 @@ public class ImportesServiciosTest {
         rechaza(envolver(() -> ps.save(p, a)), "máximo");
         p.setPrecioVenta(new BigDecimal("10.00"));
         p.setPrecioCompra(new BigDecimal("-1.00"));
-        rechaza(envolver(() -> ps.save(p, a)), "costo no puede ser negativo");
+        rechaza(envolver(() -> ps.save(p, a)), "costo es obligatorio y debe ser mayor a cero");
         p.setPrecioCompra(new BigDecimal("1.234"));
         rechaza(envolver(() -> ps.save(p, a)), "2 decimales");
     }

@@ -41,10 +41,9 @@ import javax.swing.JTextField;
  * {@code ProductoService.save}, que exige el permiso {@code PRODUCTOS_GESTION}, valida de nuevo,
  * guarda y audita. Para los combos usa {@code CategoriaService} y {@code ProveedorService}.</p>
  * <p>Existe aparte de {@link ProductoEditFrame} a propósito: ese formulario pide nueve campos, y en el
- * medio de cargar una compra eso implica abandonar la tarea. Acá se piden los dos datos que el
- * negocio exige de verdad (nombre y precio de venta, los únicos que valida {@code ProductoService} y los
- * únicos NOT NULL en la tabla), más código de barras y categoría, que casi siempre se conocen en ese
- * momento.</p>
+ * medio de cargar una compra eso implica abandonar la tarea. Acá se piden solo los datos que exige
+ * {@code ProductoService}: nombre, precio de venta, precio de costo y categoría, más el código de
+ * barras, que casi siempre se conoce en ese momento.</p>
  * <p>Hay dos modos, según la fábrica con la que se cree:</p>
  * <ul>
  *   <li>{@link #paraCompra}: el proveedor viene dado por la compra y se muestra sin poder cambiarlo; el
@@ -52,8 +51,8 @@ import javax.swing.JTextField;
  *       contaría dos veces.</li>
  *   <li>{@link #suelto}: se puede elegir un proveedor (opcional) y hay que indicar el stock inicial.</li>
  * </ul>
- * <p>Lo que falte (stock mínimo, vencimiento, precio de costo) se completa después desde Productos, con
- * el formulario largo. Mientras tanto el producto se crea con costo 0, mínimo 0 y activo.</p>
+ * <p>Lo que falte (stock mínimo, vencimiento) se completa después desde Productos, con el formulario
+ * largo. Mientras tanto el producto se crea con mínimo 0 y activo.</p>
  */
 public class ProductoRapidoDialog extends JDialog {
 
@@ -70,6 +69,7 @@ public class ProductoRapidoDialog extends JDialog {
     private JTextField txtNombre;
     private JTextField txtCodigo;
     private JTextField txtPrecioVenta;
+    private JTextField txtCosto;
     private JComboBox<Categoria> cmbCategoria;
     private JComboBox<Proveedor> cmbProveedor;   // solo si NO viene de una compra
     private JTextField txtStockInicial;          // idem
@@ -133,6 +133,7 @@ public class ProductoRapidoDialog extends JDialog {
         txtNombre = new JTextField(22);
         txtCodigo = new JTextField(22);
         txtPrecioVenta = new JTextField(22);
+        txtCosto = new JTextField(22);
         cmbCategoria = new JComboBox<>();
         try {
             for (Categoria c : categoriaService.findActivas()) cmbCategoria.addItem(c);
@@ -144,7 +145,8 @@ public class ProductoRapidoDialog extends JDialog {
         y = agregarFila(form, g, y, Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), txtNombre);
         y = agregarFila(form, g, y, Accesibilidad.etiqueta("Código de barras:", txtCodigo, KeyEvent.VK_C), txtCodigo);
         y = agregarFila(form, g, y, Accesibilidad.etiqueta("Precio de venta (*):", txtPrecioVenta, KeyEvent.VK_P), txtPrecioVenta);
-        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Categoría:", cmbCategoria, KeyEvent.VK_A), cmbCategoria);
+        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Precio de costo (*):", txtCosto, KeyEvent.VK_O), txtCosto);
+        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Categoría (*):", cmbCategoria, KeyEvent.VK_A), cmbCategoria);
 
         JLabel lblProveedor = new JLabel("Proveedor:");
         lblProveedor.setDisplayedMnemonic(KeyEvent.VK_R);
@@ -232,6 +234,7 @@ public class ProductoRapidoDialog extends JDialog {
         txtNombre.setText("");
         txtCodigo.setText("");
         txtPrecioVenta.setText("");
+        txtCosto.setText("");
         if (cmbCategoria.getItemCount() > 0) cmbCategoria.setSelectedIndex(0);
         if (cmbProveedor != null) cmbProveedor.setSelectedIndex(0);   // "(ninguno)"
         if (txtStockInicial != null) txtStockInicial.setText("0");
@@ -247,11 +250,12 @@ public class ProductoRapidoDialog extends JDialog {
      *   <li>1) El nombre no puede estar vacío.</li>
      *   <li>2) El precio de venta debe ser un número (acepta coma o punto) mayor a cero. Se usa
      *       {@code BigDecimal}, el tipo exacto para dinero.</li>
-     *   <li>3) Solo en el alta suelta: el stock inicial debe ser un entero no negativo.</li>
-     *   <li>4) Si todo es válido, arma el producto y cierra el diálogo; ante el primer error muestra el
+     *   <li>3) El precio de costo, igual, mayor a cero; y tiene que haber una categoría elegida.</li>
+     *   <li>4) Solo en el alta suelta: el stock inicial debe ser un entero no negativo.</li>
+     *   <li>5) Si todo es válido, arma el producto y cierra el diálogo; ante el primer error muestra el
      *       mensaje, vuelve el foco al campo y deja el diálogo abierto.</li>
      * </ul>
-     * Valores que se fijan sin preguntar: costo 0, mínimo 0 y producto activo. En modo compra el stock
+     * Valores que se fijan sin preguntar: mínimo 0 y producto activo. En modo compra el stock
      * queda en 0 y el proveedor es el de la compra.
      */
     private void guardarProducto() {
@@ -276,6 +280,29 @@ public class ProductoRapidoDialog extends JDialog {
             return;
         }
 
+        // Costo obligatorio (decisión de Sofia, lo exige ProductoService): sin él la rentabilidad
+        // no sirve. En una compra no se escribe dos veces: es el costo que se sugiere en su línea.
+        BigDecimal costo;
+        try {
+            costo = Formato.parsearImporte(txtCosto.getText());
+        } catch (NumberFormatException ex) {
+            Avisos.advertencia(this, "El precio de costo tiene que ser un número.");
+            txtCosto.requestFocus();
+            return;
+        }
+        if (costo.compareTo(BigDecimal.ZERO) <= 0) {
+            Avisos.advertencia(this, "El precio de costo debe ser mayor a cero.");
+            txtCosto.requestFocus();
+            return;
+        }
+
+        if (cmbCategoria.getSelectedItem() == null) {
+            Avisos.advertencia(this, "La categoría es obligatoria. Si todavía no hay ninguna, "
+                + "creala primero en Categorías.");
+            cmbCategoria.requestFocus();
+            return;
+        }
+
         int stock = 0;
         if (!desdeCompra) {
             try {
@@ -297,8 +324,7 @@ public class ProductoRapidoDialog extends JDialog {
         String cod = txtCodigo.getText().trim();
         p.setCodigoBarras(cod.isEmpty() ? null : cod);
         p.setPrecioVenta(precio);
-        // Cero y no null: hay reportes que hacen aritmética sobre el costo.
-        p.setPrecioCompra(BigDecimal.ZERO);
+        p.setPrecioCompra(costo);
         p.setCategoria((Categoria) cmbCategoria.getSelectedItem());
         p.setProveedor(desdeCompra ? proveedorFijo : (Proveedor) cmbProveedor.getSelectedItem());
         p.setStockActual(stock);

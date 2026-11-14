@@ -143,6 +143,8 @@ public class ClienteServiceEdicionTest {
         p.setStockMinimo(1);
         p.setControlaStock(true);
         p.setControlaVencimiento(false);
+        p.setCategoria(DatosDePrueba.categoria());
+        p.setPrecioCompra(new BigDecimal("500.00"));
         p.setActivo(true);
         p = new ProductoService().save(p, admin);
         new CajaService().abrirCaja(admin, BigDecimal.ZERO);
@@ -214,6 +216,8 @@ public class ClienteServiceEdicionTest {
         p.setStockMinimo(1);
         p.setControlaStock(true);
         p.setControlaVencimiento(false);
+        p.setCategoria(DatosDePrueba.categoria());
+        p.setPrecioCompra(new BigDecimal("500.00"));
         p.setActivo(true);
         p = new ProductoService().save(p, admin);
         CajaService caja = new CajaService();

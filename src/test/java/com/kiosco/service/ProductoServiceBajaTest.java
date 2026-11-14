@@ -80,6 +80,8 @@ public class ProductoServiceBajaTest {
         p.setStockActual(stock);
         p.setControlaStock(true);
         p.setControlaVencimiento(false);
+        p.setCategoria(DatosDePrueba.categoria());
+        p.setPrecioCompra(new BigDecimal("500.00"));
         p.setActivo(true);
         Producto guardado = productoService.save(p, admin);
         return productoService.findById(guardado.getId());

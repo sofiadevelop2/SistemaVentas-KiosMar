@@ -235,7 +235,10 @@ public class ProductoService {
      *   <li>falta el nombre;</li>
      *   <li>el precio de venta es nulo o no es mayor a cero (un producto no se regala);</li>
      *   <li>un precio tiene más de 2 decimales o supera el máximo de su columna
-     *       (ver {@code Montos}); el precio de costo es opcional pero no puede ser negativo;</li>
+     *       (ver {@code Montos});</li>
+     *   <li>falta la categoría, o el precio de costo es nulo o no es mayor a cero (decisión de
+     *       Sofia: sin categoría los reportes por categoría quedan incompletos, y sin costo el
+     *       reporte de rentabilidad no sirve). El proveedor sigue siendo opcional;</li>
      *   <li>el stock mínimo es negativo;</li>
      *   <li>controla vencimiento y no tiene fecha, o la fecha es anterior a hoy.</li>
      * </ul>
@@ -251,11 +254,11 @@ public class ProductoService {
         if (producto.getPrecioVenta() == null || producto.getPrecioVenta().compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El precio de venta debe ser mayor a cero.");
         com.kiosco.util.Montos.validarEscalaYMaximo(producto.getPrecioVenta(), "El precio de venta", com.kiosco.util.Montos.MAXIMO_PRECIO);
-        if (producto.getPrecioCompra() != null) {
-            if (producto.getPrecioCompra().signum() < 0)
-                throw new IllegalArgumentException("El precio de costo no puede ser negativo.");
-            com.kiosco.util.Montos.validarEscalaYMaximo(producto.getPrecioCompra(), "El precio de costo", com.kiosco.util.Montos.MAXIMO_PRECIO);
-        }
+        if (producto.getCategoria() == null)
+            throw new IllegalArgumentException("La categoría es obligatoria.");
+        if (producto.getPrecioCompra() == null || producto.getPrecioCompra().signum() <= 0)
+            throw new IllegalArgumentException("El precio de costo es obligatorio y debe ser mayor a cero.");
+        com.kiosco.util.Montos.validarEscalaYMaximo(producto.getPrecioCompra(), "El precio de costo", com.kiosco.util.Montos.MAXIMO_PRECIO);
         
         if (producto.getStockMinimo() != null && producto.getStockMinimo() < 0)
             throw new IllegalArgumentException("El stock mínimo no puede ser negativo.");

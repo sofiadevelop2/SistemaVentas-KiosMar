@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 281: Tanda 281: producto con categoría y precio de costo obligatorios (mayor a cero) en ProductoService; el alta rápida pide el costo y marca la categoría como obligatoria; el proveedor sigue opcional (decisión de Sofia).
 - 280: Tanda 280: Movimientos de Stock filtra por producto mientras se escribe (sin apretar Buscar) y sin distinguir mayúsculas ni acentos, como los demás listados; Buscar queda para el rango de fechas.
 - 279: Tanda 279: nombre de categoría solo con letras (al menos 2), stock mínimo no mayor que el máximo, y aviso con confirmación al guardar un producto con precio de venta menor que el costo (decisiones de Sofia sobre la prueba de los ABM).
 - 278: Tanda 278: CargarDatosDemo carga 10 o más registros por pantalla (10 categorías, 10 proveedores, 47 productos, 12 clientes, 11 usuarios) por los services; prueba de validaciones de los ABM con 42 casos inválidos (docs/diagnostico/prueba-abm.md): 36 rechazados con mensaje claro y 6 aceptados (4 tipos) para decidir.

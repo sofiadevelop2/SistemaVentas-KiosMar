@@ -95,3 +95,4 @@ validaciones**. Ninguna rechazó un dato. Sobre una base vaciada con
 | Stock mínimo mayor que máximo | Rechazar | **Hecho** en `ProductoService`: "El stock mínimo no puede ser mayor que el stock máximo." |
 | Venta menor que costo | Avisar y pedir confirmación | **Hecho** en `ProductoEditFrame`: pregunta "¿Guardar igual?" mostrando los dos precios. No es una regla del service: una liquidación a propósito se puede guardar. |
 | Código de barras con letras | Dejarlo así | Sin cambios: sirve como código interno. |
+| Producto sin categoría o sin costo | Categoría y costo obligatorios; proveedor opcional | **Hecho (tanda 281)** en `ProductoService`: "La categoría es obligatoria." y "El precio de costo es obligatorio y debe ser mayor a cero." El alta rápida (punto de venta y compras) ahora pide el costo, que en una compra se sugiere después como costo de la línea. |
