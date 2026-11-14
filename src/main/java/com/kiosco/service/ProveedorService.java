@@ -19,8 +19,8 @@ import com.kiosco.util.ValidationUtils;
  * tabla {@code proveedores}).
  *
  * <ul>
- *   <li>Alta y edición con validación: nombre obligatorio, CUIT obligatorio y válido,
- *       teléfono y email correctos si se cargan, y nombre y CUIT sin repetirse.
+ *   <li>Alta y edición con validación: nombre, CUIT (válido) y teléfono obligatorios, email
+ *       correcto si se carga, y nombre y CUIT sin repetirse.
  *       CUIT es la clave tributaria argentina de 11 dígitos; se valida su dígito
  *       verificador para detectar errores de tipeo.</li>
  *   <li>Baja lógica (desactivar sin borrar) y borrado real, con las restricciones que
@@ -73,8 +73,10 @@ public class ProveedorService {
     /**
      * Reglas de formato, sin consultar la base. Lanza {@code IllegalArgumentException} con
      * un mensaje para el usuario si falta el nombre, si el CUIT falta o es inválido
-     * (formato y dígito verificador), o si el teléfono o el email cargados tienen un
-     * formato incorrecto. Teléfono y email son opcionales: solo se validan si vienen con datos.
+     * (formato y dígito verificador), si falta el teléfono o tiene un formato incorrecto, o
+     * si el email cargado tiene un formato incorrecto. El email es opcional (decisión de Sofia:
+     * muchos distribuidores solo usan WhatsApp); el teléfono, en cambio, es la forma de
+     * contactarlos, y es obligatorio.
      */
     private void validarFormato(Proveedor proveedor) {
         if (proveedor.getNombre() == null || proveedor.getNombre().trim().isEmpty())
@@ -87,9 +89,8 @@ public class ProveedorService {
         // CUIT es obligatorio y debe ser válido
         ValidationUtils.validarCUIT(proveedor.getCuit(), "CUIT");
         
-        // Teléfono y email si están presentes
-        if (proveedor.getTelefono() != null && !proveedor.getTelefono().isEmpty())
-            ValidationUtils.validarTelefono(proveedor.getTelefono(), "Teléfono");
+        // Teléfono obligatorio; email solo si está presente
+        ValidationUtils.validarCampoObligatorioTelefono(proveedor.getTelefono(), "Teléfono");
         
         if (proveedor.getEmail() != null && !proveedor.getEmail().isEmpty())
             ValidationUtils.validarEmail(proveedor.getEmail(), "Email");

@@ -91,6 +91,7 @@ public class ProveedorServiceEstadoTest {
             em.getTransaction().begin();
             Proveedor p = new Proveedor();
             p.setNombre(nombre);
+            p.setTelefono("376 400-0000");   // obligatorio desde la tanda 282
             p.setActivo(true);
             em.persist(p);
             em.getTransaction().commit();
@@ -244,5 +245,23 @@ public class ProveedorServiceEstadoTest {
             assertTrue(e.getMessage().contains("productos activos"));
         }
         assertTrue(estaActivo(proveedor.getId()));
+    }
+
+    /** Teléfono obligatorio y email opcional (decisión de Sofia: muchos usan solo WhatsApp). */
+    @Test
+    public void sinTelefono_rechaza_ySinEmail_acepta() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_prov_tel");
+        Proveedor p = new Proveedor();
+        p.setNombre("Distribuidora Sin Telefono");
+        p.setCuit("30-70000001-6");
+        p.setActivo(true);
+        try {
+            proveedorService.save(p, admin);
+            fail("Sin teléfono debía rechazarse");
+        } catch (IllegalArgumentException esperado) {
+            assertTrue(esperado.getMessage(), esperado.getMessage().contains("Teléfono es obligatorio"));
+        }
+        p.setTelefono("376 442-1890");
+        assertNotNull("Sin email se guarda", proveedorService.save(p, admin).getId());
     }
 }

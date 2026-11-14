@@ -66,7 +66,7 @@ import java.util.Random;
  *        com.kiosco.herramientas.CargarDatosDemo
  * </pre>
  * Los usuarios que crea (una encargada y nueve vendedores) entran con la contraseña
- * {@value #PASSWORD_VENDEDORES}.
+ * {@value #PASSWORD_VENDEDORES}; como todo usuario nuevo, en su primer ingreso deben cambiarla.
  */
 public final class CargarDatosDemo {
 
@@ -665,7 +665,7 @@ public final class CargarDatosDemo {
         System.out.println("   Caja de hoy ABIERTA, efectivo esperado: "
             + Formato.moneda(caja.calcularEfectivoEsperado(turno)));
         System.out.println("   Usuarios: carla (encargada), lucia, martin y 7 vendedores más,");
-        System.out.println("   todos con la contraseña " + PASSWORD_VENDEDORES);
+        System.out.println("   todos con la contraseña " + PASSWORD_VENDEDORES + " (al entrar, el sistema pide cambiarla)");
         System.out.println("==================================================================");
     }
 }

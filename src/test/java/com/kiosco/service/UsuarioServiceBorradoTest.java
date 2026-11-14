@@ -150,4 +150,24 @@ public class UsuarioServiceBorradoTest {
             assertTrue(e.getMessage().contains("caja abierta"));
         }
     }
+
+    /**
+     * Un usuario nuevo queda obligado a cambiar la contraseña en su primer ingreso: la inicial
+     * la eligió el administrador (decisión de Sofia).
+     */
+    @Test
+    public void usuarioNuevo_debeCambiarLaContrasenaAlEntrar() throws Exception {
+        Usuario admin = crearUsuario("admin_alta_nueva");
+        Usuario nuevo = new Usuario();
+        nuevo.setUsername("cajera_nueva");
+        nuevo.setNombre("Laura");
+        nuevo.setApellido("Benitez");
+        nuevo.setActivo(true);
+        nuevo.setRol(admin.getRol());
+        Usuario guardado = usuarioService.save(nuevo, "Clave.Inicial26", admin);
+
+        Usuario logueado = usuarioService.autenticar("cajera_nueva", "Clave.Inicial26");
+        assertEquals(guardado.getId(), logueado.getId());
+        assertTrue("Tiene que cambiarla al entrar", logueado.isDebeCambiarPassword());
+    }
 }

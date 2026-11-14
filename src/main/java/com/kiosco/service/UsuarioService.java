@@ -392,7 +392,9 @@ public class UsuarioService {
                 throw new IllegalArgumentException(
                     "La contraseña es obligatoria para usuarios nuevos.");
             usuario.setPasswordHash(PasswordUtils.hashear(passwordNuevo));
-            usuario.setDebeCambiarPassword(false);
+            // La contraseña inicial la eligió el administrador: el usuario la cambia en su primer
+            // ingreso, así después solo él la conoce (decisión de Sofia, igual que tras un reset).
+            usuario.setDebeCambiarPassword(true);
             
         } else if (passwordNuevo != null && !passwordNuevo.isEmpty()) {
             // Edición con cambio de contraseña

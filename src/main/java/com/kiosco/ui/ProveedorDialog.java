@@ -31,8 +31,10 @@ import javax.swing.JTextField;
  * {@code ProveedorService.save}, que exige el permiso {@code PROVEEDORES_GESTION}, normaliza
  * (por ejemplo el CUIT), controla duplicados y deja auditoría.</p>
  * <p>Validación en este diálogo (con {@code ValidationUtils}, antes de cerrar): nombre solo con letras,
- * CUIT con formato y dígito verificador, teléfono y email con formato correcto. En esta pantalla los
- * cuatro son obligatorios (marcados con (*)); la dirección es opcional y admite hasta 200 caracteres.
+ * CUIT con formato y dígito verificador, teléfono y email con formato correcto. Nombre, CUIT y
+ * teléfono son obligatorios (marcados con (*)), igual que en {@code ProveedorService}; el email y la
+ * dirección son opcionales (muchos distribuidores solo usan WhatsApp). La dirección admite hasta
+ * 200 caracteres.
  * CUIT significa Clave Única de Identificación Tributaria: es el número fiscal de 11 dígitos que
  * identifica a la empresa ante la AFIP.</p>
  */
@@ -116,8 +118,8 @@ public class ProveedorDialog extends JDialog {
         gbc.gridx=0; gbc.gridy=2; pForm.add(Accesibilidad.etiqueta("Teléfono (*):", txtTelefono, KeyEvent.VK_T), gbc);
         gbc.gridx=1; pForm.add(txtTelefono, gbc);
         
-        // Fila 3: Email (*)
-        gbc.gridx=0; gbc.gridy=3; pForm.add(Accesibilidad.etiqueta("Email (*):", txtEmail, KeyEvent.VK_E), gbc);
+        // Fila 3: Email (opcional)
+        gbc.gridx=0; gbc.gridy=3; pForm.add(Accesibilidad.etiqueta("Email:", txtEmail, KeyEvent.VK_E), gbc);
         gbc.gridx=1; pForm.add(txtEmail, gbc);
         
         // Fila 4: Dirección (Opcional)
@@ -146,7 +148,7 @@ public class ProveedorDialog extends JDialog {
         Formularios.validarAlSalir(txtNombre, v -> ValidationUtils.validarNombreComercial(v, "Nombre"));
         Formularios.validarAlSalir(txtCuit, v -> ValidationUtils.validarCampoObligatorioCUIT(v, "CUIT"));
         Formularios.validarAlSalir(txtTelefono, v -> ValidationUtils.validarCampoObligatorioTelefono(v, "Teléfono"));
-        Formularios.validarAlSalir(txtEmail, v -> ValidationUtils.validarCampoObligatorioEmail(v, "Email"));
+        Formularios.validarAlSalir(txtEmail, v -> { if (!v.isEmpty()) ValidationUtils.validarEmail(v, "Email"); });
     }
     
     /** En una edición, vuelca los datos actuales del proveedor en los campos; en un alta no hace nada. */
@@ -203,7 +205,7 @@ public class ProveedorDialog extends JDialog {
         ValidationUtils.validarNombreComercial(nombre, "Nombre");
         ValidationUtils.validarCampoObligatorioCUIT(cuit, "CUIT");
         ValidationUtils.validarCampoObligatorioTelefono(telefono, "Teléfono");
-        ValidationUtils.validarCampoObligatorioEmail(email, "Email");
+        if (!email.isEmpty()) ValidationUtils.validarEmail(email, "Email");   // opcional
         
         // 2. Longitud máxima de la dirección (campo opcional)
         if (!direccion.isEmpty()) {

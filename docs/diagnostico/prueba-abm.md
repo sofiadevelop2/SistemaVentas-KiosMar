@@ -96,3 +96,5 @@ validaciones**. Ninguna rechazó un dato. Sobre una base vaciada con
 | Venta menor que costo | Avisar y pedir confirmación | **Hecho** en `ProductoEditFrame`: pregunta "¿Guardar igual?" mostrando los dos precios. No es una regla del service: una liquidación a propósito se puede guardar. |
 | Código de barras con letras | Dejarlo así | Sin cambios: sirve como código interno. |
 | Producto sin categoría o sin costo | Categoría y costo obligatorios; proveedor opcional | **Hecho (tanda 281)** en `ProductoService`: "La categoría es obligatoria." y "El precio de costo es obligatorio y debe ser mayor a cero." El alta rápida (punto de venta y compras) ahora pide el costo, que en una compra se sugiere después como costo de la línea. |
+| Email del proveedor | Opcional; teléfono obligatorio | **Hecho (tanda 282)** en `ProveedorService` y en la pantalla (el email ya no lleva (*)). |
+| Usuario nuevo | Que cambie la contraseña en el primer ingreso | **Hecho (tanda 282)** en `UsuarioService`: queda con `debe_cambiar_password`, igual que después de un reset. |
