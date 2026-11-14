@@ -169,6 +169,7 @@ public class ProveedorDialog extends JDialog {
      * diálogo abierto para corregir. Los textos se guardan sin espacios sobrantes.
      */
     private void guardarProveedor(ActionEvent e) {
+        if (!Formularios.completos(this, txtNombre, txtCuit, txtTelefono)) return;
         try {
             validarCampos();
             

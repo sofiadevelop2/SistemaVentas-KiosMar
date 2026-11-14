@@ -7,6 +7,7 @@ import java.awt.event.WindowEvent;
 import java.util.function.Consumer;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.event.DocumentEvent;
@@ -82,6 +83,69 @@ public final class Formularios {
         campo.putClientProperty(PROP_BORDE, motivo == null ? null : "error");
         campo.setToolTipText(motivo);
         campo.repaint();
+    }
+
+    /**
+     * Lo que hace cada formulario al empezar a guardar: marca los obligatorios vacíos y, si
+     * falta alguno, avisa una sola vez y devuelve false para que no siga.
+     */
+    public static boolean completos(java.awt.Component padre, JComponent... obligatorios) {
+        if (marcarObligatoriosVacios(obligatorios)) return true;
+        Avisos.advertencia(padre, "Completá los campos marcados en rojo.");
+        return false;
+    }
+
+    /** Texto del borde rojo de un obligatorio vacío. */
+    public static final String FALTA_COMPLETAR = "Este campo es obligatorio.";
+
+    /**
+     * Al apretar Guardar: pinta en rojo TODOS los campos obligatorios que quedaron vacíos (un
+     * combo sin elección cuenta como vacío), así se ven de una vez y no de a uno por cada
+     * mensaje. Un campo de texto vuelve a la normalidad cuando se escribe en él y se sale; un
+     * combo, cuando se elige algo.
+     *
+     * @return true si todos tienen algo; false si alguno quedó marcado
+     */
+    public static boolean marcarObligatoriosVacios(JComponent... campos) {
+        boolean completos = true;
+        for (JComponent campo : campos) {
+            boolean vacio = campo instanceof JTextComponent
+                ? ((JTextComponent) campo).getText().trim().isEmpty()
+                : campo instanceof JComboBox && ((JComboBox<?>) campo).getSelectedItem() == null;
+            if (vacio) {
+                marcarError(campo, FALTA_COMPLETAR);
+                completos = false;
+                limpiarAlCompletar(campo);
+            } else if (FALTA_COMPLETAR.equals(campo.getToolTipText())) {
+                marcarError(campo, null);
+            }
+        }
+        return completos;
+    }
+
+    /**
+     * Saca el rojo de "obligatorio" apenas el campo tiene algo: al escribir en un texto o al
+     * elegir en un combo. Se engancha una sola vez por campo. Un rojo puesto por otro motivo
+     * (formato inválido) no se toca: ese lo maneja {@link #validarAlSalir}.
+     */
+    private static void limpiarAlCompletar(JComponent campo) {
+        if (campo.getClientProperty("kiosco.limpiaAlCompletar") != null) return;
+        campo.putClientProperty("kiosco.limpiaAlCompletar", Boolean.TRUE);
+        Runnable limpiar = () -> {
+            boolean lleno = campo instanceof JTextComponent
+                ? !((JTextComponent) campo).getText().trim().isEmpty()
+                : ((JComboBox<?>) campo).getSelectedItem() != null;
+            if (lleno && FALTA_COMPLETAR.equals(campo.getToolTipText())) marcarError(campo, null);
+        };
+        if (campo instanceof JTextComponent) {
+            ((JTextComponent) campo).getDocument().addDocumentListener(new DocumentListener() {
+                @Override public void insertUpdate(DocumentEvent e)  { limpiar.run(); }
+                @Override public void removeUpdate(DocumentEvent e)  { limpiar.run(); }
+                @Override public void changedUpdate(DocumentEvent e) { limpiar.run(); }
+            });
+        } else if (campo instanceof JComboBox) {
+            ((JComboBox<?>) campo).addActionListener(e -> limpiar.run());
+        }
     }
 
     /** @return true si el campo está marcado con error (lo usan las pruebas). */

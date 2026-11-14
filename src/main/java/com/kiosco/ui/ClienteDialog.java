@@ -123,6 +123,7 @@ public class ClienteDialog extends JDialog {
         Formularios.preparar(this, btnGuardar, txtNombre);
         Formularios.validarAlSalir(txtNombre, v -> ValidationUtils.validarCampoObligatorioLetras(v, "Nombre"));
         Formularios.validarAlSalir(txtApellido, v -> ValidationUtils.validarCampoObligatorioLetras(v, "Apellido"));
+        Formularios.validarAlSalir(txtDocumento, v -> ValidationUtils.validarDni(v, "Documento"));
         Formularios.validarAlSalir(txtTelefono, v -> { if (!v.isEmpty()) ValidationUtils.validarTelefono(v, "Teléfono"); });
         Formularios.validarAlSalir(txtEmail, v -> { if (!v.isEmpty()) ValidationUtils.validarEmail(v, "Email"); });
     }
@@ -175,6 +176,15 @@ public class ClienteDialog extends JDialog {
      * muestra el motivo y deja el diálogo abierto, sin modificar el cliente.
      */
     private void guardarCliente() {
+        boolean completos = Formularios.marcarObligatoriosVacios(txtNombre, txtApellido, txtDocumento);
+        // Teléfono o email: alcanza con uno. Si faltan los dos, se marcan los dos.
+        if (txtTelefono.getText().trim().isEmpty() && txtEmail.getText().trim().isEmpty()) {
+            completos &= Formularios.marcarObligatoriosVacios(txtTelefono, txtEmail);
+        }
+        if (!completos) {
+            Avisos.advertencia(this, "Completá los campos marcados en rojo.");
+            return;
+        }
         try {
             validarCampos();
             

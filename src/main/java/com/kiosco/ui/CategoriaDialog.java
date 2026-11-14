@@ -137,12 +137,13 @@ public class CategoriaDialog extends JDialog {
      * revisa acá sino en el service, que consulta la base.
      */
     private void guardarCategoria(ActionEvent e) {
+        if (!Formularios.completos(this, txtNombre)) return;
         try {
             String nombre = txtNombre.getText().trim();
             String descripcion = txtDescripcion.getText().trim();
 
             // Validar campos obligatorios
-            ValidationUtils.validarNombreComercial(nombre, "Nombre");
+            ValidationUtils.validarNombreDeCategoria(nombre, "Nombre");
             ValidationUtils.validarLongitudMaxima(nombre, "Nombre", 100);
 
             // La descripción es opcional; si viene cargada, se limita su longitud (500)

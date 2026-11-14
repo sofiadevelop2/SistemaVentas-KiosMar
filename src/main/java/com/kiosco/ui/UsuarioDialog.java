@@ -260,6 +260,12 @@ public class UsuarioDialog extends JDialog {
      * El guardado en la base lo hace quien abrió el diálogo, después de cerrarlo.
      */
     private void guardarUsuario(ActionEvent e) {
+        // En el alta también son obligatorias la contraseña y su repetición.
+        boolean completos = isEditMode
+            ? Formularios.completos(this, txtUsername, txtNombre, txtApellido, txtEmail, cmbRol)
+            : Formularios.completos(this, txtUsername, txtPassword, txtConfirmPassword, txtNombre,
+                txtApellido, txtEmail, cmbRol);
+        if (!completos) return;
         try {
             validar();
             
