@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 280: Tanda 280: Movimientos de Stock filtra por producto mientras se escribe (sin apretar Buscar) y sin distinguir mayúsculas ni acentos, como los demás listados; Buscar queda para el rango de fechas.
 - 279: Tanda 279: nombre de categoría solo con letras (al menos 2), stock mínimo no mayor que el máximo, y aviso con confirmación al guardar un producto con precio de venta menor que el costo (decisiones de Sofia sobre la prueba de los ABM).
 - 278: Tanda 278: CargarDatosDemo carga 10 o más registros por pantalla (10 categorías, 10 proveedores, 47 productos, 12 clientes, 11 usuarios) por los services; prueba de validaciones de los ABM con 42 casos inválidos (docs/diagnostico/prueba-abm.md): 36 rechazados con mensaje claro y 6 aceptados (4 tipos) para decidir.
 - 277: Tanda 277: limpiar_datos_de_prueba.sql usa DELETE en orden de hijas a padres y reinicia AUTO_INCREMENT, en lugar de TRUNCATE (MySQL 8 rechazaba TRUNCATE de ventas con #1701 en phpMyAdmin); probado con la revisión de claves foráneas activa, desde el estado a medias y corriéndolo dos veces.

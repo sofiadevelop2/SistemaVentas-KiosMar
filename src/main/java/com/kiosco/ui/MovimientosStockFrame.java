@@ -202,6 +202,13 @@ public class MovimientosStockFrame extends JInternalFrame {
         });
 
         cmbTipo.addActionListener(e -> cargarDatos()); // el filtro Tipo ahora sí aplica al cambiarlo
+        // Producto: se filtra mientras se escribe, como en los demás listados. No consulta la
+        // base: filtrar() trabaja sobre los movimientos ya traídos del rango de fechas.
+        txtProducto.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
+            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
+            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
+        });
         btnBuscar.addActionListener(e -> cargarDatos()); // re-consulta acotada por el rango de fechas
         btnLimpiar.addActionListener(e -> {
             txtProducto.setText("");
@@ -283,23 +290,32 @@ public class MovimientosStockFrame extends JInternalFrame {
     }
 
     /**
-     * Vuelve a llenar la tabla con los movimientos ya cargados, aplicando el texto de producto y el
-     * tipo. No consulta la base: trabaja sobre
+     * Vuelve a llenar la tabla con los movimientos ya cargados, aplicando el texto de producto
+     * (sin distinguir mayúsculas ni acentos) y el tipo. No consulta la base: trabaja sobre
      * {@code movimientos}. Cada fila agregada a la tabla también se agrega a {@code filasVisibles}
      * para poder recuperar el movimiento completo desde la fila elegida.
      */
+    /**
+     * El texto en minúsculas y sin acentos, para que "cafe" encuentre "Café" (igual que la
+     * búsqueda de Productos, que lo resuelve la base de datos).
+     */
+    private static String sinAcentos(String texto) {
+        return java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
+            .replaceAll("\\p{M}", "").toLowerCase();
+    }
+
     private void filtrar() {
         model.setRowCount(0);
         filasVisibles.clear();
         if (movimientos == null) return;
 
-        String texto = txtProducto.getText().trim().toLowerCase();
+        String texto = sinAcentos(txtProducto.getText().trim());
         String tipoSel = (String) cmbTipo.getSelectedItem();
 
         for (MovimientoStock m : movimientos) {
             String prodNom = (m.getProducto() != null && m.getProducto().getNombre() != null)
                 ? m.getProducto().getNombre() : "";
-            if (!texto.isEmpty() && !prodNom.toLowerCase().contains(texto)) continue;
+            if (!texto.isEmpty() && !sinAcentos(prodNom).contains(texto)) continue;
 
             if (tipoSel != null && !"Todos".equals(tipoSel) && !tipoSel.equals(m.getTipoMovimiento())) continue;
 
