@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 288: Tanda 288: diagnóstico ronda 2, fase 2 (docs/diagnostico/ronda-2/fase-2.md): recorrido por rol con prueba en vivo; 4 hallazgos (2 MEDIA de decisión: el vendedor devuelve ventas viejas con reembolso en efectivo, y cobrar fiado está permitido en el punto de venta pero no en Fiado). Sin cambios de código.
 - 287: Tanda 287: diagnóstico ronda 2, fase 1 (docs/diagnostico/ronda-2/fase-1.md): coherencia de datos entre módulos sobre un mes simulado; las 32 comprobaciones dan 0 (archivo comprobaciones-coherencia.sql para correr en la base real); 3 hallazgos (1 MEDIA, 2 BAJA). Sin cambios de código.
 - 286: Tanda 286: en Producto los precios arrancan vacíos (antes "0.00", que no se marcaba en rojo) y un precio en 0 también se marca en rojo; la tarjeta del usuario muestra arriba el rol y abajo el nombre completo de quien usa el sistema.
 - 285: Tanda 285: email de usuario opcional también en la pantalla (como en el service); la tarjeta del usuario en la ventana principal muestra debajo del nombre el usuario y el rol legible ("admin · Administrador") en vez del rol en mayúsculas.
