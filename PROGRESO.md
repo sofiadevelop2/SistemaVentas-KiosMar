@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 293: Tanda 293: diagnóstico ronda 2, fase 6 (docs/diagnostico/ronda-2/fase-6.md): auditoría completa; no falta ninguna operación en Logs (comparado uno a uno sobre el mes simulado); 2 hallazgos (MEDIA: las ediciones no registran qué cambió, como el precio; BAJA: el bloqueo por intentos fallidos no queda en Logs). R2-5 pospuesta por decisión de Sofia. Sin cambios de código.
 - 292: Tanda 292: ronda 2, fase 4: verificada por Sofia la hora de su PC (SELECT NOW() coincide con Windows); R2-12 queda con la recomendación de avisar y preguntar, a decidir en la consolidación. Sin cambios de código.
 - 291: Tanda 291: diagnóstico ronda 2, fase 4 (docs/diagnostico/ronda-2/fase-4.md): fechas y bordes; 4 hallazgos (2 MEDIA: un producto vencido no se puede editar ni dar de baja, y se vende vencido sin aviso; 2 BAJA: fechas imposibles corregidas sin avisar en Producto y Exportación, límite 2038 de TIMESTAMP). Sin cambios de código.
 - 290: Tanda 290: ronda 2, fase 3 ampliada con la consulta de Sofia (ventas en $0 y formas de pago en 0: cubiertas en pantalla y service) y R2-10 (sin configurar, el vendedor puede dar hasta 99,99 % de descuento; el tope existe en Configuración y arranca en 100 %). Sin cambios de código.
