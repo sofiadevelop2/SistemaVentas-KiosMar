@@ -143,6 +143,57 @@ Si se prefiere ni eso, queda documentado acá y en la guía.
 
 ---
 
+### R2-10 — Sin configurar, el vendedor puede dar hasta 99,99 % de descuento
+
+| Campo | Contenido |
+|---|---|
+| **ID** | R2-10 |
+| **Archivo** | `service/ConfiguracionService.java:73` (`DESCUENTO_MAXIMO_PORCENTAJE_DEFAULT = 100`); `service/VentaService.java:100-125` (tope por rol; el administrador está exento) |
+| **Severidad** | BAJA |
+| **Confianza** | CONFIRMADO (reproducido) |
+| **Alcance** | SIMPLE (es un ajuste en Configuración, no hace falta código) |
+
+**Evidencia** (`/home/user/capturas/r2f3b/Tope.java` sobre `diag_r2`):
+```
+lucia descuento 95% -> GUARDADA                      (sin tope configurado)
+-- tope configurado en 10%
+lucia descuento 10% -> GUARDADA
+lucia descuento 20% -> rechazada: El descuento ($620,00) supera el máximo permitido (10 % = $310,00).
+                       Pedile a un administrador que lo autorice o que cambie el tope en Configuración.
+admin descuento 50% -> GUARDADA
+```
+
+**Problema:**
+- El tope de descuento existe y funciona: se configura en Configuración del Sistema, rige para
+  Vendedor y Encargado, y no para el administrador.
+- Pero arranca en 100 %, que significa "sin tope". Hasta que alguien lo baje, un vendedor puede
+  vender cualquier producto a un 5 % de su precio.
+- Además, ningún test prueba el tope (`grep -rn tope src/test/java` no encuentra nada de descuento).
+
+**Riesgo:** es el mismo tipo de control que R2-04 (sacar plata sin autorización), pero por otro
+camino. El descuento queda guardado en la venta, aunque no se ve en Logs como una acción aparte.
+
+**Acción:**
+- (a) **Sin código:** configurar el tope en Configuración (por ejemplo, 10 %) en la instalación real
+  y en la de la defensa.
+- (b) Que el valor por defecto sea un tope razonable, como 10 %, en vez de 100 %.
+- (c) Un test del tope: 10 % pasa, 20 % se rechaza, el administrador queda exento.
+
+La (a) alcanza para la defensa. La (b) y la (c) son de una línea cada una.
+
+## Consulta de Sofia: ¿se puede guardar una venta en $0, o con una forma de pago en 0?
+
+| Caso | Resultado |
+|---|---|
+| Efectivo $1.000 + Transferencia $0 (o vacía), total $1.000 | **No se cobra:** "Ingresá el monto de Transferencia / QR." Hay que poner el monto o sacar esa forma de pago. |
+| Efectivo $0 + Transferencia $1.000 | **No se cobra:** "Ingresá el monto de Efectivo." |
+| Efectivo $1.500 + Transferencia $500, total $1.000 | Se cobra: transferencia $500 y efectivo $500. Los $1.000 de más son vuelto y no entran a la caja. |
+| Venta con descuento igual al total ($0), con o sin pagos | **Rechazada por el service:** "El total de la venta debe ser mayor a $0." |
+| El service recibe un pago en $0 junto a otro por el total | **Rechazada:** "Cada pago debe tener un monto mayor a cero." |
+
+Las dos cosas están cubiertas, en la pantalla (`ArmadoPagos`) y en el service. Una venta casi
+regalada, en cambio, sí pasa si el tope de descuento no está configurado (R2-10).
+
 ## Sin hallazgos (qué se buscó)
 
 - **Descuento por porcentaje y devolución proporcional:** exactos al centavo en S1, también con un
@@ -175,8 +226,9 @@ del sistema.
 |---|---|---|---|---|
 | R2-08 | BAJA | CONFIRMADO (latente) | SIMPLE | La venta tolera un centavo de diferencia; al devolverla, aparece una transferencia que no existió |
 | R2-09 | BAJA | CONFIRMADO | SIMPLE | Categoría y producto pueden diferir unos centavos del total por día |
+| R2-10 | BAJA | CONFIRMADO | SIMPLE | Sin configurar, el vendedor puede dar hasta 99,99 % de descuento (tope en Configuración) |
 
-**Totales:** 2 BAJA.
+**Totales:** 3 BAJA.
 
 **Lo más importante:** **la plata cierra al centavo** en descuentos, devoluciones parciales, pagos
 mixtos, pagos a proveedor y reportes. Los dos hallazgos son de un centavo y ninguno se puede
