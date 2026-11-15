@@ -96,7 +96,7 @@ S2: venta de $333,33 pagada con $333,32 en efectivo
 Devolución de esa venta:
   "Salen $333,32 en efectivo de la caja. - Devolvele $0,01 por transferencia (se había pagado así; no sale de la caja)."
   (no se pagó nada por transferencia)
-ArmadoPagos.java:85-86 (punto de venta):  if (falta.signum() > 0) return error("Faltan … para cubrir el total.");   → exacto
+ArmadoPagos.java:83-84 (punto de venta):  if (falta.signum() > 0) return error("Faltan … para cubrir el total.");   → exacto
 CuentaPagarService (S3):                  exacto
 ```
 
@@ -149,7 +149,7 @@ Si se prefiere ni eso, queda documentado acá y en la guía.
   precio de $999,99 y un descuento que da fracciones.
 - **Reparto del reembolso con pago mixto:** respeta el orden fiado → efectivo → transferencia, y no
   devuelve más de lo que se cobró por cada medio.
-- **Vuelto:** el efectivo que el cliente da de más no entra a la caja (`ArmadoPagos.java:75-81`).
+- **Vuelto:** el efectivo que el cliente da de más no entra a la caja (`ArmadoPagos.java:75-80`).
   El aviso "Faltan $-400" que podría armar `VentaPresenter:367` con un pago de más no se llega a ver,
   porque `ArmadoPagos` ya recorta el efectivo.
 - **Pagos a proveedor en partes:** exactos y sin sobrepago (S3).
