@@ -78,7 +78,8 @@ tiene cómo enterarse en el mostrador.
 - (a) avisar al agregarlo al carrito ("Este producto venció el 14/11. ¿Venderlo igual?");
 - (b) bloquearlo, salvo para el administrador.
 
-La (a) es SIMPLE y sirve también para lo que tiene fecha pero no es comida.
+La (a) es SIMPLE y sirve también para lo que tiene fecha pero no es comida. **Estado:** Sofia
+todavía no decidió. La recomendación es la (a) y se resuelve en la consolidación (R2-7).
 
 ### R2-13 — El formulario de producto cambia sin avisar una fecha imposible (31/02 → 28/02)
 
@@ -155,8 +156,9 @@ horizonte de 12 meses de la Fase 7, así que se anota para que no se olvide.
   00:00:00 del día siguiente). Ya figura como F2-06. No se reprodujo acá.
 - **La zona horaria de la PC:** el `.env` declara `serverTimezone=America/Argentina/Buenos_Aires`.
   Si Windows o MySQL estuvieran en otra zona, las horas escritas a mano en SQL se verían corridas.
-  Así pasó en este entorno, cuya base está en UTC: 20:00 se leyó 23:00. En la PC de Sofia se
-  verifica con `SELECT NOW()` en phpMyAdmin: tiene que dar la hora del reloj de Windows.
+  Así pasó en este entorno, cuya base está en UTC: 20:00 se leyó 23:00. **Verificado por Sofia
+  (2026-11-15):** en su PC, `SELECT NOW()` en phpMyAdmin da la hora del reloj de Windows, así que
+  allá no hay corrimiento.
 
 ## Resumen de la fase
 
