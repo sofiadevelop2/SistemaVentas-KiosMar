@@ -28,9 +28,12 @@ SELECT 'I4 subtotal de detalle != cantidad*precio*(1-desc)', COUNT(*) FROM venta
 SELECT 'I5 venta activa sin devolucion: total != pagos', COUNT(*) FROM ventas v
   WHERE v.estado_venta='ACTIVA' AND NOT EXISTS(SELECT 1 FROM venta_detalles d WHERE d.venta_id=v.id AND d.cantidad_devuelta>0)
   AND ABS(v.total_venta - (SELECT COALESCE(SUM(monto),0) FROM venta_pagos p WHERE p.venta_id=v.id))>0.01;
-SELECT 'I6 venta activa sin devolucion: total != detalles - descuento', COUNT(*) FROM ventas v
+-- I6: el total incluye la deuda vieja cobrada junto con la venta (corregido en la fase R2-3).
+SELECT 'I6 venta activa sin devolucion: total != detalles - descuento + deuda vieja cobrada', COUNT(*) FROM ventas v
   WHERE v.estado_venta='ACTIVA' AND NOT EXISTS(SELECT 1 FROM venta_detalles d WHERE d.venta_id=v.id AND d.cantidad_devuelta>0)
-  AND ABS(v.total_venta - ((SELECT SUM(subtotal) FROM venta_detalles d WHERE d.venta_id=v.id) - COALESCE(v.descuento,0)))>0.01;
+  AND ABS(v.total_venta - ((SELECT SUM(subtotal) FROM venta_detalles d WHERE d.venta_id=v.id) - COALESCE(v.descuento,0)
+      + (SELECT COALESCE(SUM(monto),0) FROM cc_movimientos m WHERE m.venta_id=v.id AND m.tipo_movimiento='PAGO'
+         AND m.descripcion LIKE 'Cobro deuda previa en Venta #%')))>0.01;
 SELECT 'I7 salidas de stock por venta != unidades vendidas', ABS((SELECT SUM(cantidad) FROM movimientos_stock WHERE tipo_movimiento='SALIDA') - (SELECT SUM(cantidad) FROM venta_detalles));
 SELECT 'I8 cc saldo_deuda != ultimo movimiento', COUNT(*) FROM cuentas_corrientes c
   JOIN (SELECT cc_id, MAX(id) mid FROM cc_movimientos GROUP BY cc_id) u ON u.cc_id=c.id JOIN cc_movimientos m ON m.id=u.mid WHERE m.saldo_nuevo<>c.saldo_deuda;
