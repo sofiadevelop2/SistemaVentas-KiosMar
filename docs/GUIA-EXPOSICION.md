@@ -789,6 +789,7 @@ hallazgo clasificado por severidad. Está completo en `docs/diagnostico/fase-N.m
 | 6 | Comentarios y nombres | 5 (1 MEDIA, 4 BAJA): Javadoc de contrato en el 99–100 % de services y DAO | Comentarios con historia y estado de pago como texto (tandas 261–263) |
 | 7 | Seguridad para modificar y factibilidad a 12 meses | 3 MEDIA: ajuste masivo de precios, reset de contraseña y grilla de caja sin test; una entidad sin migración pasa los tests; la búsqueda sin acentos depende de MySQL. Instalación limpia siguiendo el README: funciona | Los 3 flujos críticos ya tienen test (267) |
 | 8 | Consolidación | 61 en total: 0 CRÍTICA, 1 ALTA, 19 MEDIA, 41 BAJA. Top 5 y orden de ataque en `fase-8.md` | 29 corregidos y 2 resueltos con documentación; de los 30 pendientes, 6 conviene no tocarlos |
+| R2 | **Segunda ronda** (`docs/diagnostico/ronda-2/`): coherencia de datos, roles, centavos, fechas y Logs | 16 (0 CRÍTICA, 0 ALTA, 6 MEDIA, 10 BAJA). Las 32 comprobaciones de coherencia dan 0; la plata cierra al centavo; no falta ninguna operación en Logs | Pendientes, con orden de ataque en `ronda-2/fase-7.md`; 3 decisiones de negocio abiertas |
 
 Si preguntan *"¿cómo sabés que no hay errores?"*: *"No lo sé de memoria: lo medí. Cada regla se
 probó llamando al service con datos inválidos contra MySQL (texto largo, vacío, negativo, tres
