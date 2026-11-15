@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 291: Tanda 291: diagnóstico ronda 2, fase 4 (docs/diagnostico/ronda-2/fase-4.md): fechas y bordes; 4 hallazgos (2 MEDIA: un producto vencido no se puede editar ni dar de baja, y se vende vencido sin aviso; 2 BAJA: fechas imposibles corregidas sin avisar en Producto y Exportación, límite 2038 de TIMESTAMP). Sin cambios de código.
 - 290: Tanda 290: ronda 2, fase 3 ampliada con la consulta de Sofia (ventas en $0 y formas de pago en 0: cubiertas en pantalla y service) y R2-10 (sin configurar, el vendedor puede dar hasta 99,99 % de descuento; el tope existe en Configuración y arranca en 100 %). Sin cambios de código.
 - 289: Tanda 289: diagnóstico ronda 2, fase 3 (docs/diagnostico/ronda-2/fase-3.md): plata y redondeo contra cuentas a mano; descuentos, devoluciones parciales, pagos mixtos, pagos a proveedor y reportes cierran al centavo; 2 hallazgos BAJA (tolerancia de un centavo en la venta, centavos de reparto en reportes por categoría); corregida la comprobación I6. Sin cambios de código.
 - 288: Tanda 288: diagnóstico ronda 2, fase 2 (docs/diagnostico/ronda-2/fase-2.md): recorrido por rol con prueba en vivo; 4 hallazgos (2 MEDIA de decisión: el vendedor devuelve ventas viejas con reembolso en efectivo, y cobrar fiado está permitido en el punto de venta pero no en Fiado). Sin cambios de código.
