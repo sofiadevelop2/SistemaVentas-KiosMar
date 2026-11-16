@@ -9,6 +9,7 @@ import com.kiosco.model.Usuario;
 
 import javax.persistence.EntityManager;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -43,6 +44,25 @@ public class AuditoriaEdicionesTest {
             em.persist(u);
             em.getTransaction().commit();
             admin = u;
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Deja la base vacía al terminar: los clientes nacen con su cuenta corriente, que apunta al
+     * usuario que la creó, y las demás clases de test borran usuarios en su limpieza.
+     */
+    @After
+    public void limpiarBD() {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            for (String t : new String[] {"auditoria", "venta_pagos", "cc_movimientos", "venta_detalles", "ventas",
+                    "caja_movimientos", "caja_turnos", "compra_pagos", "compra_detalles", "compras",
+                    "movimientos_stock", "cuentas_corrientes", "clientes", "productos", "proveedores", "usuarios"})
+                em.createNativeQuery("DELETE FROM " + t).executeUpdate();
+            em.getTransaction().commit();
         } finally {
             em.close();
         }
