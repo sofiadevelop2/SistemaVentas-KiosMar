@@ -360,4 +360,33 @@ public class ProductoServiceEdicionTest {
             assertTrue(esperado.getMessage(), esperado.getMessage().contains("anterior a hoy"));
         }
     }
+
+    /** Lo último que quedó en Logs para la edición de un producto. */
+    private String ultimaEdicionEnLogs() {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return (String) em.createNativeQuery("SELECT valores_nuevos FROM auditoria WHERE accion = 'EDITAR_PRODUCTO' "
+                + "ORDER BY id DESC").setMaxResults(1).getSingleResult();
+        } finally {
+            em.close();
+        }
+    }
+
+    /** Al editar, Logs dice qué cambió y de cuánto a cuánto (diagnóstico R2-15). */
+    @Test
+    public void editar_dejaEnLogsElAntesYElAhoraDeLoQueCambio() throws Exception {
+        Usuario admin = crearAdmin();
+        Producto p = crearProducto(admin, 10);
+        p.setPrecioVenta(new BigDecimal("1100.00"));
+        p.setStockActual(15);
+        productoService.save(p, 10, admin);
+
+        String detalle = ultimaEdicionEnLogs();
+        assertTrue(detalle, detalle.contains("Precio venta: $1.000,00 → $1.100,00"));
+        assertTrue(detalle, detalle.contains("Stock: 10 → 15"));
+        assertFalse("Lo que no cambió no se repite: " + detalle, detalle.contains("Costo:"));
+
+        productoService.save(productoService.findById(p.getId()), 15, admin);
+        assertTrue(ultimaEdicionEnLogs(), ultimaEdicionEnLogs().endsWith("sin cambios"));
+    }
 }

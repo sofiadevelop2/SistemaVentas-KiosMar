@@ -188,6 +188,25 @@ public class AuditoriaService {
         escribir(usuario, accion.name(), tabla, detalle, valoresAnteriores);
     }
 
+    /**
+     * Arma el texto de lo que cambió en una edición, campo por campo y solo lo que cambió:
+     * "Precio venta: $1.600,00 → $1.700,00 · Stock: 10 → 15". Vacío si no cambió nada.
+     * Así Logs contesta "de cuánto a cuánto", no solo "quién editó qué" (diagnóstico R2-15).
+     *
+     * @param antes valores antes de guardar, en el orden en que se quieren mostrar
+     * @param ahora valores después, con las mismas claves
+     */
+    public static String describirCambios(java.util.Map<String, String> antes, java.util.Map<String, String> ahora) {
+        StringBuilder sb = new StringBuilder();
+        for (java.util.Map.Entry<String, String> campo : ahora.entrySet()) {
+            String viejo = antes.get(campo.getKey());
+            if (java.util.Objects.equals(viejo, campo.getValue())) continue;
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append(campo.getKey()).append(": ").append(viejo).append(" → ").append(campo.getValue());
+        }
+        return sb.toString();
+    }
+
     /** Guarda la fila de auditoría; si la base falla, solo queda el error en el log. */
     private void escribir(Usuario usuario, String accion, String tabla,
                           String detalle, String valoresAnteriores) {

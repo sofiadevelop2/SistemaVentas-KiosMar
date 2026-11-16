@@ -246,7 +246,7 @@ java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herram
 
 ## Pruebas
 
-`mvn test` corre 394 tests en 62 clases contra una base H2 en memoria
+`mvn test` corre 397 tests en 63 clases contra una base H2 en memoria
 (activada con `-Dkiosco.env=test`, ver `src/test/resources/db-test.properties`),
 sin tocar MySQL:
 

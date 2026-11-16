@@ -402,6 +402,8 @@ public class ProductoService {
         //    EntityManager: objeto de JPA (API estándar de acceso a base de datos) que
         //    representa la conversación con la base; se cierra siempre en el finally.
         Producto resultado;
+        java.util.Map<String, String> datosAhora;
+        java.util.Map<String, String> datosAntesDeGuardar = null;
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
@@ -422,6 +424,7 @@ public class ProductoService {
                 categoriaAnterior = anterior.getCategoria() != null ? anterior.getCategoria().getId() : null;
                 proveedorAnterior = anterior.getProveedor() != null ? anterior.getProveedor().getId() : null;
                 vencimientoAnterior = anterior.getFechaVencimiento();
+                datosAntesDeGuardar = datosParaAuditoria(anterior, em);   // antes de guardar: después ya cambió
                 producto.setStockActual(stockAGuardar(producto, stockAlAbrir, stockAnterior));
             }
             int stockNuevo = producto.getStockActual() != null ? producto.getStockActual() : 0;
@@ -441,6 +444,7 @@ public class ProductoService {
             if (estabaActivo && !producto.isActivo() && stockNuevo > 0)
                 throw new IllegalArgumentException(NO_DESACTIVAR_CON_STOCK);
 
+            datosAhora = datosParaAuditoria(producto, em);
             resultado = productoDAO.save(producto, em);
 
             registrarMovimientoDelCambio(resultado, esNuevo, stockAnterior, stockNuevo, usuario, em);
@@ -458,12 +462,41 @@ public class ProductoService {
             em.close();
         }
 
-        // 6. Auditoría: se registra después del commit, para no dejar constancia de algo que no se guardó.
-        auditoriaService.registrarAccion(usuario, 
+        // 6. Auditoría: se registra después del commit, para no dejar constancia de algo que no se
+        //    guardó. En una edición dice qué cambió, de cuánto a cuánto (diagnóstico R2-15).
+        String detalle = "Producto: " + producto.getNombre();
+        if (!esNuevo) {
+            String cambios = AuditoriaService.describirCambios(datosAntesDeGuardar, datosAhora);
+            detalle += cambios.isEmpty() ? " | sin cambios" : " | " + cambios;
+        }
+        auditoriaService.registrarAccion(usuario,
             esNuevo ? AccionAuditoria.CREAR_PRODUCTO : AccionAuditoria.EDITAR_PRODUCTO,
-            "productos", "Producto: " + producto.getNombre());
+            "productos", detalle);
 
         return resultado;
+    }
+
+    /**
+     * Los datos del producto que se muestran en Logs al editarlo, ya como texto. La categoría y
+     * el proveedor se leen por su id con el EntityManager de la transacción, así se obtiene su
+     * nombre aunque el producto venga de otra pantalla (sin cargarlos de antemano).
+     */
+    private static java.util.Map<String, String> datosParaAuditoria(Producto p, EntityManager em) {
+        java.util.Map<String, String> d = new java.util.LinkedHashMap<>();
+        d.put("Nombre", p.getNombre());
+        d.put("Código", p.getCodigoBarras() == null ? "(sin código)" : p.getCodigoBarras());
+        d.put("Precio venta", p.getPrecioVenta() == null ? "-" : com.kiosco.util.Formato.moneda(p.getPrecioVenta()));
+        d.put("Costo", p.getPrecioCompra() == null ? "-" : com.kiosco.util.Formato.moneda(p.getPrecioCompra()));
+        d.put("Categoría", p.getCategoria() == null ? "(ninguna)"
+            : em.find(com.kiosco.model.Categoria.class, p.getCategoria().getId()).getNombre());
+        d.put("Proveedor", p.getProveedor() == null ? "(ninguno)"
+            : em.find(com.kiosco.model.Proveedor.class, p.getProveedor().getId()).getNombre());
+        d.put("Stock", String.valueOf(p.getStockActual()));
+        d.put("Stock mínimo", String.valueOf(p.getStockMinimo()));
+        d.put("Vencimiento", p.getFechaVencimiento() == null ? "(sin fecha)"
+            : p.getFechaVencimiento().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        d.put("Activo", p.isActivo() ? "Sí" : "No");
+        return d;
     }
 
     /**
