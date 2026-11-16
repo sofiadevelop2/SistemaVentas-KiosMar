@@ -321,6 +321,8 @@ public class UsuarioService {
         boolean esNuevo = usuario.getId() == null;
         asignarHashDeContrasenia(usuario, passwordNuevo, esNuevo);
 
+        // En una edición, Logs dice qué cambió (diagnóstico R2-15). La contraseña nunca se muestra.
+        java.util.Map<String, String> antes = esNuevo ? null : datosParaAuditoria(usuarioDAO.findById(usuario.getId()));
         usuarioDAO.save(usuario);
 
         // Los permisos se guardan en una caché por unos minutos; se invalida para que un
@@ -329,7 +331,8 @@ public class UsuarioService {
 
         auditoriaService.registrarAccion(usuarioActual,
             esNuevo ? AccionAuditoria.CREAR_USUARIO : AccionAuditoria.EDITAR_USUARIO,
-            "usuarios", "Usuario: " + usuario.getUsername());
+            "usuarios", AuditoriaService.detalleConCambios(
+                "Usuario: " + usuario.getUsername(), antes, datosParaAuditoria(usuario)));
 
         // Si cambió el rol, registrar
         if (cambiandoRol) {
@@ -606,5 +609,17 @@ public class UsuarioService {
      */
     public void exigirPermiso(Usuario usuario, String permiso, String mensaje) {
         GestorDePermisos.instancia().exigir(usuario, permiso, mensaje);
+    }
+
+    /** Los datos del usuario que se muestran en Logs al editarlo (nunca la contraseña). */
+    private static java.util.Map<String, String> datosParaAuditoria(Usuario u) {
+        java.util.Map<String, String> d = new java.util.LinkedHashMap<>();
+        d.put("Usuario", AuditoriaService.oVacio(u.getUsername()));
+        d.put("Nombre", AuditoriaService.oVacio(u.getNombre()));
+        d.put("Apellido", AuditoriaService.oVacio(u.getApellido()));
+        d.put("Email", AuditoriaService.oVacio(u.getEmail()));
+        d.put("Rol", u.getRol() == null ? "(sin rol)" : u.getRol().getNombre());
+        d.put("Activo", u.isActivo() ? "Sí" : "No");
+        return d;
     }
 }

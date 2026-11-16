@@ -65,6 +65,18 @@ public class ProveedorService {
     /**
      * @return el proveedor, o null si no existe ese id.
      */
+    /** Los datos del proveedor que se muestran en Logs al editarlo. */
+    private static java.util.Map<String, String> datosParaAuditoria(Proveedor p) {
+        java.util.Map<String, String> d = new java.util.LinkedHashMap<>();
+        d.put("Nombre", AuditoriaService.oVacio(p.getNombre()));
+        d.put("CUIT", AuditoriaService.oVacio(p.getCuit()));
+        d.put("Teléfono", AuditoriaService.oVacio(p.getTelefono()));
+        d.put("Email", AuditoriaService.oVacio(p.getEmail()));
+        d.put("Dirección", AuditoriaService.oVacio(p.getDireccion()));
+        d.put("Activo", p.isActivo() ? "Sí" : "No");
+        return d;
+    }
+
     public Proveedor findById(Integer id) throws SQLException {
         return proveedorDAO.findById(id);
     }
@@ -149,12 +161,14 @@ public class ProveedorService {
             if (enBase != null && enBase.isActivo()) validarQueSePuedaDesactivar(proveedor.getId());
         }
 
-        // 4) Guardar y auditar
+        // 4) Guardar y auditar; en una edición, Logs dice qué cambió (diagnóstico R2-15)
+        java.util.Map<String, String> antes = esNuevo ? null : datosParaAuditoria(proveedorDAO.findById(proveedor.getId()));
         proveedorDAO.save(proveedor);
         
         auditoriaService.registrarAccion(usuario,
             esNuevo ? AccionAuditoria.CREAR_PROVEEDOR : AccionAuditoria.EDITAR_PROVEEDOR,
-            "proveedores", "Proveedor: " + proveedor.getNombre());
+            "proveedores", AuditoriaService.detalleConCambios(
+                "Proveedor: " + proveedor.getNombre(), antes, datosParaAuditoria(proveedor)));
         
         return proveedor;
     }

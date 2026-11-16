@@ -237,14 +237,16 @@ public class ClienteService {
                         "No se puede desactivar: el cliente tiene deuda pendiente en cuenta corriente.");
             }
         }
+        // Lo que había antes, para que Logs diga qué cambió (diagnóstico R2-15).
+        java.util.Map<String, String> antes = esNuevo ? null : datosParaAuditoria(clienteDAO.findById(cliente.getId()));
         // Al dar de alta, el DAO le crea también su cuenta para fiar (misma transacción).
         clienteDAO.save(cliente, usuario != null ? usuario.getId() : null);
         
         // 5. Auditoría
         if (usuario != null) {
             AccionAuditoria accion = esNuevo ? AccionAuditoria.CREAR_CLIENTE : AccionAuditoria.EDITAR_CLIENTE;
-            auditoriaService.registrarAccion(usuario, accion, "clientes", 
-                "Cliente: " + cliente.getNombreCompleto());
+            auditoriaService.registrarAccion(usuario, accion, "clientes", AuditoriaService.detalleConCambios(
+                "Cliente: " + cliente.getNombreCompleto(), antes, datosParaAuditoria(cliente)));
         }
         
         return cliente;
@@ -253,6 +255,19 @@ public class ClienteService {
      * @return el cliente, o null si no existe ese id.
      */
     public Cliente findById(Integer id) throws SQLException { return clienteDAO.findById(id); }
+
+    /** Los datos del cliente que se muestran en Logs al editarlo. */
+    private static java.util.Map<String, String> datosParaAuditoria(Cliente c) {
+        java.util.Map<String, String> d = new java.util.LinkedHashMap<>();
+        d.put("Nombre", AuditoriaService.oVacio(c.getNombre()));
+        d.put("Apellido", AuditoriaService.oVacio(c.getApellido()));
+        d.put("Documento", AuditoriaService.oVacio(c.getDocumento()));
+        d.put("Teléfono", AuditoriaService.oVacio(c.getTelefono()));
+        d.put("Email", AuditoriaService.oVacio(c.getEmail()));
+        d.put("Dirección", AuditoriaService.oVacio(c.getDireccion()));
+        d.put("Activo", c.isActivo() ? "Sí" : "No");
+        return d;
+    }
 
     /** @return todos los clientes, activos e inactivos, ordenados por apellido y nombre. */
     public List<Cliente> findAll() throws SQLException { return clienteDAO.findAll(); }

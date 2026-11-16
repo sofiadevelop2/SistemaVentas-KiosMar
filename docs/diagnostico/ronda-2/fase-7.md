@@ -136,3 +136,5 @@ producto, un cliente, una categoría, un proveedor y un usuario:
 Los listados de administración (Productos, Categorías, Proveedores y Clientes con "Mostrar
 inactivos") y los reportes muestran lo inactivo **a propósito**: sirven para consultar la
 historia o para reactivar, no para usarlo en una operación.
+
+| 4 — R2-15 (resto) | **Hecho (tanda 302).** Cliente, Proveedor, Categoría y Usuario también registran "antes → ahora" al editar, con `AuditoriaService.detalleConCambios` (por ejemplo "Teléfono: 376 400-1111 → 376 400-2222", "Email: (vacío) → ventas@logs.com"). La contraseña de un usuario nunca aparece. Test nuevo `AuditoriaEdicionesTest` (4), que con el código anterior falla. Suite de 397 a 401. R2-15 queda completo. |

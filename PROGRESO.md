@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 302: Tanda 302: al editar un cliente, proveedor, categoría o usuario, Logs registra qué cambió, de cuánto a cuánto (sin mostrar nunca la contraseña); R2-15 completo.
 - 301: Tanda 301: el filtro de Actualización Masiva de precios ofrece solo categorías y proveedores activos; verificado en vivo que lo desactivado (producto, cliente, categoría, proveedor, usuario) no aparece para usarse en ningún otro lado (consulta de Sofia).
 - 300: Tanda 300: al editar un producto, Logs registra qué cambió, de cuánto a cuánto (precio, costo, stock, categoría, etc.), con el ayudante AuditoriaService.describirCambios (diagnóstico R2-15).
 - 299: Tanda 299: el alta rápida de producto en el punto de venta, la Actualización Masiva de precios y Anular Compra se muestran solo a quien tiene el permiso (R2-06 completo).

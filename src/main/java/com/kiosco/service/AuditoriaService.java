@@ -207,6 +207,19 @@ public class AuditoriaService {
         return sb.toString();
     }
 
+    /** Un texto para mostrar en "antes → ahora": "(vacío)" si no hay nada cargado. */
+    public static String oVacio(String texto) {
+        return texto == null || texto.trim().isEmpty() ? "(vacío)" : texto.trim();
+    }
+
+    /** "Cliente: Ana Pérez" en un alta; "Cliente: Ana Pérez | Teléfono: … → …" en una edición. */
+    public static String detalleConCambios(String encabezado, java.util.Map<String, String> antes,
+                                           java.util.Map<String, String> ahora) {
+        if (antes == null) return encabezado;
+        String cambios = describirCambios(antes, ahora);
+        return encabezado + (cambios.isEmpty() ? " | sin cambios" : " | " + cambios);
+    }
+
     /** Guarda la fila de auditoría; si la base falla, solo queda el error en el log. */
     private void escribir(Usuario usuario, String accion, String tabla,
                           String detalle, String valoresAnteriores) {

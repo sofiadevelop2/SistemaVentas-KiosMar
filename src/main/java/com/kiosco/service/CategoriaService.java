@@ -114,6 +114,15 @@ public class CategoriaService {
     }
 
     /** @return la categoría, o null si no existe ese id. */
+    /** Los datos de la categoría que se muestran en Logs al editarla. */
+    private static java.util.Map<String, String> datosParaAuditoria(Categoria c) {
+        java.util.Map<String, String> d = new java.util.LinkedHashMap<>();
+        d.put("Nombre", AuditoriaService.oVacio(c.getNombre()));
+        d.put("Descripción", AuditoriaService.oVacio(c.getDescripcion()));
+        d.put("Activa", c.isActiva() ? "Sí" : "No");
+        return d;
+    }
+
     public Categoria findById(Integer id) throws SQLException {
         return categoriaDAO.findById(id);
     }
@@ -148,11 +157,14 @@ public class CategoriaService {
             Categoria enBase = categoriaDAO.findById(categoria.getId());
             if (enBase != null && enBase.isActiva()) validarQueSePuedaDesactivar(categoria.getId());
         }
+        // En una edición, Logs dice qué cambió (diagnóstico R2-15).
+        java.util.Map<String, String> antes = esNueva ? null : datosParaAuditoria(categoriaDAO.findById(categoria.getId()));
         categoriaDAO.save(categoria);
 
         auditoriaService.registrarAccion(usuario,
             esNueva ? AccionAuditoria.CREAR_CATEGORIA : AccionAuditoria.EDITAR_CATEGORIA,
-            "categorias", "Categoría: " + categoria.getNombre());
+            "categorias", AuditoriaService.detalleConCambios(
+                "Categoría: " + categoria.getNombre(), antes, datosParaAuditoria(categoria)));
 
         return categoria;
     }
