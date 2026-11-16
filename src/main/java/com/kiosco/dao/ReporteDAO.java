@@ -52,7 +52,7 @@ public class ReporteDAO {
     private static final String JOIN_DEUDA_PREVIA =
         "LEFT JOIN (SELECT venta_id, SUM(monto) AS monto FROM cc_movimientos "
         + "WHERE tipo_movimiento = '" + TipoMovimientoCC.PAGO + "' AND venta_id IS NOT NULL "
-        + "AND descripcion LIKE 'Cobro deuda previa en Venta #%' GROUP BY venta_id) dp ON dp.venta_id = v.id ";
+        + "AND descripcion LIKE '" + TipoMovimientoCC.DESC_COBRO_DEUDA_PREVIA + "%' GROUP BY venta_id) dp ON dp.venta_id = v.id ";
 
     /** Importe neto de la venta: total guardado (ya descuenta devoluciones) menos la deuda vieja cobrada. */
     private static final String NETO_VENTA = "(v.total_venta - COALESCE(dp.monto, 0))";

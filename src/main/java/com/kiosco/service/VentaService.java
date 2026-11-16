@@ -738,7 +738,8 @@ public class VentaService {
     }
 
     /** Texto con que se registra en la cuenta corriente el cobro de deuda vieja hecho junto con una venta (lo sigue el número de venta). */
-    private static final String DESCRIPCION_COBRO_DEUDA_PREVIA = "Cobro deuda previa en Venta #";
+    /** Ver {@link TipoMovimientoCC#DESC_COBRO_DEUDA_PREVIA}: el texto vive allá, en un solo lugar. */
+    private static final String DESCRIPCION_COBRO_DEUDA_PREVIA = TipoMovimientoCC.DESC_COBRO_DEUDA_PREVIA;
 
     /**
      * Registra el cobro de deuda previa incluido en la venta: resta ese importe del saldo
@@ -917,7 +918,7 @@ public class VentaService {
         // Revertir el DINERO de cada pago (contempla pago mixto: efectivo + fiado), con el
         // mismo criterio que al cobrar: el medio de cada pago decide si toca caja o deuda.
         // Reutiliza las mismas primitivas que devolverItem.
-        String desc = "Anulación - Venta #" + venta.getNumeroVenta();
+        String desc = TipoMovimientoCC.DESC_ANULACION + venta.getNumeroVenta();
         for (VentaPago vp : venta.getVentaPagos()) {
             if (MedioPago.afectaCaja(vp.getFormaPago()))
                 reembolsarEfectivo(venta, vp.getMonto(), usuario, desc, ReferenciaTipo.ANULACION, em);
@@ -997,7 +998,8 @@ public class VentaService {
     }
 
     /** Texto de los reembolsos por devolución (lo sigue el número de venta); sirve para sumar lo ya reembolsado. */
-    private static final String DESCRIPCION_DEVOLUCION_ITEM = "Devolución ítem - Venta #";
+    /** Ver {@link TipoMovimientoCC#DESC_DEVOLUCION}: el texto vive allá, en un solo lugar. */
+    private static final String DESCRIPCION_DEVOLUCION_ITEM = TipoMovimientoCC.DESC_DEVOLUCION;
 
     /**
      * Devolución parcial de un ítem: revierte stock, marca cantidad_devuelta,

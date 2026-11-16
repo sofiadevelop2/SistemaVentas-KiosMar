@@ -253,7 +253,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         pMov.setBorder(BorderFactory.createTitledBorder("Historial de movimientos del cliente seleccionado"));
 
         // Filtros de los movimientos (Tipo, Desde, Hasta), acá porque filtran esta tabla, no los clientes.
-        cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoCC.DEUDA, TipoMovimientoCC.PAGO});
+        // Tipos como se leen en el historial: un cobro no se mezcla con la reversa de una anulación (R2-02).
+        cmbTipo = new JComboBox<>(new String[]{"Todos", "Deuda", "Cobro", "Anulación", "Devolución"});
         cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
             @Override public Component getListCellRendererComponent(javax.swing.JList<?> l, Object v, int i, boolean s, boolean f) {
                 return super.getListCellRendererComponent(l, Theme.textoDeEstado(String.valueOf(v)), i, s, f); // "DEUDA" -> "Deuda"
@@ -284,7 +285,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         tblMov.getColumnModel().getColumn(2).setCellRenderer(new MontoRenderer());
         // "Saldo Ant." se saca de la vista: es el "Saldo Nuevo" del movimiento anterior.
         tblMov.removeColumn(tblMov.getColumnModel().getColumn(3));
-        // Tipo con mayúscula inicial ("Deuda", "Pago"); el modelo guarda el código.
+        // Tipo como se lee ("Deuda", "Cobro", "Anulación", "Devolución"; ver TipoMovimientoCC.paraMostrar).
         tblMov.getColumnModel().getColumn(COL_MOV_TIPO).setCellRenderer(new DefaultTableCellRenderer() {
             @Override protected void setValue(Object valor) { setText(Theme.textoDeEstado(String.valueOf(valor))); }
         });
@@ -464,7 +465,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
 
         for (CcMovimiento m : movimientosCargados) {
-            if (tipo != null && !"Todos".equals(tipo) && !tipo.equals(m.getTipoMovimiento())) continue;
+            String tipoParaMostrar = TipoMovimientoCC.paraMostrar(m.getTipoMovimiento(), m.getDescripcion());
+            if (tipo != null && !"Todos".equals(tipo) && !tipo.equals(tipoParaMostrar)) continue;
 
             LocalDate fecha = m.getFechaMovimiento() != null ? m.getFechaMovimiento().toLocalDate() : null;
             if (fecha != null) {
@@ -478,7 +480,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                 ? m.getFechaMovimiento().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) : "";
 
             modelMov.addRow(new Object[]{
-                fechaStr, m.getTipoMovimiento(), m.getMonto(),
+                fechaStr, tipoParaMostrar, m.getMonto(),
                 // Saldos con formato de plata, igual que el Monto ("$3.650,00", no "3650.00").
                 m.getSaldoAnterior() != null ? Formato.moneda(m.getSaldoAnterior()) : "",
                 m.getSaldoNuevo() != null ? Formato.moneda(m.getSaldoNuevo()) : "",
@@ -778,8 +780,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                 // Se lee contra el modelo, igual que valorFila() en la tabla de arriba.
                 String tipo = String.valueOf(
                     modelMov.getValueAt(table.convertRowIndexToModel(row), COL_MOV_TIPO));
-                if (TipoMovimientoCC.DEUDA.equals(tipo)) c.setForeground(Theme.TEXT_DANGER);
-                else if (TipoMovimientoCC.PAGO.equals(tipo)) c.setForeground(Theme.TEXT_OK);
+                // Rojo lo que sube la deuda, verde lo que el cliente pagó; las reversas de una
+                // anulación o devolución, en el color normal: bajan la deuda pero no son un cobro.
+                if ("Deuda".equals(tipo)) c.setForeground(Theme.TEXT_DANGER);
+                else if ("Cobro".equals(tipo)) c.setForeground(Theme.TEXT_OK);
                 else c.setForeground(Theme.TEXT_PRIMARY);
             }
             return c;

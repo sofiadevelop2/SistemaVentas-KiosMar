@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 303: Tanda 303: los textos que distinguen los movimientos de fiado están en TipoMovimientoCC y los usan VentaService y ReporteDAO (R2-01); el historial de Fiado muestra Deuda, Cobro, Anulación o Devolución, y el filtro los separa (R2-02).
 - 302: Tanda 302: al editar un cliente, proveedor, categoría o usuario, Logs registra qué cambió, de cuánto a cuánto (sin mostrar nunca la contraseña); R2-15 completo.
 - 301: Tanda 301: el filtro de Actualización Masiva de precios ofrece solo categorías y proveedores activos; verificado en vivo que lo desactivado (producto, cliente, categoría, proveedor, usuario) no aparece para usarse en ningún otro lado (consulta de Sofia).
 - 300: Tanda 300: al editar un producto, Logs registra qué cambió, de cuánto a cuánto (precio, costo, stock, categoría, etc.), con el ayudante AuditoriaService.describirCambios (diagnóstico R2-15).
