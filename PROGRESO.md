@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 297: Tanda 297: el punto de venta pregunta antes de agregar un producto vencido al carrito ("venció el … ¿Venderlo igual?"), una vez por producto (decisión de Sofia, R2-12).
 - 296: Tanda 296: el vendedor devuelve solo ventas del turno abierto (las de turnos cerrados, quien puede anular, R2-04); cobrar fiado pide CAJA_MOVIMIENTOS en la pantalla de Fiado y en el punto de venta, una sola regla (R2-05); el límite de crédito sigue siendo del encargado (decisiones de Sofia).
 - 295: Tanda 295: un producto vencido se puede editar y dar de baja (la fecha pasada se rechaza solo si se carga o se cambia, R2-11); Producto y Exportación leen fechas con Fechas.leerFecha (31/02 se rechaza en vez de corregirse, "1/3/2027" se acepta, R2-13); decisiones de Sofia sobre R2-04, R2-05 y R2-12 registradas.
 - 294: Tanda 294: diagnóstico ronda 2, fase 7 (docs/diagnostico/ronda-2/fase-7.md): consolidación de 16 hallazgos (0 CRÍTICA, 0 ALTA, 6 MEDIA, 10 BAJA), top 5, orden de ataque en 6 tandas, lo que no conviene tocar y 3 decisiones pendientes; fila de la ronda 2 en la tabla 8.1 de la guía. Sin cambios de código.

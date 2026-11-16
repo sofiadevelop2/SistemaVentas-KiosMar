@@ -123,7 +123,8 @@ public class VentaPresenter {
 
     /**
      * Agrega un producto elegido en el popup de coincidencias (que solo muestra productos
-     * activos). Sin stock no entra; si ya está en el carrito suma una unidad a esa línea.
+     * activos). Sin stock no entra; si ya está en el carrito suma una unidad a esa línea. Si está
+     * vencido, pregunta antes de agregarlo.
      */
     public void agregarProductoSeleccionado(Producto p) {
         if (p == null) return;
@@ -139,7 +140,18 @@ public class VentaPresenter {
                 break;
             }
         }
-        if (!existe) ventaActual.agregarDetalle(p, 1);
+        if (!existe) {
+            // Vencido: no se bloquea (puede ser algo que se vende igual, como unas pilas), pero el
+            // cajero tiene que saberlo antes de venderlo. Se pregunta una vez, al entrar al carrito,
+            // no en cada unidad que se suma (decisión de Sofia, diagnóstico R2-12).
+            if (p.isVencido() && !view.confirmarAccion("«" + p.getNombre() + "» venció el "
+                    + p.getFechaVencimiento().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    + ".\n\n¿Venderlo igual?")) {
+                view.enfocarBusquedaProducto();
+                return;
+            }
+            ventaActual.agregarDetalle(p, 1);
+        }
         actualizarVista();
         view.enfocarBusquedaProducto();
     }
