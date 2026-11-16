@@ -113,6 +113,7 @@ public class MainWindow extends JFrame {
      */
     private void volverAlLogin() {
         cerrarFramesHijos();
+        usuarioService.registrarCierreSesion(usuarioActual, "Cambio de usuario desde la pantalla bloqueada");
         SesionActual.cerrar();
         dispose();
         SwingUtilities.invokeLater(() -> new LoginFrame(usuarioService).setVisible(true));
@@ -741,6 +742,7 @@ public class MainWindow extends JFrame {
         if (resp != JOptionPane.YES_OPTION) return;
 
         cerrarFramesHijos();
+        usuarioService.registrarCierreSesion(usuarioActual, "Cerró KiosMar");
         SesionActual.cerrar();
         dispose();
         System.exit(0);
@@ -771,7 +773,8 @@ public class MainWindow extends JFrame {
         // 2) Cerrar todas las ventanas hijas (su windowClosed da de baja los listeners que hayan registrado).
         cerrarFramesHijos();
 
-        // 3) Borrar la sesión global y volver al login.
+        // 3) Dejarlo en Logs, borrar la sesión global y volver al login.
+        usuarioService.registrarCierreSesion(usuarioActual, "Cerró sesión");
         SesionActual.cerrar();
 
         dispose();

@@ -141,4 +141,32 @@ public class AuditoriaEdicionesTest {
         assertTrue(d, d.contains("Apellido: Antes → Despues"));
         assertFalse(d, d.toLowerCase().contains("clave") || d.toLowerCase().contains("contraseña"));
     }
+
+    /** El cambio de límite de fiado dice el cliente y de cuánto a cuánto; cero es "Sin tope". */
+    @Test
+    public void limiteDeFiado_antesYAhora() throws Exception {
+        Cliente c = new Cliente("Beto", "Limite");
+        c.setDocumento(dni());
+        c.setTelefono("376 400-4444");
+        c.setActivo(true);
+        c = new ClienteService().save(c, admin);
+        CuentaCorrienteService ccs = new CuentaCorrienteService();
+        Integer ccId = ccs.findByClienteId(c.getId()).getId();
+
+        ccs.actualizarConfiguracion(ccId, new java.math.BigDecimal("50000"), admin);
+        ccs.actualizarConfiguracion(ccId, new java.math.BigDecimal("70000"), admin);
+        String d = ultimo("UPDATE_LIMITE_CC");
+        assertTrue(d, d.contains("Cliente: Beto Limite") && d.contains("Límite: $50.000,00 → $70.000,00"));
+
+        ccs.actualizarConfiguracion(ccId, java.math.BigDecimal.ZERO, admin);
+        assertTrue(ultimo("UPDATE_LIMITE_CC"), ultimo("UPDATE_LIMITE_CC").contains("Límite: $70.000,00 → Sin tope"));
+    }
+
+    /** La salida del sistema queda en Logs, con cómo salió. */
+    @Test
+    public void cierreDeSesion_quedaEnLogs() {
+        new UsuarioService().registrarCierreSesion(admin, "Cerró sesión");
+        String d = ultimo("CIERRE_SESION");
+        assertTrue(d, d.contains("Usuario: " + admin.getUsername()) && d.contains("Cerró sesión"));
+    }
 }

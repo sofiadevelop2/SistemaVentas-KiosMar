@@ -126,7 +126,12 @@ La venta no se borra: queda como **ANULADA** en el historial.
 
 ## 11. Roles: lo que hace la vendedora
 
-1. **Cerrar sesión** y entrar como `lucia`. Pide cambiar la contraseña.
+1. **Cerrar KiosMar con la X** y volver a abrirlo, entrando como `lucia`. Pide cambiar la
+   contraseña.
+   - **No usar "Cerrar sesión":** con la caja abierta, el sistema no deja (*"Debe cerrar la caja
+     antes de cerrar sesión."*). Así obliga a que el cambio de turno pase por el arqueo.
+   - Con la X la caja queda abierta y Lucía sigue vendiendo en el mismo turno. Se puede mostrar
+     como otra regla del sistema.
 2. **Mostrar el menú:** tiene menos pantallas (ver la tabla de la sección 15).
 3. **Vender 1 Coca en efectivo.**
    **Tiene que dar:** **stock 22**, caja **$8.400**.
@@ -134,7 +139,7 @@ La venta no se borra: queda como **ANULADA** en el historial.
    - Aunque se intentara por otro lado, el sistema responde *"No tiene permiso para anular
      ventas."*
    - El permiso se controla en el service, no solo en la pantalla.
-5. Cerrar sesión y volver a entrar como `admin`.
+5. Cerrar KiosMar con la X y volver a entrar como `admin`.
 
 ## 12. Reportes
 
@@ -156,13 +161,15 @@ En **Auditoría / Logs**, el registro queda en este orden, con quién lo hizo. S
 dice la columna **Acción**:
 
 ```
+admin  Inicio de sesión
 admin  Crear categoria → Crear proveedor → Crear producto → Crear cliente → Crear usuario
 admin  Registrar compra → Pago proveedor
 admin  Editar producto        (Precio venta: $1.600,00 → $1.700,00)
-admin  Abrir caja → Procesar venta → Procesar venta → Cc pago
-admin  Devolucion item → Anular venta
-lucia  Procesar venta
-admin  Cerrar caja
+admin  Abrir caja → Procesar venta → Procesar venta → Cobro de fiado
+admin  Devolución de ítem → Anular venta
+admin  Cierre de sesión       (Cerró KiosMar)
+lucia  Inicio de sesión → Cambio de su contraseña → Procesar venta → Cierre de sesión
+admin  Inicio de sesión → Cerrar caja
 ```
 
 La columna **Detalle** lo dice en una frase, por ejemplo *"Lucía Gómez registró una venta"* o
@@ -230,16 +237,17 @@ Ejemplos reales de la prueba:
 ```
 Usuario  Acción             Datos
 lucia    Procesar venta     VentaId: 1071
-lucia    Devolucion item    Venta #V-00001071 | x1 | $1.600,00 (CC $0,00 | Efectivo $1.600,00 | Transferencia $0,00)
-lucia    Cc pago            CC #1 | Monto: $1.000,00 | Forma: EFECTIVO
+lucia    Devolución de ítem Venta #V-00001071 | x1 | $1.600,00 (CC $0,00 | Efectivo $1.600,00 | Transferencia $0,00)
+lucia    Cobro de fiado     CC #1 | Monto: $1.000,00 | Forma: EFECTIVO
 lucia    Retiro caja        Monto: $500,00 | Pago de flete
 carla    Editar producto    Producto: Coca-Cola 500 ml | Precio venta: $1.600,00 → $1.700,00
-carla    Update limite cc   Nuevo límite: $70.000,00 para CC ID: 1
+carla    Límite de fiado    Cliente: Ana Pérez | Límite: $50.000,00 → $70.000,00
 carla    Anular venta       ANULACION_VENTA: El cliente se arrepintió
 ```
 
 **También quedan registrados:**
-- inicios de sesión;
+- inicios y cierres de sesión (con cómo salió: "Cerró sesión", "Cerró KiosMar" o cambio de
+  usuario desde la pantalla bloqueada);
 - cuentas bloqueadas por 5 claves erróneas;
 - cambios y reseteos de contraseña;
 - cambios de configuración;
@@ -249,4 +257,3 @@ carla    Anular venta       ANULACION_VENTA: El cliente se arrepintió
 - **Los intentos rechazados por falta de permiso** (por ejemplo, Lucía intentando anular): no se
   hace nada, así que no hay nada que registrar. En la práctica no aparecen, porque la pantalla
   ni siquiera le muestra el botón.
-- **El cierre de sesión:** se registra el inicio de sesión, pero no la salida.

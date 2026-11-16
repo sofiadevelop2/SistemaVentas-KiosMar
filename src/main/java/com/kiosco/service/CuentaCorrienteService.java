@@ -195,11 +195,30 @@ public class CuentaCorrienteService {
         }
         com.kiosco.util.Montos.validarEscalaYMaximo(nuevoLimite, "El límite de crédito", com.kiosco.util.Montos.MAXIMO);
 
+        // Se lee el límite de antes, para que Logs diga "de cuánto a cuánto" (igual que las ediciones).
+        String cliente;
+        BigDecimal limiteAnterior;
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            CuentaCorriente cc = em.find(CuentaCorriente.class, ccId);
+            if (cc == null) throw new IllegalArgumentException("Cuenta Corriente no encontrada ID: " + ccId);
+            cliente = cc.toString();
+            limiteAnterior = cc.getLimiteCredito();
+        } finally {
+            em.close();
+        }
+
         ccDAO.actualizarLimite(ccId, nuevoLimite);
 
         auditoriaService.registrarAccion(usuario, AccionAuditoria.UPDATE_LIMITE_CC, "cuentas_corrientes",
-            "Nuevo límite: " + com.kiosco.util.Formato.moneda(nuevoLimite) + " para CC ID: " + ccId);
+            "Cliente: " + cliente + " | Límite: " + textoDeLimite(limiteAnterior) + " → " + textoDeLimite(nuevoLimite));
 
+    }
+
+    /** El límite como se lee en Logs: cero (o vacío) es "Sin tope". */
+    private static String textoDeLimite(BigDecimal limite) {
+        if (limite == null || limite.signum() == 0) return "Sin tope";
+        return com.kiosco.util.Formato.moneda(limite);
     }
 
     /**

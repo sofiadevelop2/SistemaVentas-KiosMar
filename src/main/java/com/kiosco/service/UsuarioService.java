@@ -616,6 +616,18 @@ public class UsuarioService {
         GestorDePermisos.instancia().exigir(usuario, permiso, mensaje);
     }
 
+    /**
+     * Deja en Logs que el usuario salió del sistema: con "Cerrar sesión", al cerrar KiosMar o al
+     * cambiar de usuario desde la pantalla bloqueada. Así Logs muestra cuándo entró y cuándo salió.
+     *
+     * @param como cómo salió, por ejemplo "Cerró sesión" o "Cerró KiosMar"
+     */
+    public void registrarCierreSesion(Usuario usuario, String como) {
+        if (usuario == null) return;
+        auditoriaService.registrarAccion(usuario, AccionAuditoria.CIERRE_SESION, "usuarios",
+            "Usuario: " + usuario.getUsername() + " | " + como);
+    }
+
     /** Los datos del usuario que se muestran en Logs al editarlo (nunca la contraseña). */
     private static java.util.Map<String, String> datosParaAuditoria(Usuario u) {
         java.util.Map<String, String> d = new java.util.LinkedHashMap<>();

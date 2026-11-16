@@ -454,6 +454,22 @@ public class LogsActividadFrame extends JInternalFrame {
             case "INSERT": return "Alta";
             case "UPDATE": return "Modificación";
             case "DELETE": return "Baja";
+            // Códigos con abreviaturas o en inglés: se les pone un nombre claro.
+            case "CC_PAGO": return "Cobro de fiado";
+            case "UPDATE_LIMITE_CC": return "Límite de fiado";
+            case "ELIMINAR_CC": return "Eliminar cuenta de fiado";
+            case "UPDATE_MASIVO": return "Actualización masiva de precios";
+            case "DEVOLUCION_ITEM": return "Devolución de ítem";
+            case "ERROR_TICKET": return "Error al imprimir ticket";
+            case "CAMBIO_PASSWORD_PROPIA": return "Cambio de su contraseña";
+            case "RESET_PASSWORD": return "Blanqueo de contraseña";
+            case "RESET_PASSWORD_EMERGENCIA": return "Blanqueo de contraseña (emergencia)";
+            case "INICIO_SESION": return "Inicio de sesión";
+            case "CIERRE_SESION": return "Cierre de sesión";
+            case "APERTURA_CAJA_NOTAS": return "Notas de apertura de caja";
+            case "EXPORTAR_REPORTE_STOCK_CSV": return "Exportar stock (CSV)";
+            case "EXPORTAR_REPORTE_STOCK_TXT": return "Exportar stock (TXT)";
+            case "EXPORTAR_REPORTE_CSV": return "Exportar reporte (CSV)";
             // El resto, legible: sin guiones bajos y con mayúscula inicial ("REGISTRAR_COMPRA" -> "Registrar compra").
             default: return Theme.textoDeEstado(raw.replace('_', ' '));
         }
