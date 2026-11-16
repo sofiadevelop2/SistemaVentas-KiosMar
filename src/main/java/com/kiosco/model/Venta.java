@@ -196,14 +196,15 @@ public class Venta extends EntidadBase {
     }
 
     /**
-     * Indica si lo pagado coincide con el total final, con tolerancia de un centavo.
-     * Compara con valor absoluto, así que tanto un pago de menos como uno de más
-     * (más de un centavo de diferencia) dan false. La tolerancia evita rechazos por
-     * redondeos mínimos.
+     * Indica si lo pagado coincide EXACTO con el total final: ni un centavo de menos ni de más,
+     * igual que exige el punto de venta ({@code ArmadoPagos}) y Cuentas a Pagar. Los importes ya
+     * llegan redondeados a 2 decimales (el descuento por porcentaje se redondea en
+     * {@code Montos.porcentaje}), así que no hace falta tolerancia. Con tolerancia, una venta podía
+     * quedar con un total distinto de sus pagos y su devolución "inventaba" un centavo
+     * (diagnóstico R2-08).
      */
     public boolean esPagada() {
-        BigDecimal diferencia = getTotalFinal().subtract(getTotalPagado());
-        return diferencia.abs().compareTo(new BigDecimal("0.01")) <= 0;
+        return getTotalFinal().compareTo(getTotalPagado()) == 0;
     }
 
     public String getNumeroVenta() { return numeroVenta; }

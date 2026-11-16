@@ -72,6 +72,7 @@ public enum AccionAuditoria {
     DESACTIVAR_USUARIO("desactivó al usuario"),
     CAMBIO_ROL("cambió el rol de un usuario"),
     INICIO_SESION("inició sesión"),
+    CUENTA_BLOQUEADA("quedó con la cuenta bloqueada por contraseñas incorrectas"),
     CAMBIO_PASSWORD_PROPIA("cambió su propia contraseña"),
     RESET_PASSWORD("blanqueó la contraseña de otro usuario"),
     RESET_PASSWORD_EMERGENCIA("blanqueó una contraseña con la herramienta de emergencia"),

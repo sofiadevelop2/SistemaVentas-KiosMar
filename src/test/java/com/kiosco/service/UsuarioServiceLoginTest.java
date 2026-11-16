@@ -301,4 +301,21 @@ public class UsuarioServiceLoginTest {
         assertTrue(PasswordUtils.verificar("clave-otro-56", releido.getPasswordHash()));
         assertFalse(releido.isDebeCambiarPassword());
     }
+
+    /** El bloqueo por contraseñas incorrectas queda en Logs, una sola vez (diagnóstico R2-16). */
+    @Test
+    public void bloqueoPorIntentosFallidos_quedaEnLogs() throws Exception {
+        crear("bloqueable_logs", PasswordUtils.hashear("clave-buena-77"), true, false);
+        for (int i = 0; i < 5; i++) {
+            try { service.autenticar("bloqueable_logs", "mala-" + i); } catch (Exception esperado) { }
+        }
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            Number n = (Number) em.createNativeQuery(
+                "SELECT COUNT(*) FROM auditoria WHERE accion = 'CUENTA_BLOQUEADA'").getSingleResult();
+            assertEquals(1, n.intValue());
+        } finally {
+            em.close();
+        }
+    }
 }

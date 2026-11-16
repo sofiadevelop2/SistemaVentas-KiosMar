@@ -1267,4 +1267,39 @@ public class VentaServiceTest {
         assertEquals(referenciaTipo, m.getReferenciaTipo());
         assertEquals(ventaId, m.getReferenciaId());
     }
+
+    /**
+     * Tope de descuento configurado en 10 %: el vendedor da hasta 10 %, más se rechaza, y el
+     * administrador no tiene tope (diagnóstico R2-10). Al final se vuelve a 100 % (sin tope)
+     * para no afectar a los demás tests.
+     */
+    @Test
+    public void topeDeDescuento_rigeParaElVendedor_noParaElAdministrador() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_tope");
+        Usuario vendedor = crearUsuario(ROL_VENDEDOR, "vend_tope");
+        Producto producto = crearProducto("Fernet Tope", new BigDecimal("1000.00"), 20);
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+        ConfiguracionService cfg = new ConfiguracionService();
+        cfg.set(ConfiguracionService.DESCUENTO_MAXIMO_PORCENTAJE, "10", "Tope de descuento", admin);
+        try {
+            vender(vendedor, producto, "100.00");                   // 10 %: se puede
+            try {
+                vender(vendedor, producto, "200.00");               // 20 %: no
+                fail("El vendedor no debía poder dar 20 % con tope de 10 %");
+            } catch (IllegalArgumentException esperado) {
+                assertTrue(esperado.getMessage(), esperado.getMessage().contains("supera el máximo permitido"));
+            }
+            vender(admin, producto, "500.00");                      // 50 % el administrador: sí
+        } finally {
+            cfg.set(ConfiguracionService.DESCUENTO_MAXIMO_PORCENTAJE, "100", "Tope de descuento", admin);
+        }
+    }
+
+    private void vender(Usuario quien, Producto producto, String descuento) throws Exception {
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.setDescuento(new BigDecimal(descuento));
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, quien);
+    }
 }

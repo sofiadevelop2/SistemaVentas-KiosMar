@@ -175,6 +175,11 @@ public class UsuarioService {
             java.time.LocalDateTime bloqueoAplicado =
                 usuarioDAO.registrarIntentoFallido(usuario.getId(), MAX_INTENTOS_FALLIDOS, MINUTOS_BLOQUEO);
             if (bloqueoAplicado != null) {
+                // El bloqueo queda en Logs (no cada intento, para no llenarlo): así el
+                // administrador se entera de que alguien estuvo probando contraseñas (R2-16).
+                auditoriaService.registrarAccion(usuario, AccionAuditoria.CUENTA_BLOQUEADA, "usuarios",
+                    "Usuario: " + usuario.getUsername() + " | " + MAX_INTENTOS_FALLIDOS
+                    + " contraseñas incorrectas seguidas | bloqueada " + MINUTOS_BLOQUEO + " minuto(s)");
                 throw new IllegalStateException(
                     "Cuenta bloqueada por demasiados intentos fallidos. " +
                     "Volvé a intentar en " + MINUTOS_BLOQUEO + " minuto(s).");

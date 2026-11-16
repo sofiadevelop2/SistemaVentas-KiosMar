@@ -57,4 +57,13 @@ public class FormatoTest {
         assertEquals(BigDecimal.ZERO, Formato.importeOCero("abc"));
         assertEquals(BigDecimal.ZERO, Formato.importeOCero(null));
     }
+
+    /** Un negativo lleva el signo antes del símbolo: "-$500,00" (diagnóstico R2-03). */
+    @Test
+    public void moneda_negativo_conElSignoAdelante() {
+        assertEquals("-$500,00", Formato.moneda(new java.math.BigDecimal("-500")));
+        assertEquals("-$1.234,50", Formato.moneda(-1234.5));
+        assertEquals("$0,00", Formato.moneda((java.math.BigDecimal) null));
+        assertEquals("$200,00", Formato.moneda(new java.math.BigDecimal("200")));
+    }
 }

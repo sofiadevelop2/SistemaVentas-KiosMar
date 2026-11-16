@@ -210,7 +210,8 @@ public class DetalleTurnoDialog extends JDialog {
         // Observaciones del cierre (la nota del cajero), en el medio. Al cerrar, el sistema le agrega
         // "Diferencia: $..." a la nota; acá se muestra solo la nota, porque la diferencia ya está a la izquierda.
         String obs = turno.getObservaciones();
-        if (obs != null) obs = obs.replaceFirst("(\\s*\\|\\s*)?Diferencia:\\s*\\$?\\s*-?[\\d.,]+\\s*$", "");
+        // Acepta los dos formatos: "$-500,00" (turnos viejos) y "-$500,00" (desde la tanda 304).
+        if (obs != null) obs = obs.replaceFirst("(\\s*\\|\\s*)?Diferencia:\\s*-?\\s*\\$?\\s*-?[\\d.,]+\\s*$", "");
         if (obs != null && !obs.isBlank()) {
             JLabel lblObs = new JLabel("<html><b>Observaciones:</b> " + Formato.htmlSeguro(obs.trim()) + "</html>",
                 SwingConstants.CENTER);

@@ -33,9 +33,12 @@ public final class Formato {
      * Un null se escribe como {@code $0,00}: en las pantallas de caja y cuenta corriente
      * hay columnas que vienen vacías hasta que el turno se cierra, y mostrar "null"
      * donde va plata es peor que mostrar cero.
+     * <p>Un negativo lleva el signo antes del símbolo, como se escribe en Argentina:
+     * {@code -$500,00} y no {@code $-500,00} (diagnóstico R2-03).
      */
     public static String moneda(BigDecimal valor) {
-        return "$" + MONEDA.format(valor == null ? BigDecimal.ZERO : valor);
+        BigDecimal v = valor == null ? BigDecimal.ZERO : valor;
+        return (v.signum() < 0 ? "-$" : "$") + MONEDA.format(v.abs());
     }
 
     /**
@@ -43,7 +46,7 @@ public final class Formato {
      * valores que devuelve una consulta de suma). Prefiera {@code BigDecimal} para calcular.
      */
     public static String moneda(double valor) {
-        return "$" + MONEDA.format(valor);
+        return (valor < 0 ? "-$" : "$") + MONEDA.format(Math.abs(valor));
     }
 
     /**
