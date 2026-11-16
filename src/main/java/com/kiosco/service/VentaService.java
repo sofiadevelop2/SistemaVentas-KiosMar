@@ -7,6 +7,7 @@ import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
+import com.kiosco.constants.SinPermisoException;
 import com.kiosco.constants.TipoMovimientoCC;
 import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.TipoMovimientoStock;
@@ -376,6 +377,12 @@ public class VentaService {
     public String procesarVentaCompleta(Venta venta, Usuario usuario) throws SQLException {
         usuarioService.exigirPermiso(usuario, Permisos.VENTAS_NUEVA,
             "No tiene permiso para registrar ventas.");
+        // Cobrar deuda vieja junto con la venta es un cobro de fiado: pide el mismo permiso que
+        // "Registrar Pago de Deuda" en la pantalla de Fiado, así hay una sola regla (R2-05).
+        if (venta.getDeudaPreviaAgregada() != null && venta.getDeudaPreviaAgregada().signum() > 0) {
+            usuarioService.exigirPermiso(usuario, Permisos.CAJA_MOVIMIENTOS,
+                "No tiene permiso para cobrar deuda de cuenta corriente.");
+        }
         // 1. Validaciones previas, FUERA de la transacción
         validarPrevioATransaccion(venta, usuario);
 
@@ -855,6 +862,24 @@ public class VentaService {
      * @throws IllegalArgumentException si la venta no existe
      * @throws IllegalStateException    si no se cumple alguna de las otras reglas
      */
+    /**
+     * Devolver una venta de un turno de caja ya cerrado saca plata de la caja de hoy por una
+     * venta de otro día, igual que anularla fuera de su turno. Por eso lo puede hacer solo quien
+     * tiene permiso para anular (Encargado y Administrador). El Vendedor devuelve únicamente
+     * ventas del turno abierto (decisión de Sofia, diagnóstico R2-04).
+     *
+     * @throws SinPermisoException si la venta es de un turno cerrado y el usuario no puede anular
+     */
+    private void exigirPuedeDevolverEsteTurno(Venta venta, Usuario usuario) {
+        CajaTurno turnoVenta = venta.getCajaTurno();
+        boolean delTurnoAbierto = turnoVenta != null && EstadoCaja.ABIERTO.equals(turnoVenta.getEstado());
+        if (!delTurnoAbierto && !usuarioService.tienePermiso(usuario, Permisos.VENTAS_ANULAR)) {
+            throw new SinPermisoException(Permisos.VENTAS_ANULAR,
+                "Solo podés devolver ventas del turno de caja abierto. "
+              + "Para una venta de un turno anterior, pedíselo al encargado.");
+        }
+    }
+
     private static void validarQueSePuedaAnular(Venta venta, Integer ventaId) {
         if (venta == null) throw new IllegalArgumentException("Venta no encontrada: " + ventaId);
         if (EstadoVenta.ANULADA.equals(venta.getEstadoVenta())) {
@@ -988,14 +1013,16 @@ public class VentaService {
      *       Fiado primero: baja la deuda hasta lo fiado en esta venta que todavía no se
      *       reembolsó, sin dejarla negativa; el resto sale de la caja (si la venta fue en
      *       efectivo o fiado) y exige turno abierto (si no, se cancela todo).</li>
-     *   <li>Sirve también para ventas de turnos ya cerrados.</li>
+     *   <li>Sirve también para ventas de turnos ya cerrados, pero solo para quien puede anular
+     *       (Encargado y Administrador); el Vendedor devuelve ventas del turno abierto.</li>
      * </ul>
      * Al terminar audita la acción {@code DEVOLUCION_ITEM}.
      *
      * @param ventaId          venta a la que pertenece el ítem
      * @param detalleId        renglón de la venta que se devuelve
      * @param cantidadADevolver unidades a devolver
-     * @throws SinPermisoException      si el usuario no tiene el permiso DEVOLVER_VENTAS
+     * @throws SinPermisoException      si el usuario no tiene el permiso DEVOLVER_VENTAS, o si la
+     *                                  venta es de un turno cerrado y no tiene VENTAS_ANULAR
      * @throws IllegalArgumentException si la cantidad es inválida o el renglón no existe
      * @throws IllegalStateException    si la venta está anulada, la cantidad excede lo disponible
      *                                  o falta caja abierta para un reembolso en efectivo
@@ -1014,6 +1041,7 @@ public class VentaService {
 
             // 1) Cargar el renglón y validar que se pueda devolver
             VentaDetalle detalle = validarRenglonADevolver(ventaId, detalleId, cantidadADevolver, em);
+            exigirPuedeDevolverEsteTurno(detalle.getVenta(), usuario);
 
             // 2) y 3) Acumular lo devuelto y reponer el stock
             registrarDevueltoYReponerStock(detalle, cantidadADevolver, ventaId, usuario, em);

@@ -76,7 +76,8 @@ public class CuentaCorrienteService {
      * Las lecturas (findAll, findById, findByClienteId, getMovimientos, findConDeuda)
      * NO se validan a propósito: el POS consulta la cuenta del cliente para vender
      * fiado, y bloquearlas dejaría a Vendedor sin poder fiar, que es parte de su
-     * trabajo. Lo que se restringe es cobrar, ajustar el límite y dar de baja cuentas.
+     * trabajo. Lo que se restringe es ajustar el límite y dar de baja cuentas; cobrar pide
+     * CAJA_MOVIMIENTOS (ver {@link #registrarPagoDeuda}).
      */
     private void exigirGestionCC(Usuario usuario, String accion) {
         usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_CORRIENTES_GESTION,
@@ -117,12 +118,17 @@ public class CuentaCorrienteService {
      * coincidan: no puede quedar el cobro anotado sin su ingreso de caja ni al revés.
      *
      * @param formaPago forma en que el cliente pagó (EFECTIVO, débito, transferencia, etc.); solo EFECTIVO afecta la caja
-     * @throws SinPermisoException si el usuario no tiene el permiso CUENTAS_CORRIENTES_GESTION
+     * @throws SinPermisoException si el usuario no tiene el permiso CAJA_MOVIMIENTOS
      * @throws IllegalArgumentException si el monto es inválido, la cuenta no existe o el monto supera la deuda
      * @throws IllegalStateException si el pago es en efectivo y la caja está cerrada
      */
     public void registrarPagoDeuda(Integer ccId, BigDecimal monto, String formaPago, Usuario usuario) throws SQLException {
-        exigirGestionCC(usuario, "cobrar deuda de cuenta corriente");
+        // Cobrar fiado es un movimiento de caja de todos los días: lo hace quien atiende la caja,
+        // también el Vendedor. Es el mismo permiso que pide el punto de venta para cobrar deuda
+        // vieja junto con una venta (decisión de Sofia, diagnóstico R2-05). Fijar el límite de
+        // crédito sigue pidiendo CUENTAS_CORRIENTES_GESTION.
+        usuarioService.exigirPermiso(usuario, Permisos.CAJA_MOVIMIENTOS,
+            "No tiene permiso para cobrar deuda de cuenta corriente.");
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto debe ser mayor a cero.");
         com.kiosco.util.Montos.validarEscalaYMaximo(monto, "El monto del pago", com.kiosco.util.Montos.MAXIMO);

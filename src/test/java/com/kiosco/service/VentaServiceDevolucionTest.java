@@ -796,4 +796,74 @@ public class VentaServiceDevolucionTest {
         assertEquals(1, mapa.get(v2.getId()).size());
         assertTrue(new com.kiosco.dao.VentaPagoDAO().findByVentaIds(new java.util.ArrayList<Integer>()).isEmpty());
     }
+
+    // ── Reglas por rol (diagnóstico R2-04 y R2-05) ───────────────────────────
+
+    /** Vende 1 unidad en efectivo y devuelve la venta. */
+    private Venta venderUnoEfectivo(Usuario quien, Producto producto) throws Exception {
+        Venta venta = new Venta();
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.EFECTIVO, venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, quien);
+        return venta;
+    }
+
+    /**
+     * El Vendedor devuelve solo ventas del turno abierto; una de un turno ya cerrado la devuelve
+     * quien puede anular (Encargado). Decisión de Sofia, R2-04.
+     */
+    @Test
+    public void vendedor_noDevuelveVentasDeUnTurnoCerrado_elEncargadoSi() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_dev_rol");
+        Usuario vendedor = crearUsuario(2, "vend_dev_rol");
+        Usuario encargado = crearUsuario(3, "enc_dev_rol");
+        Producto producto = crearProducto("Alfajor Rol", new BigDecimal("900.00"), 10);
+
+        cajaService.abrirCaja(admin, new BigDecimal("5000.00"));
+        Venta deAyer = venderUnoEfectivo(admin, producto);
+        cajaService.cerrarCaja(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo()), null, admin);
+        cajaService.abrirCaja(admin, new BigDecimal("5000.00"));
+        Venta deHoy = venderUnoEfectivo(admin, producto);
+
+        try {
+            ventaService.devolverItem(deAyer.getId(), deAyer.getDetalles().get(0).getId(), 1, vendedor);
+            fail("El vendedor no debía poder devolver una venta de un turno cerrado");
+        } catch (SinPermisoException esperado) {
+            assertTrue(esperado.getMessage(), esperado.getMessage().contains("turno de caja abierto"));
+        }
+        ventaService.devolverItem(deHoy.getId(), deHoy.getDetalles().get(0).getId(), 1, vendedor);
+        ventaService.devolverItem(deAyer.getId(), deAyer.getDetalles().get(0).getId(), 1, encargado);
+        assertEquals("Volvieron las dos unidades", Integer.valueOf(10), stockActualDe(producto.getId()));
+    }
+
+    /**
+     * El Vendedor cobra deuda de fiado desde la pantalla de Fiado (igual que desde el punto de
+     * venta), pero no cambia el límite de crédito. Decisión de Sofia, R2-05.
+     */
+    @Test
+    public void vendedor_cobraFiado_peroNoCambiaElLimite() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_cc_rol");
+        Usuario vendedor = crearUsuario(2, "vend_cc_rol");
+        Producto producto = crearProducto("Yerba Rol", new BigDecimal("3000.00"), 10);
+        Cliente cliente = crearCliente("Rolando");
+        crearCuentaCorriente(cliente, admin, new BigDecimal("50000.00"), BigDecimal.ZERO);
+        cajaService.abrirCaja(admin, new BigDecimal("5000.00"));
+        Venta venta = new Venta();
+        venta.setCliente(cliente);
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.CUENTA_CORRIENTE, venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, admin);
+
+        CuentaCorriente cc = new com.kiosco.dao.CuentaCorrienteDAO().findByClienteId(cliente.getId());
+        CuentaCorrienteService ccService = new CuentaCorrienteService();
+        ccService.registrarPagoDeuda(cc.getId(), new BigDecimal("1000.00"), FormaPago.EFECTIVO, vendedor);
+        assertEquals(0, new BigDecimal("2000.00").compareTo(
+            new com.kiosco.dao.CuentaCorrienteDAO().findByClienteId(cliente.getId()).getSaldoDeuda()));
+        try {
+            ccService.actualizarConfiguracion(cc.getId(), new BigDecimal("99000.00"), vendedor);
+            fail("El vendedor no debía poder cambiar el límite de crédito");
+        } catch (SinPermisoException esperado) {
+            // correcto
+        }
+    }
 }
