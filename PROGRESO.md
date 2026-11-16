@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 299: Tanda 299: el alta rápida de producto en el punto de venta, la Actualización Masiva de precios y Anular Compra se muestran solo a quien tiene el permiso (R2-06 completo).
 - 298: Tanda 298: botones según el permiso en Fiado (Configurar Límite solo encargado, Registrar Pago con permiso de caja), Historial de Ventas (Anular solo quien puede) y Detalle de Venta (Devolver deshabilitado en ventas de turnos cerrados para el vendedor); mensajes "Acceso denegado" reemplazados por el motivo (R2-06, R2-07).
 - 297: Tanda 297: el punto de venta pregunta antes de agregar un producto vencido al carrito ("venció el … ¿Venderlo igual?"), una vez por producto (decisión de Sofia, R2-12).
 - 296: Tanda 296: el vendedor devuelve solo ventas del turno abierto (las de turnos cerrados, quien puede anular, R2-04); cobrar fiado pide CAJA_MOVIMIENTOS en la pantalla de Fiado y en el punto de venta, una sola regla (R2-05); el límite de crédito sigue siendo del encargado (decisiones de Sofia).

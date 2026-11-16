@@ -2,11 +2,13 @@ package com.kiosco.ui;
 
 import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.MedioPago;
+import com.kiosco.constants.Permisos;
 import com.kiosco.controller.ArmadoPagos;
 import com.kiosco.controller.VentaPresenter;
 import com.kiosco.controller.VentaView;
 import com.kiosco.model.*;
 import com.kiosco.service.*;
+import com.kiosco.service.UsuarioService;
 import com.kiosco.ui.soporte.Accesibilidad;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.CarritoDeProductos;
@@ -244,6 +246,9 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         });
         JButton btnNuevoProd = new JButton("Nuevo (+)");
         btnNuevoProd.addActionListener(e -> abrirNuevoProducto());
+        // El alta rápida pide permiso para crear productos: sin él, el botón no aparece (R2-06).
+        btnNuevoProd.setVisible(new UsuarioService()
+            .tienePermiso(usuarioActual, Permisos.PRODUCTOS_GESTION));
         JButton btnLimpiar = new JButton("Limpiar carrito");
         btnLimpiar.addActionListener(e -> vaciarCarrito());
         Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");

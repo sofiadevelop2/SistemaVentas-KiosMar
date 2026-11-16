@@ -2,10 +2,12 @@ package com.kiosco.ui;
 
 import com.kiosco.constants.EstadoCompra;
 import com.kiosco.constants.FormaPago;
+import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Compra;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.CompraService;
+import com.kiosco.service.UsuarioService;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.FilaDeControles;
 import com.kiosco.ui.soporte.Theme;
@@ -133,6 +135,9 @@ public class HistorialComprasFrame extends JInternalFrame {
         btnAnular = new JButton("Anular Compra");
         Theme.destructive(btnAnular); // no se deshace: mismo estilo que Eliminar
         btnAnular.setToolTipText("Revierte el stock que ingresó con esta compra");
+        // Anular una compra es solo del Administrador: sin el permiso, el botón no aparece (R2-06).
+        btnAnular.setVisible(new UsuarioService()
+            .tienePermiso(usuarioActual, Permisos.COMPRAS_ANULAR));
         btnLimpiar = new JButton("Limpiar");
         btnVerDetalle = new JButton("Ver Detalle");
         // Un solo estado por compra (Compra.getEstadoPago): si se le debe algo al proveedor o si

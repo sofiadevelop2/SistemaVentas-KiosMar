@@ -1,9 +1,11 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.Permisos;
 import com.kiosco.model.Categoria;
 import com.kiosco.model.Producto;
 import com.kiosco.model.Usuario;
 import com.kiosco.service.ProductoService;
+import com.kiosco.service.UsuarioService;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.ListadoAbm;
 import com.kiosco.ui.soporte.Theme;
@@ -100,11 +102,14 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         btnStockBajo = accionDePantalla("Stock bajo", () -> alternarFiltro(true));
         btnPorVencer = accionDePantalla("Por vencer", () -> alternarFiltro(false));
         pintarFiltros();
-        accionDePantalla("Actualización Masiva", () -> {
+        JButton btnMasiva = accionDePantalla("Actualización Masiva", () -> {
             PriceUpdateFrame f = new PriceUpdateFrame(SwingUtilities.getWindowAncestor(this), usuarioActual);
             f.setVisible(true);
             if (f.isUpdated()) recargar();
         });
+        // El ajuste masivo de precios es solo del Administrador: sin el permiso, no aparece (R2-06).
+        btnMasiva.setVisible(new UsuarioService()
+            .tienePermiso(usuarioActual, Permisos.PRODUCTOS_PRECIOS));
     }
 
     @Override
