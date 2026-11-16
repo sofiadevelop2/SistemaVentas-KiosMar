@@ -114,6 +114,7 @@ public class VentaDAO {
                 "SELECT v FROM Venta v " +
                 "LEFT JOIN FETCH v.usuario " +
                 "LEFT JOIN FETCH v.cliente " +
+                "LEFT JOIN FETCH v.cajaTurno " +   // el detalle mira si es del turno abierto
                 "WHERE v.fechaVenta >= :desde AND v.fechaVenta < :hasta " +
                 "ORDER BY v.fechaVenta DESC",
                 Venta.class)

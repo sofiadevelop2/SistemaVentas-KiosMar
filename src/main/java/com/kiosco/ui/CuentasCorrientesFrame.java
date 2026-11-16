@@ -1,6 +1,7 @@
 package com.kiosco.ui;
 
 import com.kiosco.constants.MedioPago;
+import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 import com.kiosco.constants.TipoMovimientoCC;
 import com.kiosco.model.CcMovimiento;
@@ -33,8 +34,6 @@ import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -46,6 +45,8 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -193,6 +194,11 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         btnPago.addActionListener(e -> abrirDialogoPago());
         pAcc.add(btnConfig);
         pAcc.add(btnPago);
+        // Solo se muestran los botones que el rol puede usar (diagnóstico R2-06): cobrar es de
+        // quien mueve la caja (también el Vendedor); el límite, del Encargado.
+        com.kiosco.service.UsuarioService permisos = new com.kiosco.service.UsuarioService();
+        btnConfig.setVisible(permisos.tienePermiso(usuarioActual, Permisos.CUENTAS_CORRIENTES_GESTION));
+        btnPago.setVisible(permisos.tienePermiso(usuarioActual, Permisos.CAJA_MOVIMIENTOS));
 
         // Los datos del cliente se editan con el mismo diálogo que Gestión de
         // Clientes, para corregir (por ejemplo) un teléfono sin salir de la deuda.

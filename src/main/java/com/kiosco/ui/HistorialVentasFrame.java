@@ -182,6 +182,8 @@ public class HistorialVentasFrame extends JInternalFrame {
 
         // "Ver Detalle / Devolver" pide además el permiso DEVOLVER_VENTAS (se consulta una vez).
         puedeDevolver = usuarioService.tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS);
+        // Anular: el botón solo aparece para quien puede usarlo (diagnóstico R2-06).
+        btnAnular.setVisible(usuarioService.tienePermiso(usuarioActual, Permisos.VENTAS_ANULAR));
         btnDetalle.setEnabled(false); // como los demás botones de fila: gris hasta elegir una venta
         barraResumen.agregarAccion(btnTicket);
         barraResumen.agregarAccion(btnDetalle);
@@ -255,7 +257,7 @@ public class HistorialVentasFrame extends JInternalFrame {
      */
     private void verDetalleSeleccionado() {
         if (!usuarioService.tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS)) {
-            Avisos.advertencia(this, "Acceso denegado");
+            Avisos.advertencia(this, "No tiene permiso para ver el detalle y devolver ítems.");
             return;
         }
         int row = tblVentas.getSelectedRow();
@@ -455,15 +457,16 @@ public class HistorialVentasFrame extends JInternalFrame {
     /**
      * Anula la venta seleccionada (requiere el permiso {@code VENTAS_ANULAR}).
      * <p>Pasos: 1) verificar permiso y selección, 2) rechazar si ya está anulada,
-     * 3) pedir el motivo, 4) pedir confirmación, 5) llamar a {@code VentaService.anularVenta}
-     * y 6) registrar la anulación en la auditoría y recargar la lista.</p>
+     * 3) pedir el motivo, 4) pedir confirmación, 5) llamar a {@code VentaService.anularVenta},
+     * que también deja la anulación en la auditoría (en la misma transacción), y 6) recargar
+     * la lista.</p>
      * El service es quien aplica las reglas de fondo: repone el stock, revierte el dinero
      * (caja o deuda del cliente) y solo permite anular ventas de un turno de caja abierto
      * y sin ítems devueltos. Si alguna regla falla, se muestra el motivo y la venta queda igual.
      */
     private void anularSeleccionada() {
         if (!usuarioService.tienePermiso(usuarioActual, Permisos.VENTAS_ANULAR)) {
-            Avisos.advertencia(this, "Acceso denegado");
+            Avisos.advertencia(this, "No tiene permiso para anular ventas.");
             return;
         }
 

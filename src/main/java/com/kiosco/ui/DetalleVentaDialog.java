@@ -1,5 +1,6 @@
 package com.kiosco.ui;
 
+import com.kiosco.constants.EstadoCaja;
 import com.kiosco.constants.EstadoVenta;
 import com.kiosco.constants.FormaPago;
 import com.kiosco.constants.Permisos;
@@ -50,6 +51,8 @@ public class DetalleVentaDialog extends JDialog {
     private final VentaService ventaService;
     /** Indica si se habilita la devolución: usuario con permiso y venta no anulada. */
     private final boolean puedeDevolver;
+    /** Venta de un turno ya cerrado y el usuario no puede anular: no la puede devolver. */
+    private final boolean esDeTurnoAnterior;
     /** "Devolver ítem seleccionado": gris hasta que se elige un producto. */
     private JButton btnDevolver;
 
@@ -83,8 +86,14 @@ public class DetalleVentaDialog extends JDialog {
         // VentaService.devolverItem(); acá solo se deshabilita el botón para
         // que el usuario no lo apriete y reciba un error.
         boolean estaAnulada = EstadoVenta.ANULADA.equals(venta.getEstadoVenta());
-        this.puedeDevolver = !estaAnulada &&
-            new UsuarioService().tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS);
+        UsuarioService permisos = new UsuarioService();
+        // Una venta de un turno ya cerrado la devuelve solo quien puede anular (R2-04): para el
+        // Vendedor el botón queda deshabilitado y explica por qué.
+        this.esDeTurnoAnterior = venta.getCajaTurno() != null
+            && !EstadoCaja.ABIERTO.equals(venta.getCajaTurno().getEstado())
+            && !permisos.tienePermiso(usuarioActual, Permisos.VENTAS_ANULAR);
+        this.puedeDevolver = !estaAnulada && !esDeTurnoAnterior &&
+            permisos.tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS);
 
         // 1) construir la interfaz  2) cargar los ítems  3) dimensionar y centrar.
         construirPantalla();
@@ -131,6 +140,8 @@ public class DetalleVentaDialog extends JDialog {
         btnDevolver.setEnabled(false); // se habilita al elegir un producto (ver actualizarBotonDevolver)
         if (EstadoVenta.ANULADA.equals(venta.getEstadoVenta())) {
             btnDevolver.setToolTipText("Esta venta ya está anulada.");
+        } else if (esDeTurnoAnterior) {
+            btnDevolver.setToolTipText("Es una venta de un turno anterior: la devuelve el encargado.");
         } else if (!puedeDevolver) {
             btnDevolver.setToolTipText("No tenés permiso para devolver ítems.");
         } else {
