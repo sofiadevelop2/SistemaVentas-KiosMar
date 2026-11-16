@@ -116,3 +116,23 @@ Sofia aceptó las tres recomendaciones ("de acuerdo"):
 | 5 (parte 1) — R2-06, R2-07 | **Hecho (tanda 298).** Fiado: "Configurar Límite" solo con `CUENTAS_CORRIENTES_GESTION`, y "Registrar Pago" con `CAJA_MOVIMIENTOS`. Historial de Ventas: "Anular" solo con `VENTAS_ANULAR`; los avisos "Acceso denegado" se cambiaron por el motivo, y se corrigió el Javadoc que decía que la pantalla auditaba. Detalle de Venta: en una venta de un turno cerrado, Devolver queda deshabilitado para quien no puede anular, con el aviso "la devuelve el encargado". `VentaDAO.findByFecha` trae el turno (`JOIN FETCH`) para poder mirarlo. Verificado con las pantallas reales como `lucia` y `carla`. Faltan el punto de venta, Productos e Historial de Compras (tanda 299). |
 | 5 (parte 2) — R2-06 completo | **Hecho (tanda 299).** El botón "Nuevo producto" del punto de venta (alta rápida) aparece solo con `PRODUCTOS_GESTION`; "Actualización Masiva" en Productos solo con `PRODUCTOS_PRECIOS`; "Anular Compra" solo con `COMPRAS_ANULAR`. Verificado con las pantallas reales: Vendedor sin "Nuevo producto"; Encargado sin "Actualización Masiva" ni "Anular Compra"; Administrador con todo. Con esto, ninguno de los 5 botones de R2-06 queda a la vista de un rol que no lo puede usar. |
 | 4 — R2-15 (Producto) | **Hecho (tanda 300).** Al editar un producto, Logs dice qué cambió y de cuánto a cuánto, solo con los campos que cambiaron: "Producto: Agua saborizada Levité 1,5 L \| Precio venta: $2.400,00 → $2.500,00". Si no cambió nada, dice "sin cambios". Los campos son nombre, código, precio de venta, costo, categoría, proveedor, stock, stock mínimo, vencimiento y activo. El ayudante general `AuditoriaService.describirCambios` queda listo para usarlo en Cliente, Proveedor, Categoría y Usuario. Tests nuevos: `AuditoriaCambiosTest` (2) y uno en `ProductoServiceEdicionTest`. Verificado en vivo en `diag_r2`. Suite de 394 a 397. |
+
+## Consulta de Sofia: ¿lo desactivado deja de aparecer para usarse en todos lados? (tanda 301)
+
+Verificado en vivo sobre `diag_r2` (`/home/user/capturas/t301/Inactivos.java`), desactivando un
+producto, un cliente, una categoría, un proveedor y un usuario:
+
+| Camino | Resultado |
+|---|---|
+| Producto inactivo en el buscador del punto de venta y de Compras | No aparece ✓ |
+| Vender el producto inactivo (aunque llegue por otro lado) | El service lo rechaza ✓ |
+| Cliente inactivo en el buscador de clientes del punto de venta | No aparece ✓ |
+| Venderle al cliente inactivo | El service lo rechaza ✓ |
+| Categoría inactiva en el combo de Producto y del alta rápida | No aparece ✓ |
+| Proveedor inactivo en el combo de Nueva Compra, Producto y alta rápida | No aparece ✓ (y el service rechaza la compra) |
+| Usuario inactivo al iniciar sesión | No entra ✓ |
+| **Categoría y proveedor inactivos en el filtro de Actualización Masiva** | **Aparecían.** Corregido en la tanda 301: `PriceUpdateFrame` usa `findActivas` y `findActivos`. Verificado en la pantalla real. |
+
+Los listados de administración (Productos, Categorías, Proveedores y Clientes con "Mostrar
+inactivos") y los reportes muestran lo inactivo **a propósito**: sirven para consultar la
+historia o para reactivar, no para usarlo en una operación.

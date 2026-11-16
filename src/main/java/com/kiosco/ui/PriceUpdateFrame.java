@@ -237,8 +237,10 @@ public class PriceUpdateFrame extends JDialog {
         cmbCategoria.addItem(catTodas);
         cmbProveedor.addItem(provTodos);
         
+        // Solo activas y activos: lo desactivado no se ofrece para usar en ningún lado, y el ajuste
+        // solo toca productos activos, que no pueden estar en una categoría inactiva.
         try {
-            for (Categoria categoria : categoriaService.findAll()) {
+            for (Categoria categoria : categoriaService.findActivas()) {
                 cmbCategoria.addItem(categoria);
             }
         } catch (SQLException ex) {
@@ -246,7 +248,7 @@ public class PriceUpdateFrame extends JDialog {
         }
         
         try {
-            for (Proveedor proveedor : proveedorService.findAll()) {
+            for (Proveedor proveedor : proveedorService.findActivos()) {
                 cmbProveedor.addItem(proveedor);
             }
         } catch (SQLException ex) {
