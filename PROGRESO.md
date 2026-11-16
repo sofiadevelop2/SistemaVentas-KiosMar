@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 307: guion de la demo (docs/GUION-DEMO.md): pasos con el número que tiene que dar cada uno, qué puede hacer cada rol y qué queda en Logs; las 17 pantallas abiertas con cada rol sin errores.
 - 306: anular una venta fiada que el cliente ya pagó en parte: la deuda baja hasta cero y lo pagado se devuelve en efectivo; la pantalla muestra qué devolver.
 - 305: Tanda 305: el aviso de Cierre de Caja y su registro en Logs muestran la diferencia con el formato común ("-$500,00" en un faltante), completando R2-03.
 - 304: Tanda 304: importes negativos como "-$500,00" (y la nota de caja reconoce los dos formatos), la venta exige el pago exacto, el bloqueo por contraseñas incorrectas queda en Logs, y test del tope de descuento (R2-03, R2-08, R2-16, R2-10).

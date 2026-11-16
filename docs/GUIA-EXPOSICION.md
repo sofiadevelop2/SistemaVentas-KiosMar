@@ -874,6 +874,11 @@ KISS, ahí la pantalla llama al service, y la regla de negocio y el permiso sigu
 
 ## 10. Demos en vivo (preparalas antes)
 
+> **Guion completo paso a paso:** `docs/GUION-DEMO.md` tiene la carga, la edición, la
+> desactivación, la compra, la venta, el fiado, la devolución, la anulación, los reportes, el
+> cierre y Logs, con el número que tiene que dar cada paso. También tiene la tabla de qué puede
+> hacer cada rol y qué queda registrado para el dueño.
+
 1. **"Es Swing":** abrir `ui/LoginFrame.java`, comentar la línea
    `com.kiosco.ui.soporte.Theme.installLookAndFeel();`, compilar y mostrar el aspecto clásico.
    Volver a dejarla como estaba.
