@@ -114,6 +114,16 @@ public class ProductoServiceAjustePreciosTest {
         }
     }
 
+    private long filasDeAuditoria(String accion) {
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            return ((Number) em.createNativeQuery("SELECT COUNT(*) FROM auditoria WHERE accion = ?1")
+                .setParameter(1, accion).getSingleResult()).longValue();
+        } finally {
+            em.close();
+        }
+    }
+
     private long filasDeAuditoria() {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -181,7 +191,9 @@ public class ProductoServiceAjustePreciosTest {
             // correcto
         }
         assertEquals(new BigDecimal("100.00"), precioDe(yerba));
-        assertEquals(0, filasDeAuditoria());
+        // En Logs queda solo el intento rechazado, para que el dueño lo vea; ningún ajuste.
+        assertEquals(1, filasDeAuditoria());
+        assertEquals(1, filasDeAuditoria("ACCESO_DENEGADO"));
     }
 
     /**

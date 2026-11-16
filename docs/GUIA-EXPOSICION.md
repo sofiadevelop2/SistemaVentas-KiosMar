@@ -850,7 +850,7 @@ KISS, ahí la pantalla llama al service, y la regla de negocio y el permiso sigu
 18. **¿Qué es MVP?** La pantalla de venta (`PointOfSaleFrame`) sólo muestra; la lógica está en
     `VentaPresenter`, que le habla por la interfaz `VentaView`. Así la lógica se testea sin abrir
     ventanas.
-19. **¿Cómo probás que funciona?** 408 tests automáticos (`mvnw.cmd test`), datos de prueba
+19. **¿Cómo probás que funciona?** 410 tests automáticos (`mvnw.cmd test`), datos de prueba
     realistas (`CargarDatosDemo`) y pruebas manuales con checklist en cada cambio.
 20. **¿Cómo trabajaste? ¿Scrum?** Por iteraciones cortas ("tandas") con un backlog priorizado:
     cada tanda tiene un objetivo, se prueba, se registra en `PROGRESO.md` y se integra a `main`

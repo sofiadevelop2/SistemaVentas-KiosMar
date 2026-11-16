@@ -94,11 +94,32 @@ public class GestorDePermisos {
      * operación protegida de los services; todos la usan (directo o a través de
      * {@code UsuarioService.exigirPermiso}), así la regla "quién puede qué" se pide en un solo lugar.
      *
+     * <p>Si no lo tiene, el intento queda en Logs: así el dueño ve si alguien quiso hacer algo
+     * que su rol no permite (por ejemplo, una vendedora intentando anular una venta).</p>
+     *
      * @param mensaje lo que ve el usuario, por ejemplo "No tiene permiso para anular ventas."
      * @throws SinPermisoException si no lo tiene (o si no se pudo verificar)
      */
     public void exigir(Usuario usuario, String permiso, String mensaje) {
-        if (!tienePermiso(usuario, permiso)) throw new SinPermisoException(permiso, mensaje);
+        if (!tienePermiso(usuario, permiso)) {
+            registrarIntentoSinPermiso(usuario, permiso, mensaje);
+            throw new SinPermisoException(permiso, mensaje);
+        }
+    }
+
+    /**
+     * Guarda en Logs el intento rechazado. Si la base falla (por ejemplo, si justo por eso no se
+     * pudieron leer los permisos), solo queda en el log del sistema: el rechazo sigue igual.
+     */
+    private void registrarIntentoSinPermiso(Usuario usuario, String permiso, String mensaje) {
+        if (usuario == null || usuario.getId() == null) return;
+        try {
+            new com.kiosco.dao.AuditoriaDAO().insert(usuario.getId(), "permisos", 0,
+                com.kiosco.constants.AccionAuditoria.ACCESO_DENEGADO.name(), null,
+                "Usuario: " + usuario.getUsername() + " | Permiso: " + permiso + " | " + mensaje, null);
+        } catch (Exception e) {
+            log.warn("No se pudo registrar en Logs el intento sin permiso de {}", usuario.getUsername(), e);
+        }
     }
 
     /**

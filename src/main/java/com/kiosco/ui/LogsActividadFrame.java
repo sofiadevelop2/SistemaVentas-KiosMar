@@ -466,6 +466,7 @@ public class LogsActividadFrame extends JInternalFrame {
             case "RESET_PASSWORD_EMERGENCIA": return "Blanqueo de contraseña (emergencia)";
             case "INICIO_SESION": return "Inicio de sesión";
             case "CIERRE_SESION": return "Cierre de sesión";
+            case "ACCESO_DENEGADO": return "Intento sin permiso";
             case "APERTURA_CAJA_NOTAS": return "Notas de apertura de caja";
             case "EXPORTAR_REPORTE_STOCK_CSV": return "Exportar stock (CSV)";
             case "EXPORTAR_REPORTE_STOCK_TXT": return "Exportar stock (TXT)";

@@ -138,7 +138,8 @@ La venta no se borra: queda como **ANULADA** en el historial.
 4. En **Historial de Ventas**, Lucía **no tiene el botón Anular**.
    - Aunque se intentara por otro lado, el sistema responde *"No tiene permiso para anular
      ventas."*
-   - El permiso se controla en el service, no solo en la pantalla.
+   - El permiso se controla en el service, no solo en la pantalla, y el intento queda en Logs
+     como `Intento sin permiso`.
 5. Cerrar KiosMar con la X y volver a entrar como `admin`.
 
 ## 12. Reportes
@@ -241,8 +242,10 @@ lucia    Devolución de ítem Venta #V-00001071 | x1 | $1.600,00 (CC $0,00 | Efe
 lucia    Cobro de fiado     CC #1 | Monto: $1.000,00 | Forma: EFECTIVO
 lucia    Retiro caja        Monto: $500,00 | Pago de flete
 carla    Editar producto    Producto: Coca-Cola 500 ml | Precio venta: $1.600,00 → $1.700,00
-carla    Límite de fiado    Cliente: Ana Pérez | Límite: $50.000,00 → $70.000,00
+carla    Límite de fiado    Cliente: Ana Martínez | Límite: $60.000,00 → $70.000,00
 carla    Anular venta       ANULACION_VENTA: El cliente se arrepintió
+lucia    Intento sin permiso  Usuario: lucia | Permiso: VENTAS_ANULAR | No tiene permiso para anular ventas.
+carla    Intento sin permiso  Usuario: carla | Permiso: CUENTAS_PAGAR | No tiene permiso para registrar pagos a proveedores.
 ```
 
 **También quedan registrados:**
@@ -251,9 +254,9 @@ carla    Anular venta       ANULACION_VENTA: El cliente se arrepintió
 - cuentas bloqueadas por 5 claves erróneas;
 - cambios y reseteos de contraseña;
 - cambios de configuración;
-- exportaciones e impresiones de reportes.
-
-**Lo que no queda en Logs:**
-- **Los intentos rechazados por falta de permiso** (por ejemplo, Lucía intentando anular): no se
-  hace nada, así que no hay nada que registrar. En la práctica no aparecen, porque la pantalla
-  ni siquiera le muestra el botón.
+- exportaciones e impresiones de reportes.- **los intentos sin permiso:** si alguien intenta algo que su rol no permite, el sistema lo
+  rechaza y deja en Logs quién fue, qué permiso le faltaba y el mensaje que vio.
+  - Navegando normalmente no aparecen, porque la pantalla ni muestra el botón: al abrir las
+    17 pantallas con los 3 roles quedaron **0** intentos.
+  - Si aparece uno, es porque alguien buscó otro camino.
+  - **Para verlos:** en Logs, filtrar la acción `Intento sin permiso`.
