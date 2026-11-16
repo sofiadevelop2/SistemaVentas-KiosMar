@@ -229,9 +229,9 @@ public class CajaService {
             // Auditoría en la misma transacción: cierre y registro quedan juntos o ninguno.
             auditoriaService.registrarEnLaTransaccion(em, usuario, AccionAuditoria.CERRAR_CAJA, "caja_turnos",
                 "Cierre ID: " + turno.getId() +
-                " | Sistema: $" + com.kiosco.util.Formato.numero(saldoEsperado) +
-                " | Reportado: $" + com.kiosco.util.Formato.numero(montoFisico) +
-                " | Diferencia: $" + com.kiosco.util.Formato.numero(diferencia));
+                " | Sistema: " + com.kiosco.util.Formato.moneda(saldoEsperado) +
+                " | Reportado: " + com.kiosco.util.Formato.moneda(montoFisico) +
+                " | Diferencia: " + com.kiosco.util.Formato.moneda(diferencia));
 
             em.getTransaction().commit();
         } catch (IllegalStateException e) {

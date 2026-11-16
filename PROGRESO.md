@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 305: Tanda 305: el aviso de Cierre de Caja y su registro en Logs muestran la diferencia con el formato común ("-$500,00" en un faltante), completando R2-03.
 - 304: Tanda 304: importes negativos como "-$500,00" (y la nota de caja reconoce los dos formatos), la venta exige el pago exacto, el bloqueo por contraseñas incorrectas queda en Logs, y test del tope de descuento (R2-03, R2-08, R2-16, R2-10).
 - 303: Tanda 303: los textos que distinguen los movimientos de fiado están en TipoMovimientoCC y los usan VentaService y ReporteDAO (R2-01); el historial de Fiado muestra Deuda, Cobro, Anulación o Devolución, y el filtro los separa (R2-02).
 - 302: Tanda 302: al editar un cliente, proveedor, categoría o usuario, Logs registra qué cambió, de cuánto a cuánto (sin mostrar nunca la contraseña); R2-15 completo.

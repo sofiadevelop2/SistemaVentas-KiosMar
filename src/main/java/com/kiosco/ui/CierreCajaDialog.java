@@ -336,7 +336,7 @@ public class CierreCajaDialog extends JDialog {
                 turnoCerrado = true;
                 
                 Avisos.info(this, "Turno cerrado exitosamente\n" +
-                    "Diferencia: $" + Formato.numero(diferencia));
+                    "Diferencia: " + Formato.moneda(diferencia));
                 
                 dispose();
             }
