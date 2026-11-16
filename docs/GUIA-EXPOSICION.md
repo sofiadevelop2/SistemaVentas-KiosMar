@@ -161,7 +161,9 @@ vender, pero las ventas viejas se siguen viendo completas."*
 **Otras preguntas típicas sobre ventas:**
 - *¿Y si anulo una venta?* `anularVenta` hace el movimiento inverso exacto: devuelve el stock,
   saca la plata de la caja o baja la deuda del fiado. La venta queda como ANULADA (no se
-  borra).
+  borra). Si era fiada y el cliente ya había pagado una parte, la deuda baja hasta cero y lo
+  que ya pagó se le devuelve en efectivo. Al terminar, la pantalla dice qué devolver
+  ("Se descontaron $700 de la deuda · Salen $1.000 en efectivo de la caja").
 - *¿Y si devuelve un solo producto?* `devolverItem`: devuelve ese stock y dice cuánto sale de la
   caja y cuánto por transferencia.
 - *¿Y si no hay stock?* Un vendedor no puede vender en negativo; un administrador sí (queda
@@ -566,7 +568,7 @@ y sirven para mostrar que se usan todas las de uso común.
 | Excepciones | `try` / `catch` / `finally` | Intentar / atrapar el error / hacer siempre. | En cada service: `finally { em.close(); }` (la conexión se cierra pase lo que pase) |
 | Excepciones | `throw` / `throws` | Lanzar un error / avisar que un método puede lanzarlo. | `throw new SinPermisoException(...)` · `... throws SQLException` |
 | Otros | `package` / `import` | En qué paquete está la clase / usar otra de otro paquete. | `package com.kiosco.service;` |
-| Otros | `void` | El método no devuelve nada. | `public void anularVenta(...)` |
+| Otros | `void` | El método no devuelve nada. | `public void registrarAccion(...)` (AuditoriaService) |
 | Avanzadas | `var` | El compilador deduce el tipo. | 9 usos, en DAOs: `var q = em.createQuery(...)`. |
 | Avanzadas | `module` / `exports` | Módulos de Java 9+. | **No se usan:** el proyecto no es modular, lo arma Maven. |
 
@@ -627,7 +629,7 @@ mismas bases que KiosMar:
 |---|---|
 | **Maven** (`pom.xml`) | Descarga las librerías y compila. `mvnw.cmd clean package` arma el `.jar`. |
 | **`.jar`** | El programa empaquetado; `jar-with-dependencies` trae todas las librerías adentro. |
-| **JUnit** | Librería de tests automáticos (`@Test`). Hay 407 tests en `src/test`. |
+| **JUnit** | Librería de tests automáticos (`@Test`). Hay 408 tests en `src/test`. |
 | **Git / rama / commit** | Control de versiones: cada cambio queda registrado con su explicación. |
 | **logback / log** | Registro de errores en archivo (`log.error(...)`), para investigar sin mostrar detalles técnicos al cajero. |
 | **`.env`** | Archivo con usuario y clave de la base, **fuera del proyecto** (`~/.kiosco-sistema/.env`) para que nunca termine en GitHub ni dentro del `.jar`. |
@@ -756,7 +758,7 @@ No tiene marketing, campañas ni segmentación, porque un kiosco no lo necesita 
 
 ## 8. Evidencia de calidad (números para citar)
 
-- **407 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
+- **408 tests automáticos** (JUnit), todos en verde. Cubren ventas, devoluciones, caja,
   compras, permisos, login, fechas y montos.
 - **Reportes validados en MySQL 9.1:** los 5 reportes dan el mismo total ($4.920.850 en
   1060 ventas).
@@ -848,7 +850,7 @@ KISS, ahí la pantalla llama al service, y la regla de negocio y el permiso sigu
 18. **¿Qué es MVP?** La pantalla de venta (`PointOfSaleFrame`) sólo muestra; la lógica está en
     `VentaPresenter`, que le habla por la interfaz `VentaView`. Así la lógica se testea sin abrir
     ventanas.
-19. **¿Cómo probás que funciona?** 407 tests automáticos (`mvnw.cmd test`), datos de prueba
+19. **¿Cómo probás que funciona?** 408 tests automáticos (`mvnw.cmd test`), datos de prueba
     realistas (`CargarDatosDemo`) y pruebas manuales con checklist en cada cambio.
 20. **¿Cómo trabajaste? ¿Scrum?** Por iteraciones cortas ("tandas") con un backlog priorizado:
     cada tanda tiene un objetivo, se prueba, se registra en `PROGRESO.md` y se integra a `main`
@@ -880,7 +882,7 @@ KISS, ahí la pantalla llama al service, y la regla de negocio y el permiso sigu
    agregar uno real: con explicarlo alcanza.
 3. **Base caída:** con la app abierta, detener MySQL desde WampServer y apretar COBRAR → aviso
    inmediato, carrito intacto. Volver a iniciar MySQL y cobrar normal.
-4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 407,
+4. **Correr los tests:** `mvnw.cmd test` en la carpeta del proyecto → "Tests run: 408,
    Failures: 0".
 5. **Venta completa:** escanear, pagar mitad efectivo y mitad fiado a un cliente, mostrar el
    ticket y después la deuda en Cuentas corrientes y el ingreso en Caja.

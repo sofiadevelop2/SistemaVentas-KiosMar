@@ -818,7 +818,7 @@ public class VentaService {
      *                                  tiene ítems devueltos; se hace rollback y no cambia nada
      * @throws SQLException             si falla la base; se hace rollback y no cambia nada
      */
-    public void anularVenta(Integer ventaId, Usuario usuario, String motivo) throws SQLException {
+    public String anularVenta(Integer ventaId, Usuario usuario, String motivo) throws SQLException {
         if (ventaId == null || usuario == null) {
             throw new IllegalArgumentException("Datos insuficientes para anular la venta.");
         }
@@ -830,7 +830,7 @@ public class VentaService {
 
             Venta venta = em.find(Venta.class, ventaId);
             validarQueSePuedaAnular(venta, ventaId);
-            revertirPagosDeLaVenta(venta, usuario, em);
+            String resumen = revertirPagosDeLaVenta(venta, usuario, em);
 
             venta.setEstadoVenta(EstadoVenta.ANULADA);
             venta.setMotivoAnulacion(motivo);
@@ -843,6 +843,7 @@ public class VentaService {
             auditoriaService.registrarAnulacionVenta(em, usuario, ventaId, motivo);
 
             em.getTransaction().commit();
+            return resumen;
         } catch (IllegalArgumentException | IllegalStateException e) {
             // Regla de negocio (ya anulada, turno cerrado, ítems devueltos...): se deshace y
             // llega tal cual, para que la pantalla la muestre como aviso con su motivo.
@@ -913,17 +914,37 @@ public class VentaService {
     /**
      * Devuelve el dinero de cada pago de la venta y, si con ella se cobró deuda vieja, se la
      * vuelve a cargar al cliente.
+     *
+     * @return qué pasó con la plata, para que el cajero sepa qué devolver
      */
-    private void revertirPagosDeLaVenta(Venta venta, Usuario usuario, EntityManager em) {
+    private String revertirPagosDeLaVenta(Venta venta, Usuario usuario, EntityManager em) {
         // Revertir el DINERO de cada pago (contempla pago mixto: efectivo + fiado), con el
         // mismo criterio que al cobrar: el medio de cada pago decide si toca caja o deuda.
         // Reutiliza las mismas primitivas que devolverItem.
         String desc = TipoMovimientoCC.DESC_ANULACION + venta.getNumeroVenta();
+        BigDecimal aCuenta = BigDecimal.ZERO, aEfectivo = BigDecimal.ZERO, aTransferencia = BigDecimal.ZERO;
         for (VentaPago vp : venta.getVentaPagos()) {
-            if (MedioPago.afectaCaja(vp.getFormaPago()))
+            if (MedioPago.afectaCaja(vp.getFormaPago())) {
                 reembolsarEfectivo(venta, vp.getMonto(), usuario, desc, ReferenciaTipo.ANULACION, em);
-            if (MedioPago.generaDeuda(vp.getFormaPago()))
-                reembolsarFiado(venta, vp.getMonto(), usuario, desc, em);
+                aEfectivo = aEfectivo.add(vp.getMonto());
+            } else if (MedioPago.generaDeuda(vp.getFormaPago())) {
+                // Misma regla que la devolución: la deuda baja hasta lo que el cliente debe hoy.
+                // Si ya pagó parte de ese fiado, esa parte se le devuelve en efectivo; antes se
+                // perdía, porque la deuda no puede quedar negativa (diagnóstico, ensayo de la demo).
+                CuentaCorriente cc = venta.getCliente() != null
+                    ? cuentaCorrienteDAO.findByClienteId(venta.getCliente().getId(), em) : null;
+                BigDecimal saldo = cc != null && cc.getSaldoDeuda() != null ? cc.getSaldoDeuda() : BigDecimal.ZERO;
+                BigDecimal bajaDeuda = vp.getMonto().min(saldo).max(BigDecimal.ZERO);
+                BigDecimal yaPagado = vp.getMonto().subtract(bajaDeuda);
+                if (bajaDeuda.signum() > 0) reembolsarFiado(venta, bajaDeuda, usuario, desc, em);
+                if (yaPagado.signum() > 0)
+                    reembolsarEfectivo(venta, yaPagado, usuario, desc + " (fiado que ya había pagado)",
+                        ReferenciaTipo.ANULACION, em);
+                aCuenta = aCuenta.add(bajaDeuda);
+                aEfectivo = aEfectivo.add(yaPagado);
+            } else {
+                aTransferencia = aTransferencia.add(vp.getMonto());   // no pasa por la caja
+            }
         }
 
         // El cobro de deuda vieja hecho con la venta viaja en el mismo pago: al devolver
@@ -933,6 +954,7 @@ public class VentaService {
         if (deudaPrevia.signum() > 0) {
             restaurarDeudaPrevia(venta, deudaPrevia, usuario, em);
         }
+        return resumenDeReembolso("Venta anulada.", aCuenta, aEfectivo, aTransferencia);
     }
 
     /** Devuelve al stock las unidades vendidas que no se habían devuelto antes. */
@@ -1073,7 +1095,7 @@ public class VentaService {
                 + " | Transferencia " + com.kiosco.util.Formato.moneda(aTransferencia) + ")");
 
             em.getTransaction().commit();
-            return resumenDevolucion(aCuentaCorriente, aEfectivo, aTransferencia);
+            return resumenDeReembolso("Devolución registrada.", aCuentaCorriente, aEfectivo, aTransferencia);
 
         } catch (RuntimeException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
@@ -1084,8 +1106,9 @@ public class VentaService {
     }
 
     /** Texto para avisarle al usuario cómo se reembolsó (y qué tiene que devolver por fuera de la caja). */
-    private static String resumenDevolucion(BigDecimal aCuenta, BigDecimal aEfectivo, BigDecimal aTransferencia) {
-        StringBuilder sb = new StringBuilder("Devolución registrada.");
+    private static String resumenDeReembolso(String encabezado, BigDecimal aCuenta, BigDecimal aEfectivo,
+                                             BigDecimal aTransferencia) {
+        StringBuilder sb = new StringBuilder(encabezado);
         if (aCuenta.signum() > 0) sb.append("\n- Se descontaron ").append(com.kiosco.util.Formato.moneda(aCuenta)).append(" de la deuda del cliente.");
         if (aEfectivo.signum() > 0) sb.append("\n- Salen ").append(com.kiosco.util.Formato.moneda(aEfectivo)).append(" en efectivo de la caja.");
         if (aTransferencia.signum() > 0) sb.append("\n- Devolvele ").append(com.kiosco.util.Formato.moneda(aTransferencia))

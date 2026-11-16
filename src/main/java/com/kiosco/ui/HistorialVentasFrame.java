@@ -497,9 +497,10 @@ public class HistorialVentasFrame extends JInternalFrame {
 
         try {
             // anularVenta deja la constancia en la auditoría (la regla vive en el service).
-            ventaService.anularVenta(ventaId, usuarioActual, motivo);
+            // El resumen dice qué pasó con la plata (qué sale de la caja, qué baja de la deuda).
+            String resumen = ventaService.anularVenta(ventaId, usuarioActual, motivo);
             buscarVentas();
-            Avisos.exito(this, "Venta anulada");
+            Avisos.exito(this, resumen);
         } catch (Exception ex) {
             UiErrores.operacion(this, "anular la venta", ex);
         }

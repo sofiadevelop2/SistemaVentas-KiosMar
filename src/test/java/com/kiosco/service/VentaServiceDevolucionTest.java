@@ -689,6 +689,36 @@ public class VentaServiceDevolucionTest {
             .compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
     }
 
+    /**
+     * Anular una venta fiada que el cliente ya pagó en parte (ensayo de la demo): la deuda baja
+     * hasta cero y lo que ya había pagado se le devuelve en efectivo. Antes esos $1000 se perdían.
+     */
+    @Test
+    public void anularVenta_fiadoPagadoEnParte_devuelveLoPagadoEnEfectivo() throws Exception {
+        Usuario admin = crearUsuario(ROL_ADMIN, "admin_anula_fiado");
+        Producto producto = crearProducto("Fernet", new BigDecimal("1700.00"), 10);
+        Cliente cliente = crearCliente("Ana");
+        CuentaCorriente cc = crearCuentaCorriente(cliente, admin, new BigDecimal("50000.00"), BigDecimal.ZERO);
+        cajaService.abrirCaja(admin, BigDecimal.ZERO);
+
+        Venta venta = new Venta();
+        venta.setCliente(cliente);
+        venta.agregarDetalle(producto, 1);
+        venta.agregarPago(new Pago(FormaPago.CUENTA_CORRIENTE, venta.getTotalFinal()));
+        ventaService.procesarVentaCompleta(venta, admin);
+        // Paga $1000 de los $1700: debe $700 y la caja tiene $1000.
+        new CuentaCorrienteService().registrarPagoDeuda(cc.getId(), new BigDecimal("1000.00"), FormaPago.EFECTIVO, admin);
+
+        String resumen = ventaService.anularVenta(venta.getId(), admin, "Anulada para el test");
+
+        assertEquals("La deuda queda en cero", 0, BigDecimal.ZERO.compareTo(deudaDe(cliente)));
+        assertEquals("Los $1000 que pagó salen de la caja", 0, BigDecimal.ZERO
+            .compareTo(cajaService.calcularEfectivoEsperado(cajaService.getTurnoActivo())));
+        assertTrue("El resumen lo dice: " + resumen, resumen.startsWith("Venta anulada.")
+            && resumen.contains("700") && resumen.contains("1.000"));
+        assertEquals("El stock vuelve", Integer.valueOf(10), stockActualDe(producto.getId()));
+    }
+
     /** Un renglón solo se puede devolver desde su propia venta (si no, se reembolsaría la plata de otra). */
     @Test
     public void devolverItem_renglonDeOtraVenta_rechazaSinTocarNada() throws Exception {
