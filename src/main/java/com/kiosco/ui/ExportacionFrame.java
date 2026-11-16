@@ -14,6 +14,7 @@ import com.kiosco.service.VentaService;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.UiErrores;
 import com.kiosco.util.CsvUtil;
+import com.kiosco.util.Fechas;
 import com.kiosco.util.Formato;
 
 import java.awt.*;
@@ -23,7 +24,6 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import javax.swing.*;
@@ -213,8 +213,9 @@ public class ExportacionFrame extends JInternalFrame {
      */
     private void cargarVentas() {
         try {
-            LocalDate d = LocalDate.parse(txtVentasDesde.getText().trim(), DF);
-            LocalDate h = LocalDate.parse(txtVentasHasta.getText().trim(), DF);
+            // Fechas.leerFecha: no corrige días que no existen (31/02) y acepta "1/3/2027" (R2-13).
+            LocalDate d = Fechas.leerFecha(txtVentasDesde.getText());
+            LocalDate h = Fechas.leerFecha(txtVentasHasta.getText());
             List<Venta> lista = ventaService.findByFecha(d, h, usuarioActual);
             modelVentas.setRowCount(0);
             for (Venta v : lista) {
@@ -224,8 +225,8 @@ public class ExportacionFrame extends JInternalFrame {
                     v.getUsuario().getUsername()
                 });
             }
-        } catch (DateTimeParseException ex) {
-            Avisos.advertencia(this, "Formato de fecha incorrecto (dd/MM/yyyy)");
+        } catch (IllegalArgumentException ex) {
+            Avisos.advertencia(this, ex.getMessage());   // fecha inválida o rango al revés
         } catch (SQLException ex) { error("cargar las ventas", ex); }
         catch (SinPermisoException ex) { UiErrores.sinPermiso(this, ex); }
     }

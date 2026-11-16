@@ -98,3 +98,16 @@ los roles, los centavos, las fechas y la completitud de Logs.
 - **Los datos, la plata y Logs cierran.**
 - Lo que queda son **reglas de negocio por definir** en los bordes (qué puede hacer cada rol, qué
   pasa con lo vencido) y **detalle en Logs**.
+
+## Decisiones de Sofia (2026-11-16)
+
+Sofia aceptó las tres recomendaciones ("de acuerdo"):
+- **R2-04:** el vendedor devuelve solo ventas del turno abierto.
+- **R2-05:** el vendedor cobra fiado en los dos lugares, y el límite de crédito lo fija el Encargado.
+- **R2-12:** al vender un producto vencido, avisar y preguntar.
+
+## Avance del orden de ataque
+
+| Orden | Estado |
+|---|---|
+| 1 — R2-11, R2-13 | **Hecho (tanda 295).** `ProductoService` rechaza una fecha de vencimiento pasada solo si se carga o se cambia: un producto vencido se puede editar y dar de baja (test nuevo, que falla con el código anterior; probado en vivo en `diag_r2`). `ProductoEditFrame` y `ExportacionFrame` usan `Fechas.leerFecha`: 31/02 se rechaza con un mensaje claro y "1/3/2027" se acepta (test en `FechasTest`). Suite de 387 a 389. |

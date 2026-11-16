@@ -240,7 +240,8 @@ public class ProductoService {
      *       Sofia: sin categoría los reportes por categoría quedan incompletos, y sin costo el
      *       reporte de rentabilidad no sirve). El proveedor sigue siendo opcional;</li>
      *   <li>el stock mínimo es negativo;</li>
-     *   <li>controla vencimiento y no tiene fecha, o la fecha es anterior a hoy.</li>
+     *   <li>controla vencimiento y no tiene fecha (la fecha pasada se controla al guardar,
+     *       solo si se carga o se cambia).</li>
      * </ul>
      */
     private void validarFormato(Producto producto) {
@@ -272,11 +273,7 @@ public class ProductoService {
         if (Boolean.TRUE.equals(producto.getControlaVencimiento()) &&
                 producto.getFechaVencimiento() == null)
             throw new IllegalArgumentException("Debe ingresar la fecha de vencimiento.");
-        
-        // Fecha de vencimiento no puede ser pasada
-        if (producto.getFechaVencimiento() != null &&
-                producto.getFechaVencimiento().isBefore(LocalDate.now()))
-            throw new IllegalArgumentException("La fecha de vencimiento no puede ser anterior a hoy.");
+        // La fecha pasada se controla en guardar(): solo si se carga o se cambia (R2-11).
     }
     
     /**
@@ -415,6 +412,7 @@ public class ProductoService {
             int stockAnterior = 0;
             boolean estabaActivo = true; // un alta cuenta como "pasar a inactivo" si nace inactivo
             Integer categoriaAnterior = null, proveedorAnterior = null;
+            LocalDate vencimientoAnterior = null;
             if (!esNuevo) {
                 Producto anterior = em.find(Producto.class, producto.getId(),
                     javax.persistence.LockModeType.PESSIMISTIC_WRITE);
@@ -423,6 +421,7 @@ public class ProductoService {
                 estabaActivo = anterior.isActivo();
                 categoriaAnterior = anterior.getCategoria() != null ? anterior.getCategoria().getId() : null;
                 proveedorAnterior = anterior.getProveedor() != null ? anterior.getProveedor().getId() : null;
+                vencimientoAnterior = anterior.getFechaVencimiento();
                 producto.setStockActual(stockAGuardar(producto, stockAlAbrir, stockAnterior));
             }
             int stockNuevo = producto.getStockActual() != null ? producto.getStockActual() : 0;
@@ -431,6 +430,13 @@ public class ProductoService {
             if (stockNuevo < 0 && stockNuevo != stockAnterior)
                 throw new IllegalArgumentException("El stock actual no puede ser negativo.");
             exigirCategoriaYProveedorActivos(producto, categoriaAnterior, proveedorAnterior, em);
+            // Nadie carga un vencimiento ya pasado. Pero un producto que venció con el paso de los
+            // días se tiene que poder editar y dar de baja: la fecha pasada se rechaza solo si se
+            // carga o se cambia, igual que el stock negativo (diagnóstico R2-11).
+            if (producto.getFechaVencimiento() != null
+                    && producto.getFechaVencimiento().isBefore(LocalDate.now())
+                    && (esNuevo || !producto.getFechaVencimiento().equals(vencimientoAnterior)))
+                throw new IllegalArgumentException("La fecha de vencimiento no puede ser anterior a hoy.");
             // Destildar "Activo" en la ficha es desactivar: misma regla que cambiarEstado().
             if (estabaActivo && !producto.isActivo() && stockNuevo > 0)
                 throw new IllegalArgumentException(NO_DESACTIVAR_CON_STOCK);

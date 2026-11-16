@@ -320,4 +320,44 @@ public class ProductoServiceEdicionTest {
         p.setPrecioCompra(new BigDecimal("700.00"));
         assertNotNull("Sin proveedor se guarda", productoService.save(p, admin).getId());
     }
+
+    /**
+     * Un producto que venció con el paso de los días se puede editar y dar de baja; lo que no
+     * se puede es cargarle una fecha pasada nueva (diagnóstico R2-11).
+     */
+    @Test
+    public void productoVencido_seEditaYSeDaDeBaja_peroNoAceptaOtraFechaPasada() throws Exception {
+        Usuario admin = crearAdmin();
+        Producto p = crearProducto(admin, 0);
+        p.setControlaVencimiento(true);
+        p.setFechaVencimiento(java.time.LocalDate.now().plusDays(3));
+        productoService.save(p, p.getStockActual(), admin);
+        EntityManager em = HibernateUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.createNativeQuery("UPDATE productos SET fecha_vencimiento = DATEADD('DAY', -1, CURRENT_DATE) WHERE id = "
+                + p.getId()).executeUpdate();
+            em.getTransaction().commit();
+        } finally {
+            em.close();
+        }
+
+        Producto vencido = productoService.findById(p.getId());
+        vencido.setPrecioVenta(new BigDecimal("1100.00"));
+        productoService.save(vencido, vencido.getStockActual(), admin);           // cambiar el precio: se puede
+
+        vencido = productoService.findById(p.getId());
+        vencido.setActivo(false);
+        productoService.save(vencido, vencido.getStockActual(), admin);           // darlo de baja: se puede
+        assertFalse(productoService.findById(p.getId()).isActivo());
+
+        vencido = productoService.findById(p.getId());
+        vencido.setFechaVencimiento(java.time.LocalDate.now().minusDays(10));
+        try {
+            productoService.save(vencido, vencido.getStockActual(), admin);
+            fail("Cargar otra fecha pasada debía rechazarse");
+        } catch (IllegalArgumentException esperado) {
+            assertTrue(esperado.getMessage(), esperado.getMessage().contains("anterior a hoy"));
+        }
+    }
 }

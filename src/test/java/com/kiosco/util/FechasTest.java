@@ -39,4 +39,18 @@ public class FechasTest {
         assertEquals(esperada, Fechas.leerFechaHora("01/10/2026  08:05"));
         try { Fechas.leerFechaHora("1/10/2026 25:00"); fail(); } catch (IllegalArgumentException e) { /* ok */ }
     }
+
+    /** Un día que no existe se rechaza, en vez de "corregirlo" al último día del mes (R2-13). */
+    @Test
+    public void unDiaQueNoExiste_seRechaza() {
+        for (String imposible : new String[] {"31/02/2027", "29/02/2027", "31/04/2027"}) {
+            try {
+                Fechas.leerFecha(imposible);
+                fail("Debía rechazar " + imposible);
+            } catch (IllegalArgumentException esperado) {
+                assertTrue(esperado.getMessage(), esperado.getMessage().contains("Fecha inválida"));
+            }
+        }
+        assertEquals(java.time.LocalDate.of(2028, 2, 29), Fechas.leerFecha("29/02/2028"));
+    }
 }

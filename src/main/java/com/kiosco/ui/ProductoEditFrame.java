@@ -12,6 +12,7 @@ import com.kiosco.ui.soporte.Accesibilidad;
 import com.kiosco.ui.soporte.Avisos;
 import com.kiosco.ui.soporte.Formularios;
 import com.kiosco.ui.soporte.UiErrores;
+import com.kiosco.util.Fechas;
 import com.kiosco.util.Formato;
 
 import java.awt.BorderLayout;
@@ -24,9 +25,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -461,11 +460,9 @@ public class ProductoEditFrame extends JDialog {
         // Fecha
         p.setControlaVencimiento(chkControlaVencimiento.isSelected());
         if (chkControlaVencimiento.isSelected() && !txtFechaVencimiento.getText().trim().isEmpty()) {
-            try {
-                p.setFechaVencimiento(LocalDate.parse(txtFechaVencimiento.getText().trim(), DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-            } catch (DateTimeParseException ex) {
-                throw new IllegalArgumentException("Fecha inválida (use dd/MM/yyyy)");
-            }
+            // Fechas.leerFecha rechaza un día que no existe (31/02) en vez de corregirlo sin avisar,
+            // y acepta "1/3/2027" igual que el resto del sistema (diagnóstico R2-13).
+            p.setFechaVencimiento(Fechas.leerFecha(txtFechaVencimiento.getText()));
         } else {
             p.setFechaVencimiento(null);
         }

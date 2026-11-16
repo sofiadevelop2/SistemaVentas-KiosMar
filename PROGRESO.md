@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 295: Tanda 295: un producto vencido se puede editar y dar de baja (la fecha pasada se rechaza solo si se carga o se cambia, R2-11); Producto y Exportación leen fechas con Fechas.leerFecha (31/02 se rechaza en vez de corregirse, "1/3/2027" se acepta, R2-13); decisiones de Sofia sobre R2-04, R2-05 y R2-12 registradas.
 - 294: Tanda 294: diagnóstico ronda 2, fase 7 (docs/diagnostico/ronda-2/fase-7.md): consolidación de 16 hallazgos (0 CRÍTICA, 0 ALTA, 6 MEDIA, 10 BAJA), top 5, orden de ataque en 6 tandas, lo que no conviene tocar y 3 decisiones pendientes; fila de la ronda 2 en la tabla 8.1 de la guía. Sin cambios de código.
 - 293: Tanda 293: diagnóstico ronda 2, fase 6 (docs/diagnostico/ronda-2/fase-6.md): auditoría completa; no falta ninguna operación en Logs (comparado uno a uno sobre el mes simulado); 2 hallazgos (MEDIA: las ediciones no registran qué cambió, como el precio; BAJA: el bloqueo por intentos fallidos no queda en Logs). R2-5 pospuesta por decisión de Sofia. Sin cambios de código.
 - 292: Tanda 292: ronda 2, fase 4: verificada por Sofia la hora de su PC (SELECT NOW() coincide con Windows); R2-12 queda con la recomendación de avisar y preguntar, a decidir en la consolidación. Sin cambios de código.
