@@ -16,14 +16,12 @@ import java.util.stream.Collectors;
  * Valida el nombre, evita duplicados, exige el permiso CATEGORIAS_GESTION para
  * modificar y registra cada cambio en AuditoriaService. Persiste con CategoriaDAO
  * (DAO = clase de acceso a datos).
- * <p>
+ *
  * Una categoría agrupa productos (bebidas, golosinas, etc.) y ordena el catálogo del POS
  * (punto de venta). Tiene dos formas de salir de uso:
- * <ul>
- *   <li><b>Desactivar:</b> deja de ofrecerse, pero se conserva. Se bloquea si tiene productos activos.</li>
- *   <li><b>Eliminar:</b> borrado definitivo. Se bloquea si tiene cualquier producto asociado,
- *       activo o dado de baja, para no dejar productos sin categoría.</li>
- * </ul>
+ * - Desactivar: deja de ofrecerse, pero se conserva. Se bloquea si tiene productos activos.
+ * - Eliminar: borrado definitivo. Se bloquea si tiene cualquier producto asociado,
+ *   activo o dado de baja, para no dejar productos sin categoría.
  * Las reglas se validan en el service (y no solo en la pantalla) para que valgan sin importar
  * desde dónde se invoque. Las consultas de lectura no exigen permiso.
  */
@@ -101,11 +99,11 @@ public class CategoriaService {
     }
 
     /**
-     * Cuántos productos cuelgan de cada categoría: {@code [activos, total]} por id.
+     * Cuántos productos cuelgan de cada categoría: [activos, total] por id.
      *
      * Se devuelven los dos números porque responden preguntas distintas: los ACTIVOS
      * indican qué tan usada está la categoría, y el TOTAL decide si se puede borrar,
-     * ya que {@link #delete} bloquea si hay <b>cualquier</b> producto asociado, incluidos
+     * ya que delete bloquea si hay cualquier producto asociado, incluidos
      * los dados de baja. Con solo los activos, una categoría con 0 activos y 3 inactivos
      * se vería vacía y el borrado fallaría igual, sin explicación a la vista.
      */
@@ -115,12 +113,12 @@ public class CategoriaService {
 
     /** @return la categoría, o null si no existe ese id. */
     /** Los datos de la categoría que se muestran en Logs al editarla. */
-    private static java.util.Map<String, String> datosParaAuditoria(Categoria c) {
-        java.util.Map<String, String> d = new java.util.LinkedHashMap<>();
-        d.put("Nombre", AuditoriaService.oVacio(c.getNombre()));
-        d.put("Descripción", AuditoriaService.oVacio(c.getDescripcion()));
-        d.put("Activa", c.isActiva() ? "Sí" : "No");
-        return d;
+    private static java.util.Map<String, String> datosParaAuditoria(Categoria categoria) {
+        java.util.Map<String, String> datos = new java.util.LinkedHashMap<>();
+        datos.put("Nombre", AuditoriaService.oVacio(categoria.getNombre()));
+        datos.put("Descripción", AuditoriaService.oVacio(categoria.getDescripcion()));
+        datos.put("Activa", categoria.isActiva() ? "Sí" : "No");
+        return datos;
     }
 
     public Categoria findById(Integer id) throws SQLException {
@@ -129,7 +127,7 @@ public class CategoriaService {
 
     /**
      * Crea o edita una categoría (es alta si no tiene id, edición si lo tiene).
-     * <p>
+     *
      * Pasos: 1) verificar el permiso, 2) normalizar el nombre (sin espacios al inicio ni al final)
      * antes de validar, para que "Bebidas " y "Bebidas" cuenten como el mismo nombre,
      * 3) validar formato, 4) validar que no esté duplicado, 5) guardar, 6) auditar como

@@ -19,24 +19,22 @@ import com.kiosco.constants.SinPermisoException;
 /**
  * Reglas de negocio de los usuarios del sistema (las personas que operan el kiosco):
  * inicio de sesión, alta y edición, cambio y reseteo de contraseña, baja, y consulta de
- * permisos por rol. Colabora con {@code UsuarioDAO} (DAO = clase de acceso a datos: la que
- * lee y escribe la tabla de usuarios), con {@code AuditoriaService} y con
- * {@code GestorDePermisos} (responde qué puede hacer cada rol).
+ * permisos por rol. Colabora con UsuarioDAO (DAO = clase de acceso a datos: la que
+ * lee y escribe la tabla de usuarios), con AuditoriaService y con
+ * GestorDePermisos (responde qué puede hacer cada rol).
  *
- * <p>Reglas de seguridad:</p>
- * <ul>
- *   <li>Las contraseñas nunca se guardan en texto: se guarda un hash BCrypt (resultado de
- *       un algoritmo lento, pensado para contraseñas, del que no se puede recuperar el
- *       original). Al iniciar sesión se compara lo escrito contra el hash.</li>
- *   <li>Tras {@code MAX_INTENTOS_FALLIDOS} contraseñas incorrectas seguidas la cuenta se
- *       bloquea unos minutos, para frenar los intentos de adivinar una clave.</li>
- *   <li>Los mensajes de error del inicio de sesión no revelan si el usuario existe.</li>
- *   <li>Las operaciones de administración exigen el permiso {@code USUARIOS_GESTION}
- *       (si falta, se lanza {@code SinPermisoException}) y se registran en la auditoría.
- *       La única excepción es cambiar la PROPIA contraseña.</li>
- *   <li>Cada cambio que afecta permisos invalida la caché de permisos del usuario, para
- *       que el cambio rija de inmediato.</li>
- * </ul>
+ * Reglas de seguridad:
+ * - Las contraseñas nunca se guardan en texto: se guarda un hash BCrypt (resultado de
+ *   un algoritmo lento, pensado para contraseñas, del que no se puede recuperar el
+ *   original). Al iniciar sesión se compara lo escrito contra el hash.
+ * - Tras MAX_INTENTOS_FALLIDOS contraseñas incorrectas seguidas la cuenta se
+ *   bloquea unos minutos, para frenar los intentos de adivinar una clave.
+ * - Los mensajes de error del inicio de sesión no revelan si el usuario existe.
+ * - Las operaciones de administración exigen el permiso USUARIOS_GESTION
+ *   (si falta, se lanza SinPermisoException) y se registran en la auditoría.
+ *   La única excepción es cambiar la PROPIA contraseña.
+ * - Cada cambio que afecta permisos invalida la caché de permisos del usuario, para
+ *   que el cambio rija de inmediato.
  */
 public class UsuarioService {
     
@@ -69,26 +67,24 @@ public class UsuarioService {
      * No revela si falló por usuario inexistente o contraseña incorrecta (en ambos casos
      * el mensaje es el mismo), para que nadie pueda averiguar qué usuarios existen.
      *
-     * <p>Orden de los controles:</p>
-     * <ul>
-     *   <li>1) Se busca el usuario por nombre (sin distinguir mayúsculas). Si no existe o
-     *       está inactivo se responde igual que con clave incorrecta y se "gasta" el mismo
-     *       tiempo de verificación, porque si el rechazo fuera más rápido la diferencia de
-     *       tiempo delataría qué nombres existen.</li>
-     *   <li>2) Se controla el bloqueo vigente ANTES de mirar la contraseña.</li>
-     *   <li>3) Se exige que lo guardado sea un hash BCrypt.</li>
-     *   <li>4) Se verifica la contraseña. Si es incorrecta se suma un intento fallido y,
-     *       al llegar al máximo, se bloquea la cuenta.</li>
-     *   <li>5) Si es correcta se ponen en cero los intentos fallidos y, si el hash fue
-     *       generado con un costo de cálculo menor al actual, se lo recalcula.</li>
-     * </ul>
+     * Orden de los controles:
+     * - 1) Se busca el usuario por nombre (sin distinguir mayúsculas). Si no existe o
+     *   está inactivo se responde igual que con clave incorrecta y se "gasta" el mismo
+     *   tiempo de verificación, porque si el rechazo fuera más rápido la diferencia de
+     *   tiempo delataría qué nombres existen.
+     * - 2) Se controla el bloqueo vigente ANTES de mirar la contraseña.
+     * - 3) Se exige que lo guardado sea un hash BCrypt.
+     * - 4) Se verifica la contraseña. Si es incorrecta se suma un intento fallido y,
+     *   al llegar al máximo, se bloquea la cuenta.
+     * - 5) Si es correcta se ponen en cero los intentos fallidos y, si el hash fue
+     *   generado con un costo de cálculo menor al actual, se lo recalcula.
      *
-     * @param username          nombre de usuario; se ignoran espacios y mayúsculas
+     * @param username nombre de usuario; se ignoran espacios y mayúsculas
      * @param passwordIngresado contraseña en texto, tal como la escribió la persona
      * @return el usuario autenticado
      * @throws IllegalArgumentException si usuario o contraseña son incorrectos, o el usuario está inactivo
-     * @throws IllegalStateException    si la cuenta está bloqueada, o si su contraseña
-     *                                  guardada no es un hash válido y debe restablecerse
+     * @throws IllegalStateException si la cuenta está bloqueada, o si su contraseña
+     * guardada no es un hash válido y debe restablecerse
      */
     public Usuario autenticar(String username, String passwordIngresado) throws SQLException {
         if (username == null || username.trim().isEmpty())
@@ -165,7 +161,7 @@ public class UsuarioService {
      * al llegar al máximo, bloquea la cuenta.
      *
      * @throws IllegalArgumentException si la contraseña es incorrecta
-     * @throws IllegalStateException    si con este intento la cuenta quedó bloqueada
+     * @throws IllegalStateException si con este intento la cuenta quedó bloqueada
      */
     private void verificarContrasenia(Usuario usuario, String passwordIngresado, String hashAlmacenado)
             throws SQLException {
@@ -217,10 +213,10 @@ public class UsuarioService {
     // --- Validaciones ---
     /**
      * Reglas de formato de un usuario, sin consultar la base. Lanza
-     * {@code IllegalArgumentException} con un mensaje para el usuario si falta o es inválido
+     * IllegalArgumentException con un mensaje para el usuario si falta o es inválido
      * el nombre de usuario, el nombre, el apellido o el rol, o si el email cargado tiene
      * un formato incorrecto. Si se ingresó una contraseña, la valida con
-     * {@code PasswordPolicy} (largo mínimo y máximo, no ser el nombre de usuario ni una
+     * PasswordPolicy (largo mínimo y máximo, no ser el nombre de usuario ni una
      * clave muy común).
      *
      * @param passwordNuevo contraseña en texto a validar; null o vacía si no se está cambiando
@@ -277,28 +273,26 @@ public class UsuarioService {
     /**
      * Crea o edita un usuario (es nuevo si no tiene id) y registra la acción en la auditoría.
      *
-     * <p>Reglas:</p>
-     * <ul>
-     *   <li>El nombre de usuario y el email se guardan en minúsculas y sin espacios
-     *       sobrantes, para que no haya "Juan" y "juan" como cuentas distintas.</li>
-     *   <li>Nadie puede cambiar su propio rol; lo debe hacer otro administrador.</li>
-     *   <li>No se cambia el rol de un usuario que tiene la caja abierta, (el sistema
-     *       lo bloquea con un mensaje); primero debe cerrar la caja.</li>
-     *   <li>Usuario nuevo: la contraseña es obligatoria. Edición: si no se escribe una
-     *       contraseña nueva se conserva la que ya tenía.</li>
-     *   <li>Al terminar se invalida la caché de permisos del usuario, y si cambió el rol
-     *       se deja una entrada aparte {@code CAMBIO_ROL} en la auditoría.</li>
-     * </ul>
+     * Reglas:
+     * - El nombre de usuario y el email se guardan en minúsculas y sin espacios
+     *   sobrantes, para que no haya "Juan" y "juan" como cuentas distintas.
+     * - Nadie puede cambiar su propio rol; lo debe hacer otro administrador.
+     * - No se cambia el rol de un usuario que tiene la caja abierta, (el sistema
+     *   lo bloquea con un mensaje); primero debe cerrar la caja.
+     * - Usuario nuevo: la contraseña es obligatoria. Edición: si no se escribe una
+     *   contraseña nueva se conserva la que ya tenía.
+     * - Al terminar se invalida la caché de permisos del usuario, y si cambió el rol
+     *   se deja una entrada aparte CAMBIO_ROL en la auditoría.
      *
-     * @param usuario       datos a guardar
+     * @param usuario datos a guardar
      * @param passwordNuevo contraseña en texto; se guarda solo su hash BCrypt. Vacía o null
-     *                      al editar para no cambiarla
+     * al editar para no cambiarla
      * @param usuarioActual quien realiza la operación (administrador)
      * @return el usuario guardado
-     * @throws SinPermisoException      si el usuario actual no tiene el permiso USUARIOS_GESTION
+     * @throws SinPermisoException si el usuario actual no tiene el permiso USUARIOS_GESTION
      * @throws IllegalArgumentException si falla una validación o hay duplicados
-     * @throws IllegalStateException    si intenta cambiar su propio rol o el de alguien con caja abierta
-     * @throws SQLException             si falla el guardado
+     * @throws IllegalStateException si intenta cambiar su propio rol o el de alguien con caja abierta
+     * @throws SQLException si falla el guardado
      */
     public Usuario save(Usuario usuario, String passwordNuevo, Usuario usuarioActual) throws SQLException {
         exigirGestionUsuarios(usuarioActual, "crear o editar usuarios");
@@ -351,7 +345,7 @@ public class UsuarioService {
     /**
      * Al editar: nadie cambia su propio rol, y no se cambia el rol de quien tiene la caja abierta.
      *
-     * @return {@code true} si el rol guardado es distinto del nuevo (para auditarlo)
+     * @return true si el rol guardado es distinto del nuevo (para auditarlo)
      * @throws IllegalStateException si el cambio de rol no está permitido
      */
     private boolean validarCambioDeRol(Usuario usuario, Usuario usuarioActual) throws SQLException {
@@ -430,13 +424,13 @@ public class UsuarioService {
      *
      * Deja debe_cambiar_password en false: es justamente el acto que levanta esa marca.
      *
-     * <p>Validaciones: se exige la contraseña actual y que sea correcta, la nueva cumple
-     * {@code PasswordPolicy} y es distinta de la actual. Se audita como
-     * {@code CAMBIO_PASSWORD_PROPIA}.</p>
+     * Validaciones: se exige la contraseña actual y que sea correcta, la nueva cumple
+     * PasswordPolicy y es distinta de la actual. Se audita como
+     * CAMBIO_PASSWORD_PROPIA.
      *
-     * @param usuario        quien cambia su clave (solo se usa su id)
+     * @param usuario quien cambia su clave (solo se usa su id)
      * @param passwordActual la contraseña vigente, en texto
-     * @param passwordNueva  la contraseña nueva, en texto; se guarda solo su hash
+     * @param passwordNueva la contraseña nueva, en texto; se guarda solo su hash
      * @return el usuario releído de la base, ya sin la marca de cambio obligatorio
      * @throws IllegalArgumentException si falta el usuario, la actual es incorrecta o la nueva no es válida
      */
@@ -474,13 +468,13 @@ public class UsuarioService {
     /**
      * Resetea la contraseña de un usuario generando una temporal. El usuario debe cambiarla
      * al próximo login (queda marcado con debe_cambiar_password). Se audita como
-     * {@code RESET_PASSWORD}.
+     * RESET_PASSWORD.
      *
      * @param usuarioId id del usuario cuya clave se resetea
-     * @param admin     quien realiza el reseteo
+     * @param admin quien realiza el reseteo
      * @return la contraseña temporal en texto. Es la única vez que se conoce: en la base
-     *         queda solo el hash, así que el administrador debe entregársela a la persona
-     * @throws SinPermisoException      si el administrador no tiene el permiso USUARIOS_GESTION
+     * queda solo el hash, así que el administrador debe entregársela a la persona
+     * @throws SinPermisoException si el administrador no tiene el permiso USUARIOS_GESTION
      * @throws IllegalArgumentException si el usuario no existe
      */
     public String resetearPassword(Integer usuarioId, Usuario admin) throws SQLException {
@@ -528,7 +522,7 @@ public class UsuarioService {
      * Activa o desactiva un usuario (baja lógica: no puede ingresar, pero se conserva su
      * historial de ventas y auditoría). Invalida su caché de permisos.
      *
-     * @param activo {@code true} para habilitarlo, {@code false} para darlo de baja
+     * @param activo true para habilitarlo, false para darlo de baja
      * @throws SinPermisoException si el usuario actual no tiene el permiso USUARIOS_GESTION
      */
     public void cambiarEstado(Integer id, boolean activo, Usuario usuarioActual) throws SQLException {
@@ -546,10 +540,10 @@ public class UsuarioService {
      * Elimina definitivamente un usuario. Reglas: nadie puede eliminarse a sí mismo (el
      * sistema quedaría sin quien lo administre) y no se elimina a quien tiene operaciones
      * registradas (ventas, compras, caja, stock, fiado o auditoría), porque se perdería quién hizo cada
-     * operación; en ese caso corresponde desactivarlo con {@link #cambiarEstado}.
-     * Se audita como {@code ELIMINAR_USUARIO}.
+     * operación; en ese caso corresponde desactivarlo con cambiarEstado.
+     * Se audita como ELIMINAR_USUARIO.
      *
-     * @throws SinPermisoException   si el usuario actual no tiene el permiso USUARIOS_GESTION
+     * @throws SinPermisoException si el usuario actual no tiene el permiso USUARIOS_GESTION
      * @throws IllegalStateException si se intenta borrar a sí mismo o al usuario con historial
      */
     public void delete(Integer usuarioId, Usuario usuarioActual) throws SQLException {
@@ -595,7 +589,7 @@ public class UsuarioService {
     }
 
     /**
-     * Indica si el usuario tiene un permiso (constantes de {@code Permisos}) según su rol.
+     * Indica si el usuario tiene un permiso (constantes de Permisos) según su rol.
      * Un usuario nulo (sin sesión) nunca tiene permisos. Es la consulta que usan todos los
      * services antes de una operación protegida; la respuesta sale de una caché breve.
      */
@@ -629,14 +623,14 @@ public class UsuarioService {
     }
 
     /** Los datos del usuario que se muestran en Logs al editarlo (nunca la contraseña). */
-    private static java.util.Map<String, String> datosParaAuditoria(Usuario u) {
-        java.util.Map<String, String> d = new java.util.LinkedHashMap<>();
-        d.put("Usuario", AuditoriaService.oVacio(u.getUsername()));
-        d.put("Nombre", AuditoriaService.oVacio(u.getNombre()));
-        d.put("Apellido", AuditoriaService.oVacio(u.getApellido()));
-        d.put("Email", AuditoriaService.oVacio(u.getEmail()));
-        d.put("Rol", u.getRol() == null ? "(sin rol)" : u.getRol().getNombre());
-        d.put("Activo", u.isActivo() ? "Sí" : "No");
-        return d;
+    private static java.util.Map<String, String> datosParaAuditoria(Usuario usuario) {
+        java.util.Map<String, String> datos = new java.util.LinkedHashMap<>();
+        datos.put("Usuario", AuditoriaService.oVacio(usuario.getUsername()));
+        datos.put("Nombre", AuditoriaService.oVacio(usuario.getNombre()));
+        datos.put("Apellido", AuditoriaService.oVacio(usuario.getApellido()));
+        datos.put("Email", AuditoriaService.oVacio(usuario.getEmail()));
+        datos.put("Rol", usuario.getRol() == null ? "(sin rol)" : usuario.getRol().getNombre());
+        datos.put("Activo", usuario.isActivo() ? "Sí" : "No");
+        return datos;
     }
 }

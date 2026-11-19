@@ -23,24 +23,22 @@ import java.util.List;
  * Cuentas a pagar: lo que el kiosco le debe a sus proveedores por compras hechas a crédito.
  * Permite registrar pagos (parciales o totales) y anularlos.
  *
- * <p>Cómo funciona:</p>
- * <ul>
- *   <li>Cada operación exige el permiso {@code CUENTAS_PAGAR}; si falta, lanza
- *       {@code SinPermisoException}. El control está en el service y no en la pantalla
- *       para que valga desde cualquier lugar que lo invoque.</li>
- *   <li>Cada pago o anulación se hace en una única transacción JPA (un bloque de cambios
- *       que se guarda completo o no se guarda: ante cualquier error se hace rollback, es
- *       decir, se deshace todo). Así nunca queda un pago sin su movimiento de caja, ni al revés.</li>
- *   <li>Si el pago es en efectivo, sale plata real de la caja: se asienta un EGRESO en el
- *       turno abierto a través de {@code CajaService}. Si se anula, se asienta el INGRESO inverso.</li>
- *   <li>Colabora con {@code CompraDAO}, {@code CompraPagoDAO} y {@code CajaMovimientoDAO}
- *       (DAO: clase que lee y escribe una tabla) y con {@code UsuarioService} para los permisos.</li>
- * </ul>
+ * Cómo funciona:
+ * - Cada operación exige el permiso CUENTAS_PAGAR; si falta, lanza
+ *   SinPermisoException. El control está en el service y no en la pantalla
+ *   para que valga desde cualquier lugar que lo invoque.
+ * - Cada pago o anulación se hace en una única transacción JPA (un bloque de cambios
+ *   que se guarda completo o no se guarda: ante cualquier error se hace rollback, es
+ *   decir, se deshace todo). Así nunca queda un pago sin su movimiento de caja, ni al revés.
+ * - Si el pago es en efectivo, sale plata real de la caja: se asienta un EGRESO en el
+ *   turno abierto a través de CajaService. Si se anula, se asienta el INGRESO inverso.
+ * - Colabora con CompraDAO, CompraPagoDAO y CajaMovimientoDAO
+ *   (DAO: clase que lee y escribe una tabla) y con UsuarioService para los permisos.
  *
- * <p>IMPORTANTE: el pago NO modifica {@code compras.estado}. Ese estado es puramente
+ * IMPORTANTE: el pago NO modifica compras.estado. Ese estado es puramente
  * logístico (PENDIENTE/RECIBIDA/CANCELADA); el estado de PAGO se deriva de
- * {@code saldo_pendiente} (ver {@code Compra.getEstadoPago()}). El saldo pendiente es la
- * única fuente de verdad de la deuda a proveedores.</p>
+ * saldo_pendiente (ver Compra.getEstadoPago()). El saldo pendiente es la
+ * única fuente de verdad de la deuda a proveedores.
  */
 public class CuentaPagarService {
 
@@ -84,22 +82,22 @@ public class CuentaPagarService {
 
     /**
      * Registra un pago (parcial o total) de una compra en una única transacción JPA.
-     * Actualiza {@code saldo_pendiente} y, si es efectivo, asienta un EGRESO de caja.
+     * Actualiza saldo_pendiente y, si es efectivo, asienta un EGRESO de caja.
      * NO toca el estado de la compra.
      *
-     * <p>Validaciones: permiso, monto mayor a cero con hasta 2 decimales y dentro del
+     * Validaciones: permiso, monto mayor a cero con hasta 2 decimales y dentro del
      * máximo, compra existente, y que el monto no supere la deuda pendiente (no se puede
-     * pagar de más).</p>
+     * pagar de más).
      *
-     * @param compraId   compra que se paga
-     * @param monto      importe del pago, en {@code BigDecimal} para no perder centavos
-     * @param formaPago  uno de {@link MedioPago#paraCompras()}: el efectivo se descuenta de la
-     *                   caja; la transferencia / QR solo queda en el historial
+     * @param compraId compra que se paga
+     * @param monto importe del pago, en BigDecimal para no perder centavos
+     * @param formaPago uno de MedioPago.paraCompras(): el efectivo se descuenta de la
+     * caja; la transferencia / QR solo queda en el historial
      * @param referencia dato libre para identificar el pago (por ejemplo, nro. de transferencia)
-     * @param usuario    quien registra el pago; queda guardado en el pago y en el movimiento de caja
-     * @throws SinPermisoException      si el usuario no tiene el permiso CUENTAS_PAGAR
+     * @param usuario quien registra el pago; queda guardado en el pago y en el movimiento de caja
+     * @throws SinPermisoException si el usuario no tiene el permiso CUENTAS_PAGAR
      * @throws IllegalArgumentException si el monto es inválido, la compra no existe o el pago excede la deuda
-     * @throws IllegalStateException    si el pago es en efectivo y no hay un turno de caja abierto
+     * @throws IllegalStateException si el pago es en efectivo y no hay un turno de caja abierto
      */
     public void registrarPago(Integer compraId, BigDecimal monto, String formaPago, String referencia, Usuario usuario) throws SQLException {
         usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_PAGAR,
@@ -126,12 +124,12 @@ public class CuentaPagarService {
                 throw new IllegalArgumentException("El pago excede la deuda pendiente (" + com.kiosco.util.Formato.moneda(saldo) + ")");
 
             // Se lee el usuario por id (no merge: pisaría datos que cambiaron desde el login).
-            Usuario u = em.find(Usuario.class, usuario.getId());
+            Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
 
             // 3) EGRESO de caja solo si sale dinero real (efectivo).
             // Si no hay caja abierta se lanza excepción y se deshace todo el pago.
             if (MedioPago.afectaCaja(formaPago)) {
-                registrarMovimientoCaja(em, u, TipoMovimientoCaja.EGRESO, monto,
+                registrarMovimientoCaja(em, usuarioGestionado, TipoMovimientoCaja.EGRESO, monto,
                     "Pago Prov. Fac: " + compra.getNumeroFactura(), compraId);
             }
 
@@ -141,7 +139,7 @@ public class CuentaPagarService {
             pago.setFormaPago(formaPago);
             pago.setMonto(monto);
             pago.setReferencia(referencia);
-            pago.setUsuario(u);
+            pago.setUsuario(usuarioGestionado);
             em.persist(pago);
 
             // 5) Actualizar SOLO el saldo (el estado no se toca). El piso en cero es una
@@ -166,18 +164,18 @@ public class CuentaPagarService {
 
     /**
      * Anula un pago: devuelve el monto al saldo pendiente, hace un contra-asiento
-     * (INGRESO) en caja si el pago había sido en efectivo, y borra el {@code CompraPago}.
+     * (INGRESO) en caja si el pago había sido en efectivo, y borra el CompraPago.
      * Todo en una transacción JPA. NO toca el estado de la compra.
      *
-     * <p>Se borra el pago en lugar de marcarlo como anulado; la huella de la anulación
-     * queda en la caja, con la descripción "ANULACIÓN Pago Fac: ..." (solo si fue efectivo).</p>
+     * Se borra el pago en lugar de marcarlo como anulado; la huella de la anulación
+     * queda en la caja, con la descripción "ANULACIÓN Pago Fac: ..." (solo si fue efectivo).
      *
-     * @param pagoId  pago a anular
+     * @param pagoId pago a anular
      * @param usuario quien anula; se registra en el contra-asiento de caja
-     * @throws SinPermisoException      si el usuario no tiene el permiso CUENTAS_PAGAR
+     * @throws SinPermisoException si el usuario no tiene el permiso CUENTAS_PAGAR
      * @throws IllegalArgumentException si el pago no existe
-     * @throws IllegalStateException    si el pago no tiene compra asociada, o si fue en
-     *                                  efectivo y no hay turno de caja abierto
+     * @throws IllegalStateException si el pago no tiene compra asociada, o si fue en
+     * efectivo y no hay turno de caja abierto
      */
     public void anularPago(Integer pagoId, Usuario usuario) throws SQLException {
         usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_PAGAR,
@@ -198,11 +196,11 @@ public class CuentaPagarService {
             if (com.kiosco.constants.EstadoCompra.CANCELADA.equals(compra.getEstadoCompra()))
                 throw new IllegalStateException("La compra está cancelada: sus pagos ya no se pueden anular.");
 
-            Usuario u = em.find(Usuario.class, usuario.getId());
+            Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
 
             // 1) Contra-asiento INGRESO si el pago original fue efectivo: la plata vuelve a la caja.
             if (MedioPago.afectaCaja(pago.getFormaPago())) {
-                registrarMovimientoCaja(em, u, TipoMovimientoCaja.INGRESO, pago.getMonto(),
+                registrarMovimientoCaja(em, usuarioGestionado, TipoMovimientoCaja.INGRESO, pago.getMonto(),
                     "ANULACIÓN Pago Fac: " + compra.getNumeroFactura(), compra.getId());
             }
 
@@ -214,7 +212,7 @@ public class CuentaPagarService {
 
             // 4) Confirmar todo junto; si algo falló antes, el catch deshace los cambios.
             em.getTransaction().commit();
-            auditoriaService.registrarAccion(u, AccionAuditoria.ANULAR_PAGO_PROVEEDOR, "compra_pagos",
+            auditoriaService.registrarAccion(usuarioGestionado, AccionAuditoria.ANULAR_PAGO_PROVEEDOR, "compra_pagos",
                 "Factura " + compra.getNumeroFactura() + " | Monto: " + com.kiosco.util.Formato.moneda(pago.getMonto())
                 + " | Forma: " + com.kiosco.constants.FormaPago.etiqueta(pago.getFormaPago()));
         } catch (Exception e) {
@@ -227,13 +225,13 @@ public class CuentaPagarService {
 
     /**
      * Registra un movimiento de caja dentro de la transacción del llamador (usa su mismo
-     * {@code EntityManager}, por eso se guarda o se deshace junto con el pago).
+     * EntityManager, por eso se guarda o se deshace junto con el pago).
      * Todo movimiento de caja, de ingreso o egreso, requiere un turno de caja abierto;
      * acá se resuelve el turno para cualquier dirección.
-     * El movimiento queda vinculado a la compra ({@code ReferenciaTipo.COMPRA} + id) para
+     * El movimiento queda vinculado a la compra (ReferenciaTipo.COMPRA + id) para
      * poder rastrear de qué compra salió o volvió la plata.
      *
-     * @param tipo        {@code TipoMovimientoCaja.EGRESO} o {@code INGRESO}
+     * @param tipo TipoMovimientoCaja.EGRESO o INGRESO
      * @param descripcion texto que se ve en el detalle de caja
      * @throws IllegalStateException si no hay turno de caja abierto
      */

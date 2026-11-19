@@ -17,16 +17,14 @@ import com.kiosco.util.ValidationUtils;
  * duplicados, teléfono o email obligatorio), baja lógica y borrado físico. Exige los
  * permisos CLIENTES_GESTION y CLIENTES_ELIMINAR, y registra los cambios en
  * AuditoriaService. Persiste con ClienteDAO (DAO = clase de acceso a datos).
- * <p>
+ *
  * Los clientes son las personas a las que se les puede vender a cuenta corriente (fiado) y
  * de las que se guardan datos de contacto. Por eso:
- * <ul>
- *   <li>Se exige DNI (7 u 8 dígitos) y al menos un medio de contacto (teléfono o email), para poder
- *       ubicar a quien debe plata.</li>
- *   <li>No se permiten dos clientes con el mismo DNI ni con el mismo nombre y apellido.</li>
- *   <li>Un cliente con deuda pendiente no puede desactivarse, y uno con historial de ventas o de
- *       cuenta corriente no puede borrarse, para no perder el rastro del dinero.</li>
- * </ul>
+ * - Se exige DNI (7 u 8 dígitos) y al menos un medio de contacto (teléfono o email), para poder
+ *   ubicar a quien debe plata.
+ * - No se permiten dos clientes con el mismo DNI ni con el mismo nombre y apellido.
+ * - Un cliente con deuda pendiente no puede desactivarse, y uno con historial de ventas o de
+ *   cuenta corriente no puede borrarse, para no perder el rastro del dinero.
  * Las lecturas (búsquedas) no exigen permiso. Hay una búsqueda específica para el autocompletado
  * de la pantalla de ventas (POS, punto de venta).
  */
@@ -46,12 +44,12 @@ public class ClienteService {
 
     /**
      * Búsqueda global para la pantalla de clientes: filtra por nombre, apellido, DNI, email o
-     * teléfono. Primero se queda con los activos (o con los inactivos si {@code soloInactivos}) y
+     * teléfono. Primero se queda con los activos (o con los inactivos si soloInactivos) y
      * después aplica el texto. Nombre, apellido y email ignoran mayúsculas; DNI y teléfono se
      * comparan tal cual. Con texto vacío devuelve todos los del estado pedido.
      * Filtra en memoria sobre la lista completa: alcanza para el tamaño de una cartera de kiosco.
      *
-     * @param texto         fragmento a buscar (puede ser null o vacío)
+     * @param texto fragmento a buscar (puede ser null o vacío)
      * @param soloInactivos true para ver los dados de baja, false para ver los activos
      */
     public List<Cliente> findByFiltroGlobal(String texto, boolean soloInactivos) throws SQLException {
@@ -59,7 +57,7 @@ public class ClienteService {
         
         // Primero se filtra por estado (activo/inactivo)
         List<Cliente> filtradosPorEstado = todos.stream()
-            .filter(c -> soloInactivos ? !c.isActivo() : c.isActivo())
+            .filter(cliente -> soloInactivos ? !cliente.isActivo() : cliente.isActivo())
             .collect(Collectors.toList());
             
         if (texto == null || texto.trim().isEmpty()) {
@@ -68,11 +66,11 @@ public class ClienteService {
 
         String lower = texto.toLowerCase();
         return filtradosPorEstado.stream()
-            .filter(c -> (c.getNombre() != null && c.getNombre().toLowerCase().contains(lower)) ||
-                         (c.getApellido() != null && c.getApellido().toLowerCase().contains(lower)) ||
-                         (c.getDocumento() != null && c.getDocumento().contains(texto)) ||
-                         (c.getEmail() != null && c.getEmail().toLowerCase().contains(lower)) ||
-                         (c.getTelefono() != null && c.getTelefono().contains(texto)))
+            .filter(cliente -> (cliente.getNombre() != null && cliente.getNombre().toLowerCase().contains(lower)) ||
+                         (cliente.getApellido() != null && cliente.getApellido().toLowerCase().contains(lower)) ||
+                         (cliente.getDocumento() != null && cliente.getDocumento().contains(texto)) ||
+                         (cliente.getEmail() != null && cliente.getEmail().toLowerCase().contains(lower)) ||
+                         (cliente.getTelefono() != null && cliente.getTelefono().contains(texto)))
             .collect(Collectors.toList());
     }
     /**
@@ -96,10 +94,10 @@ public class ClienteService {
             }
         }
         
-        Cliente c = findById(id);
-        if (c != null) {
-            c.setActivo(activar);
-            clienteDAO.save(c);
+        Cliente cliente = findById(id);
+        if (cliente != null) {
+            cliente.setActivo(activar);
+            clienteDAO.save(cliente);
             if(usuario != null) {
                 AccionAuditoria accion = activar ? AccionAuditoria.ACTIVAR_CLIENTE : AccionAuditoria.DESACTIVAR_CLIENTE;
                 auditoriaService.registrarAccion(usuario, accion, "clientes", "ID: " + id);
@@ -192,7 +190,7 @@ public class ClienteService {
 
     /**
      * Crea o edita un cliente (alta si no tiene id, edición si lo tiene).
-     * <p>
+     *
      * Pasos: 1) verificar el permiso, 2) normalizar los datos (recortar espacios, email en
      * minúsculas) antes de validar, para que no entren duplicados por un espacio de más,
      * 3) validar formato, 4) validar duplicados, 5) guardar, 6) auditar como
@@ -257,16 +255,16 @@ public class ClienteService {
     public Cliente findById(Integer id) throws SQLException { return clienteDAO.findById(id); }
 
     /** Los datos del cliente que se muestran en Logs al editarlo. */
-    private static java.util.Map<String, String> datosParaAuditoria(Cliente c) {
-        java.util.Map<String, String> d = new java.util.LinkedHashMap<>();
-        d.put("Nombre", AuditoriaService.oVacio(c.getNombre()));
-        d.put("Apellido", AuditoriaService.oVacio(c.getApellido()));
-        d.put("Documento", AuditoriaService.oVacio(c.getDocumento()));
-        d.put("Teléfono", AuditoriaService.oVacio(c.getTelefono()));
-        d.put("Email", AuditoriaService.oVacio(c.getEmail()));
-        d.put("Dirección", AuditoriaService.oVacio(c.getDireccion()));
-        d.put("Activo", c.isActivo() ? "Sí" : "No");
-        return d;
+    private static java.util.Map<String, String> datosParaAuditoria(Cliente cliente) {
+        java.util.Map<String, String> datos = new java.util.LinkedHashMap<>();
+        datos.put("Nombre", AuditoriaService.oVacio(cliente.getNombre()));
+        datos.put("Apellido", AuditoriaService.oVacio(cliente.getApellido()));
+        datos.put("Documento", AuditoriaService.oVacio(cliente.getDocumento()));
+        datos.put("Teléfono", AuditoriaService.oVacio(cliente.getTelefono()));
+        datos.put("Email", AuditoriaService.oVacio(cliente.getEmail()));
+        datos.put("Dirección", AuditoriaService.oVacio(cliente.getDireccion()));
+        datos.put("Activo", cliente.isActivo() ? "Sí" : "No");
+        return datos;
     }
 
     /** @return todos los clientes, activos e inactivos, ordenados por apellido y nombre. */
@@ -277,7 +275,7 @@ public class ClienteService {
 
     /**
      * Búsqueda para el POS (punto de venta): clientes activos cuyo nombre, apellido,
-     * nombre completo o documento contengan el texto. Máximo {@value #MAX_SUGERENCIAS_POS}.
+     * nombre completo o documento contengan el texto. Máximo MAX_SUGERENCIAS_POS.
      *
      * Filtra en la base y no en memoria, porque se ejecuta en cada tecla del
      * autocompletado sobre el hilo de Swing (EDT, el hilo que dibuja la pantalla: si se

@@ -12,16 +12,14 @@ import java.util.List;
  * Convierte lo que se tipeó en cada forma de pago del punto de venta en los pagos que se
  * guardan. Es lógica pura (sin pantalla ni base) para poder probarla caso por caso.
  *
- * <p>Regla: se respeta lo tipeado y nunca se inventa plata.</p>
- * <ul>
- *   <li>Los medios que no dan vuelto (transferencia, fiado) se toman por lo tipeado. Si entre
- *       ellos superan el total, se rechaza: no hay vuelto de una transferencia ni deuda de más.</li>
- *   <li>El efectivo (el medio que pasa por la caja) se registra solo por lo que falta cubrir;
- *       lo que el cliente dio de más es vuelto y no entra a la caja.</li>
- *   <li>Si lo tipeado no llega al total, se rechaza diciendo cuánto falta, también con fiado:
- *       antes, con fiado activo, el efectivo se anotaba por todo lo que faltaba aunque el
- *       cliente hubiera dado menos, y la caja no cerraba.</li>
- * </ul>
+ * Regla: se respeta lo tipeado y nunca se inventa plata.
+ * - Los medios que no dan vuelto (transferencia, fiado) se toman por lo tipeado. Si entre
+ *   ellos superan el total, se rechaza: no hay vuelto de una transferencia ni deuda de más.
+ * - El efectivo (el medio que pasa por la caja) se registra solo por lo que falta cubrir;
+ *   lo que el cliente dio de más es vuelto y no entra a la caja.
+ * - Si lo tipeado no llega al total, se rechaza diciendo cuánto falta, también con fiado:
+ *   antes, con fiado activo, el efectivo se anotaba por todo lo que faltaba aunque el
+ *   cliente hubiera dado menos, y la caja no cerraba.
  */
 public final class ArmadoPagos {
 
@@ -47,24 +45,24 @@ public final class ArmadoPagos {
     }
 
     /**
-     * @param total     total a cobrar
-     * @param tipeados  un pago por cada forma activa, con el monto que se tipeó (los de efectivo
-     *                  con lo que entregó el cliente). Los datos extra (referencia, etc.) se
-     *                  conservan en el pago que se devuelve.
+     * @param total total a cobrar
+     * @param tipeados un pago por cada forma activa, con el monto que se tipeó (los de efectivo
+     * con lo que entregó el cliente). Los datos extra (referencia, etc.) se
+     * conservan en el pago que se devuelve.
      */
     public static Resultado armar(BigDecimal total, List<Pago> tipeados) {
         List<Pago> pagos = new ArrayList<>();
         List<Pago> efectivos = new ArrayList<>();
         BigDecimal sinVuelto = BigDecimal.ZERO;
 
-        for (Pago p : tipeados) {
-            if (p.getMonto() == null || p.getMonto().signum() <= 0)
-                return error("Ingresá el monto de " + etiqueta(p) + ".");
-            if (MedioPago.afectaCaja(p.getFormaPago())) {
-                efectivos.add(p);
+        for (Pago pago : tipeados) {
+            if (pago.getMonto() == null || pago.getMonto().signum() <= 0)
+                return error("Ingresá el monto de " + etiqueta(pago) + ".");
+            if (MedioPago.afectaCaja(pago.getFormaPago())) {
+                efectivos.add(pago);
             } else {
-                pagos.add(p);
-                sinVuelto = sinVuelto.add(p.getMonto());
+                pagos.add(pago);
+                sinVuelto = sinVuelto.add(pago.getMonto());
             }
         }
         if (sinVuelto.compareTo(total) > 0)
@@ -72,11 +70,11 @@ public final class ArmadoPagos {
                 + moneda(total) + "): una transferencia o un fiado no dan vuelto.");
 
         BigDecimal falta = total.subtract(sinVuelto);
-        for (Pago ef : efectivos) {
-            BigDecimal registrado = ef.getMonto().min(falta);
+        for (Pago efectivo : efectivos) {
+            BigDecimal registrado = efectivo.getMonto().min(falta);
             if (registrado.signum() > 0) {
-                ef.setMonto(registrado);
-                pagos.add(ef);
+                efectivo.setMonto(registrado);
+                pagos.add(efectivo);
                 falta = falta.subtract(registrado);
             }
         }
@@ -89,11 +87,11 @@ public final class ArmadoPagos {
         return new Resultado(Collections.emptyList(), mensaje);
     }
 
-    private static String etiqueta(Pago p) {
-        return com.kiosco.constants.FormaPago.etiqueta(p.getFormaPago());
+    private static String etiqueta(Pago pago) {
+        return com.kiosco.constants.FormaPago.etiqueta(pago.getFormaPago());
     }
 
-    private static String moneda(BigDecimal v) {
-        return com.kiosco.util.Formato.moneda(v);
+    private static String moneda(BigDecimal monto) {
+        return com.kiosco.util.Formato.moneda(monto);
     }
 }

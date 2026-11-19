@@ -18,25 +18,23 @@ import com.kiosco.model.Usuario;
  * Copia de seguridad (backup) de la base completa mediante mysqldump, la herramienta
  * estándar de MySQL que vuelca la base a un archivo .sql. Para el volumen de datos de
  * un kiosco no hace falta nada más elaborado (replicación, snapshots de disco).
- * <p>
+ *
  * Qué resuelve: si se rompe la PC o se corrompe la base, el kiosco no pierde ventas,
  * stock ni cuentas corrientes, porque queda un archivo .sql con todo el contenido que
  * se puede volver a cargar en MySQL.
- * <p>
+ *
  * Cómo funciona:
- * <ul>
- *   <li>{@link #ejecutarBackup(File, String, Usuario)} lanza mysqldump como proceso externo,
- *       guarda la salida en un archivo con fecha y hora, y borra los backups más viejos.</li>
- *   <li>{@link #generarScriptTareaProgramada(File, String, Usuario)} arma un .bat para que el
- *       Programador de Tareas de Windows haga el mismo backup todos los días sin intervención.</li>
- *   <li>Los datos de conexión (host, puerto, base, usuario y contraseña) son los mismos con
- *       los que se conecta la aplicación ({@code ~/.kiosco-sistema/.env}).</li>
- * </ul>
- * Reglas: toda operación exige el permiso {@code CONFIGURACION_SISTEMA} (se valida con
- * {@code UsuarioService}) y los archivos generados quedan legibles solo para su dueño, porque
- * contienen datos personales de clientes. {@code ConfiguracionService} aporta la ruta guardada
+ * - ejecutarBackup(File, lanza mysqldump como proceso externo,
+ *   guarda la salida en un archivo con fecha y hora, y borra los backups más viejos.
+ * - generarScriptTareaProgramada(File, arma un .bat para que el
+ *   Programador de Tareas de Windows haga el mismo backup todos los días sin intervención.
+ * - Los datos de conexión (host, puerto, base, usuario y contraseña) son los mismos con
+ *   los que se conecta la aplicación (~/.kiosco-sistema/.env).
+ * Reglas: toda operación exige el permiso CONFIGURACION_SISTEMA (se valida con
+ * UsuarioService) y los archivos generados quedan legibles solo para su dueño, porque
+ * contienen datos personales de clientes. ConfiguracionService aporta la ruta guardada
  * del ejecutable mysqldump.
- * <p>
+ *
  * Requiere que mysqldump esté instalado y accesible. Viene con cualquier instalación
  * de MySQL Server, pero en Windows a veces no queda en el PATH si se instaló solo el
  * servidor sin las herramientas de línea de comandos. Por eso el ejecutable es
@@ -49,8 +47,9 @@ public class BackupService {
         DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss");
 
     /** Cuántos backups se conservan en la carpeta destino antes de borrar los más viejos.
-     *  Mismo número que maxHistory en logback.xml: para un kiosco alcanza con un mes
-     *  hacia atrás y se evita llenar el disco. */
+     * Mismo número que maxHistory en logback.xml: para un kiosco alcanza con un mes
+     * hacia atrás y se evita llenar el disco.
+     */
     private static final int RETENCION = 30;
 
     /** Lee la ruta de mysqldump guardada en la tabla de configuración. */
@@ -64,7 +63,7 @@ public class BackupService {
     }
 
     /**
-     * Corta la operación si el usuario no tiene el permiso {@code CONFIGURACION_SISTEMA}.
+     * Corta la operación si el usuario no tiene el permiso CONFIGURACION_SISTEMA.
      * El chequeo está en el service (y no solo en la pantalla) para que ningún otro camino
      * de código pueda hacer un backup sin autorización.
      *
@@ -79,15 +78,15 @@ public class BackupService {
      * Corre mysqldump y escribe el volcado en carpetaDestino, con nombre
      * kiosco_ventas_2026-09-16_143022.sql. Borra los backups más viejos que
      * excedan la retención en esa misma carpeta.
-     * <p>
+     *
      * Pasos: 1) verifica el permiso, 2) prepara la carpeta, 3) lee los datos de conexión
-     * (los del {@code .env}), 4) lanza mysqldump con la salida redirigida al archivo,
+     * (los del .env), 4) lanza mysqldump con la salida redirigida al archivo,
      * 5) espera a que termine y revisa el resultado, 6) restringe el archivo a su dueño y
      * aplica la retención. No modifica la base: solo la lee.
      *
      * @param carpetaDestino carpeta donde guardar el .sql (se crea si no existe)
-     * @param rutaMysqldump  ruta al ejecutable, o "mysqldump" a secas si está en el PATH
-     * @param usuario        quien pide el backup; debe tener {@code CONFIGURACION_SISTEMA}
+     * @param rutaMysqldump ruta al ejecutable, o "mysqldump" a secas si está en el PATH
+     * @param usuario quien pide el backup; debe tener CONFIGURACION_SISTEMA
      * @return el archivo de backup creado
      * @throws BackupException si mysqldump no se encuentra, falla, o la carpeta no es escribible
      * @throws SinPermisoException si el usuario no tiene permiso
@@ -129,7 +128,7 @@ public class BackupService {
     /** Lanza mysqldump con el archivo de opciones ya escrito y valida el resultado. */
     private File correrMysqldump(String rutaMysqldump, File opciones, ConexionInfo conexion,
                                  File destino, File carpetaDestino) throws BackupException {
-        ProcessBuilder pb = new ProcessBuilder(
+        ProcessBuilder comando = new ProcessBuilder(
             rutaMysqldump,
             "--defaults-extra-file=" + opciones.getAbsolutePath(), // tiene que ir primero
             "--host=" + conexion.host,
@@ -140,13 +139,13 @@ public class BackupService {
             "--triggers",
             conexion.baseDatos
         );
-        pb.redirectOutput(destino);      // el volcado SQL va directo al archivo
-        pb.redirectErrorStream(false);   // los errores se leen aparte para poder mostrarlos
+        comando.redirectOutput(destino);      // el volcado SQL va directo al archivo
+        comando.redirectErrorStream(false);   // los errores se leen aparte para poder mostrarlos
 
         // 4) Ejecución. Si el ejecutable no existe, start() falla y se explica cómo configurarlo.
         Process proceso;
         try {
-            proceso = pb.start();
+            proceso = comando.start();
         } catch (IOException e) {
             // Java crea el archivo de salida antes de lanzar el programa: si no arrancó, queda
             // un .sql vacío que parecería un respaldo. Se borra.
@@ -191,10 +190,10 @@ public class BackupService {
     /**
      * Variante que toma la ruta de mysqldump guardada en Configuración (o "mysqldump" si no
      * hay ninguna), para que la pantalla no tenga que conocerla. Hace el mismo backup que
-     * {@link #ejecutarBackup(File, String, Usuario)}.
+     * ejecutarBackup(File,.
      *
      * @throws BackupException si el backup falla
-     * @throws SinPermisoException si el usuario no tiene {@code CONFIGURACION_SISTEMA}
+     * @throws SinPermisoException si el usuario no tiene CONFIGURACION_SISTEMA
      */
     public File ejecutarBackup(File carpetaDestino, Usuario usuario) throws BackupException {
         exigirConfiguracionSistema(usuario);
@@ -207,13 +206,13 @@ public class BackupService {
      * registrar en el Programador de Tareas de Windows — un botón manual no
      * sirve de nada si depende de que alguien se acuerde de apretarlo todos
      * los días.
-     * <p>
-     * Genera dos archivos en la carpeta de destino: {@code backup_diario.bat} (el script) y
-     * {@code backup_credenciales.cnf} (la contraseña). El nombre de cada backup que produzca
+     *
+     * Genera dos archivos en la carpeta de destino: backup_diario.bat (el script) y
+     * backup_credenciales.cnf (la contraseña). El nombre de cada backup que produzca
      * el script lleva la fecha y la hora del momento en que corre. A diferencia de
-     * {@link #ejecutarBackup(File, String, Usuario)}, el script no aplica la retención de 30
+     * ejecutarBackup(File,, el script no aplica la retención de 30
      * copias: no borra backups viejos.
-     * <p>
+     *
      * La contraseña NO va en el .bat, porque cualquiera que abriera el archivo (o que
      * este terminara copiado a un pendrive, un mail o un backup de backups) la vería
      * en texto plano. Va en un segundo archivo (.cnf, formato "options file" de MySQL)
@@ -223,8 +222,8 @@ public class BackupService {
      * vista en un archivo que se abre con el Bloc de notas.
      *
      * @param carpetaDestino carpeta donde quedan el .bat, el .cnf y los backups futuros
-     * @param rutaMysqldump  ruta al ejecutable; se valida porque se copia como texto dentro del .bat
-     * @param usuario        quien pide el script; debe tener {@code CONFIGURACION_SISTEMA}
+     * @param rutaMysqldump ruta al ejecutable; se valida porque se copia como texto dentro del .bat
+     * @param usuario quien pide el script; debe tener CONFIGURACION_SISTEMA
      * @return el archivo .bat generado, en la propia carpeta de destino de los backups
      * @throws BackupException si la ruta tiene caracteres no permitidos o no se pueden escribir los archivos
      * @throws SinPermisoException si el usuario no tiene permiso
@@ -297,9 +296,9 @@ public class BackupService {
     public static final String CLAVE_RUTA_MYSQLDUMP  = "backup_ruta_mysqldump";
 
     /**
-     * Aplica la retención: si en la carpeta hay más de {@code RETENCION} backups
+     * Aplica la retención: si en la carpeta hay más de RETENCION backups
      * (archivos que empiezan con "kiosco_ventas_" y terminan en ".sql"), borra los más
-     * antiguos según su fecha de modificación y deja los {@code RETENCION} más recientes.
+     * antiguos según su fecha de modificación y deja los RETENCION más recientes.
      * Solo toca archivos con ese patrón de nombre, nunca otros archivos de la carpeta.
      */
     private void borrarBackupsViejos(File carpeta) {
@@ -314,7 +313,7 @@ public class BackupService {
         }
     }
 
-    /** Descompone una URL JDBC como {@code jdbc:mysql://host:puerto/base?opciones} en host, puerto y base. */
+    /** Descompone una URL JDBC como jdbc:mysql://host:puerto/base?opciones en host, puerto y base. */
     private static final Pattern URL_PATTERN = Pattern.compile(
         "jdbc:mysql://([^:/]+):(\\d+)/([^?]+)");
 
@@ -337,8 +336,8 @@ public class BackupService {
     }
 
     /**
-     * Toma los datos de conexión de la aplicación (los del {@code .env}, vía
-     * {@code HibernateUtil.propiedadesConexion}) y extrae host, puerto, base, usuario y contraseña. Host, puerto y base salen de la URL {@code db.url};
+     * Toma los datos de conexión de la aplicación (los del .env, vía
+     * HibernateUtil.propiedadesConexion) y extrae host, puerto, base, usuario y contraseña. Host, puerto y base salen de la URL db.url;
      * si no hay usuario se asume "root" y si no hay contraseña queda vacía.
      *
      * @throws BackupException si no se pueden leer los datos o la URL no tiene el formato esperado
@@ -354,29 +353,29 @@ public class BackupService {
         }
 
         String url = props.getProperty("db.url", "");
-        Matcher m = URL_PATTERN.matcher(url);
-        if (!m.find()) {
+        Matcher coincidencia = URL_PATTERN.matcher(url);
+        if (!coincidencia.find()) {
             throw new BackupException(
                 "No se pudo interpretar db.url para el backup: \"" + url + "\"");
         }
 
-        ConexionInfo c = new ConexionInfo();
-        c.host = m.group(1);
-        c.puerto = m.group(2);
-        c.baseDatos = m.group(3);
-        c.usuario = props.getProperty("db.username", "root");
-        c.password = props.getProperty("db.password", "");
-        return c;
+        ConexionInfo conexion = new ConexionInfo();
+        conexion.host = coincidencia.group(1);
+        conexion.puerto = coincidencia.group(2);
+        conexion.baseDatos = coincidencia.group(3);
+        conexion.usuario = props.getProperty("db.username", "root");
+        conexion.password = props.getProperty("db.password", "");
+        return conexion;
     }
 
     /**
      * Contenido de un archivo de opciones de MySQL con la contraseña. Va entre comillas y con
-     * {@code \} y {@code "} escapados: sin comillas, una contraseña con {@code #} o espacios
-     * se cortaría (en estos archivos {@code #} empieza un comentario).
+     * \ y " escapados: sin comillas, una contraseña con # o espacios
+     * se cortaría (en estos archivos # empieza un comentario).
      */
     static String opcionesCliente(String password) {
-        String p = password == null ? "" : password.replace("\\", "\\\\").replace("\"", "\\\"");
-        return "[client]\r\npassword=\"" + p + "\"\r\n";
+        String passwordEscapada = password == null ? "" : password.replace("\\", "\\\\").replace("\"", "\\\"");
+        return "[client]\r\npassword=\"" + passwordEscapada + "\"\r\n";
     }
 
     /** Datos de conexión a la base, tal como los necesita mysqldump. */

@@ -20,22 +20,18 @@ import javax.persistence.EntityManager;
  * (quién hizo qué, sobre qué tabla y cuándo). Se apoya en AuditoriaDAO (DAO = clase de
  * acceso a datos) y exige el permiso AUDITORIA_VER para consultar.
  *
- * <p>Tiene dos mitades con reglas distintas:
- * <ul>
- *   <li>Escritura. No exige permiso. Hay dos formas:
- *     <ul>
- *       <li>{@code registrarEnLaTransaccion} y {@code registrarAnulacionVenta}: para lo que
- *           mueve plata (anulación, devolución, cierre de caja, ingresos y retiros, ajuste
- *           masivo). Se escribe en la misma transacción: o quedan la operación y su
- *           registro, o ninguno.</li>
- *       <li>{@code registrarAccion}: para el resto. Se escribe después y nunca lanza
- *           excepciones; si no se puede escribir, se deja un error en el log.</li>
- *     </ul></li>
- *   <li>Lectura ({@code buscar}, {@code getAccionesDistintas}): alimenta la pantalla de
- *       logs. Exige AUDITORIA_VER, que se consulta con {@code GestorDePermisos}.</li>
- * </ul>
+ * Tiene dos mitades con reglas distintas:
+ * - Escritura. No exige permiso. Hay dos formas:
+ * - registrarEnLaTransaccion y registrarAnulacionVenta: para lo que
+ *   mueve plata (anulación, devolución, cierre de caja, ingresos y retiros, ajuste
+ *   masivo). Se escribe en la misma transacción: o quedan la operación y su
+ *   registro, o ninguno.
+ * - registrarAccion: para el resto. Se escribe después y nunca lanza
+ *   excepciones; si no se puede escribir, se deja un error en el log.
+ * - Lectura (buscar, getAccionesDistintas): alimenta la pantalla de
+ *   logs. Exige AUDITORIA_VER, que se consulta con GestorDePermisos.
  *
- * <p>La tabla de auditoría sólo crece, por eso las consultas siempre llevan rango de
+ * La tabla de auditoría sólo crece, por eso las consultas siempre llevan rango de
  * fechas y un tope de filas.
  */
 public class AuditoriaService {
@@ -71,13 +67,13 @@ public class AuditoriaService {
 
     /**
      * Logs de un rango de fechas, opcionalmente por acción y/o usuario.
-     * Devuelve como mucho {@link #MAX_LOGS} filas, las más recientes primero.
+     * Devuelve como mucho MAX_LOGS filas, las más recientes primero.
      *
-     * @param desde     primer día del rango, inclusive
-     * @param hasta     último día del rango, inclusive
-     * @param accion    null = todas
+     * @param desde primer día del rango, inclusive
+     * @param hasta último día del rango, inclusive
+     * @param accion null = todas
      * @param usuarioId null = todos
-     * @param usuario   quien consulta (se verifica su permiso)
+     * @param usuario quien consulta (se verifica su permiso)
      * @throws SinPermisoException si quien consulta no tiene el permiso AUDITORIA_VER
      * @throws IllegalArgumentException si falta alguna fecha o 'hasta' es anterior a 'desde'
      * @throws SQLException si falla la lectura en la base
@@ -116,13 +112,13 @@ public class AuditoriaService {
 
     /**
      * Deja constancia de la anulación de una venta, DENTRO de la transacción que la anula
-     * (ver {@link #registrarEnLaTransaccion}). Escribe en la tabla 'ventas' con el id de la
+     * (ver registrarEnLaTransaccion). Escribe en la tabla 'ventas' con el id de la
      * venta, el texto "ANULACION_VENTA: " seguido del detalle recibido, y "localhost" como
      * dirección (el sistema es de escritorio y no tiene un cliente remoto).
      *
-     * @param em       la transacción abierta de la anulación
-     * @param usuario  quien anuló la venta
-     * @param ventaId  id de la venta anulada
+     * @param em la transacción abierta de la anulación
+     * @param usuario quien anuló la venta
+     * @param ventaId id de la venta anulada
      * @param detalles texto libre con el motivo u otros datos de la anulación
      */
     public void registrarAnulacionVenta(EntityManager em, Usuario usuario, Integer ventaId, String detalles) {
@@ -136,8 +132,8 @@ public class AuditoriaService {
      * ingresos y retiros, y ajuste masivo de precios. Se guardan las dos cosas o ninguna. Si la
      * auditoría no se puede escribir, la excepción sube y la operación entera se deshace (es
      * preferible avisar "no se pudo" a que quede una anulación que no figure en Logs).
-     * <p>
-     * El resto de las acciones usa {@link #registrarAccion}, que escribe aparte y, si falla,
+     *
+     * El resto de las acciones usa registrarAccion, que escribe aparte y, si falla,
      * solo deja el error en el log.
      *
      * @param em la transacción abierta de la operación; no se hace commit acá
@@ -149,7 +145,7 @@ public class AuditoriaService {
 
     /**
      * Igual que el anterior, guardando además el estado ANTERIOR de lo que se modificó (para
-     * un ajuste masivo, la lista {@code id:precio} que permite deshacerlo).
+     * un ajuste masivo, la lista id:precio que permite deshacerlo).
      */
     public void registrarEnLaTransaccion(EntityManager em, Usuario usuario, AccionAuditoria accion,
                                          String tabla, String detalle, String valoresAnteriores) {
@@ -164,8 +160,8 @@ public class AuditoriaService {
      * No lanza excepciones: un fallo de auditoría no debe romper la acción principal.
      *
      * @param usuario quien realizó la acción
-     * @param accion  qué hizo (por ejemplo {@code AccionAuditoria.PROCESAR_VENTA})
-     * @param tabla   tabla afectada
+     * @param accion qué hizo (por ejemplo AccionAuditoria.PROCESAR_VENTA)
+     * @param tabla tabla afectada
      * @param detalle texto libre que describe lo ocurrido
      */
     public void registrarAccion(Usuario usuario, AccionAuditoria accion, String tabla, String detalle) {
@@ -173,7 +169,7 @@ public class AuditoriaService {
     }
 
     /**
-     * Igual que {@link #registrarAccion(Usuario, AccionAuditoria, String, String)} pero
+     * Igual que registrarAccion(Usuario, pero
      * guardando además el estado ANTERIOR de lo que se modificó.
      *
      * Es necesario en operaciones que tocan varios registros a la vez: sin el estado
@@ -181,7 +177,7 @@ public class AuditoriaService {
      * deshacerse recalculando producto por producto a mano.
      *
      * @param valoresAnteriores texto libre con el estado previo; para un ajuste
-     *        masivo, la lista {@code id:precio} de cada producto afectado.
+     * masivo, la lista id:precio de cada producto afectado.
      */
     public void registrarAccion(Usuario usuario, AccionAuditoria accion, String tabla,
                                 String detalle, String valoresAnteriores) {

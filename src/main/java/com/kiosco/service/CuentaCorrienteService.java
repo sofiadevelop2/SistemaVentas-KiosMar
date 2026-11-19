@@ -29,20 +29,18 @@ import com.kiosco.infra.HibernateUtil;
  * JPA (API estándar de persistencia) el saldo de la cuenta y su historial, e impacta en
  * caja si el pago es en efectivo. Las escrituras exigen el permiso
  * CUENTAS_CORRIENTES_GESTION y se registran en AuditoriaService.
- * <p>
+ *
  * Cómo funciona el fiado: un cliente con cuenta corriente puede llevarse mercadería sin pagar
  * en el momento. Cada compra a cuenta suma deuda y cada cobro la resta, y la cuenta guarda
- * el saldo actual ({@code saldo_deuda}).
- * <ul>
- *   <li>Cada cambio de saldo deja un movimiento ({@code CcMovimiento}) con el saldo anterior y el
- *       nuevo, de modo que se puede reconstruir la historia de la cuenta.</li>
- *   <li>Una deuda nueva no puede superar el límite de crédito de la cuenta (si el límite es 0 o
- *       está vacío, no hay tope).</li>
- *   <li>Un cobro en efectivo suma un INGRESO al turno de caja abierto; con otras formas de pago
- *       (tarjeta, transferencia) no se toca la caja porque no entra plata al cajón.</li>
- * </ul>
- * Las lecturas no exigen permiso (ver {@link #exigirGestionCC}). Todos los importes son
- * {@code BigDecimal}, para no acumular errores de redondeo con los centavos.
+ * el saldo actual (saldo_deuda).
+ * - Cada cambio de saldo deja un movimiento (CcMovimiento) con el saldo anterior y el
+ *   nuevo, de modo que se puede reconstruir la historia de la cuenta.
+ * - Una deuda nueva no puede superar el límite de crédito de la cuenta (si el límite es 0 o
+ *   está vacío, no hay tope).
+ * - Un cobro en efectivo suma un INGRESO al turno de caja abierto; con otras formas de pago
+ *   (tarjeta, transferencia) no se toca la caja porque no entra plata al cajón.
+ * Las lecturas no exigen permiso (ver exigirGestionCC). Todos los importes son
+ * BigDecimal, para no acumular errores de redondeo con los centavos.
  */
 public class CuentaCorrienteService {
 
@@ -77,7 +75,7 @@ public class CuentaCorrienteService {
      * NO se validan a propósito: el POS consulta la cuenta del cliente para vender
      * fiado, y bloquearlas dejaría a Vendedor sin poder fiar, que es parte de su
      * trabajo. Lo que se restringe es ajustar el límite y dar de baja cuentas; cobrar pide
-     * CAJA_MOVIMIENTOS (ver {@link #registrarPagoDeuda}).
+     * CAJA_MOVIMIENTOS (ver registrarPagoDeuda).
      */
     private void exigirGestionCC(Usuario usuario, String accion) {
         usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_CORRIENTES_GESTION,
@@ -107,13 +105,13 @@ public class CuentaCorrienteService {
     /**
      * Registra un pago de deuda (CC + Historial + Caja si es efectivo) en una
      * única transacción JPA.
-     * <p>
+     *
      * Pasos: 1) verificar el permiso y validar el monto (mayor a cero, hasta 2 decimales y dentro
      * del máximo), 2) en una transacción: verificar que el monto no supere la deuda actual, bajar el
      * saldo de la cuenta y guardar el movimiento PAGO,
      * 3) si la forma de pago es EFECTIVO, registrar un INGRESO en el turno de caja abierto (si no hay
      * caja abierta se lanza un error y se deshace todo, incluido el pago), 4) confirmar y auditar.
-     * <p>
+     *
      * Se guarda todo junto para que el saldo del cliente y el efectivo del cajón siempre
      * coincidan: no puede quedar el cobro anotado sin su ingreso de caja ni al revés.
      *
@@ -142,9 +140,9 @@ public class CuentaCorrienteService {
         try {
             em.getTransaction().begin();
 
-            CuentaCorriente cc = em.find(CuentaCorriente.class, ccId);
-            if (cc == null) throw new IllegalArgumentException("Cuenta Corriente no encontrada ID: " + ccId);
-            Usuario u = em.find(Usuario.class, usuario.getId());
+            CuentaCorriente cuenta = em.find(CuentaCorriente.class, ccId);
+            if (cuenta == null) throw new IllegalArgumentException("Cuenta Corriente no encontrada ID: " + ccId);
+            Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
 
             // Orden de bloqueo: primero la caja y después la cuenta, igual que en una venta
             // (VentaService bloquea el turno y después la cuenta). En el orden inverso, una venta
@@ -153,20 +151,20 @@ public class CuentaCorrienteService {
             // referido a la cuenta, para rastrear de dónde vino esa plata.
             if (MedioPago.afectaCaja(formaPago)) {
                 cajaService.asentar(TipoMovimientoCaja.INGRESO, monto,
-                    "Cobro a " + cc.getCliente().getNombreCompleto(), ccId,
-                    ReferenciaTipo.CUENTA_CORRIENTE, "recibir efectivo", u, em);
+                    "Cobro a " + cuenta.getCliente().getNombreCompleto(), ccId,
+                    ReferenciaTipo.CUENTA_CORRIENTE, "recibir efectivo", usuarioGestionado, em);
             }
 
             // Bloqueada hasta el commit: el saldo se lee, se calcula y se reescribe, y otro cobro
             // o fiado simultáneo sobre la misma cuenta no puede perderse en el medio.
-            em.refresh(cc, LockModeType.PESSIMISTIC_WRITE);
-            if (monto.compareTo(cc.getSaldoDeuda()) > 0)
+            em.refresh(cuenta, LockModeType.PESSIMISTIC_WRITE);
+            if (monto.compareTo(cuenta.getSaldoDeuda()) > 0)
                 throw new IllegalArgumentException(
-                    "El monto (" + com.kiosco.util.Formato.moneda(monto) + ") supera la deuda actual (" + com.kiosco.util.Formato.moneda(cc.getSaldoDeuda()) + ").");
+                    "El monto (" + com.kiosco.util.Formato.moneda(monto) + ") supera la deuda actual (" + com.kiosco.util.Formato.moneda(cuenta.getSaldoDeuda()) + ").");
 
             // Se baja la deuda y se deja el movimiento PAGO.
-            aplicarMovimiento(cc, TipoMovimientoCC.PAGO, monto, null,
-                "Pago de Deuda (" + com.kiosco.constants.FormaPago.etiqueta(formaPago) + ")", u, em);
+            aplicarMovimiento(cuenta, TipoMovimientoCC.PAGO, monto, null,
+                "Pago de Deuda (" + com.kiosco.constants.FormaPago.etiqueta(formaPago) + ")", usuarioGestionado, em);
 
             em.getTransaction().commit();
 
@@ -200,10 +198,10 @@ public class CuentaCorrienteService {
         BigDecimal limiteAnterior;
         EntityManager em = HibernateUtil.getEntityManager();
         try {
-            CuentaCorriente cc = em.find(CuentaCorriente.class, ccId);
-            if (cc == null) throw new IllegalArgumentException("Cuenta Corriente no encontrada ID: " + ccId);
-            cliente = cc.toString();
-            limiteAnterior = cc.getLimiteCredito();
+            CuentaCorriente cuenta = em.find(CuentaCorriente.class, ccId);
+            if (cuenta == null) throw new IllegalArgumentException("Cuenta Corriente no encontrada ID: " + ccId);
+            cliente = cuenta.toString();
+            limiteAnterior = cuenta.getLimiteCredito();
         } finally {
             em.close();
         }
@@ -225,33 +223,32 @@ public class CuentaCorrienteService {
      * Único lugar que cambia el saldo de una cuenta corriente: el fiado y el cobro de deuda
      * vieja de una venta, sus reversas al anular o devolver, y el cobro de deuda desde Cuentas Corrientes.
      * Corre dentro de la transacción de quien llama.
-     * <ul>
-     *   <li>Bloquea la cuenta hasta el commit y parte de su saldo actual en la base: dos
-     *       operaciones simultáneas sobre el mismo cliente no se pisan.</li>
-     *   <li>DEUDA (o COMPRA) suma; PAGO resta. El saldo nunca queda negativo.</li>
-     *   <li>Actualiza el vencimiento (empieza al nacer la deuda, se borra al saldarla).</li>
-     *   <li>Deja el movimiento con el saldo antes y después.</li>
-     * </ul>
+     * - Bloquea la cuenta hasta el commit y parte de su saldo actual en la base: dos
+     *   operaciones simultáneas sobre el mismo cliente no se pisan.
+     * - DEUDA (o COMPRA) suma; PAGO resta. El saldo nunca queda negativo.
+     * - Actualiza el vencimiento (empieza al nacer la deuda, se borra al saldarla).
+     * - Deja el movimiento con el saldo antes y después.
      *
      * @param venta venta que lo origina, o null (cobro o cargo manual)
      * @return el movimiento guardado
-     * <p>Sin {@code public} a propósito: mueve dinero o deuda sin pedir permiso, así que solo
-     * lo pueden llamar los services de este paquete, que ya exigieron el permiso de su operación.</p>
+     *
+     * Sin public a propósito: mueve dinero o deuda sin pedir permiso, así que solo
+     * lo pueden llamar los services de este paquete, que ya exigieron el permiso de su operación.
      */
-    CcMovimiento aplicarMovimiento(CuentaCorriente cc, String tipo, BigDecimal monto, Venta venta,
+    CcMovimiento aplicarMovimiento(CuentaCorriente cuenta, String tipo, BigDecimal monto, Venta venta,
                                    String descripcion, Usuario usuario, EntityManager em) {
         boolean esDeuda = TipoMovimientoCC.DEUDA.equals(tipo) || TipoMovimientoCC.COMPRA.equals(tipo);
         em.flush(); // que el refresh no descarte cambios todavía no enviados de esta transacción
-        em.refresh(cc, LockModeType.PESSIMISTIC_WRITE);
+        em.refresh(cuenta, LockModeType.PESSIMISTIC_WRITE);
 
-        BigDecimal saldoAnterior = cc.getSaldoDeuda();
+        BigDecimal saldoAnterior = cuenta.getSaldoDeuda();
         BigDecimal saldoNuevo = (esDeuda ? saldoAnterior.add(monto) : saldoAnterior.subtract(monto))
             .max(BigDecimal.ZERO);
-        cc.setSaldoDeuda(saldoNuevo);
-        cc.actualizarVencimiento(saldoAnterior, diasPlazoFiado());
+        cuenta.setSaldoDeuda(saldoNuevo);
+        cuenta.actualizarVencimiento(saldoAnterior, diasPlazoFiado());
 
         CcMovimiento ccm = new CcMovimiento();
-        ccm.setCuentaCorriente(cc);
+        ccm.setCuentaCorriente(cuenta);
         ccm.setVenta(venta);
         ccm.setTipoMovimiento(tipo);
         ccm.setMonto(monto);

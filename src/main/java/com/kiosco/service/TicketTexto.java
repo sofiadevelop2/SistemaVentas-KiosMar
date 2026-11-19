@@ -11,14 +11,14 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * Arma el texto del ticket de una venta, tal como sale en la tickera de 80 mm.
- * <p>
+ *
  * Es texto plano en letra de ancho fijo: las columnas y los montos se alinean con espacios.
  * Orden: datos del negocio (de la configuración), datos de la venta, ítems, descuento, total,
  * pagos con el vuelto y pie.
- * <p>
+ *
  * Está en la capa service porque armar el ticket es una regla del negocio (qué total se muestra,
- * cuándo hay vuelto). La pantalla solo lo muestra ({@code TicketPreviewDialog}) y la impresora
- * solo lo imprime ({@code TicketPrinter}). Así el texto se puede probar sin pantalla ni impresora.
+ * cuándo hay vuelto). La pantalla solo lo muestra (TicketPreviewDialog) y la impresora
+ * solo lo imprime (TicketPrinter). Así el texto se puede probar sin pantalla ni impresora.
  */
 public final class TicketTexto {
 
@@ -31,7 +31,7 @@ public final class TicketTexto {
     /**
      * Arma el ticket completo.
      *
-     * @param venta    venta con sus ítems y pagos cargados
+     * @param venta venta con sus ítems y pagos cargados
      * @param vendedor quien la hizo; si es null no se imprime la línea del vendedor
      * @return el ticket, con saltos de línea
      */

@@ -7,24 +7,22 @@ import com.kiosco.model.Pago;
 import com.kiosco.model.VentaDetalle;
 
 /**
- * Contrato entre el presenter de ventas ({@code VentaPresenter}) y la pantalla del punto de
+ * Contrato entre el presenter de ventas (VentaPresenter) y la pantalla del punto de
  * venta (POS, "point of sale": la caja donde se cobra). Lista lo que el presenter necesita
  * pedirle a la pantalla (mostrar mensajes, actualizar el carrito, los totales, el cliente y
  * los pagos) sin saber nada de Swing.
  *
- * <ul>
- *   <li>El presenter decide QUÉ pasa (agregar un producto, validar el pago, registrar la venta).
- *       La pantalla sólo decide CÓMO se muestra.</li>
- *   <li>Los métodos son órdenes del presenter a la pantalla; las acciones del usuario (botones,
- *       teclas) hacen el camino inverso: la pantalla llama al presenter.</li>
- *   <li>Los métodos de consulta ({@code confirmarAccion}, {@code preguntarPagarDeudaAnterior})
- *       devuelven la respuesta del usuario: {@code true} si aceptó.</li>
- * </ul>
+ * - El presenter decide QUÉ pasa (agregar un producto, validar el pago, registrar la venta).
+ *   La pantalla sólo decide CÓMO se muestra.
+ * - Los métodos son órdenes del presenter a la pantalla; las acciones del usuario (botones,
+ *   teclas) hacen el camino inverso: la pantalla llama al presenter.
+ * - Los métodos de consulta (confirmarAccion, preguntarPagarDeudaAnterior)
+ *   devuelven la respuesta del usuario: true si aceptó.
  *
  * Existe para poder probar la lógica de la venta con una vista simulada, sin abrir ventanas.
- * La única implementación real es {@code ui.PointOfSaleFrame}.
- * <p>
- * Está en el paquete {@code controller} y no en {@code ui} porque la interfaz la define el
+ * La única implementación real es ui.PointOfSaleFrame.
+ *
+ * Está en el paquete controller y no en ui porque la interfaz la define el
  * presenter (es lo que él necesita de una pantalla). Así la pantalla depende del controller
  * y no al revés.
  */
@@ -36,7 +34,7 @@ public interface VentaView {
     void mostrarError(String error);
     /** Aviso que no frena la operación (por ejemplo, la venta quedó registrada pero dejó stock negativo). */
     void mostrarAdvertencia(String advertencia);
-    /** Pregunta de sí/no; devuelve {@code true} si el usuario confirma. */
+    /** Pregunta de sí/no; devuelve true si el usuario confirma. */
     boolean confirmarAccion(String mensaje);
 
     /**

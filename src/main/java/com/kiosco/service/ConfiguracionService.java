@@ -13,19 +13,17 @@ import java.sql.SQLException;
  * clave/valor). Define las claves conocidas con su valor por defecto; escribir exige el
  * permiso CONFIGURACION_SISTEMA. Persiste con el DAO de configuración (DAO = clase de
  * acceso a datos).
- * <p>
+ *
  * Qué resuelve: hay valores que el kiosco necesita poder ajustar sin tocar el código (plazo
  * del fiado, alerta de stock bajo, descuento máximo, bloqueo por inactividad, ruta del backup).
  * Se guardan como pares clave/valor, siempre como texto, en la tabla de configuración.
- * <ul>
- *   <li>Leer ({@link #getString}, {@link #getInt}) nunca falla: si la clave no existe, está vacía,
- *       no es un número válido o la base da error, se devuelve el valor por defecto recibido.
- *       Así una configuración ausente o dañada no impide vender.</li>
- *   <li>Escribir ({@link #set}) exige el permiso {@code CONFIGURACION_SISTEMA} y inserta o
- *       actualiza la clave (upsert).</li>
- *   <li>Cada clave conocida tiene una constante con el nombre de la clave y otra con su valor por
- *       defecto, para que pantallas y services usen el mismo nombre y el mismo valor de reserva.</li>
- * </ul>
+ * - Leer (getString, getInt) nunca falla: si la clave no existe, está vacía,
+ *   no es un número válido o la base da error, se devuelve el valor por defecto recibido.
+ *   Así una configuración ausente o dañada no impide vender.
+ * - Escribir (set) exige el permiso CONFIGURACION_SISTEMA y inserta o
+ *   actualiza la clave (upsert).
+ * - Cada clave conocida tiene una constante con el nombre de la clave y otra con su valor por
+ *   defecto, para que pantallas y services usen el mismo nombre y el mismo valor de reserva.
  */
 public class ConfiguracionService {
 
@@ -84,18 +82,18 @@ public class ConfiguracionService {
     /**
      * Lee un valor de configuración como texto.
      *
-     * @param clave        nombre de la opción
+     * @param clave nombre de la opción
      * @param defaultValue valor a devolver si la clave no existe, está vacía o falla la lectura
-     * @return el valor guardado, o {@code defaultValue}; nunca lanza excepción (un error de
-     *         base se trata como "no hay valor" para no frenar la operación del kiosco)
+     * @return el valor guardado, o defaultValue; nunca lanza excepción (un error de
+     * base se trata como "no hay valor" para no frenar la operación del kiosco)
      */
     public String getString(String clave, String defaultValue) {
         try {
-            String v = configuracionDAO.findValorByClave(clave);
-            if (v == null || v.trim().isEmpty()) {
+            String valor = configuracionDAO.findValorByClave(clave);
+            if (valor == null || valor.trim().isEmpty()) {
                 return defaultValue;
             }
-            return v;
+            return valor;
         } catch (SQLException | RuntimeException ex) {
             // RuntimeException: la base nunca llegó a conectarse (MySQL apagado, falta el .env
             // o tiene la contraseña de ejemplo). Así la ventana de login abre igual con el
@@ -110,10 +108,10 @@ public class ConfiguracionService {
      * @param defaultValue valor a devolver si la clave no existe o su contenido no es un entero válido
      */
     public int getInt(String clave, int defaultValue) {
-        String v = getString(clave, null);
-        if (v == null) return defaultValue;
+        String valor = getString(clave, null);
+        if (valor == null) return defaultValue;
         try {
-            return Integer.parseInt(v.trim());
+            return Integer.parseInt(valor.trim());
         } catch (Exception ex) {
             return defaultValue;
         }
@@ -123,7 +121,7 @@ public class ConfiguracionService {
      * Escribe un valor de configuración del sistema.
      * Si la clave ya existe se actualiza su valor y, si no, se crea.
      * Este método no valida el contenido del valor. Si el valor cambió, queda en la auditoría
-     * ({@code CAMBIO_CONFIGURACION}).
+     * (CAMBIO_CONFIGURACION).
      *
      * @param descripcion texto explicativo de la opción que se guarda junto a la clave
      * @throws SinPermisoException si el usuario no tiene el permiso CONFIGURACION_SISTEMA
