@@ -15,8 +15,8 @@ Reglas que sigue el código de KiosMar y la forma de trabajar en él.
     (dibujo).
   - Los métodos de acceso a la base siguen la convención CRUD en inglés (`save`, `findById`,
     `delete`); los de negocio van en castellano (`registrarCompra`, `anularVenta`).
-- **Comentarios:** cada clase y cada método público tiene un comentario `/** ... */` en texto
-  plano (sin HTML) que explica para qué sirve.
+- **Comentarios:** las clases y los métodos públicos llevan un comentario `/** ... */` en texto
+  plano (sin HTML) que explica para qué sirven.
 - **Reglas de negocio y permisos:** van solo en `service` (`SinPermisoException`, `Permisos.*`).
 - **Pantallas (`ui`):** no conocen SQL ni `EntityManager`. Los colores y estilos se toman
   solo de `ui/soporte/Theme.java`.
