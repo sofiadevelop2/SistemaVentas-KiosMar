@@ -121,7 +121,7 @@ hace creer en una regla (`resumirSaldos`) que no está.
 
 **Acción:**
 - corregir los 2 de Java (Venta y ProductoService);
-- los de `schema.sql` corregirlos cuando se regenere el esquema (AGENTS.md prohíbe editarlo a
+- los de `schema.sql` corregirlos cuando se regenere el esquema (CONVENCIONES.md prohíbe editarlo a
   mano), y mientras tanto dejarlos anotados.
 
 Los encontrados en fases anteriores ya se corrigieron:
@@ -258,7 +258,7 @@ Sin hallazgo: **no conviene renombrar.**
 - Lo usan `Modulo`, los tests y la guía de la defensa.
 - El riesgo es mayor que el beneficio.
 
-**Acción:** escribir la convención en AGENTS.md ("CRUD en inglés, negocio en castellano") para
+**Acción:** escribir la convención en CONVENCIONES.md ("CRUD en inglés, negocio en castellano") para
 que lo nuevo la siga.
 
 ### Entidad contra tabla (`cruce.py`, Fase 2B, actualizado)
@@ -267,7 +267,7 @@ que lo nuevo la siga.
 |---|---|
 | `venta_pagos.forma_pago`, `compra_pagos.forma_pago` | La base admite NULL; la entidad es `nullable=false`. La base es más permisiva. BAJA, ya anotado en la Fase 2B. |
 | `auditoria.mensaje` | No está mapeada, a propósito; lo documenta `Auditoria.java:27`. |
-| `clientes.deuda_total`, `clientes.fecha_ultima_compra`, `cuentas_corrientes.fecha_ultima_compra` | Siguen en `schema.sql`, pero las entidades ya no las mapean y las migraciones de 2026-11-12 las borran. **`schema.sql` queda desfasado hasta que se regenere** (la regla de AGENTS.md impide editarlo a mano). Una instalación nueva queda bien siguiendo el README. |
+| `clientes.deuda_total`, `clientes.fecha_ultima_compra`, `cuentas_corrientes.fecha_ultima_compra` | Siguen en `schema.sql`, pero las entidades ya no las mapean y las migraciones de 2026-11-12 las borran. **`schema.sql` queda desfasado hasta que se regenere** (la regla de CONVENCIONES.md impide editarlo a mano). Una instalación nueva queda bien siguiendo el README. |
 | `venta_secuencia` | No está en `schema.sql` (la crea la migración `2026-09-21`). Ya documentado. |
 
 ### Estados definidos en más de un lugar

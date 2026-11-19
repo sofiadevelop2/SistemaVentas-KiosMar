@@ -9,7 +9,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 - Cada tanda: compila, corre la suite completa (H2 en memoria; los tests de pantalla con
   `xvfb-run`), se verifica contra MySQL/MariaDB real cuando toca la base, y termina con una
   checklist para que Sofia la pruebe en su PC antes de unirla a `main`.
-- Reglas de trabajo para la IA: `AGENTS.md`.
+- Reglas y convenciones del proyecto: `docs/CONVENCIONES.md`.
 
 ## Hitos por tema
 - **Arquitectura:** capas `ui → controller → service → dao → model`, más `ui/soporte`
@@ -79,12 +79,13 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
   - (hecho en la tanda 264) Historial de Caja en una sola consulta.
 
 ## Decisiones
-- Sofia decide y une a `main`. La IA trabaja solo en sus ramas `soso/...`.
+- Sofia decide y une a `main`. Cada tanda se trabaja en su rama `soso/tanda-N`.
 - La contraseña "admin" de la base de demo es a propósito para la presentación, no para
   producción.
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 310: las reglas del proyecto pasan a `docs/CONVENCIONES.md`; se quitan los archivos de configuración de herramientas.
 - 309: los intentos sin permiso quedan en Logs (Intento sin permiso: quién, qué permiso y el mensaje); navegando con los 3 roles no aparece ninguno.
 - 308: Logs: nombres claros (Cobro de fiado, Límite de fiado, Devolución de ítem...), el límite de fiado con antes → ahora y el cierre de sesión registrado; guion de la demo ajustado (no se cierra sesión con la caja abierta).
 - 307: guion de la demo (docs/GUION-DEMO.md): pasos con el número que tiene que dar cada uno, qué puede hacer cada rol y qué queda en Logs; las 17 pantallas abiertas con cada rol sin errores.
@@ -252,7 +253,7 @@ Se agrega una línea por tanda nueva.
 - 140: una sola caja abierta a la vez: migracion con indice UNIQUE (reproducido: 2 aperturas simultaneas dejaban 2 cajas abiertas); asentar y aplicarMovimiento dejan de ser publicos
 - 139: molde ListadoAbm y tabla del reporte de stock partidos; ya no quedan metodos de 80 lineas o mas (salvo la carga de datos demo)
 - 138: pantallas largas partidas (login, producto rapido, ficha de producto, historial de proveedor); executeLogin pasa a ingresar; capturas identicas pixel a pixel
-- 137: anular una venta con regla incumplida avisa como Atencion; se parten anularVenta, validarPrevioATransaccion, procesarVentaCompleta, autenticar, save de usuario y guardar de producto; AGENTS.md al dia
+- 137: anular una venta con regla incumplida avisa como Atencion; se parten anularVenta, validarPrevioATransaccion, procesarVentaCompleta, autenticar, save de usuario y guardar de producto; CONVENCIONES.md al dia
 - 136: ReporteDAO sin JDBC: caja, morosos y antiguedad del fiado con JPQL; reportes de ventas con em.createNativeQuery; README actualizado
 - 135: chequeos de historial (usuario, cliente, producto) y CUIT repetido pasan de SQL nativo a JPQL sobre las entidades
 - 134: venta_secuencia como entidad JPA (VentaSecuencia); VentaDAO numera con find + PESSIMISTIC_WRITE en vez de SQL nativo

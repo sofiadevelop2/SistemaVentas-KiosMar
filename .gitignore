@@ -18,10 +18,10 @@ replay_pid*.log
 *.iml
 .vscode/
 
-# Config local de herramientas de agente/IA - no es del proyecto
+# Config local de herramientas del editor - no es del proyecto
 .claude/
 
-# Logs de sesiones de herramientas de modernizacion (VS Code/Copilot AppMod, etc).
+# Logs de sesiones de herramientas de modernizacion (extensiones de VS Code).
 # Uno de estos logs llego a contener el comando que genero el hash BCrypt del
 # admin de prueba en texto plano (2026-09-20) - nunca deberian versionarse.
 .github/modernize/

@@ -79,7 +79,7 @@ de crear la FK.
 | F2B-08 | BAJA | CONFIRMADO | SIMPLE | `ventas.cliente_id` sin FK | Migración (la base de Sofia no tiene huérfanas) |
 | F6-02 (resto) | BAJA | CONFIRMADO | SIMPLE | 2 referencias rotas en `schema.sql` | Junto con la regeneración de F7-02 |
 | F6-03 | BAJA | CONFIRMADO | MEDIA | Largos de columna repetidos a mano | Opcional |
-| F4-01 | BAJA | CONFIRMADO | SIMPLE | La regla de capas de AGENTS.md no describe el sistema | Ajustar el texto |
+| F4-01 | BAJA | CONFIRMADO | SIMPLE | La regla de capas de CONVENCIONES.md no describe el sistema | Ajustar el texto |
 | F4-03 | BAJA | CONFIRMADO | SIMPLE | 4 consultas armadas fuera de su DAO | Opcional |
 | F4-04 | BAJA | CONFIRMADO | SIMPLE | 2 DAO repiten lo que hace `BaseDeDatos` | Opcional |
 | F4-05 | BAJA | CONFIRMADO | SIMPLE | Pantallas que buscan `MainWindow` con `instanceof` | Opcional |
@@ -133,7 +133,7 @@ En tandas de hasta 5 archivos de producción, cada una con su test y la suite en
 | — | Decisiones | F3-01, F3-02 | — | Antes de hacerlas, Sofia decide si vale la pena (§3 de la Fase 3) |
 | — | Al pasar | F2-03, F4-03…09, F6-03, F2-06, F5-05 | — | Solo cuando se modifique ese archivo por otro motivo |
 
-**Sobre la regla de `schema.sql`:** AGENTS.md dice que no se modifica, y que los cambios van en
+**Sobre la regla de `schema.sql`:** CONVENCIONES.md dice que no se modifica, y que los cambios van en
 migraciones. Regenerarlo (orden 5) sería una excepción explícita, y la decide Sofia.
 
 ## 5. Lo que no conviene tocar

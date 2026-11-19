@@ -124,7 +124,7 @@ detecta. En la PC del kiosco, la consecuencia es no poder vender.
 **Acción:** un test que arme una base con `schema.sql` y las migraciones, y arranque Hibernate con
 `validate`. Puede ser en MariaDB local, o en H2 si los scripts son compatibles; hoy no lo son del
 todo (por ejemplo, el `DELIMITER` de las migraciones). Si es caro, un paso manual en la checklist
-de cada tanda que toque una entidad. Es lo que hace hoy AGENTS.md ("toda migración se corre contra
+de cada tanda que toque una entidad. Es lo que hace hoy CONVENCIONES.md ("toda migración se corre contra
 una base de prueba real"), pero sin cubrir las entidades.
 
 ---
@@ -135,7 +135,7 @@ una base de prueba real"), pero sin cubrir las entidades.
 |---|---|---|
 | **El esquema sale de las entidades en H2 y de `schema.sql` + migraciones en MySQL** | F7-02: una entidad sin migración pasa los tests. | Por configuración |
 | **Collation** (`utf8mb4_spanish_ci` en MySQL; sensible a mayúsculas y acentos en H2) | F7-03: la búsqueda que no distingue mayúsculas ni acentos no se puede probar. | **Reproducido** |
-| **Consultas nativas de `ReporteDAO`** (DATE(), ROUND, subconsulta correlacionada) | Los 5 reportes de ventas no corren en la suite. Lo admite el README y se verifican a mano. | README y AGENTS.md |
+| **Consultas nativas de `ReporteDAO`** (DATE(), ROUND, subconsulta correlacionada) | Los 5 reportes de ventas no corren en la suite. Lo admite el README y se verifican a mano. | README y CONVENCIONES.md |
 | **Fracciones de segundo** (`timestamp` sin fracciones en MySQL; con fracciones en H2) | Un test en el borde de las 23:59:59 se comporta distinto (Fase 2, F2-06). | Por esquema |
 | **Restricciones** (H2 crea las FK desde los mapeos; en MySQL `ventas.cliente_id` no tiene FK, F2B-08) | Un test que borre un cliente con ventas por SQL directo falla en H2 y pasa en MySQL. | Por esquema |
 | **Bloqueos y deadlocks** (`PESSIMISTIC_WRITE`) | El orden de bloqueo que evita deadlocks se midió en MariaDB, no en la suite. | PROGRESO.md: "probada con hilos contra MariaDB" |
@@ -242,7 +242,7 @@ de datos y el ritmo de cambios de los últimos meses (tandas chicas de hasta 5 a
   usan y no trae `venta_secuencia` ni la caja única (Fase 6). Hasta que se regenere, una instalación
   nueva depende de seguir la tabla de migraciones del README.
 - **Reportes:** cualquier cambio en `ReporteDAO` se verifica a mano en MySQL.
-- **Mantenimiento por otra persona:** la convención y las reglas están en AGENTS.md y en la guía,
+- **Mantenimiento por otra persona:** la convención y las reglas están en CONVENCIONES.md y en la guía,
   pero el 53 % de cobertura por método y los 14 tests de pantalla hacen que cambiar algo fuera de
   venta, caja y compras dependa de probar a mano.
 - **Hibernate 5.6 y `javax.persistence`:** la rama actual de Hibernate es 6.x/7.x, con

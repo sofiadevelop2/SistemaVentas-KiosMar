@@ -80,7 +80,7 @@ ExportacionFrame exporta productos, ventas y fiados (con DNI y teléfono de los 
 ```
 
 **Problema:**
-- La regla del proyecto (AGENTS.md) es "permisos SOLO en service".
+- La regla del proyecto (CONVENCIONES.md) es "permisos SOLO en service".
 - Exportar es sacar datos personales de los clientes del sistema, y es la única operación sensible
   cuyo permiso vive en la pantalla y que, salvo el stock, no deja rastro.
 

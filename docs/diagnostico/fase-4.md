@@ -137,7 +137,7 @@ eliminarla**.
 | Campo | Contenido |
 |---|---|
 | **ID** | F4-01 |
-| **Archivo** | `AGENTS.md:4` ("CAPAS: ui -> controller -> service -> dao -> model"); `docs/GUIA-EXPOSICION.md` §1 |
+| **Archivo** | `docs/CONVENCIONES.md` (capas: ui → controller → service → dao → model); `docs/GUIA-EXPOSICION.md` §1 |
 | **Severidad** | BAJA |
 | **Confianza** | CONFIRMADO |
 | **Alcance** | SIMPLE (documentación) |

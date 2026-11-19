@@ -394,7 +394,7 @@ $ grep -rl "@Entity" src/main/java/com/kiosco/model | wc -l    → 21
   - **Resultado:** las 10 coincidencias con `;` son prosa (por ejemplo, `Venta.java:118`,
     `CajaMovimiento.java:44`). Hay 0 bloques `/*` de código.
 - **Sin hallazgos en TODO/FIXME/HACK/XXX.**
-  - **Comando:** `grep -rnE "\b(TODO|FIXME|HACK|XXX)\b" src database pom.xml README.md AGENTS.md`.
+  - **Comando:** `grep -rnE "\b(TODO|FIXME|HACK|XXX)\b" src database pom.xml README.md CONVENCIONES.md`.
   - **Resultado:** 1 coincidencia, que es la palabra "TODO" en mayúsculas dentro de una frase
     (`ProductoService.java:600`).
 - **Sin hallazgos en dependencias realmente sin uso, salvo F1-01.**
@@ -424,7 +424,7 @@ $ grep -rl "@Entity" src/main/java/com/kiosco/model | wc -l    → 21
   - `seed.sql` (usuarios y algunos datos) y `CargarDatosDemo` (un mes de operación) tienen
     propósitos distintos, documentados en `README.md:139` y `:215`.
 - **Sin hallazgos en referencias rotas en la documentación.**
-  - **Qué se buscó:** las clases entre backticks de README, AGENTS y GUIA contra `src`.
+  - **Qué se buscó:** las clases entre backticks de README, CONVENCIONES y GUIA contra `src`.
   - **Resultado:** solo aparecen `HeadlessException` (es del JDK) y `Nodo` (`GUIA-EXPOSICION.md:569-577`,
     un ejemplo de otra materia). Ambos son legítimos.
 
@@ -483,7 +483,7 @@ Ninguna en esta fase. Todo lo reportado se verificó con grep o ejecutando el c�
 | F1-11 | Pendiente: no es código huérfano, es una migración que falla | — |
 | F1-12 | Pendiente: es documentación de instalación (Fase 7) | — |
 | F1-13 | Corregido: comentarios del pom reescritos | tanda 243 |
-| F1-14 | Corregido a medias: el conteo de tests ya dice 344 en README, AGENTS y GUIA. "18 entidades" queda para la afirmación e | tanda 245 |
+| F1-14 | Corregido a medias: el conteo de tests ya dice 344 en README, CONVENCIONES y GUIA. "18 entidades" queda para la afirmación e | tanda 245 |
 
 **Detalle de F1-10:**
 - La migración se probó dos veces sobre una base nueva y sobre `kiosco_demo`.

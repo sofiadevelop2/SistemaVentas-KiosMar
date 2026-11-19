@@ -288,7 +288,7 @@ graph TD
 
 ## 6. Línea base: `mvn test`
 
-**Comando** (el que indica AGENTS.md para tener entorno gráfico):
+**Comando** (el que indica CONVENCIONES.md para tener entorno gráfico):
 ```
 time xvfb-run -a mvn test -Dkiosco.env=test
 ```
@@ -320,5 +320,5 @@ real 0m28.212s
 | 21 clases con `@Entity` (`grep -rl "@Entity" src/main/java/com/kiosco/model \| wc -l`) | "Las 18 entidades JPA…" (`README.md:118`) | Fase 2 / 6 (afirmación e) |
 | `java.sql` aparece en 18 DAOs, 13 services y 2 de infra. En dao, service e infra todos los imports son `java.sql.SQLException` (33 de 33, según `grep -rhn "^import java.sql"`). No hay imports de `Connection`, `PreparedStatement` ni `ResultSet` en esas capas. Falta buscar usos con nombre completo y `unwrap`/`doWork`. | "Todo acceso a datos va por EntityManager, sin JDBC a mano" | Fase 1 / 3 (afirmación a) |
 | El esquema de test sale de las entidades (`hbm2ddl=create`), no de `schema.sql` | "schema.sql + migraciones permiten instalar desde cero" | Fase 7 (afirmación f/g) |
-| `ui.soporte/UiErrores` importa `infra.HibernateUtil` | Capas `ui → controller → service → dao → model` (AGENTS.md) | Fase 4 |
-| `ui` importa `service` en 35 archivos y `controller` en 1 | Capas `ui → controller → service…` (AGENTS.md) | Fase 4 |
+| `ui.soporte/UiErrores` importa `infra.HibernateUtil` | Capas `ui → controller → service → dao → model` (CONVENCIONES.md) | Fase 4 |
+| `ui` importa `service` en 35 archivos y `controller` en 1 | Capas `ui → controller → service…` (CONVENCIONES.md) | Fase 4 |

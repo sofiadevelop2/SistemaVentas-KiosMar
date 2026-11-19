@@ -95,7 +95,7 @@
             H2 en modo MySQL, solo para tests de servicio/DAO. Las consultas
             nativas de ReporteDAO (sintaxis propia de MySQL) no están
             garantizadas en H2 y quedan fuera de esta suite: se verifican aparte
-            contra MySQL real (ver AGENTS.md). No se usa en producción:
+            contra MySQL real (ver CONVENCIONES.md). No se usa en producción:
             HibernateUtil solo la elige cuando corre con -Dkiosco.env=test.
         -->
         <dependency>
