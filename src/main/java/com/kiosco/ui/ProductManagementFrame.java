@@ -28,17 +28,15 @@ import javax.swing.table.TableRowSorter;
 
 
 /**
- * ABM del catálogo de productos. La pantalla común la arma {@link ListadoAbm}; acá va lo propio:
- * <ul>
- *   <li>Filtro por categoría, además de buscar por nombre o código de barras.</li>
- *   <li>Columnas con tipo real (precio, stock, vencimiento) para que se ordenen bien, y filas
- *       pintadas por alerta: vencido en rojo, por vencer (7 días) en amarillo y stock bajo en
- *       amarillo claro.</li>
- *   <li>Dos filtros rápidos que funcionan como interruptor ("Stock bajo (N)" y "Por vencer") y
- *       "Actualización Masiva" de precios ({@link PriceUpdateFrame}).</li>
- * </ul>
- * Alta y edición en {@link ProductoEditFrame}. Las reglas (permiso {@code PRODUCTOS_GESTION}, no
- * desactivar con stock, no eliminar con ventas o compras) las aplica {@link ProductoService}.
+ * ABM del catálogo de productos. La pantalla común la arma ListadoAbm; acá va lo propio:
+ * - Filtro por categoría, además de buscar por nombre o código de barras.
+ * - Columnas con tipo real (precio, stock, vencimiento) para que se ordenen bien, y filas
+ *   pintadas por alerta: vencido en rojo, por vencer (7 días) en amarillo y stock bajo en
+ *   amarillo claro.
+ * - Dos filtros rápidos que funcionan como interruptor ("Stock bajo (N)" y "Por vencer") y
+ *   "Actualización Masiva" de precios (PriceUpdateFrame).
+ * Alta y edición en ProductoEditFrame. Las reglas (permiso PRODUCTOS_GESTION, no
+ * desactivar con stock, no eliminar con ventas o compras) las aplica ProductoService.
  */
 public class ProductManagementFrame extends ListadoAbm<Producto> {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ProductManagementFrame.class);
@@ -72,10 +70,10 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     @Override protected int columnaEstado() { return 8; }
 
     /** El sorter elige el comparador según este tipo: tiene que ser el tipo REAL de cada valor. */
-    @Override protected Class<?> claseDeColumna(int c) {
-        if (c == VIS_PRECIO) return BigDecimal.class;
-        if (c == VIS_STOCK || c == VIS_MIN) return Integer.class;
-        if (c == VIS_VENC) return LocalDate.class;
+    @Override protected Class<?> claseDeColumna(int columna) {
+        if (columna == VIS_PRECIO) return BigDecimal.class;
+        if (columna == VIS_STOCK || columna == VIS_MIN) return Integer.class;
+        if (columna == VIS_VENC) return LocalDate.class;
         return Object.class;
     }
 
@@ -103,9 +101,9 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         btnPorVencer = accionDePantalla("Por vencer", () -> alternarFiltro(false));
         pintarFiltros();
         JButton btnMasiva = accionDePantalla("Actualización Masiva", () -> {
-            PriceUpdateFrame f = new PriceUpdateFrame(SwingUtilities.getWindowAncestor(this), usuarioActual);
-            f.setVisible(true);
-            if (f.isUpdated()) recargar();
+            PriceUpdateFrame ventana = new PriceUpdateFrame(SwingUtilities.getWindowAncestor(this), usuarioActual);
+            ventana.setVisible(true);
+            if (ventana.isUpdated()) recargar();
         });
         // El ajuste masivo de precios es solo del Administrador: sin el permiso, no aparece (R2-06).
         btnMasiva.setVisible(new UsuarioService()
@@ -122,22 +120,22 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         Categoria cat = (Categoria) cmbCategoria.getSelectedItem();
         List<Producto> lista = (cat != null && cat.getId() != 0)
             ? productoService.findByCategoria(cat.getId()) : productoService.findAll();
-        String t = texto.toLowerCase();
+        String buscado = texto.toLowerCase();
         return lista.stream()
-            .filter(p -> t.isEmpty() || p.getNombre().toLowerCase().contains(t)
-                || (p.getCodigoBarras() != null && p.getCodigoBarras().toLowerCase().contains(t)))
-            .filter(p -> mostrarInactivos || p.isActivo())
+            .filter(producto -> buscado.isEmpty() || producto.getNombre().toLowerCase().contains(buscado)
+                || (producto.getCodigoBarras() != null && producto.getCodigoBarras().toLowerCase().contains(buscado)))
+            .filter(producto -> mostrarInactivos || producto.isActivo())
             .collect(Collectors.toList());
     }
 
-    @Override protected Integer id(Producto p) { return p.getId(); }
-    @Override protected String nombre(Producto p) { return p.getNombre(); }
-    @Override protected boolean estaActivo(Producto p) { return p.isActivo(); }
+    @Override protected Integer id(Producto producto) { return producto.getId(); }
+    @Override protected String nombre(Producto producto) { return producto.getNombre(); }
+    @Override protected boolean estaActivo(Producto producto) { return producto.isActivo(); }
     /** El modelo guarda VALORES (BigDecimal, LocalDate); el formato lo ponen los renderers. */
-    @Override protected Object[] fila(Producto p) {
-        return new Object[]{p.getCodigoBarras(), p.getNombre(),
-            p.getNombreCategoria(), p.getNombreProveedor(),
-            p.getPrecioVenta(), p.getStockActual(), p.getStockMinimo(), p.getFechaVencimiento(), p.isActivo()};
+    @Override protected Object[] fila(Producto producto) {
+        return new Object[]{producto.getCodigoBarras(), producto.getNombre(),
+            producto.getNombreCategoria(), producto.getNombreProveedor(),
+            producto.getPrecioVenta(), producto.getStockActual(), producto.getStockMinimo(), producto.getFechaVencimiento(), producto.isActivo()};
     }
 
     /**
@@ -145,11 +143,11 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
      * si el stock está en o bajo el mínimo. El vencimiento tiene prioridad sobre el stock.
      */
     @Override
-    protected Color fondoDeFila(Producto p) {
-        LocalDate venc = p.getFechaVencimiento();
+    protected Color fondoDeFila(Producto producto) {
+        LocalDate venc = producto.getFechaVencimiento();
         if (venc != null && venc.isBefore(LocalDate.now())) return Theme.FILA_VENCIDA;
         if (venc != null && venc.isBefore(LocalDate.now().plusDays(7))) return Theme.FILA_POR_VENCER;
-        if (p.getStockActual() != null && p.getStockMinimo() != null && p.getStockActual() <= p.getStockMinimo())
+        if (producto.getStockActual() != null && producto.getStockMinimo() != null && producto.getStockActual() <= producto.getStockMinimo())
             return Theme.BADGE_WARNING_BG; // amarillo claro, igual que el botón "Stock bajo" y la celda
         return Theme.ROW_BACKGROUND;
     }
@@ -171,9 +169,9 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
 
     @Override
     protected void nuevo() {
-        ProductoEditFrame f = new ProductoEditFrame(SwingUtilities.getWindowAncestor(this), null, usuarioActual);
-        f.setCallback(new ProductoEditFrame.ProductoEditCallback() {
-            public void alGuardarProducto(Producto p) { recargar(); }
+        ProductoEditFrame ventana = new ProductoEditFrame(SwingUtilities.getWindowAncestor(this), null, usuarioActual);
+        ventana.setCallback(new ProductoEditFrame.ProductoEditCallback() {
+            public void alGuardarProducto(Producto producto) { recargar(); }
             public void alCrearCategoria() {
                 llenandoCombo = true;
                 cmbCategoria.removeAllItems();   // se vuelve a llenar en la próxima recarga
@@ -182,26 +180,26 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
             }
             public void alCrearProveedor() { }
         });
-        f.setVisible(true);
+        ventana.setVisible(true);
     }
 
     @Override
     protected void editar(Producto fila) throws SQLException {
-        Producto p = productoService.findById(fila.getId());
-        if (p == null) throw new IllegalStateException("No se encontró el producto.");
-        ProductoEditFrame f = new ProductoEditFrame(SwingUtilities.getWindowAncestor(this), p, usuarioActual);
-        f.setCallback(new ProductoEditFrame.ProductoEditCallback() {
-            public void alGuardarProducto(Producto pr) { recargar(); }
+        Producto producto = productoService.findById(fila.getId());
+        if (producto == null) throw new IllegalStateException("No se encontró el producto.");
+        ProductoEditFrame ventana = new ProductoEditFrame(SwingUtilities.getWindowAncestor(this), producto, usuarioActual);
+        ventana.setCallback(new ProductoEditFrame.ProductoEditCallback() {
+            public void alGuardarProducto(Producto guardado) { recargar(); }
             public void alCrearCategoria() { }
             public void alCrearProveedor() { }
         });
-        f.setVisible(true);
+        ventana.setVisible(true);
     }
 
     /** cambiarEstado aplica la regla "no se desactiva con stock" y lo audita como baja. */
-    @Override protected void desactivar(Producto p) throws SQLException { productoService.cambiarEstado(p.getId(), false, usuarioActual); }
-    @Override protected void reactivar(Producto p) throws SQLException { productoService.cambiarEstado(p.getId(), true, usuarioActual); }
-    @Override protected void eliminar(Producto p) throws SQLException { productoService.delete(p.getId(), usuarioActual); }
+    @Override protected void desactivar(Producto producto) throws SQLException { productoService.cambiarEstado(producto.getId(), false, usuarioActual); }
+    @Override protected void reactivar(Producto producto) throws SQLException { productoService.cambiarEstado(producto.getId(), true, usuarioActual); }
+    @Override protected void eliminar(Producto producto) throws SQLException { productoService.delete(producto.getId(), usuarioActual); }
 
     // ── Filtros rápidos y combo ──────────────────────────────────────────────
 
@@ -236,19 +234,19 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
             Theme.BADGE_DANGER_BG, Theme.BADGE_DANGER_TEXT, Theme.BADGE_DANGER_TEXT, Theme.TEXTO_SOBRE_OSCURO);
     }
 
-    private static void estiloFiltro(JButton b, boolean encendido,
+    private static void estiloFiltro(JButton boton, boolean encendido,
             Color fondoReposo, Color textoReposo, Color fondoEncendido, Color textoEncendido) {
-        b.setOpaque(true);
-        b.setBorderPainted(false);
-        b.setBackground(encendido ? fondoEncendido : fondoReposo);
-        b.setForeground(encendido ? textoEncendido : textoReposo);
+        boton.setOpaque(true);
+        boton.setBorderPainted(false);
+        boton.setBackground(encendido ? fondoEncendido : fondoReposo);
+        boton.setForeground(encendido ? textoEncendido : textoReposo);
     }
 
     /** "Stock bajo (N)": cuántos productos activos hay para reponer (no solo los de la pantalla). */
     private void actualizarContadorStockBajo() {
         try {
-            ProductoService.ResumenStock r = productoService.resumenStock();
-            btnStockBajo.setText(r.totalAReponer() == 0 ? "Stock bajo" : "Stock bajo (" + r.totalAReponer() + ")");
+            ProductoService.ResumenStock resumen = productoService.resumenStock();
+            btnStockBajo.setText(resumen.totalAReponer() == 0 ? "Stock bajo" : "Stock bajo (" + resumen.totalAReponer() + ")");
         } catch (Exception e) {
             log.warn("No se pudo calcular la alerta de stock bajo: {}", e.getMessage(), e);
         }
@@ -260,7 +258,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         try {
             Categoria todas = new Categoria(); todas.setId(0); todas.setNombre("Todas");
             cmbCategoria.addItem(todas);
-            for (Categoria c : productoService.findAllCategorias()) cmbCategoria.addItem(c);
+            for (Categoria categoria : productoService.findAllCategorias()) cmbCategoria.addItem(categoria);
         } finally {
             llenandoCombo = false;
         }
@@ -270,28 +268,28 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
 
     /** Precio como "$150,00" a la derecha. */
     private static final class MonedaRenderer extends DefaultTableCellRenderer {
-        @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
-            Component comp = super.getTableCellRendererComponent(t, v, s, f, r, c);
+        @Override public Component getTableCellRendererComponent(JTable tabla, Object valor, boolean seleccionado, boolean conFoco, int fila, int columna) {
+            Component comp = super.getTableCellRendererComponent(tabla, valor, seleccionado, conFoco, fila, columna);
             setHorizontalAlignment(SwingConstants.RIGHT);
-            setText(v instanceof BigDecimal ? Formato.moneda((BigDecimal) v) : "-");
+            setText(valor instanceof BigDecimal ? Formato.moneda((BigDecimal) valor) : "-");
             return comp;
         }
     }
 
     /** Stock centrado: rojo si no hay, amarillo si está en o bajo el mínimo (solo activos). */
     private final class StockRenderer extends DefaultTableCellRenderer {
-        @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
-            Component comp = super.getTableCellRendererComponent(t, v, sel, foc, r, c);
+        @Override public Component getTableCellRendererComponent(JTable tabla, Object valor, boolean sel, boolean foc, int fila, int columna) {
+            Component comp = super.getTableCellRendererComponent(tabla, valor, sel, foc, fila, columna);
             setHorizontalAlignment(SwingConstants.CENTER);
             if (sel) return comp;
             // El renderer se reusa en todas las filas: sin este reset, una alerta quedaría pegada.
             comp.setBackground(Theme.ROW_BACKGROUND);
             comp.setForeground(Theme.TEXT_PRIMARY);
-            Producto p = seleccionadoEnFila(t, r);
-            if (p != null && p.isActivo() && p.getStockActual() != null) {
-                if (p.getStockActual() <= 0) {
+            Producto producto = seleccionadoEnFila(tabla, fila);
+            if (producto != null && producto.isActivo() && producto.getStockActual() != null) {
+                if (producto.getStockActual() <= 0) {
                     comp.setBackground(Theme.BADGE_DANGER_BG); comp.setForeground(Theme.BADGE_DANGER_TEXT);
-                } else if (p.getStockMinimo() != null && p.getStockActual() <= p.getStockMinimo()) {
+                } else if (producto.getStockMinimo() != null && producto.getStockActual() <= producto.getStockMinimo()) {
                     comp.setBackground(Theme.BADGE_WARNING_BG); comp.setForeground(Theme.BADGE_WARNING_TEXT);
                 }
             }
@@ -302,15 +300,15 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     /** Fecha como dd/MM/yyyy ("-" si no tiene). */
     private static final class FechaRenderer extends DefaultTableCellRenderer {
         private final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
-            Component comp = super.getTableCellRendererComponent(t, v, s, f, r, c);
-            setText(v instanceof LocalDate ? ((LocalDate) v).format(fmt) : "-");
+        @Override public Component getTableCellRendererComponent(JTable tabla, Object valor, boolean seleccionado, boolean conFoco, int fila, int columna) {
+            Component comp = super.getTableCellRendererComponent(tabla, valor, seleccionado, conFoco, fila, columna);
+            setText(valor instanceof LocalDate ? ((LocalDate) valor).format(fmt) : "-");
             return comp;
         }
     }
 
     /** El producto de una fila de la vista (para los renderers). */
-    private Producto seleccionadoEnFila(JTable t, int filaVista) {
-        return itemDeFila(t.convertRowIndexToModel(filaVista));
+    private Producto seleccionadoEnFila(JTable tabla, int filaVista) {
+        return itemDeFila(tabla.convertRowIndexToModel(filaVista));
     }
 }

@@ -31,26 +31,24 @@ import javax.swing.plaf.basic.BasicInternalFrameUI;
 
 /**
  * Ventana principal de KiosMar (JFrame, la ventana de nivel superior de Swing). Es el "marco" del
- * sistema: una vez que el usuario ingresó por {@code LoginFrame}, todo el trabajo diario ocurre acá.
+ * sistema: una vez que el usuario ingresó por LoginFrame, todo el trabajo diario ocurre acá.
  *
- * <p>Qué ve el usuario: a la izquierda un menú lateral (sidebar) con su nombre y rol arriba, los
+ * Qué ve el usuario: a la izquierda un menú lateral (sidebar) con su nombre y rol arriba, los
  * grupos de pantallas en el medio y "Cerrar Sesión" abajo; a la derecha, el escritorio
- * ({@code JDesktopPane}), donde se muestra una sola pantalla interna a la vez (al abrir otra se
+ * (JDesktopPane), donde se muestra una sola pantalla interna a la vez (al abrir otra se
  * cierra la anterior y la nueva ocupa todo el espacio).
  *
- * <p>Reglas:
- * <ul>
- *   <li>Cada ítem del menú aparece solo si el usuario tiene el permiso de esa pantalla, y un grupo
- *       sin ítems no se muestra. Los atajos de teclado (F1, F2, Ctrl+Shift+L) tienen la misma guarda.</li>
- *   <li>Al abrirse arranca en el Punto de Venta; si la caja está cerrada ofrece abrirla.</li>
- *   <li>Cerrar sesión exige tener la caja cerrada; cerrar la aplicación (la X) no.</li>
- *   <li>Pasado el tiempo configurado sin actividad, se tapa la pantalla pidiendo la contraseña
- *       ({@code BloqueoInactividad}).</li>
- * </ul>
+ * Reglas:
+ * - Cada ítem del menú aparece solo si el usuario tiene el permiso de esa pantalla, y un grupo
+ *   sin ítems no se muestra. Los atajos de teclado (F1, F2, Ctrl+Shift+L) tienen la misma guarda.
+ * - Al abrirse arranca en el Punto de Venta; si la caja está cerrada ofrece abrirla.
+ * - Cerrar sesión exige tener la caja cerrada; cerrar la aplicación (la X) no.
+ * - Pasado el tiempo configurado sin actividad, se tapa la pantalla pidiendo la contraseña
+ *   (BloqueoInactividad).
  *
- * <p>Colabora con {@code CajaService} (estado de la caja), {@code UsuarioService} (verificar la
- * contraseña en el bloqueo y volver al login) y {@code SesionActual} (usuario logueado, que es
- * la fuente de verdad de la sesión). Los permisos se consultan con {@code UsuarioService.tienePermiso}.
+ * Colabora con CajaService (estado de la caja), UsuarioService (verificar la
+ * contraseña en el bloqueo y volver al login) y SesionActual (usuario logueado, que es
+ * la fuente de verdad de la sesión). Los permisos se consultan con UsuarioService.tienePermiso.
  */
 public class MainWindow extends JFrame {
 
@@ -121,8 +119,8 @@ public class MainWindow extends JFrame {
 
     /**
      * Configura la ventana: título con el nombre del usuario, tamaño inicial, cierre controlado y
-     * el escritorio. La X no cierra directamente ({@code DO_NOTHING_ON_CLOSE}): pasa por
-     * {@link #cerrarAplicacion()} para pedir confirmación. Al cerrarse la ventana se detiene el
+     * el escritorio. La X no cierra directamente (DO_NOTHING_ON_CLOSE): pasa por
+     * cerrarAplicacion() para pedir confirmación. Al cerrarse la ventana se detiene el
      * temporizador del bloqueo por inactividad.
      */
     private void construirPantalla() {
@@ -313,22 +311,22 @@ public class MainWindow extends JFrame {
      * se ve igual en cualquier PC, aunque la fuente no tenga el símbolo ☰.
      */
     private JButton crearBotonMenu(String ayuda) {
-        JButton b = new JButton(new Icon() {
+        JButton boton = new JButton(new Icon() {
             public int getIconWidth()  { return 16; }
             public int getIconHeight() { return 14; }
-            public void paintIcon(Component c, Graphics g, int x, int y) {
+            public void paintIcon(Component componente, Graphics g, int x, int y) {
                 g.setColor(Theme.TEXT_SECONDARY);
                 for (int i = 0; i < 3; i++) g.fillRect(x, y + 1 + i * 5, 16, 2);
             }
         });
-        b.setToolTipText(ayuda);
-        b.getAccessibleContext().setAccessibleName(ayuda);
-        b.setFocusPainted(false);
-        b.setContentAreaFilled(false);
-        b.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.addActionListener(e -> alternarMenuLateral());
-        return b;
+        boton.setToolTipText(ayuda);
+        boton.getAccessibleContext().setAccessibleName(ayuda);
+        boton.setFocusPainted(false);
+        boton.setContentAreaFilled(false);
+        boton.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        boton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        boton.addActionListener(e -> alternarMenuLateral());
+        return boton;
     }
 
     /** Tarjeta con nombre y rol del usuario logueado, arriba del todo del sidebar. */
@@ -436,11 +434,11 @@ public class MainWindow extends JFrame {
      * Un ítem de navegación del sidebar.
      *
      * @param atajo texto del atajo de teclado a mostrar a la derecha (ej. "F1"), o
-     *              null si no tiene. El registro real de la tecla lo hace
-     *              construirAtajosTeclado() aparte — esto es solo la etiqueta visual.
+     * null si no tiene. El registro real de la tecla lo hace
+     * construirAtajosTeclado() aparte — esto es solo la etiqueta visual.
      * @param marcarActivoAlInicio si hay que dejarlo resaltado
-     *              apenas se arma el sidebar (Punto de Venta: es la pantalla
-     *              con la que arranca la ventana).
+     * apenas se arma el sidebar (Punto de Venta: es la pantalla
+     * con la que arranca la ventana).
      */
     private JButton crearItem(String texto, String atajo, Runnable accion, boolean marcarActivoAlInicio) {
         // El atajo (F1/F2) va DENTRO del mismo HTML del texto del botón, como
@@ -554,22 +552,22 @@ public class MainWindow extends JFrame {
      */
     private void construirAtajosTeclado() {
         JRootPane root = getRootPane();
-        InputMap im = root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
-        ActionMap am = root.getActionMap();
+        InputMap teclas = root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap acciones = root.getActionMap();
 
         for (Modulo modulo : Modulo.values()) {
             if (modulo.getAtajo() == null || !tienePermiso(modulo.getPermiso())) continue;
-            im.put(KeyStroke.getKeyStroke(modulo.getAtajo()), "kiosco." + modulo.name());
-            am.put("kiosco." + modulo.name(), new AbstractAction() {
+            teclas.put(KeyStroke.getKeyStroke(modulo.getAtajo()), "kiosco." + modulo.name());
+            acciones.put("kiosco." + modulo.name(), new AbstractAction() {
                 public void actionPerformed(ActionEvent e) { abrir(modulo); }
             });
         }
-        im.put(KeyStroke.getKeyStroke("ctrl B"), "kiosco.menuLateral");
-        am.put("kiosco.menuLateral", new AbstractAction() {
+        teclas.put(KeyStroke.getKeyStroke("ctrl B"), "kiosco.menuLateral");
+        acciones.put("kiosco.menuLateral", new AbstractAction() {
             public void actionPerformed(ActionEvent e) { alternarMenuLateral(); }
         });
-        im.put(KeyStroke.getKeyStroke("ctrl shift L"), "kiosco.cerrarSesion");
-        am.put("kiosco.cerrarSesion", new AbstractAction() {
+        teclas.put(KeyStroke.getKeyStroke("ctrl shift L"), "kiosco.cerrarSesion");
+        acciones.put("kiosco.cerrarSesion", new AbstractAction() {
             public void actionPerformed(ActionEvent e) { cerrarSesion(); }
         });
     }
@@ -634,16 +632,16 @@ public class MainWindow extends JFrame {
     /**
      * Muestra una pantalla en el escritorio, reemplazando a la que estaba abierta.
      *
-     * <p>Pasos: 1) cerrar las pantallas abiertas (siempre hay una sola); 2) quitarle los botones y
+     * Pasos: 1) cerrar las pantallas abiertas (siempre hay una sola); 2) quitarle los botones y
      * la barra de título y agregarle un encabezado con el nombre del módulo; 3) aplicar el tema
      * visual, la tipografía y la accesibilidad (etiquetas asociadas a sus campos); 4) ajustarla al
      * tamaño del escritorio, mostrarla y darle el foco.
      */
     private void abrirInternalFrame(JInternalFrame frame) {
         // Una sola pantalla a la vez: al abrir una nueva se cierra la anterior.
-        for (JInternalFrame f : desktopPane.getAllFrames()) {
+        for (JInternalFrame ventana : desktopPane.getAllFrames()) {
             try {
-                f.dispose();
+                ventana.dispose();
             } catch (Exception ignored) {
             }
         }
@@ -666,8 +664,8 @@ public class MainWindow extends JFrame {
      * Hace que una ventana interna se vea como una pantalla completa: le agrega un encabezado con
      * el nombre del módulo y le quita botones de cerrar, minimizar y maximizar, borde y barra de
      * título. El encabezado se agrega una sola vez (se marca con la propiedad
-     * {@code kiosco.headerWrapped}). El nombre sale de la propiedad {@code kiosco.modulo} de la
-     * ventana (la pone {@link #abrir(Modulo)}) o, si no tiene, de su título.
+     * kiosco.headerWrapped). El nombre sale de la propiedad kiosco.modulo de la
+     * ventana (la pone abrir(Modulo)) o, si no tiene, de su título.
      */
     private void configurarComoVistaPrincipal(JInternalFrame frame) {
         if (!Boolean.TRUE.equals(frame.getClientProperty("kiosco.headerWrapped"))) {
@@ -698,9 +696,9 @@ public class MainWindow extends JFrame {
         frame.setBorder(null);
         // Intentar quitar la barra de título de forma segura
         try {
-            BasicInternalFrameUI ui = (BasicInternalFrameUI) frame.getUI();
-            if (ui != null) {
-                ui.setNorthPane(null);
+            BasicInternalFrameUI decoracion = (BasicInternalFrameUI) frame.getUI();
+            if (decoracion != null) {
+                decoracion.setNorthPane(null);
             }
         } catch (Exception ex) {
             // Si falla, solo quitamos borde y dejamos sin título
@@ -751,7 +749,7 @@ public class MainWindow extends JFrame {
     /**
      * Cierra la sesión del usuario (botón "Cerrar Sesión" o Ctrl+Shift+L) y vuelve al login.
      *
-     * <p>Regla de negocio: no se permite si hay un turno de caja abierto, para que el cambio de
+     * Regla de negocio: no se permite si hay un turno de caja abierto, para que el cambio de
      * turno siempre pase por el cierre con arqueo (contar el efectivo y compararlo con lo esperado).
      * Si no se puede consultar el estado de la caja, tampoco se cierra la sesión.
      */

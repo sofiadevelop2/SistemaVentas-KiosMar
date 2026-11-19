@@ -46,26 +46,24 @@ import javax.swing.table.DefaultTableModel;
  * Reporte de stock: tabla filtrable por texto, categoría y estado de stock
  * (agotado, bajo, normal, etc.), con exportación a CSV y TXT (el TXT incluye las estadísticas).
  *
- * <ul>
- *   <li>Qué muestra: una fila por producto con código, categoría, stock actual, mínimo y
- *       máximo, precio de venta, valor total (precio de venta x stock actual), fecha de
- *       vencimiento y un estado calculado.</li>
- *   <li>Estado de cada producto, en este orden de prioridad: SIN STOCK (stock cero),
- *       VENCIDO, POR VENCER (vence en menos de 7 días), STOCK BAJO (el producto controla
- *       stock y su stock actual es menor o igual al mínimo) y NORMAL. Las reglas de vencido, por vencer y stock bajo
- *       viven en {@code Producto}; esta pantalla solo las consulta.</li>
- *   <li>Filtros: texto (nombre o código de barras), categoría y cuatro casillas de estado.
- *       Todos se combinan con "y": un producto debe cumplir todos los filtros activos.
- *       Se aplican en memoria sobre la lista completa que devuelve
- *       {@code ProductoService.findAll()}, y se recalculan al tocar cualquier control.</li>
- *   <li>Estadísticas al pie: cantidad de productos que se ven, valor total del stock
- *       visible y cantidad de "alertas" (todo lo que no está en estado NORMAL).</li>
- *   <li>Exportación: CSV (con {@code CsvUtil}, para abrir en planillas) y TXT (texto con
- *       columnas alineadas). Ambas salen de lo que muestra la tabla en ese momento y dejan
- *       un registro en la auditoría (quién exportó y qué).</li>
- *   <li>No tiene su propio permiso: {@code ReportesFrame} la incluye como pestaña
- *       "Stock", y a esa pantalla se entra con el permiso {@code REPORTES_VER}.</li>
- * </ul>
+ * - Qué muestra: una fila por producto con código, categoría, stock actual, mínimo y
+ *   máximo, precio de venta, valor total (precio de venta x stock actual), fecha de
+ *   vencimiento y un estado calculado.
+ * - Estado de cada producto, en este orden de prioridad: SIN STOCK (stock cero),
+ *   VENCIDO, POR VENCER (vence en menos de 7 días), STOCK BAJO (el producto controla
+ *   stock y su stock actual es menor o igual al mínimo) y NORMAL. Las reglas de vencido, por vencer y stock bajo
+ *   viven en Producto; esta pantalla solo las consulta.
+ * - Filtros: texto (nombre o código de barras), categoría y cuatro casillas de estado.
+ *   Todos se combinan con "y": un producto debe cumplir todos los filtros activos.
+ *   Se aplican en memoria sobre la lista completa que devuelve
+ *   ProductoService.findAll(), y se recalculan al tocar cualquier control.
+ * - Estadísticas al pie: cantidad de productos que se ven, valor total del stock
+ *   visible y cantidad de "alertas" (todo lo que no está en estado NORMAL).
+ * - Exportación: CSV (con CsvUtil, para abrir en planillas) y TXT (texto con
+ *   columnas alineadas). Ambas salen de lo que muestra la tabla en ese momento y dejan
+ *   un registro en la auditoría (quién exportó y qué).
+ * - No tiene su propio permiso: ReportesFrame la incluye como pestaña
+ *   "Stock", y a esa pantalla se entra con el permiso REPORTES_VER.
  *
  * CSV (valores separados por comas o punto y coma) es el formato de texto que abren las
  * planillas de cálculo. Esta pantalla solo habla con los services; no accede a la base
@@ -325,15 +323,13 @@ public class ReporteStockFrame extends JInternalFrame {
     /**
      * Vuelve a llenar la tabla con los productos que cumplen los filtros actuales.
      *
-     * <ol>
-     *   <li>Vacía la tabla.</li>
-     *   <li>Pide todos los productos al service y descarta los que no pasan
-     *       {@link #cumpleFiltros(Producto)}.</li>
-     *   <li>Por cada uno arma la fila: categoría y vencimiento como texto (vacío si no
-     *       tiene), estado calculado y valor total = precio de venta x stock actual.
-     *       Se usa {@code BigDecimal} para el dinero porque no pierde centavos por
-     *       redondeo, a diferencia de {@code double}.</li>
-     * </ol>
+     * - Vacía la tabla.
+     * - Pide todos los productos al service y descarta los que no pasan
+     *   cumpleFiltros(Producto).
+     * - Por cada uno arma la fila: categoría y vencimiento como texto (vacío si no
+     *   tiene), estado calculado y valor total = precio de venta x stock actual.
+     *   Se usa BigDecimal para el dinero porque no pierde centavos por
+     *   redondeo, a diferencia de double.
      * Si falla la lectura de la base se informa al usuario con un mensaje de error.
      */
     private void cargarDatos() {
@@ -376,13 +372,11 @@ public class ReporteStockFrame extends JInternalFrame {
     /**
      * Decide si un producto se muestra, según los filtros de la pantalla.
      * Los filtros se combinan con "y": basta que uno falle para ocultarlo.
-     * <ul>
-     *   <li>Texto: coincide si está contenido en el nombre o en el código de barras, sin
-     *       distinguir mayúsculas.</li>
-     *   <li>Categoría: si no es "Todas", el producto debe tener esa categoría.</li>
-     *   <li>Stock bajo, vencidos y por vencer: usan las reglas de {@code Producto}.</li>
-     *   <li>Sin stock: stock actual igual a cero (o menor).</li>
-     * </ul>
+     * - Texto: coincide si está contenido en el nombre o en el código de barras, sin
+     *   distinguir mayúsculas.
+     * - Categoría: si no es "Todas", el producto debe tener esa categoría.
+     * - Stock bajo, vencidos y por vencer: usan las reglas de Producto.
+     * - Sin stock: stock actual igual a cero (o menor).
      */
     private boolean cumpleFiltros(Producto producto) {
         // Filtro de búsqueda
@@ -486,7 +480,7 @@ public class ReporteStockFrame extends JInternalFrame {
 
     /**
      * Pregunta el permiso REPORTES_EXPORTAR antes de abrir el selector de archivo, para no
-     * hacer elegir un destino en vano. {@code ReporteService.exportar} lo vuelve a exigir.
+     * hacer elegir un destino en vano. ReporteService.exportar lo vuelve a exigir.
      */
     private boolean puedeExportar() {
         try {
@@ -501,11 +495,9 @@ public class ReporteStockFrame extends JInternalFrame {
     /**
      * Exporta a CSV las filas que se ven en la tabla.
      *
-     * <ol>
-     *   <li>Pide al usuario dónde guardar el archivo (nombre sugerido con fecha y hora).</li>
-     *   <li>Arma el texto con encabezado y una línea por fila del modelo.</li>
-     *   <li>Lo escribe y registra la acción {@code EXPORTAR_REPORTE_STOCK_CSV} en la auditoría.</li>
-     * </ol>
+     * - Pide al usuario dónde guardar el archivo (nombre sugerido con fecha y hora).
+     * - Arma el texto con encabezado y una línea por fila del modelo.
+     * - Lo escribe y registra la acción EXPORTAR_REPORTE_STOCK_CSV en la auditoría.
      * Si se cancela el selector de archivos no se hace nada. Si falla la escritura se
      * informa el error.
      */
@@ -547,8 +539,8 @@ public class ReporteStockFrame extends JInternalFrame {
      * aplicados y las estadísticas, y luego una línea por fila con columnas alineadas
      * por ancho fijo.
      *
-     * Los importes salen del modelo como {@code BigDecimal} (sin formato) y se imprimen con
-     * dos decimales. Registra la acción {@code EXPORTAR_REPORTE_STOCK_TXT} en la
+     * Los importes salen del modelo como BigDecimal (sin formato) y se imprimen con
+     * dos decimales. Registra la acción EXPORTAR_REPORTE_STOCK_TXT en la
      * auditoría, con el nombre del archivo. Si se cancela el selector no se hace nada.
      */
     private void exportarTXT() {

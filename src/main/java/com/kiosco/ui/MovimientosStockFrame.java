@@ -43,23 +43,23 @@ import javax.swing.table.DefaultTableModel;
  * Consulta del historial de movimientos de stock (entradas/salidas) por producto,
  * con filtros por texto de producto, tipo y rango de fechas.
  *
- * <p>Para qué sirve: cada vez que el stock de un producto cambia (compra recibida, compra
+ * Para qué sirve: cada vez que el stock de un producto cambia (compra recibida, compra
  * cancelada, ajuste manual de stock) queda un registro con la cantidad, el stock anterior y el nuevo.
  * Esta pantalla permite revisar ese rastro, por ejemplo para entender por qué un producto tiene
  * menos unidades de las esperadas. Es solo de consulta: no modifica stock.
  *
- * <p>Qué ve el usuario: una tabla con Fecha, Producto, Tipo ("Entrada" en verde, "Salida" en rojo),
+ * Qué ve el usuario: una tabla con Fecha, Producto, Tipo ("Entrada" en verde, "Salida" en rojo),
  * Cantidad, Stock anterior y nuevo, Motivo (por ejemplo "Compra #40") y Usuario. Si el
  * movimiento nació de una compra, el botón "Ver Comprobante" (o doble clic en la fila) abre el
  * detalle de esa compra.
  *
- * <p>Cómo filtra: el rango de fechas (por defecto, el último mes) se aplica en la consulta a
+ * Cómo filtra: el rango de fechas (por defecto, el último mes) se aplica en la consulta a
  * la base para no traer todo el historial a memoria; el texto de producto y el tipo se aplican
- * después, sobre lo ya cargado. El menú de {@code MainWindow} muestra esta pantalla a quien tiene el
- * permiso {@code PRODUCTOS_STOCK}.
+ * después, sobre lo ya cargado. El menú de MainWindow muestra esta pantalla a quien tiene el
+ * permiso PRODUCTOS_STOCK.
  *
- * <p>Colabora con {@code ProductoService} (movimientos) y {@code CompraService} (compra de origen).
- * Es un {@code JInternalFrame}: una ventana interna dentro del escritorio de {@code MainWindow}.
+ * Colabora con ProductoService (movimientos) y CompraService (compra de origen).
+ * Es un JInternalFrame: una ventana interna dentro del escritorio de MainWindow.
  */
 public class MovimientosStockFrame extends JInternalFrame {
 
@@ -129,9 +129,9 @@ public class MovimientosStockFrame extends JInternalFrame {
         txtProducto = new JTextField(20);
         cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoStock.ENTRADA, TipoMovimientoStock.SALIDA});
         cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
-            @Override public Component getListCellRendererComponent(javax.swing.JList<?> l, Object v, int i, boolean s, boolean f) {
+            @Override public Component getListCellRendererComponent(javax.swing.JList<?> lista, Object valor, int i, boolean seleccionado, boolean conFoco) {
                 // "ENTRADA" -> "Entrada": el código queda en el combo, se muestra con mayúscula inicial.
-                return super.getListCellRendererComponent(l, Theme.textoDeEstado(String.valueOf(v)), i, s, f);
+                return super.getListCellRendererComponent(lista, Theme.textoDeEstado(String.valueOf(valor)), i, seleccionado, conFoco);
             }
         });
         spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
@@ -151,7 +151,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         // --- Tabla ---
         model = new DefaultTableModel(
             new String[]{"Fecha", "Producto", "Tipo", "Cantidad", "Stock Ant.", "Stock Nuevo", "Motivo", "Usuario", "Origen"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
         tabla = new JTable(model);
         tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -161,8 +161,8 @@ public class MovimientosStockFrame extends JInternalFrame {
         // ("AJUSTE MANUAL / EDICIÓN DE PRODUCTO") no entran en el ancho de la columna y se
         // cortarían con puntos suspensivos; el largo depende de lo que se haya tipeado.
         DefaultTableCellRenderer conTooltip = new TextoConTooltipRenderer();
-        for (int c : new int[]{COL_PRODUCTO, COL_MOTIVO, COL_USUARIO}) {
-            tabla.getColumnModel().getColumn(c).setCellRenderer(conTooltip);
+        for (int columna : new int[]{COL_PRODUCTO, COL_MOTIVO, COL_USUARIO}) {
+            tabla.getColumnModel().getColumn(columna).setCellRenderer(conTooltip);
         }
         // "Origen" repite lo que ya dice "Motivo" ("Venta V-00001086"): se saca de la vista (sigue
         // en el modelo) y ese ancho se le da a Producto y Motivo, para que no se corten.
@@ -222,7 +222,7 @@ public class MovimientosStockFrame extends JInternalFrame {
     /**
      * Consulta los movimientos del rango de fechas elegido y refresca la tabla.
      *
-     * <p>El rango va de las 00:00 del día "desde" a las 23:59:59 del día "hasta", de modo que ambos
+     * El rango va de las 00:00 del día "desde" a las 23:59:59 del día "hasta", de modo que ambos
      * días entran completos. Cualquier error de lectura se informa con el mensaje estándar de carga.
      */
     private void cargarDatos() {
@@ -244,7 +244,7 @@ public class MovimientosStockFrame extends JInternalFrame {
 
     /**
      * El movimiento de la fila elegida, o null si no hay ninguna. Convierte el índice de la fila de
-     * la vista al del modelo, y de ahí busca en {@code filasVisibles}, que lleva el mismo orden que la tabla.
+     * la vista al del modelo, y de ahí busca en filasVisibles, que lleva el mismo orden que la tabla.
      */
     private MovimientoStock movimientoConReferencia() {
         int row = tabla.getSelectedRow();
@@ -260,27 +260,27 @@ public class MovimientosStockFrame extends JInternalFrame {
      * manuales y otros movimientos no tienen documento detrás.
      */
     private MovimientoStock movimientoSeleccionado() {
-        MovimientoStock m = movimientoConReferencia();
-        if (m == null) return null;
-        boolean esCompra = ReferenciaTipo.COMPRA.equals(m.getReferenciaTipo())
-                        || ReferenciaTipo.COMPRA_CANCELADA.equals(m.getReferenciaTipo());
-        return (esCompra && m.getReferenciaId() != null) ? m : null;
+        MovimientoStock movimiento = movimientoConReferencia();
+        if (movimiento == null) return null;
+        boolean esCompra = ReferenciaTipo.COMPRA.equals(movimiento.getReferenciaTipo())
+                        || ReferenciaTipo.COMPRA_CANCELADA.equals(movimiento.getReferenciaTipo());
+        return (esCompra && movimiento.getReferenciaId() != null) ? movimiento : null;
     }
 
     /**
      * Abre la compra que originó el movimiento, con DetalleCompraDialog: el mismo cuadro que abre
      * "Ver Detalle" en el Historial de Compras.
      *
-     * <p>Si la compra ya no existe en la base se avisa con un mensaje; si falla la lectura se
+     * Si la compra ya no existe en la base se avisa con un mensaje; si falla la lectura se
      * informa el error. No hace nada si la fila elegida no tiene comprobante.
      */
     private void abrirComprobante() {
-        MovimientoStock m = movimientoSeleccionado();
-        if (m == null) return;
+        MovimientoStock movimiento = movimientoSeleccionado();
+        if (movimiento == null) return;
         try {
-            Compra compra = compraService.findById(m.getReferenciaId());
+            Compra compra = compraService.findById(movimiento.getReferenciaId());
             if (compra == null) {
-                Avisos.advertencia(this, "La compra #" + m.getReferenciaId() + " ya no existe.");
+                Avisos.advertencia(this, "La compra #" + movimiento.getReferenciaId() + " ya no existe.");
                 return;
             }
             new DetalleCompraDialog(SwingUtilities.getWindowAncestor(this), compra).setVisible(true);
@@ -292,7 +292,7 @@ public class MovimientosStockFrame extends JInternalFrame {
     /**
      * Vuelve a llenar la tabla con los movimientos ya cargados, aplicando el texto de producto
      * (sin distinguir mayúsculas ni acentos) y el tipo. No consulta la base: trabaja sobre
-     * {@code movimientos}. Cada fila agregada a la tabla también se agrega a {@code filasVisibles}
+     * movimientos. Cada fila agregada a la tabla también se agrega a filasVisibles
      * para poder recuperar el movimiento completo desde la fila elegida.
      */
     /**
@@ -312,29 +312,29 @@ public class MovimientosStockFrame extends JInternalFrame {
         String texto = sinAcentos(txtProducto.getText().trim());
         String tipoSel = (String) cmbTipo.getSelectedItem();
 
-        for (MovimientoStock m : movimientos) {
-            String prodNom = (m.getProducto() != null && m.getProducto().getNombre() != null)
-                ? m.getProducto().getNombre() : "";
+        for (MovimientoStock movimiento : movimientos) {
+            String prodNom = (movimiento.getProducto() != null && movimiento.getProducto().getNombre() != null)
+                ? movimiento.getProducto().getNombre() : "";
             if (!texto.isEmpty() && !sinAcentos(prodNom).contains(texto)) continue;
 
-            if (tipoSel != null && !"Todos".equals(tipoSel) && !tipoSel.equals(m.getTipoMovimiento())) continue;
+            if (tipoSel != null && !"Todos".equals(tipoSel) && !tipoSel.equals(movimiento.getTipoMovimiento())) continue;
 
 
-            String usuario = (m.getUsuario() != null && m.getUsuario().getNombreCompleto() != null)
-                ? m.getUsuario().getNombreCompleto() : "-";
+            String usuario = (movimiento.getUsuario() != null && movimiento.getUsuario().getNombreCompleto() != null)
+                ? movimiento.getUsuario().getNombreCompleto() : "-";
 
             model.addRow(new Object[]{
-                m.getFechaMovimiento() != null ? m.getFechaMovimiento().format(DTF) : "",
+                movimiento.getFechaMovimiento() != null ? movimiento.getFechaMovimiento().format(DTF) : "",
                 prodNom,
-                m.getTipoMovimiento(),
-                m.getCantidad(),
-                m.getStockAnterior(),
-                m.getStockNuevo(),
-                m.getMotivo() != null ? m.getMotivo() : "",
+                movimiento.getTipoMovimiento(),
+                movimiento.getCantidad(),
+                movimiento.getStockAnterior(),
+                movimiento.getStockNuevo(),
+                movimiento.getMotivo() != null ? movimiento.getMotivo() : "",
                 usuario,
-                origen(m)
+                origen(movimiento)
             });
-            filasVisibles.add(m);
+            filasVisibles.add(movimiento);
         }
         actualizarBotonComprobante();
     }
@@ -344,10 +344,10 @@ public class MovimientosStockFrame extends JInternalFrame {
      * dice de qué clase de operación vino el movimiento; el número dice cuál, que es lo que permite
      * ubicar el comprobante. Devuelve "-" si el movimiento no tiene referencia (por ejemplo, algunos ajustes).
      */
-    private String origen(MovimientoStock m) {
-        String tipo = m.getReferenciaTipo();
+    private String origen(MovimientoStock movimiento) {
+        String tipo = movimiento.getReferenciaTipo();
         if (tipo == null || tipo.isBlank()) return "-";
-        return m.getReferenciaId() != null ? tipo + " #" + m.getReferenciaId() : tipo;
+        return movimiento.getReferenciaId() != null ? tipo + " #" + movimiento.getReferenciaId() : tipo;
     }
 
     /**
@@ -357,30 +357,30 @@ public class MovimientosStockFrame extends JInternalFrame {
      */
     private class TextoConTooltipRenderer extends DefaultTableCellRenderer {
         @Override
-        public Component getTableCellRendererComponent(JTable t, Object value, boolean sel,
+        public Component getTableCellRendererComponent(JTable tabla, Object value, boolean sel,
                 boolean foc, int row, int col) {
-            Component c = super.getTableCellRendererComponent(t, value, sel, foc, row, col);
+            Component componente = super.getTableCellRendererComponent(tabla, value, sel, foc, row, col);
             String texto = value != null ? value.toString() : "";
             setToolTipText(texto.isBlank() || "-".equals(texto) ? null : texto);
-            return c;
+            return componente;
         }
     }
 
     /** Escribe el Tipo con mayúscula inicial y en color: "Entrada" verde, "Salida" rojo. */
     private class TipoRenderer extends DefaultTableCellRenderer {
         @Override
-        public Component getTableCellRendererComponent(JTable t, Object value, boolean sel,
+        public Component getTableCellRendererComponent(JTable tabla, Object value, boolean sel,
                 boolean foc, int row, int col) {
-            Component c = super.getTableCellRendererComponent(t, value, sel, foc, row, col);
+            Component componente = super.getTableCellRendererComponent(tabla, value, sel, foc, row, col);
             setHorizontalAlignment(SwingConstants.CENTER);
             setText(Theme.textoDeEstado(String.valueOf(value))); // "ENTRADA" -> "Entrada"
             if (!sel) {
                 String tipo = String.valueOf(value);
-                if (TipoMovimientoStock.ENTRADA.equals(tipo)) c.setForeground(Theme.TEXT_OK);
-                else if (TipoMovimientoStock.SALIDA.equals(tipo)) c.setForeground(Theme.TEXT_DANGER);
-                else c.setForeground(Theme.TEXT_PRIMARY);
+                if (TipoMovimientoStock.ENTRADA.equals(tipo)) componente.setForeground(Theme.TEXT_OK);
+                else if (TipoMovimientoStock.SALIDA.equals(tipo)) componente.setForeground(Theme.TEXT_DANGER);
+                else componente.setForeground(Theme.TEXT_PRIMARY);
             }
-            return c;
+            return componente;
         }
     }
 }

@@ -17,11 +17,11 @@ import javax.swing.*;
 
 
 /**
- * ABM de usuarios del sistema. La pantalla la arma {@link ListadoAbm}; acá va lo propio: columnas
- * (usuario, rol, nombre, email, estado), el diálogo {@link UsuarioDialog} y "Reset Pass", que
+ * ABM de usuarios del sistema. La pantalla la arma ListadoAbm; acá va lo propio: columnas
+ * (usuario, rol, nombre, email, estado), el diálogo UsuarioDialog y "Reset Pass", que
  * genera una contraseña temporal y la muestra una sola vez.
- * <p>
- * Reglas (las aplica {@link UsuarioService}, con el permiso {@code USUARIOS_GESTION}): nadie se
+ *
+ * Reglas (las aplica UsuarioService, con el permiso USUARIOS_GESTION): nadie se
  * cambia su propio rol ni se elimina a sí mismo, no se elimina a quien tiene historial (ventas,
  * caja o auditoría), y las contraseñas siguen la política. Desactivar es una baja lógica: el
  * usuario no puede entrar pero conserva su historial.
@@ -48,15 +48,15 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     @Override
     protected List<Usuario> buscar(String texto, boolean mostrarInactivos) throws SQLException {
         List<Usuario> lista = texto.isEmpty() ? usuarioService.findAll() : usuarioService.findByFiltro(texto);
-        return lista.stream().filter(u -> mostrarInactivos || u.isActivo()).collect(Collectors.toList());
+        return lista.stream().filter(usuario -> mostrarInactivos || usuario.isActivo()).collect(Collectors.toList());
     }
 
-    @Override protected Integer id(Usuario u) { return u.getId(); }
-    @Override protected String nombre(Usuario u) { return u.getUsername(); }
-    @Override protected boolean estaActivo(Usuario u) { return u.isActivo(); }
-    @Override protected Object[] fila(Usuario u) {
-        return new Object[]{u.getUsername(), u.getRol().getNombre(),
-            u.getNombreCompleto(), u.getEmail(), u.isActivo()};
+    @Override protected Integer id(Usuario usuario) { return usuario.getId(); }
+    @Override protected String nombre(Usuario usuario) { return usuario.getUsername(); }
+    @Override protected boolean estaActivo(Usuario usuario) { return usuario.isActivo(); }
+    @Override protected Object[] fila(Usuario usuario) {
+        return new Object[]{usuario.getUsername(), usuario.getRol().getNombre(),
+            usuario.getNombreCompleto(), usuario.getEmail(), usuario.isActivo()};
     }
 
     @Override
@@ -90,28 +90,28 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
      */
     @Override
     protected void editar(Usuario fila) throws SQLException {
-        Usuario u = usuarioService.findById(fila.getId());
-        if (u == null) throw new IllegalStateException("No se encontró el usuario.");
-        UsuarioDialog dialog = new UsuarioDialog(ventana(), "Editar Usuario", u);
+        Usuario usuario = usuarioService.findById(fila.getId());
+        if (usuario == null) throw new IllegalStateException("No se encontró el usuario.");
+        UsuarioDialog dialog = new UsuarioDialog(ventana(), "Editar Usuario", usuario);
         dialog.setVisible(true);
         if (dialog.isConfirmed())
             usuarioService.save(dialog.getUsuario(), dialog.getPasswordIngresado(), usuarioActual);
     }
 
-    @Override protected void desactivar(Usuario u) throws SQLException { usuarioService.cambiarEstado(u.getId(), false, usuarioActual); }
-    @Override protected void reactivar(Usuario u) throws SQLException { usuarioService.cambiarEstado(u.getId(), true, usuarioActual); }
-    @Override protected void eliminar(Usuario u) throws SQLException { usuarioService.delete(u.getId(), usuarioActual); }
+    @Override protected void desactivar(Usuario usuario) throws SQLException { usuarioService.cambiarEstado(usuario.getId(), false, usuarioActual); }
+    @Override protected void reactivar(Usuario usuario) throws SQLException { usuarioService.cambiarEstado(usuario.getId(), true, usuarioActual); }
+    @Override protected void eliminar(Usuario usuario) throws SQLException { usuarioService.delete(usuario.getId(), usuarioActual); }
 
     /** Pide confirmación, genera la contraseña temporal y la muestra una sola vez. */
-    private void resetearPassword(Usuario u) throws SQLException {
+    private void resetearPassword(Usuario usuario) throws SQLException {
         int confirma = JOptionPane.showConfirmDialog(this,
-            "Se va a generar una contraseña temporal para \"" + u.getUsername() + "\".\n\n" +
+            "Se va a generar una contraseña temporal para \"" + usuario.getUsername() + "\".\n\n" +
             "La contraseña actual dejará de funcionar y el usuario tendrá que\n" +
             "elegir una nueva la próxima vez que entre.\n\n¿Continuar?",
             "Resetear contraseña", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (confirma != JOptionPane.YES_OPTION) return;
-        String temporal = usuarioService.resetearPassword(u.getId(), usuarioActual);
-        mostrarPasswordTemporal(u.getUsername(), temporal);
+        String temporal = usuarioService.resetearPassword(usuario.getId(), usuarioActual);
+        mostrarPasswordTemporal(usuario.getUsername(), temporal);
         recargar();
     }
 

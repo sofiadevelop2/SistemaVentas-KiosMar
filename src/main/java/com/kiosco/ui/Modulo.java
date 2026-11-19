@@ -12,9 +12,9 @@ import javax.swing.JInternalFrame;
  * va, qué texto y atajo muestra, qué permiso hace falta, qué encabezado lleva al abrirse y
  * cómo se crea.
  *
- * <p>{@code MainWindow} arma el menú, los atajos y los encabezados recorriendo esta lista:
- * agregar una pantalla es una línea acá, sin tocar {@code MainWindow} (principio
- * Abierto/Cerrado).</p>
+ * MainWindow arma el menú, los atajos y los encabezados recorriendo esta lista:
+ * agregar una pantalla es una línea acá, sin tocar MainWindow (principio
+ * Abierto/Cerrado).
  */
 public enum Modulo {
 
@@ -64,7 +64,7 @@ public enum Modulo {
     /** Texto del ítem en el menú. */
     public String getTitulo() { return titulo; }
 
-    /** Tecla de acceso directo ("F1") o {@code null} si no tiene. */
+    /** Tecla de acceso directo ("F1") o null si no tiene. */
     public String getAtajo() { return atajo; }
 
     /** Permiso que tiene que tener el rol para ver y abrir la pantalla. */

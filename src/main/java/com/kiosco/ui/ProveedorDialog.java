@@ -25,18 +25,20 @@ import javax.swing.JTextField;
 /**
  * Diálogo modal para dar de alta o editar un proveedor: nombre, CUIT, teléfono, email, dirección y
  * estado activo. Un proveedor es la empresa o persona a la que el kiosco le compra mercadería.
- * <p>Este diálogo solo pide y valida los datos y los deja en un objeto {@code Proveedor}; NO lo
- * guarda en la base. Quien lo abre ({@code ProveedoresFrame}, {@code NuevaCompraFrame} o
- * {@code ProductoEditFrame}) revisa {@link #isConfirmed()} y entrega {@link #getProveedor()} a
- * {@code ProveedorService.save}, que exige el permiso {@code PROVEEDORES_GESTION}, normaliza
- * (por ejemplo el CUIT), controla duplicados y deja auditoría.</p>
- * <p>Validación en este diálogo (con {@code ValidationUtils}, antes de cerrar): nombre solo con letras,
+ *
+ * Este diálogo solo pide y valida los datos y los deja en un objeto Proveedor; NO lo
+ * guarda en la base. Quien lo abre (ProveedoresFrame, NuevaCompraFrame o
+ * ProductoEditFrame) revisa isConfirmed() y entrega getProveedor() a
+ * ProveedorService.save, que exige el permiso PROVEEDORES_GESTION, normaliza
+ * (por ejemplo el CUIT), controla duplicados y deja auditoría.
+ *
+ * Validación en este diálogo (con ValidationUtils, antes de cerrar): nombre solo con letras,
  * CUIT con formato y dígito verificador, teléfono y email con formato correcto. Nombre, CUIT y
- * teléfono son obligatorios (marcados con (*)), igual que en {@code ProveedorService}; el email y la
+ * teléfono son obligatorios (marcados con (*)), igual que en ProveedorService; el email y la
  * dirección son opcionales (muchos distribuidores solo usan WhatsApp). La dirección admite hasta
  * 200 caracteres.
  * CUIT significa Clave Única de Identificación Tributaria: es el número fiscal de 11 dígitos que
- * identifica a la empresa ante la AFIP.</p>
+ * identifica a la empresa ante la AFIP.
  */
 public class ProveedorDialog extends JDialog {
     
@@ -59,10 +61,10 @@ public class ProveedorDialog extends JDialog {
     /**
      * Crea el diálogo y, si se recibe un proveedor, carga sus datos para editarlos.
      *
-     * @param parent    ventana sobre la que se centra
-     * @param title     título de la ventana (por ejemplo "Nuevo Proveedor" o "Editar Proveedor")
-     * @param proveedor proveedor a editar, o {@code null} para un alta. Si se edita, al confirmar se
-     *                  modifican los campos de ese mismo objeto (conserva su id)
+     * @param parent ventana sobre la que se centra
+     * @param title título de la ventana (por ejemplo "Nuevo Proveedor" o "Editar Proveedor")
+     * @param proveedor proveedor a editar, o null para un alta. Si se edita, al confirmar se
+     * modifican los campos de ese mismo objeto (conserva su id)
      */
     public ProveedorDialog(Window parent, String title, Proveedor proveedor) {
         super(parent, title, ModalityType.APPLICATION_MODAL);
@@ -145,10 +147,10 @@ public class ProveedorDialog extends JDialog {
 
         // Teclado: Enter guarda, el cursor arranca en Nombre, y los campos se revisan al salir de ellos.
         Formularios.preparar(this, btnGuardar, txtNombre);
-        Formularios.validarAlSalir(txtNombre, v -> ValidationUtils.validarNombreComercial(v, "Nombre"));
-        Formularios.validarAlSalir(txtCuit, v -> ValidationUtils.validarCampoObligatorioCUIT(v, "CUIT"));
-        Formularios.validarAlSalir(txtTelefono, v -> ValidationUtils.validarCampoObligatorioTelefono(v, "Teléfono"));
-        Formularios.validarAlSalir(txtEmail, v -> { if (!v.isEmpty()) ValidationUtils.validarEmail(v, "Email"); });
+        Formularios.validarAlSalir(txtNombre, texto -> ValidationUtils.validarNombreComercial(texto, "Nombre"));
+        Formularios.validarAlSalir(txtCuit, texto -> ValidationUtils.validarCampoObligatorioCUIT(texto, "CUIT"));
+        Formularios.validarAlSalir(txtTelefono, texto -> ValidationUtils.validarCampoObligatorioTelefono(texto, "Teléfono"));
+        Formularios.validarAlSalir(txtEmail, texto -> { if (!texto.isEmpty()) ValidationUtils.validarEmail(texto, "Email"); });
     }
     
     /** En una edición, vuelca los datos actuales del proveedor en los campos; en un alta no hace nada. */
@@ -164,7 +166,7 @@ public class ProveedorDialog extends JDialog {
     }
     
     /**
-     * Valida los campos y, si son correctos, los copia al objeto {@code Proveedor} y cierra el diálogo
+     * Valida los campos y, si son correctos, los copia al objeto Proveedor y cierra el diálogo
      * marcándolo como confirmado. Si la validación falla, muestra el mensaje de error y deja el
      * diálogo abierto para corregir. Los textos se guardan sin espacios sobrantes.
      */
@@ -224,7 +226,7 @@ public class ProveedorDialog extends JDialog {
         chkActivo.setSelected(true);
     }
     
-    /** Proveedor con los datos del formulario (sin guardar en la base); válido solo si {@link #isConfirmed()}. */
+    /** Proveedor con los datos del formulario (sin guardar en la base); válido solo si isConfirmed(). */
     public Proveedor getProveedor() { return proveedor; }
 
     /** Indica si el usuario confirmó con datos válidos; si es false, no hay que guardar nada. */

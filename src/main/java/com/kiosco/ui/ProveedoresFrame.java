@@ -17,11 +17,11 @@ import javax.swing.SwingUtilities;
 
 /**
  * ABM de proveedores (a quienes el kiosco le compra mercadería). La pantalla la arma
- * {@link ListadoAbm}; acá va lo propio: columnas, búsqueda por texto libre (nombre, CUIT,
- * teléfono, email o dirección), el diálogo {@link ProveedorDialog} y "Ver Historial", que abre
- * {@link ProveedorHistorialDialog} con sus compras, pagos y deuda.
- * <p>
- * Reglas (las aplica {@link ProveedorService}): permiso {@code PROVEEDORES_GESTION}, CUIT válido
+ * ListadoAbm; acá va lo propio: columnas, búsqueda por texto libre (nombre, CUIT,
+ * teléfono, email o dirección), el diálogo ProveedorDialog y "Ver Historial", que abre
+ * ProveedorHistorialDialog con sus compras, pagos y deuda.
+ *
+ * Reglas (las aplica ProveedorService): permiso PROVEEDORES_GESTION, CUIT válido
  * y sin duplicar; no se desactiva con compras sin pagar ni se elimina con compras o productos.
  */
 public class ProveedoresFrame extends ListadoAbm<Proveedor> {
@@ -46,14 +46,14 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
     @Override
     protected List<Proveedor> buscar(String texto, boolean mostrarInactivos) throws SQLException {
         List<Proveedor> lista = texto.isEmpty() ? proveedorService.findAll() : proveedorService.findByFiltro(texto);
-        return lista.stream().filter(p -> mostrarInactivos || p.isActivo()).collect(Collectors.toList());
+        return lista.stream().filter(proveedor -> mostrarInactivos || proveedor.isActivo()).collect(Collectors.toList());
     }
 
-    @Override protected Integer id(Proveedor p) { return p.getId(); }
-    @Override protected String nombre(Proveedor p) { return p.getNombre(); }
-    @Override protected boolean estaActivo(Proveedor p) { return p.isActivo(); }
-    @Override protected Object[] fila(Proveedor p) {
-        return new Object[]{p.getNombre(), p.getCuit(), p.getTelefono(), p.getEmail(), p.getDireccion(), p.isActivo()};
+    @Override protected Integer id(Proveedor proveedor) { return proveedor.getId(); }
+    @Override protected String nombre(Proveedor proveedor) { return proveedor.getNombre(); }
+    @Override protected boolean estaActivo(Proveedor proveedor) { return proveedor.isActivo(); }
+    @Override protected Object[] fila(Proveedor proveedor) {
+        return new Object[]{proveedor.getNombre(), proveedor.getCuit(), proveedor.getTelefono(), proveedor.getEmail(), proveedor.getDireccion(), proveedor.isActivo()};
     }
 
     @Override
@@ -68,8 +68,8 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
 
     @Override
     protected void accionesExtra() {
-        accionDeFila("Ver Historial", p -> {
-            Proveedor actual = leer(p);
+        accionDeFila("Ver Historial", proveedor -> {
+            Proveedor actual = leer(proveedor);
             new ProveedorHistorialDialog(ventana(), actual).setVisible(true);
         });
     }
@@ -92,14 +92,14 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
         if (dialog.isConfirmed()) proveedorService.save(dialog.getProveedor(), usuarioActual);
     }
 
-    @Override protected void desactivar(Proveedor p) throws SQLException { proveedorService.cambiarEstado(p.getId(), false, usuarioActual); }
-    @Override protected void reactivar(Proveedor p) throws SQLException { proveedorService.cambiarEstado(p.getId(), true, usuarioActual); }
-    @Override protected void eliminar(Proveedor p) throws SQLException { proveedorService.delete(p.getId(), usuarioActual); }
+    @Override protected void desactivar(Proveedor proveedor) throws SQLException { proveedorService.cambiarEstado(proveedor.getId(), false, usuarioActual); }
+    @Override protected void reactivar(Proveedor proveedor) throws SQLException { proveedorService.cambiarEstado(proveedor.getId(), true, usuarioActual); }
+    @Override protected void eliminar(Proveedor proveedor) throws SQLException { proveedorService.delete(proveedor.getId(), usuarioActual); }
 
     private Proveedor leer(Proveedor fila) throws SQLException {
-        Proveedor p = proveedorService.findById(fila.getId());
-        if (p == null) throw new IllegalStateException("No se encontró el proveedor.");
-        return p;
+        Proveedor proveedor = proveedorService.findById(fila.getId());
+        if (proveedor == null) throw new IllegalStateException("No se encontró el proveedor.");
+        return proveedor;
     }
 
     private Window ventana() { return SwingUtilities.getWindowAncestor(this); }

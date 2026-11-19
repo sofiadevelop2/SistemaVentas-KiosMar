@@ -63,30 +63,28 @@ import javax.swing.table.DefaultTableModel;
  * (cuentas corrientes), más Stock y Exportación embebidos. Permite exportar o imprimir
  * el reporte activo.
  *
- * <ul>
- *   <li>Ventas: totales y cantidad de ventas entre dos fechas, en subpestañas por día,
- *       forma de pago, vendedor, categoría y producto (este último con un tope de
- *       "Top productos", 50 si el campo queda vacío o no es un número).</li>
- *   <li>Caja: un renglón por turno de caja cuya apertura cae en un rango de fecha y hora, con apertura,
- *       ventas en efectivo, ingresos, egresos, monto de cierre y diferencia del arqueo
- *       (lo contado menos lo esperado).</li>
- *   <li>Fiado: "fiado" es vender y cobrar después, en cuenta corriente. Muestra los
- *       clientes más morosos (los que más deben, con su vencimiento) y el "aging" de la
- *       deuda, que agrupa lo adeudado por antigüedad (sin vencimiento, no vencida y
- *       tramos de días vencidos: 1-30, 31-60, 61-90 y más de 90).</li>
- *   <li>Rentabilidad: margen de cada producto = precio de venta - precio de compra, según
- *       el catálogo actual (no según lo realmente vendido), y promedio por categoría.</li>
- *   <li>Stock y Exportación: se reutilizan {@link ReporteStockFrame} y
- *       {@code ExportacionFrame}, mostrando su contenido como pestañas.</li>
- * </ul>
+ * - Ventas: totales y cantidad de ventas entre dos fechas, en subpestañas por día,
+ *   forma de pago, vendedor, categoría y producto (este último con un tope de
+ *   "Top productos", 50 si el campo queda vacío o no es un número).
+ * - Caja: un renglón por turno de caja cuya apertura cae en un rango de fecha y hora, con apertura,
+ *   ventas en efectivo, ingresos, egresos, monto de cierre y diferencia del arqueo
+ *   (lo contado menos lo esperado).
+ * - Fiado: "fiado" es vender y cobrar después, en cuenta corriente. Muestra los
+ *   clientes más morosos (los que más deben, con su vencimiento) y el "aging" de la
+ *   deuda, que agrupa lo adeudado por antigüedad (sin vencimiento, no vencida y
+ *   tramos de días vencidos: 1-30, 31-60, 61-90 y más de 90).
+ * - Rentabilidad: margen de cada producto = precio de venta - precio de compra, según
+ *   el catálogo actual (no según lo realmente vendido), y promedio por categoría.
+ * - Stock y Exportación: se reutilizan ReporteStockFrame y
+ *   ExportacionFrame, mostrando su contenido como pestañas.
  *
- * Permisos: se entra desde el menú con {@code REPORTES_VER}. Además, los reportes de
- * Ventas, Caja y Fiado vuelven a exigirlo dentro de {@code ReporteService}; si falta,
+ * Permisos: se entra desde el menú con REPORTES_VER. Además, los reportes de
+ * Ventas, Caja y Fiado vuelven a exigirlo dentro de ReporteService; si falta,
  * la pantalla muestra el aviso de falta de permiso. Esta pantalla solo lee: no modifica
  * datos.
  *
  * Los botones superiores Exportar (CSV) e Imprimir actúan sobre la tabla elegida por
- * {@link #getTablaActual()}.
+ * getTablaActual().
  */
 public class ReportesFrame extends JInternalFrame {
 
@@ -387,13 +385,11 @@ public class ReportesFrame extends JInternalFrame {
     /**
      * Genera los cinco reportes de Ventas para el rango de fechas elegido.
      *
-     * <ol>
-     *   <li>Lee y valida las fechas ({@code Fechas.leerFecha}: 1/10/2026 o 01/10/2026). Si no se pueden interpretar, avisa y
-     *       corta sin consultar nada.</li>
-     *   <li>Lee el límite de "Top productos" (50 si está vacío o no es un número).</li>
-     *   <li>Pide cada reporte a {@code ReporteService}, que exige el permiso
-     *       {@code REPORTES_VER} y valida el rango, y vuelca el resultado en su tabla.</li>
-     * </ol>
+     * - Lee y valida las fechas (Fechas.leerFecha: 1/10/2026 o 01/10/2026). Si no se pueden interpretar, avisa y
+     *   corta sin consultar nada.
+     * - Lee el límite de "Top productos" (50 si está vacío o no es un número).
+     * - Pide cada reporte a ReporteService, que exige el permiso
+     *   REPORTES_VER y valida el rango, y vuelca el resultado en su tabla.
      * Errores: falta de permiso se informa con el aviso estándar, un fallo de base de
      * datos como error de operación y un rango inválido (IllegalArgumentException del
      * service) con su mensaje tal cual.
@@ -423,24 +419,24 @@ public class ReportesFrame extends JInternalFrame {
 
         // Los 5 reportes se consultan en segundo plano y se muestran juntos al terminar.
         enSegundoPlano("generar el reporte de ventas", () -> {
-            List<List<ReporteVentaItem>> r = new ArrayList<>();
-            r.add(reporteService.ventasPorDia(desde, hasta, usuarioActual));
-            r.add(reporteService.ventasPorFormaPago(desde, hasta, usuarioActual));
-            r.add(reporteService.ventasPorVendedor(desde, hasta, usuarioActual));
-            r.add(reporteService.ventasPorCategoria(desde, hasta, usuarioActual));
-            r.add(reporteService.ventasPorProducto(desde, hasta, limit, usuarioActual));
-            return r;
-        }, r -> {
-            mostrarVentas(modelVentasDia, r.get(0));
-            mostrarVentas(modelVentasFormaPago, r.get(1), FormaPago::etiqueta);
-            mostrarVentas(modelVentasVendedor, r.get(2));
-            mostrarVentas(modelVentasCategoria, r.get(3));
-            mostrarVentas(modelVentasProducto, r.get(4));
+            List<List<ReporteVentaItem>> resultados = new ArrayList<>();
+            resultados.add(reporteService.ventasPorDia(desde, hasta, usuarioActual));
+            resultados.add(reporteService.ventasPorFormaPago(desde, hasta, usuarioActual));
+            resultados.add(reporteService.ventasPorVendedor(desde, hasta, usuarioActual));
+            resultados.add(reporteService.ventasPorCategoria(desde, hasta, usuarioActual));
+            resultados.add(reporteService.ventasPorProducto(desde, hasta, limit, usuarioActual));
+            return resultados;
+        }, resultados -> {
+            mostrarVentas(modelVentasDia, resultados.get(0));
+            mostrarVentas(modelVentasFormaPago, resultados.get(1), FormaPago::etiqueta);
+            mostrarVentas(modelVentasVendedor, resultados.get(2));
+            mostrarVentas(modelVentasCategoria, resultados.get(3));
+            mostrarVentas(modelVentasProducto, resultados.get(4));
         });
     }
 
     /**
-     * Corre una consulta de reporte fuera de la pantalla ({@link com.kiosco.ui.soporte.TareaEnSegundoPlano})
+     * Corre una consulta de reporte fuera de la pantalla (com.kiosco.ui.soporte.TareaEnSegundoPlano)
      * con el manejo de errores de esta ventana: falta de permiso con su aviso, un rango inválido
      * (IllegalArgumentException del service) con su mensaje tal cual, y cualquier otra falla
      * (incluida la base caída) como operación no realizada.
@@ -473,11 +469,11 @@ public class ReportesFrame extends JInternalFrame {
     private void mostrarVentas(DefaultTableModel model, List<ReporteVentaItem> data,
                               Function<String, String> nombre) {
         model.setRowCount(0);
-        for (ReporteVentaItem it : data) {
+        for (ReporteVentaItem item : data) {
             model.addRow(new Object[]{
-                    nombre.apply(it.getLabel()),
-                    it.getCantidad(),
-                    importeConMoneda(it.getTotal())
+                    nombre.apply(item.getLabel()),
+                    item.getCantidad(),
+                    importeConMoneda(item.getTotal())
             });
         }
     }
@@ -493,12 +489,12 @@ public class ReportesFrame extends JInternalFrame {
         top.add(btnCalc);
 
         modelRentProducto = new DefaultTableModel(new Object[]{"Producto", "Categoría", "Costo", "Venta", "Margen $", "Margen %"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
         tblRentProducto = new JTable(modelRentProducto);
 
         modelRentCategoria = new DefaultTableModel(new Object[]{"Categoría", "# Productos", "Margen % prom."}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
         tblRentCategoria = new JTable(modelRentCategoria);
 
@@ -513,8 +509,8 @@ public class ReportesFrame extends JInternalFrame {
 
     /**
      * Muestra el margen de todos los productos del catálogo y el promedio por categoría.
-     * El margen lo calcula cada producto ({@code Producto.getMargen} y
-     * {@code getMargenPorcentaje}); si no se puede calcular se muestra "-" y el producto no
+     * El margen lo calcula cada producto (Producto.getMargen y
+     * getMargenPorcentaje); si no se puede calcular se muestra "-" y el producto no
      * entra en el promedio. El promedio es simple: cada producto pesa igual. Es un cálculo
      * sobre los precios vigentes; no mira ventas pasadas.
      */
@@ -571,10 +567,10 @@ public class ReportesFrame extends JInternalFrame {
 
     /**
      * Genera el reporte de caja: un renglón por turno cuya apertura cae dentro del rango
-     * de fecha y hora ({@code Fechas.leerFechaHora}: 1/10/2026 8:30). Muestra apertura, ventas en efectivo,
+     * de fecha y hora (Fechas.leerFechaHora: 1/10/2026 8:30). Muestra apertura, ventas en efectivo,
      * ingresos, egresos, monto de cierre y la diferencia del arqueo. Si el turno no tiene
      * fecha de cierre, esa celda queda vacía. La columna "Egresos($)" suma todo lo que
-     * sale del cajón (retiros, egresos y pagos a proveedores). Maneja los errores igual que {@link #generarVentas()}: permiso,
+     * sale del cajón (retiros, egresos y pagos a proveedores). Maneja los errores igual que generarVentas(): permiso,
      * base de datos y rango inválido.
      */
     private void generarCaja() {
@@ -596,18 +592,18 @@ public class ReportesFrame extends JInternalFrame {
             () -> reporteService.resumenCajaPorTurno(desde, hasta, usuarioActual),
             items -> {
             modelCaja.setRowCount(0);
-            for (ReporteCajaTurnoItem it : items) {
+            for (ReporteCajaTurnoItem item : items) {
                 modelCaja.addRow(new Object[]{
-                        it.getTurnoId(),
-                        it.getOperador(),
-                        it.getApertura() != null ? it.getApertura().format(DTF) : "",
-                        it.getCierre() != null ? it.getCierre().format(DTF) : "",
-                        importeConMoneda(it.getMontoApertura()),
-                        importeConMoneda(it.getVentasEfectivo()),
-                        importeConMoneda(it.getIngresos()),
-                        importeConMoneda(it.getRetiros()),
-                        importeConMoneda(it.getMontoCierre()),
-                        importeConMoneda(it.getDiferencia())
+                        item.getTurnoId(),
+                        item.getOperador(),
+                        item.getApertura() != null ? item.getApertura().format(DTF) : "",
+                        item.getCierre() != null ? item.getCierre().format(DTF) : "",
+                        importeConMoneda(item.getMontoApertura()),
+                        importeConMoneda(item.getVentasEfectivo()),
+                        importeConMoneda(item.getIngresos()),
+                        importeConMoneda(item.getRetiros()),
+                        importeConMoneda(item.getMontoCierre()),
+                        importeConMoneda(item.getDiferencia())
                 });
             }
             });
@@ -617,7 +613,7 @@ public class ReportesFrame extends JInternalFrame {
      * Carga las dos tablas de Fiado: los clientes más morosos (hasta el "Top" indicado, 20
      * si el campo está vacío o no es un número) con su saldo, vencimiento y días vencidos,
      * y el aging de la deuda. Si una cuenta no tiene vencimiento, esas columnas quedan
-     * vacías. Requiere {@code REPORTES_VER}.
+     * vacías. Requiere REPORTES_VER.
      */
     private void refrescarFiado() {
         int leido;
@@ -629,28 +625,28 @@ public class ReportesFrame extends JInternalFrame {
         final int top = leido;
 
         enSegundoPlano("cargar el reporte de fiado", () -> {
-            Object[] r = { reporteService.topMorosos(top, usuarioActual), reporteService.fiadoAging(usuarioActual) };
-            return r;
-        }, r -> {
-            @SuppressWarnings("unchecked") List<ReporteMorosoItem> morosos = (List<ReporteMorosoItem>) r[0];
-            @SuppressWarnings("unchecked") List<ReporteVentaItem> aging = (List<ReporteVentaItem>) r[1];
+            Object[] fila = { reporteService.topMorosos(top, usuarioActual), reporteService.fiadoAging(usuarioActual) };
+            return fila;
+        }, resultados -> {
+            @SuppressWarnings("unchecked") List<ReporteMorosoItem> morosos = (List<ReporteMorosoItem>) resultados[0];
+            @SuppressWarnings("unchecked") List<ReporteVentaItem> aging = (List<ReporteVentaItem>) resultados[1];
             modelFiadoMorosos.setRowCount(0);
-            for (ReporteMorosoItem it : morosos) {
+            for (ReporteMorosoItem item : morosos) {
                 modelFiadoMorosos.addRow(new Object[]{
-                        it.getCuentaId(),
-                        it.getCliente(),
-                        importeConMoneda(it.getSaldoDeuda()),
-                        it.getFechaVencimiento() != null ? it.getFechaVencimiento().format(DF) : "",
-                        it.getDiasVencidos() != null ? it.getDiasVencidos() : ""
+                        item.getCuentaId(),
+                        item.getCliente(),
+                        importeConMoneda(item.getSaldoDeuda()),
+                        item.getFechaVencimiento() != null ? item.getFechaVencimiento().format(DF) : "",
+                        item.getDiasVencidos() != null ? item.getDiasVencidos() : ""
                 });
             }
 
             modelFiadoAging.setRowCount(0);
-            for (ReporteVentaItem it : aging) {
+            for (ReporteVentaItem itemAntiguedad : aging) {
                 modelFiadoAging.addRow(new Object[]{
-                        it.getLabel(),
-                        it.getCantidad(),
-                        importeConMoneda(it.getTotal())
+                        itemAntiguedad.getLabel(),
+                        itemAntiguedad.getCantidad(),
+                        importeConMoneda(itemAntiguedad.getTotal())
                 });
             }
         });
@@ -678,17 +674,17 @@ public class ReportesFrame extends JInternalFrame {
                 super.paintChildren(g);
                 if (tabla.getRowCount() > 0) return;
 
-                Rectangle r = getViewport().getBounds();
+                Rectangle area = getViewport().getBounds();
                 Graphics2D g2 = (Graphics2D) g.create();
                 try {
                     g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                         RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                     g2.setColor(Theme.TEXT_INACTIVE);
                     g2.setFont(getFont().deriveFont(Font.PLAIN, 13f));
-                    FontMetrics fm = g2.getFontMetrics();
-                    int x = r.x + (r.width - fm.stringWidth(SIN_DATOS)) / 2;
-                    int y = r.y + r.height / 2;
-                    g2.drawString(SIN_DATOS, Math.max(r.x + 8, x), y);
+                    FontMetrics medidas = g2.getFontMetrics();
+                    int x = area.x + (area.width - medidas.stringWidth(SIN_DATOS)) / 2;
+                    int y = area.y + area.height / 2;
+                    g2.drawString(SIN_DATOS, Math.max(area.x + 8, x), y);
                 } finally {
                     g2.dispose();
                 }
@@ -699,15 +695,15 @@ public class ReportesFrame extends JInternalFrame {
 
     /** Importe como texto: símbolo de moneda configurado + número formateado; null se toma como cero. */
     private String importeConMoneda(BigDecimal value) {
-        BigDecimal v = value != null ? value : BigDecimal.ZERO;
-        return monedaSimbolo + Formato.numero(v);
+        BigDecimal importe = value != null ? value : BigDecimal.ZERO;
+        return monedaSimbolo + Formato.numero(importe);
     }
 
     /**
      * Elige la tabla sobre la que actúan Exportar e Imprimir, según la pestaña visible:
      * en Ventas, según la subpestaña (día, forma de pago, vendedor, categoría o producto);
      * en Caja, la tabla de caja; en Fiado, morosos o antigüedad de deuda; en Rentabilidad,
-     * por producto o por categoría. Devuelve {@code null} en Stock y Exportación, que
+     * por producto o por categoría. Devuelve null en Stock y Exportación, que
      * traen sus propios botones de exportación.
      */
     private JTable getTablaActual() {
@@ -755,8 +751,8 @@ public class ReportesFrame extends JInternalFrame {
 
     /**
      * Exporta a CSV la tabla activa tal como se ve (con sus importes ya formateados).
-     * Pide el destino, agrega la extensión {@code .csv} si falta y escribe el archivo
-     * con {@code CsvUtil}. Si se cancela el selector no hace nada; si falla la escritura
+     * Pide el destino, agrega la extensión .csv si falta y escribe el archivo
+     * con CsvUtil. Si se cancela el selector no hace nada; si falla la escritura
      * informa el error.
      */
     private void exportarTablaActual() {
@@ -811,7 +807,7 @@ public class ReportesFrame extends JInternalFrame {
 
     /**
      * Arma el texto CSV: primero los nombres de columna y luego una línea por fila visible.
-     * Cada valor pasa por {@code CsvUtil.celda}, que escapa separadores y comillas y evita
+     * Cada valor pasa por CsvUtil.celda, que escapa separadores y comillas y evita
      * que un texto que empiece como fórmula se ejecute al abrirlo en una planilla.
      */
     private String toCsv(JTable table) {
@@ -819,17 +815,17 @@ public class ReportesFrame extends JInternalFrame {
         int cols = table.getColumnCount();
         int rows = table.getRowCount();
 
-        for (int c = 0; c < cols; c++) {
-            sb.append(CsvUtil.celda(table.getColumnName(c)));
-            if (c < cols - 1) sb.append(CsvUtil.SEPARADOR);
+        for (int columna = 0; columna < cols; columna++) {
+            sb.append(CsvUtil.celda(table.getColumnName(columna)));
+            if (columna < cols - 1) sb.append(CsvUtil.SEPARADOR);
         }
         sb.append('\n');
 
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                Object val = table.getValueAt(r, c);
+        for (int fila = 0; fila < rows; fila++) {
+            for (int columna = 0; columna < cols; columna++) {
+                Object val = table.getValueAt(fila, columna);
                 sb.append(CsvUtil.celda(val));
-                if (c < cols - 1) sb.append(CsvUtil.SEPARADOR);
+                if (columna < cols - 1) sb.append(CsvUtil.SEPARADOR);
             }
             sb.append('\n');
         }

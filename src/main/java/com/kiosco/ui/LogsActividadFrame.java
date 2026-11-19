@@ -51,23 +51,21 @@ import javax.swing.table.TableRowSorter;
  * sistema. Sirve para revisar altas, bajas, cambios de contraseña, aperturas de caja, ventas, etc.,
  * y detectar acciones sospechosas o reconstruir qué pasó ante un faltante.
  *
- * <p>Qué ve el usuario: una tabla con Usuario, Acción, Tabla, Detalle (una frase en castellano,
+ * Qué ve el usuario: una tabla con Usuario, Acción, Tabla, Detalle (una frase en castellano,
  * por ejemplo "Juan editó al cliente"), Datos (el texto crudo que dejó el service) y Fecha. Arriba
  * hay un buscador de texto libre y filtros por acción, usuario y rango de fechas (por defecto, los
  * último mes). Las filas de baja se pintan en rojo y las de contraseña en amarillo.
  *
- * <p>Reglas:
- * <ul>
- *   <li>Permiso: {@code AUDITORIA_VER}. El menú de {@code MainWindow} solo muestra esta pantalla
- *       a quien lo tiene, y además {@code AuditoriaService} lo vuelve a verificar en cada consulta.</li>
- *   <li>El service devuelve como máximo {@code AuditoriaService.MAX_LOGS} registros (los más
- *       recientes); para ver registros más viejos se achica el rango de fechas.</li>
- *   <li>La pantalla es de solo lectura: nunca modifica la auditoría.</li>
- * </ul>
+ * Reglas:
+ * - Permiso: AUDITORIA_VER. El menú de MainWindow solo muestra esta pantalla
+ *   a quien lo tiene, y además AuditoriaService lo vuelve a verificar en cada consulta.
+ * - El service devuelve como máximo AuditoriaService.MAX_LOGS registros (los más
+ *   recientes); para ver registros más viejos se achica el rango de fechas.
+ * - La pantalla es de solo lectura: nunca modifica la auditoría.
  *
- * <p>Colabora con {@code AuditoriaService} (consulta de logs) y {@code UsuarioService} (lista de
- * usuarios para el filtro). Es un {@code JInternalFrame}: una ventana interna que vive dentro del
- * escritorio de {@code MainWindow}.
+ * Colabora con AuditoriaService (consulta de logs) y UsuarioService (lista de
+ * usuarios para el filtro). Es un JInternalFrame: una ventana interna que vive dentro del
+ * escritorio de MainWindow.
  */
 public class LogsActividadFrame extends JInternalFrame {
 
@@ -96,9 +94,9 @@ public class LogsActividadFrame extends JInternalFrame {
     private JTextField txtBuscar;
     private JButton btnBuscar;
     private JButton btnLimpiar;
-    /** Filtro por código de acción; el elemento {@code null} significa "Todas". */
+    /** Filtro por código de acción; el elemento null significa "Todas". */
     private JComboBox<String> cmbAccionFiltro;
-    /** Filtro por usuario; el elemento {@code null} significa "Todos". */
+    /** Filtro por usuario; el elemento null significa "Todos". */
     private JComboBox<Usuario> cmbUsuarioFiltro;
     /** Selectores de fecha del rango consultado (ambos días inclusive). */
     private JSpinner spnDesde;
@@ -186,10 +184,10 @@ public class LogsActividadFrame extends JInternalFrame {
         }
         // Muestra etiquetas amigables (Alta/Modificación/Baja) sin cambiar el valor real que se filtra.
         cmbAccionFiltro.setRenderer(new DefaultListCellRenderer() {
-            @Override public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean s, boolean f) {
-                Component c = super.getListCellRendererComponent(l, v, i, s, f);
-                setText(v == null ? "Todas" : accionAmigable(v.toString()));
-                return c;
+            @Override public Component getListCellRendererComponent(JList<?> lista, Object valor, int i, boolean seleccionado, boolean conFoco) {
+                Component componente = super.getListCellRendererComponent(lista, valor, i, seleccionado, conFoco);
+                setText(valor == null ? "Todas" : accionAmigable(valor.toString()));
+                return componente;
             }
         });
         
@@ -244,9 +242,9 @@ public class LogsActividadFrame extends JInternalFrame {
              * los días 01 de cualquier mes y año).
              */
             @Override
-            public Class<?> getColumnClass(int c) {
-                if (c == COL_ID) return Integer.class;
-                if (c == COL_FECHA) return LocalDateTime.class;
+            public Class<?> getColumnClass(int columna) {
+                if (columna == COL_ID) return Integer.class;
+                if (columna == COL_FECHA) return LocalDateTime.class;
                 return String.class;
             }
         };
@@ -330,15 +328,15 @@ public class LogsActividadFrame extends JInternalFrame {
      * usuario aplicados en la consulta) y luego filtra en memoria por el texto
      * libre. Avisa cuando el resultado llegó al tope de registros.
      *
-     * <p>Pasos: 1) leer filtros y fechas de la pantalla; 2) pedir los registros al service
-     * (que verifica el permiso {@code AUDITORIA_VER}); 3) descartar los que no contienen el texto
+     * Pasos: 1) leer filtros y fechas de la pantalla; 2) pedir los registros al service
+     * (que verifica el permiso AUDITORIA_VER); 3) descartar los que no contienen el texto
      * buscado; 4) cargar cada fila con su frase legible; 5) actualizar el contador y el aviso de tope.
      *
-     * <p>Errores: un rango inválido ({@code hasta} anterior a {@code desde}) se informa como
+     * Errores: un rango inválido (hasta anterior a desde) se informa como
      * advertencia de validación; un fallo de base de datos o la falta de permiso se informan con
-     * los mensajes estándar de {@code UiErrores}.
+     * los mensajes estándar de UiErrores.
      *
-     * @param filtro texto libre (puede ser {@code null} o vacío, y no distingue mayúsculas)
+     * @param filtro texto libre (puede ser null o vacío, y no distingue mayúsculas)
      */
     private void cargarDatos(String filtro) {
         try {
@@ -403,8 +401,8 @@ public class LogsActividadFrame extends JInternalFrame {
     }
 
     /**
-     * Indica si {@code campo} contiene {@code textoLower}, sin distinguir mayúsculas.
-     * Tolera {@code null} (devuelve {@code false}). {@code textoLower} ya debe venir en minúsculas.
+     * Indica si campo contiene textoLower, sin distinguir mayúsculas.
+     * Tolera null (devuelve false). textoLower ya debe venir en minúsculas.
      */
     private static boolean contiene(String campo, String textoLower) {
         return campo != null && campo.toLowerCase().contains(textoLower);
@@ -484,14 +482,14 @@ public class LogsActividadFrame extends JInternalFrame {
      * El código original se conserva en la columna "Acción" (que es la que se
      * usa para filtrar).
      *
-     * @param a registro de auditoría; si es {@code null} devuelve texto vacío
+     * @param registro registro de auditoría; si es null devuelve texto vacío
      * @return "quién" + "verbo de la acción", por ejemplo "Ana Pérez abrió la caja"
      */
-    private static String descripcionLegible(Auditoria a) {
-        if (a == null) return "";
-        String quien = (a.getUsuario() != null && a.getUsuario().getNombreCompleto() != null)
-            ? a.getUsuario().getNombreCompleto() : "(usuario desconocido)";
-        return quien + " " + AccionAuditoria.fraseDe(a.getAccion(), a.getTablaAfectada());
+    private static String descripcionLegible(Auditoria registro) {
+        if (registro == null) return "";
+        String quien = (registro.getUsuario() != null && registro.getUsuario().getNombreCompleto() != null)
+            ? registro.getUsuario().getNombreCompleto() : "(usuario desconocido)";
+        return quien + " " + AccionAuditoria.fraseDe(registro.getAccion(), registro.getTablaAfectada());
     }
 
     /**
@@ -499,7 +497,7 @@ public class LogsActividadFrame extends JInternalFrame {
      * según la acción: rojo para las bajas y amarillo para los movimientos de
      * contraseña, que son lo que más interesa revisar en un registro de auditoría.
      *
-     * <p>Una fila seleccionada conserva los colores de selección de Swing, para que se vea cuál
+     * Una fila seleccionada conserva los colores de selección de Swing, para que se vea cuál
      * está elegida. Para decidir el color se lee la acción del modelo (no de la vista), porque el
      * usuario puede haber reordenado la tabla.
      */
@@ -507,41 +505,41 @@ public class LogsActividadFrame extends JInternalFrame {
         private final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
         @Override
-        public Component getTableCellRendererComponent(JTable t, Object v, boolean sel,
+        public Component getTableCellRendererComponent(JTable tabla, Object valor, boolean sel,
                 boolean foc, int row, int col) {
-            Component c = super.getTableCellRendererComponent(t, v, sel, foc, row, col);
-            int modelo = t.convertColumnIndexToModel(col);
+            Component componente = super.getTableCellRendererComponent(tabla, valor, sel, foc, row, col);
+            int modelo = tabla.convertColumnIndexToModel(col);
 
             setToolTipText(null);
             setHorizontalAlignment(SwingConstants.LEFT);
             if (modelo == COL_FECHA) {
-                setText(v instanceof LocalDateTime
-                    ? ((LocalDateTime) v).format(fmt) : "");
+                setText(valor instanceof LocalDateTime
+                    ? ((LocalDateTime) valor).format(fmt) : "");
             } else if (modelo == COL_ACCION) {
-                setText(v == null ? "" : accionAmigable(v.toString()));
+                setText(valor == null ? "" : accionAmigable(valor.toString()));
                 setHorizontalAlignment(SwingConstants.CENTER);
             } else if (modelo == COL_DETALLE || modelo == COL_DATOS) {
                 // Se muestra el texto completo al pasar el mouse, porque son las dos
                 // columnas que suelen quedar cortadas. Mismo criterio que en Movimientos de Stock.
-                String txt = v == null ? "" : v.toString();
+                String txt = valor == null ? "" : valor.toString();
                 setToolTipText(txt.isBlank() ? null : txt);
             }
 
             if (!sel) {
                 // Filas blancas: el color va solo en la columna Acción (misma regla que el resto del
                 // sistema). Rojo para las bajas, ámbar para los cambios de contraseña.
-                c.setBackground(Theme.ROW_BACKGROUND);
-                Object acc = t.getModel().getValueAt(t.convertRowIndexToModel(row), COL_ACCION);
+                componente.setBackground(Theme.ROW_BACKGROUND);
+                Object acc = tabla.getModel().getValueAt(tabla.convertRowIndexToModel(row), COL_ACCION);
                 String accion = acc == null ? "" : acc.toString().toUpperCase();
                 if (modelo == COL_ACCION && (accion.contains("ELIMINAR") || accion.equals("DELETE"))) {
-                    c.setForeground(Theme.BADGE_DANGER_TEXT);
+                    componente.setForeground(Theme.BADGE_DANGER_TEXT);
                 } else if (modelo == COL_ACCION && (accion.contains("RESET_PASSWORD") || accion.contains("CAMBIO_PASSWORD"))) {
-                    c.setForeground(Theme.BADGE_WARNING_TEXT);
+                    componente.setForeground(Theme.BADGE_WARNING_TEXT);
                 } else {
-                    c.setForeground(Theme.TEXT_PRIMARY);
+                    componente.setForeground(Theme.TEXT_PRIMARY);
                 }
             }
-            return c;
+            return componente;
         }
     }
 }

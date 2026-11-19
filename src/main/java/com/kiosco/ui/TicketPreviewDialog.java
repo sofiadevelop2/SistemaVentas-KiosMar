@@ -14,19 +14,17 @@ import javax.swing.*;
  * muestra el texto del ticket y un botón "Imprimir" que manda a la tickera
  * (si hay una configurada). Así el ticket "existe" aunque no haya impresora.
  *
- * <ul>
- *   <li>Recibe el ticket ya armado como texto plano (lo construye
- *       {@code TicketTexto.armar}); el diálogo no calcula ni consulta nada.</li>
- *   <li>Lo abren la pantalla de venta ({@code PointOfSaleFrame}) al terminar una venta y
- *       el historial de ventas ({@code HistorialVentasFrame}) para volver a ver un ticket.</li>
- *   <li>El texto se muestra en una fuente de ancho fijo ("Monospaced") para que las
- *       columnas e importes queden alineados como en el papel.</li>
- *   <li>El área es de solo lectura. "Imprimir" usa {@code TicketPrinter.imprimirTexto};
- *       si falla (por ejemplo, no hay impresora configurada) avisa con un mensaje y
- *       el diálogo sigue abierto. "Cerrar" libera la ventana.</li>
- *   <li>No es modal: no bloquea el resto de la aplicación, de modo que se puede seguir
- *       operando mientras el ticket está a la vista.</li>
- * </ul>
+ * - Recibe el ticket ya armado como texto plano (lo construye
+ *   TicketTexto.armar); el diálogo no calcula ni consulta nada.
+ * - Lo abren la pantalla de venta (PointOfSaleFrame) al terminar una venta y
+ *   el historial de ventas (HistorialVentasFrame) para volver a ver un ticket.
+ * - El texto se muestra en una fuente de ancho fijo ("Monospaced") para que las
+ *   columnas e importes queden alineados como en el papel.
+ * - El área es de solo lectura. "Imprimir" usa TicketPrinter.imprimirTexto;
+ *   si falla (por ejemplo, no hay impresora configurada) avisa con un mensaje y
+ *   el diálogo sigue abierto. "Cerrar" libera la ventana.
+ * - No es modal: no bloquea el resto de la aplicación, de modo que se puede seguir
+ *   operando mientras el ticket está a la vista.
  */
 public class TicketPreviewDialog extends JDialog {
 
@@ -41,8 +39,8 @@ public class TicketPreviewDialog extends JDialog {
 
     /**
      * Arma la ventana: el área de texto con el ticket y los botones Imprimir y Cerrar.
-     * El constructor es privado: se usa siempre {@link #mostrar(String)}.
-     * No tiene ventana padre ({@code null}) y se centra en la pantalla.
+     * El constructor es privado: se usa siempre mostrar(String).
+     * No tiene ventana padre (null) y se centra en la pantalla.
      */
     private TicketPreviewDialog(String texto) {
         super((Frame) null, "Ticket de Venta", false);

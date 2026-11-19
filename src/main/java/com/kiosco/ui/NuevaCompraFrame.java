@@ -53,25 +53,23 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
 /**
  * Pantalla (ventana interna del escritorio principal) para registrar una compra de mercadería a un
  * proveedor. Es la entrada de stock: al guardar, los productos comprados suman a su existencia.
- * <p>
+ *
  * Qué ve y qué puede hacer el usuario:
- * <ul>
- *   <li>Arriba: proveedor (con un botón "+" para darlo de alta sin salir), número de factura y
- *       fecha de vencimiento de la deuda.</li>
- *   <li>Izquierda: buscador de productos con sugerencias mientras se escribe, botón "Nuevo (+)" para
- *       crear un producto en el momento y los renglones de la compra como el carrito del Punto de
- *       Venta (lo último agregado arriba, − cantidad + y X; "Limpiar carrito" quita todos).</li>
- *   <li>Derecha: subtotal, total y forma de pago (Efectivo, Transferencia y "A cuenta", que es lo
- *       que queda a deber al proveedor). Registrar se habilita cuando las formas cubren el total.</li>
- * </ul>
- * <p>
+ * - Arriba: proveedor (con un botón "+" para darlo de alta sin salir), número de factura y
+ *   fecha de vencimiento de la deuda.
+ * - Izquierda: buscador de productos con sugerencias mientras se escribe, botón "Nuevo (+)" para
+ *   crear un producto en el momento y los renglones de la compra como el carrito del Punto de
+ *   Venta (lo último agregado arriba, − cantidad + y X; "Limpiar carrito" quita todos).
+ * - Derecha: subtotal, total y forma de pago (Efectivo, Transferencia y "A cuenta", que es lo
+ *   que queda a deber al proveedor). Registrar se habilita cuando las formas cubren el total.
+ *
  * Reglas que aplica la pantalla: cantidad y costo mayores a cero, cada pago con monto válido, suma
  * de pagos no mayor al total y fecha de vencimiento no anterior a hoy cuando queda deuda.
  * La fecha de vencimiento solo se habilita si hay saldo pendiente.
- * <p>
- * Colabora con {@code CompraService}, que vuelve a validar todo, exige el permiso
- * {@code COMPRAS_NUEVA} y guarda compra, detalles, stock, pagos y egresos de caja en una única
- * transacción (si algo falla se deshace todo). {@code ProveedorService} y {@code ProductoService}
+ *
+ * Colabora con CompraService, que vuelve a validar todo, exige el permiso
+ * COMPRAS_NUEVA y guarda compra, detalles, stock, pagos y egresos de caja en una única
+ * transacción (si algo falla se deshace todo). ProveedorService y ProductoService
  * proveen el listado de proveedores, la búsqueda y las altas rápidas.
  */
 public class NuevaCompraFrame extends JInternalFrame {
@@ -296,7 +294,7 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     /**
      * Un botón de selección múltiple por cada medio con el que se le paga a un proveedor
-     * ({@link MedioPago#paraCompras()}) y "A cuenta" (lo que queda a deber). Al marcar uno aparece
+     * (MedioPago.paraCompras()) y "A cuenta" (lo que queda a deber). Al marcar uno aparece
      * su fila de monto; al desmarcarlo, desaparece.
      */
     private JComponent armarBotonesDePago() {
@@ -305,10 +303,10 @@ public class NuevaCompraFrame extends JInternalFrame {
         grid.setOpaque(false);
         for (MedioPago medio : medios) {
             String forma = medio.getCodigo();
-            JToggleButton b = ColumnaDeCobro.botonDeFormaDePago(medio.getEtiqueta());
-            b.addActionListener(e -> activarMedioDePago(forma, b.isSelected()));
-            togglesPago.put(forma, b);
-            grid.add(b);
+            JToggleButton boton = ColumnaDeCobro.botonDeFormaDePago(medio.getEtiqueta());
+            boton.addActionListener(e -> activarMedioDePago(forma, boton.isSelected()));
+            togglesPago.put(forma, boton);
+            grid.add(boton);
         }
         JToggleButton bCuenta = ColumnaDeCobro.botonDeFormaDePago(etiquetaForma(A_CUENTA));
         bCuenta.addActionListener(e -> activarMedioDePago(A_CUENTA, bCuenta.isSelected()));
@@ -334,20 +332,20 @@ public class NuevaCompraFrame extends JInternalFrame {
      * ya cargado en las otras formas); al desactivarla se quita la fila. En ambos casos se
      * recalcula lo abonado y el saldo.
      *
-     * @param forma código de la forma de pago (ver {@code FormaPago})
-     * @param on    {@code true} para activarla
+     * @param forma código de la forma de pago (ver FormaPago)
+     * @param on true para activarla
      */
     private void activarMedioDePago(String forma, boolean on) {
         if (on) {
-            MetodoRow m = construirMedioDePago(forma);
-            metodosActivos.put(forma, m);
-            pMetodosContainer.add(m.panel);
+            MetodoRow fila = construirMedioDePago(forma);
+            metodosActivos.put(forma, fila);
+            pMetodosContainer.add(fila.panel);
             suprimirListenerMonto = true;
-            m.txtMonto.setText(Formato.numero(restanteSugerido()));
+            fila.txtMonto.setText(Formato.numero(restanteSugerido()));
             suprimirListenerMonto = false;
         } else {
-            MetodoRow m = metodosActivos.remove(forma);
-            if (m != null) pMetodosContainer.remove(m.panel);
+            MetodoRow quitado = metodosActivos.remove(forma);
+            if (quitado != null) pMetodosContainer.remove(quitado.panel);
             // Lo que cubría la forma quitada lo vuelven a cubrir las sugeridas (no tipeadas a mano).
             actualizarMontosAutomaticos();
         }
@@ -358,16 +356,16 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     /** Arma la fila de una forma de pago: nombre, campo de monto (recalcula al tipear) y botón para quitarla. */
     private MetodoRow construirMedioDePago(String forma) {
-        MetodoRow m = new MetodoRow();
-        m.forma = forma;
-        m.txtMonto = new JTextField(8);
-        m.txtMonto.getDocument().addDocumentListener(alCambiar(() -> alCambiarMonto(m)));
+        MetodoRow quitado = new MetodoRow();
+        quitado.forma = forma;
+        quitado.txtMonto = new JTextField(8);
+        quitado.txtMonto.getDocument().addDocumentListener(alCambiar(() -> alCambiarMonto(quitado)));
 
         JButton btnX = new JButton("X");
         btnX.addActionListener(e -> { togglesPago.get(forma).setSelected(false); activarMedioDePago(forma, false); });
-        JPanel fila = ColumnaDeCobro.filaDeFormaDePago(etiquetaForma(forma), m.txtMonto, btnX);
-        m.panel = fila;
-        return m;
+        JPanel fila = ColumnaDeCobro.filaDeFormaDePago(etiquetaForma(forma), quitado.txtMonto, btnX);
+        quitado.panel = fila;
+        return quitado;
     }
 
     /** Texto visible de una forma: "A cuenta" o la etiqueta del medio de pago. */
@@ -377,27 +375,27 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     /** Lo que se paga de verdad ahora: la suma de las formas activas, sin "A cuenta". */
     private BigDecimal abonado() {
-        BigDecimal s = BigDecimal.ZERO;
-        for (MetodoRow m : metodosActivos.values()) {
-            if (!A_CUENTA.equals(m.forma)) s = s.add(Formato.importeOCero(m.txtMonto.getText()));
+        BigDecimal suma = BigDecimal.ZERO;
+        for (MetodoRow fila : metodosActivos.values()) {
+            if (!A_CUENTA.equals(fila.forma)) suma = suma.add(Formato.importeOCero(fila.txtMonto.getText()));
         }
-        return s;
+        return suma;
     }
 
     /** Suma de los montos escritos en las formas activas; un monto vacío o inválido cuenta como cero. */
     private BigDecimal sumaMetodos() {
-        BigDecimal s = BigDecimal.ZERO;
-        for (MetodoRow m : metodosActivos.values()) s = s.add(Formato.importeOCero(m.txtMonto.getText()));
-        return s;
+        BigDecimal suma = BigDecimal.ZERO;
+        for (MetodoRow fila : metodosActivos.values()) suma = suma.add(Formato.importeOCero(fila.txtMonto.getText()));
+        return suma;
     }
 
     /**
      * Cambio en el monto de una forma. Si lo tipeó el usuario (y no el sistema), se marca como
      * editado a mano y las demás formas sugeridas se reajustan para cubrir el resto del total.
      */
-    private void alCambiarMonto(MetodoRow m) {
+    private void alCambiarMonto(MetodoRow fila) {
         if (!suprimirListenerMonto) {
-            m.editadoManualmente = true;
+            fila.editadoManualmente = true;
             actualizarMontosAutomaticos();
         }
         actualizarEstadoDelPago();
@@ -408,17 +406,17 @@ public class NuevaCompraFrame extends JInternalFrame {
      * cargado en las otras. Se llama al cambiar el total, al quitar una forma o al tipear otra.
      */
     private void actualizarMontosAutomaticos() {
-        for (MetodoRow m : metodosActivos.values()) {
-            if (m.editadoManualmente) continue;
+        for (MetodoRow fila : metodosActivos.values()) {
+            if (fila.editadoManualmente) continue;
             BigDecimal otros = BigDecimal.ZERO;
             for (MetodoRow otro : metodosActivos.values()) {
-                if (otro != m) otros = otros.add(Formato.importeOCero(otro.txtMonto.getText()));
+                if (otro != fila) otros = otros.add(Formato.importeOCero(otro.txtMonto.getText()));
             }
             BigDecimal sugerido = totalActual.subtract(otros).max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP);
             String texto = Formato.numero(sugerido);
-            if (!texto.equals(m.txtMonto.getText())) {
+            if (!texto.equals(fila.txtMonto.getText())) {
                 suprimirListenerMonto = true;
-                m.txtMonto.setText(texto);
+                fila.txtMonto.setText(texto);
                 suprimirListenerMonto = false;
             }
         }
@@ -426,8 +424,8 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     /** Lo que falta pagar según lo ya cargado (nunca negativo); es el monto que se propone al activar otra forma. */
     private BigDecimal restanteSugerido() {
-        BigDecimal r = totalActual.subtract(sumaMetodos());
-        return r.compareTo(BigDecimal.ZERO) > 0 ? r : BigDecimal.ZERO;
+        BigDecimal restante = totalActual.subtract(sumaMetodos());
+        return restante.compareTo(BigDecimal.ZERO) > 0 ? restante : BigDecimal.ZERO;
     }
 
     /**
@@ -462,7 +460,7 @@ public class NuevaCompraFrame extends JInternalFrame {
          try {
             List<Proveedor> lista = proveedorService.findActivos();
             cmbProveedor.removeAllItems();
-            for (Proveedor p : lista) cmbProveedor.addItem(p);
+            for (Proveedor proveedor : lista) cmbProveedor.addItem(proveedor);
         } catch (SQLException ex) {
             UiErrores.carga(this, "los proveedores", ex);
         }
@@ -487,11 +485,11 @@ public class NuevaCompraFrame extends JInternalFrame {
     }
 
     /** Deja seleccionado en el combo el proveedor recién creado, por id. */
-    private void seleccionarProveedor(Proveedor p) {
-        if (p == null || p.getId() == null) return;
+    private void seleccionarProveedor(Proveedor proveedor) {
+        if (proveedor == null || proveedor.getId() == null) return;
         for (int i = 0; i < cmbProveedor.getItemCount(); i++) {
             Proveedor item = cmbProveedor.getItemAt(i);
-            if (item != null && p.getId().equals(item.getId())) {
+            if (item != null && proveedor.getId().equals(item.getId())) {
                 cmbProveedor.setSelectedIndex(i);
                 return;
             }
@@ -529,24 +527,24 @@ public class NuevaCompraFrame extends JInternalFrame {
         modelBuscarProd = new DefaultListModel<>();
         listBuscarProd = new JList<>(modelBuscarProd);
         listBuscarProd.setCellRenderer(new DefaultListCellRenderer() {
-            @Override public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean s, boolean f) {
-                Component c = super.getListCellRendererComponent(l, v, i, s, f);
-                if (v instanceof Producto) {
-                    Producto p = (Producto) v;
-                    BigDecimal costo = p.getPrecioCompra() != null ? p.getPrecioCompra() : p.getPrecioVenta();
-                    setText(p.getNombre() + "   —   " + Formato.moneda(costo) + "   (stock " + p.getStockActual() + ")");
+            @Override public Component getListCellRendererComponent(JList<?> lista, Object valor, int i, boolean seleccionado, boolean conFoco) {
+                Component componente = super.getListCellRendererComponent(lista, valor, i, seleccionado, conFoco);
+                if (valor instanceof Producto) {
+                    Producto producto = (Producto) valor;
+                    BigDecimal costo = producto.getPrecioCompra() != null ? producto.getPrecioCompra() : producto.getPrecioVenta();
+                    setText(producto.getNombre() + "   —   " + Formato.moneda(costo) + "   (stock " + producto.getStockActual() + ")");
                 }
-                return c;
+                return componente;
             }
         });
         listBuscarProd.addMouseListener(new MouseAdapter() {
             @Override public void mousePressed(MouseEvent e) {
                 int idx = listBuscarProd.locationToIndex(e.getPoint());
                 if (idx >= 0) {
-                    Producto p = modelBuscarProd.get(idx);
+                    Producto producto = modelBuscarProd.get(idx);
                     ocultarSugerenciasDeProducto();
                     txtBuscarProd.setText("");
-                    agregarProducto(p);
+                    agregarProducto(producto);
                 }
             }
         });
@@ -573,13 +571,13 @@ public class NuevaCompraFrame extends JInternalFrame {
      * sin mostrar errores para no interrumpir el tipeo.
      */
     private void buscarProductoIncremental() {
-        String t = txtBuscarProd.getText().trim();
-        if (t.isEmpty()) { ocultarSugerenciasDeProducto(); return; }
+        String texto = txtBuscarProd.getText().trim();
+        if (texto.isEmpty()) { ocultarSugerenciasDeProducto(); return; }
         try {
-            List<Producto> res = productoService.buscarPorNombreOCodigo(t);
+            List<Producto> res = productoService.buscarPorNombreOCodigo(texto);
             modelBuscarProd.clear();
             if (res.isEmpty() || !txtBuscarProd.isShowing()) { ocultarSugerenciasDeProducto(); return; }
-            for (Producto p : res) modelBuscarProd.addElement(p);
+            for (Producto producto : res) modelBuscarProd.addElement(producto);
             listBuscarProd.setSelectedIndex(0);
             Point loc = txtBuscarProd.getLocationOnScreen();
             winBuscarProd.setSize(Math.max(txtBuscarProd.getWidth(), 280), Math.min(res.size(), 8) * 22 + 6);
@@ -592,32 +590,32 @@ public class NuevaCompraFrame extends JInternalFrame {
     private void ocultarSugerenciasDeProducto() { if (winBuscarProd != null) winBuscarProd.setVisible(false); }
 
     /** Costo que se propone al agregar un producto: su último costo de compra, o null si no tiene. */
-    private BigDecimal costoSugerido(Producto p) {
-        BigDecimal ultimo = p.getPrecioCompra();
+    private BigDecimal costoSugerido(Producto producto) {
+        BigDecimal ultimo = producto.getPrecioCompra();
         return ultimo != null && ultimo.signum() > 0 ? ultimo : null;
     }
 
     /**
      * Agrega un producto a la compra. Si ya está, suma una unidad. Si no, pide cantidad y costo
      * unitario en un cuadro de diálogo.
-     * El costo se propone con {@link #costoSugerido}; si no hay, queda vacío para escribirlo. Valida que la cantidad sea un
+     * El costo se propone con costoSugerido; si no hay, queda vacío para escribirlo. Valida que la cantidad sea un
      * entero mayor a cero y el costo mayor a $0 (se acepta coma o punto decimal). El costo se maneja
-     * como {@code BigDecimal} para no perder centavos con la aritmética de coma flotante.
-     * El renglón se guarda arriba de {@code detallesList}, se redibuja y se recalcula el total.
+     * como BigDecimal para no perder centavos con la aritmética de coma flotante.
+     * El renglón se guarda arriba de detallesList, se redibuja y se recalcula el total.
      *
-     * @param p producto a comprar
+     * @param producto producto a comprar
      */
-    private void agregarProducto(Producto p) {
+    private void agregarProducto(Producto producto) {
         // Si ya está en la compra, suma una unidad (como en el Punto de Venta), sin volver a preguntar.
-        for (CompraDetalle d : detallesList) {
-            if (p.getId() != null && p.getId().equals(d.getProductoId())) {
-                d.setCantidad(d.getCantidad() + 1);
+        for (CompraDetalle detalle : detallesList) {
+            if (producto.getId() != null && producto.getId().equals(detalle.getProductoId())) {
+                detalle.setCantidad(detalle.getCantidad() + 1);
                 redibujarRenglones();
                 return;
             }
         }
         JTextField txtCant   = new JTextField("1", 6);
-        BigDecimal costoSugerido = costoSugerido(p);
+        BigDecimal costoSugerido = costoSugerido(producto);
         JTextField txtPrecio = new JTextField(costoSugerido != null ? Formato.numero(costoSugerido) : "", 10);
 
         JPanel panel = new JPanel(new GridLayout(2, 2, 6, 6));
@@ -627,7 +625,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         panel.add(txtPrecio);
 
         int result = JOptionPane.showConfirmDialog(
-            this, panel, "Agregar: " + p.getNombre(),
+            this, panel, "Agregar: " + producto.getNombre(),
             JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
 
         if (result != JOptionPane.OK_OPTION) return;
@@ -646,8 +644,8 @@ public class NuevaCompraFrame extends JInternalFrame {
             }
 
             CompraDetalle det = new CompraDetalle();
-            det.setProductoId(p.getId());
-            det.setProducto(p);
+            det.setProductoId(producto.getId());
+            det.setProducto(producto);
             det.setPrecioUnitario(precio);
             det.setCantidad(cant);
 
@@ -665,10 +663,10 @@ public class NuevaCompraFrame extends JInternalFrame {
         redibujarRenglones();
     }
 
-    /** Vuelve a dibujar los renglones desde {@code detallesList} y recalcula el total. */
+    /** Vuelve a dibujar los renglones desde detallesList y recalcula el total. */
     private void redibujarRenglones() {
         pRenglones.removeAll();
-        for (CompraDetalle d : detallesList) pRenglones.add(renglon(d));
+        for (CompraDetalle detalle : detallesList) pRenglones.add(renglon(detalle));
         CarritoDeProductos.mostrarDesdeArriba(pRenglones);
         calcularTotal();
     }
@@ -678,21 +676,21 @@ public class NuevaCompraFrame extends JInternalFrame {
      * unitario, subtotal y X. "−" con una sola unidad quita el renglón; al escribir la cantidad y
      * pulsar Enter, 0 o menos lo quita.
      */
-    private JPanel renglon(CompraDetalle d) {
-        String nombre = d.getProducto() != null ? d.getProducto().getNombre() : "Producto";
-        return CarritoDeProductos.renglon(nombre, d.getCantidad(), d.getPrecioUnitario(), d.getSubtotal(),
+    private JPanel renglon(CompraDetalle detalle) {
+        String nombre = detalle.getProducto() != null ? detalle.getProducto().getNombre() : "Producto";
+        return CarritoDeProductos.renglon(nombre, detalle.getCantidad(), detalle.getPrecioUnitario(), detalle.getSubtotal(),
             () -> {
-                if (d.getCantidad() <= 1) detallesList.remove(d);
-                else d.setCantidad(d.getCantidad() - 1);
+                if (detalle.getCantidad() <= 1) detallesList.remove(detalle);
+                else detalle.setCantidad(detalle.getCantidad() - 1);
                 redibujarRenglones();
             },
-            () -> { d.setCantidad(d.getCantidad() + 1); redibujarRenglones(); },
-            n -> {
-                if (n <= 0) detallesList.remove(d);
-                else d.setCantidad(n);
+            () -> { detalle.setCantidad(detalle.getCantidad() + 1); redibujarRenglones(); },
+            cantidad -> {
+                if (cantidad <= 0) detallesList.remove(detalle);
+                else detalle.setCantidad(cantidad);
                 redibujarRenglones();
             },
-            () -> { detallesList.remove(d); redibujarRenglones(); });
+            () -> { detallesList.remove(detalle); redibujarRenglones(); });
     }
 
     /**
@@ -717,7 +715,7 @@ public class NuevaCompraFrame extends JInternalFrame {
     /** Suma los subtotales de los renglones, actualiza los rótulos de subtotal y total, y recalcula el pago. */
     private void calcularTotal() {
         BigDecimal total = BigDecimal.ZERO;
-        for (CompraDetalle d : detallesList) total = total.add(d.getSubtotal());
+        for (CompraDetalle detalle : detallesList) total = total.add(detalle.getSubtotal());
         totalActual = total;
         lblSubtotal.setText(Formato.moneda(total));
         lblTotal.setText(Formato.moneda(total));
@@ -727,18 +725,16 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     /**
      * Registra la compra. Pasos:
-     * <ul>
-     *   <li>1) Exige al menos un producto y el N° de factura.</li>
-     *   <li>2) Las formas tienen que sumar el total. Arma un {@code CompraPago} por cada forma
-     *       activa salvo "A cuenta" (eso es el saldo); cada monto debe ser mayor a cero.</li>
-     *   <li>3) Verifica que lo abonado no supere el total.</li>
-     *   <li>4) Completa la compra (proveedor, factura, total, detalles).</li>
-     *   <li>5) Si queda saldo a deber, exige una fecha de vencimiento no anterior a hoy; si no hay
-     *       saldo, la compra no lleva vencimiento.</li>
-     *   <li>6) Llama a {@code CompraService.registrarCompra}, que suma el stock y los pagos en una
-     *       sola transacción; si es exitoso, informa y deja la pantalla vacía para cargar otra
-     *       compra (no se cierra).</li>
-     * </ul>
+     * - 1) Exige al menos un producto y el N° de factura.
+     * - 2) Las formas tienen que sumar el total. Arma un CompraPago por cada forma
+     *   activa salvo "A cuenta" (eso es el saldo); cada monto debe ser mayor a cero.
+     * - 3) Verifica que lo abonado no supere el total.
+     * - 4) Completa la compra (proveedor, factura, total, detalles).
+     * - 5) Si queda saldo a deber, exige una fecha de vencimiento no anterior a hoy; si no hay
+     *   saldo, la compra no lleva vencimiento.
+     * - 6) Llama a CompraService.registrarCompra, que suma el stock y los pagos en una
+     *   sola transacción; si es exitoso, informa y deja la pantalla vacía para cargar otra
+     *   compra (no se cierra).
      * Errores: sin permiso se muestra el aviso correspondiente; cualquier otro fallo (regla de negocio
      * o base de datos) se informa como error de la operación y la ventana queda abierta para corregir.
      */
@@ -764,17 +760,17 @@ public class NuevaCompraFrame extends JInternalFrame {
                     + Formato.moneda(totalActual) + "). Lo que quede a deber va en \"A cuenta\".");
                 return;
             }
-            for (MetodoRow m : metodosActivos.values()) {
-                if (A_CUENTA.equals(m.forma)) continue; // no es un pago: queda como saldo de la compra
-                BigDecimal monto = Formato.importeOCero(m.txtMonto.getText());
+            for (MetodoRow fila : metodosActivos.values()) {
+                if (A_CUENTA.equals(fila.forma)) continue; // no es un pago: queda como saldo de la compra
+                BigDecimal monto = Formato.importeOCero(fila.txtMonto.getText());
                 if (monto.compareTo(BigDecimal.ZERO) <= 0) {
-                    Avisos.advertencia(this, "Ingresá un monto válido para " + etiquetaForma(m.forma) + ".");
+                    Avisos.advertencia(this, "Ingresá un monto válido para " + etiquetaForma(fila.forma) + ".");
                     return;
                 }
-                CompraPago cp = new CompraPago();
-                cp.setFormaPago(m.forma);
-                cp.setMonto(monto);
-                pagos.add(cp);
+                CompraPago pago = new CompraPago();
+                pago.setFormaPago(fila.forma);
+                pago.setMonto(monto);
+                pagos.add(pago);
                 abono = abono.add(monto);
             }
 
@@ -820,29 +816,29 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     // ── Helpers de UI ──────────────────────────────────────────────
     // Construyen y alinean componentes visuales; no tienen lógica de negocio, salvo el análisis de montos.
-    /** Igual que {@link #campo(String, JComponent)}, con la etiqueta asociada al control y Alt+tecla. */
+    /** Igual que campo(String,, con la etiqueta asociada al control y Alt+tecla. */
     private JPanel campo(String label, JComponent comp, JComponent control, int tecla) {
-        JPanel p = campo(label, comp);
-        JLabel l = (JLabel) ((BorderLayout) p.getLayout()).getLayoutComponent(BorderLayout.NORTH);
-        l.setLabelFor(control);
-        l.setDisplayedMnemonic(tecla);
+        JPanel panel = campo(label, comp);
+        JLabel etiqueta = (JLabel) ((BorderLayout) panel.getLayout()).getLayoutComponent(BorderLayout.NORTH);
+        etiqueta.setLabelFor(control);
+        etiqueta.setDisplayedMnemonic(tecla);
         Accesibilidad.nombreExplicito(control, "PROVEEDOR".equals(label) ? "Proveedor" : "Número de factura");
-        return p;
+        return panel;
     }
 
     private JPanel campo(String label, JComponent comp) {
-        JPanel p = new JPanel(new BorderLayout(0, 4));
-        p.setOpaque(false);
-        p.add(tituloDeSeccion(label), BorderLayout.NORTH);
-        p.add(comp, BorderLayout.CENTER);
-        return p;
+        JPanel panel = new JPanel(new BorderLayout(0, 4));
+        panel.setOpaque(false);
+        panel.add(tituloDeSeccion(label), BorderLayout.NORTH);
+        panel.add(comp, BorderLayout.CENTER);
+        return panel;
     }
 
-    private DocumentListener alCambiar(Runnable r) {
+    private DocumentListener alCambiar(Runnable accion) {
         return new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { r.run(); }
-            public void removeUpdate(DocumentEvent e) { r.run(); }
-            public void changedUpdate(DocumentEvent e) { r.run(); }
+            public void insertUpdate(DocumentEvent e) { accion.run(); }
+            public void removeUpdate(DocumentEvent e) { accion.run(); }
+            public void changedUpdate(DocumentEvent e) { accion.run(); }
         };
     }
 

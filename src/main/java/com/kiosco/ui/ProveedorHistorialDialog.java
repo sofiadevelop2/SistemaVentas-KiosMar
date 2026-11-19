@@ -24,22 +24,22 @@ import javax.swing.table.DefaultTableModel;
 
 /**
  * Diálogo modal de solo lectura con el historial de cuenta de un proveedor. Se abre desde la pantalla
- * de proveedores ({@code ProveedoresFrame}) para responder "qué le compré y cuánto le debo".
- * <p>Qué ve el usuario:</p>
- * <ul>
- *   <li>Arriba, "Proveedor: nombre". La pantalla se arma igual que los detalles de venta y compra.</li>
- *   <li>Una tabla con todas sus compras (fecha, factura, total, saldo, vencimiento y un solo estado,
- *       en letras de color igual que en los detalles; el saldo pendiente en rojo).</li>
- *   <li>Debajo, los pagos de la compra que se elija (fecha, forma de pago, monto, referencia y quién
- *       lo registró) y, en el mismo recuadro, el saldo pendiente y el total. Al abrir no hay
- *       ninguna elegida, como en las demás pantallas, y esos dos importes son los del proveedor
- *       completo (lo que se le debe y lo comprado, sin las canceladas); al elegir una compra
- *       pasan a ser los de esa compra.</li>
- * </ul>
- * <p>No modifica nada: solo lee. Las compras las trae {@code CompraService} y los pagos
- * {@code CuentaPagarService} (cuentas a pagar: lo que el kiosco le debe a sus proveedores). Los pagos
+ * de proveedores (ProveedoresFrame) para responder "qué le compré y cuánto le debo".
+ *
+ * Qué ve el usuario:
+ * - Arriba, "Proveedor: nombre". La pantalla se arma igual que los detalles de venta y compra.
+ * - Una tabla con todas sus compras (fecha, factura, total, saldo, vencimiento y un solo estado,
+ *   en letras de color igual que en los detalles; el saldo pendiente en rojo).
+ * - Debajo, los pagos de la compra que se elija (fecha, forma de pago, monto, referencia y quién
+ *   lo registró) y, en el mismo recuadro, el saldo pendiente y el total. Al abrir no hay
+ *   ninguna elegida, como en las demás pantallas, y esos dos importes son los del proveedor
+ *   completo (lo que se le debe y lo comprado, sin las canceladas); al elegir una compra
+ *   pasan a ser los de esa compra.
+ *
+ * No modifica nada: solo lee. Las compras las trae CompraService y los pagos
+ * CuentaPagarService (cuentas a pagar: lo que el kiosco le debe a sus proveedores). Los pagos
  * se registran y anulan en otra pantalla, no acá. El diálogo no pide permiso propio; el acceso lo
- * controla quien lo abre.</p>
+ * controla quien lo abre.
  */
 public class ProveedorHistorialDialog extends JDialog {
 
@@ -69,8 +69,8 @@ public class ProveedorHistorialDialog extends JDialog {
     /**
      * Arma el diálogo y carga los datos del proveedor desde la base.
      *
-     * @param parent    ventana sobre la que se centra
-     * @param proveedor proveedor a consultar (no puede ser {@code null}: su nombre va en el título)
+     * @param parent ventana sobre la que se centra
+     * @param proveedor proveedor a consultar (no puede ser null: su nombre va en el título)
      */
     public ProveedorHistorialDialog(Window parent, Proveedor proveedor) {
         super(parent, "Historial del proveedor", ModalityType.APPLICATION_MODAL);
@@ -106,7 +106,7 @@ public class ProveedorHistorialDialog extends JDialog {
         // Tabla de pagos de la compra seleccionada
         pagosModel = new DefaultTableModel(
             new String[]{"Fecha", "Forma", "Monto", "Referencia", "Usuario"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
         tblPagos = new JTable(pagosModel);
         DefaultTableCellRenderer moneda = new DefaultTableCellRenderer() {
@@ -159,34 +159,34 @@ public class ProveedorHistorialDialog extends JDialog {
     private void crearTablaCompras() {
         comprasModel = new DefaultTableModel(
             new String[]{"Fecha", "Factura", "Total", "Saldo", "Vencimiento", "Estado"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
         tblCompras = new JTable(comprasModel);
         tblCompras.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tblCompras.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
-            @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int row, int col) {
-                Component c = super.getTableCellRendererComponent(t, v, s, f, row, col);
-                if (v instanceof BigDecimal) {
-                    setText(Formato.moneda((BigDecimal) v));
+            @Override public Component getTableCellRendererComponent(JTable tabla, Object valor, boolean seleccionado, boolean conFoco, int row, int col) {
+                Component componente = super.getTableCellRendererComponent(tabla, valor, seleccionado, conFoco, row, col);
+                if (valor instanceof BigDecimal) {
+                    setText(Formato.moneda((BigDecimal) valor));
                     setHorizontalAlignment(SwingConstants.RIGHT);
                 } else {
                     setHorizontalAlignment(SwingConstants.LEFT);
                 }
-                if (!s) {
-                    int m = t.convertRowIndexToModel(row);
-                    String estado = String.valueOf(comprasModel.getValueAt(m, COL_ESTADO));
-                    c.setBackground(Theme.ROW_BACKGROUND);
+                if (!seleccionado) {
+                    int filaModelo = tabla.convertRowIndexToModel(row);
+                    String estado = String.valueOf(comprasModel.getValueAt(filaModelo, COL_ESTADO));
+                    componente.setBackground(Theme.ROW_BACKGROUND);
                     if (col == COL_ESTADO) {
-                        c.setForeground(HistorialComprasFrame.colorDeEstado(estado)); // solo la letra en color
+                        componente.setForeground(HistorialComprasFrame.colorDeEstado(estado)); // solo la letra en color
                     } else if (Compra.PAGO_CANCELADA.equals(estado)) {
-                        c.setForeground(Theme.TEXT_INACTIVE);
-                    } else if (col == COL_SALDO && v instanceof BigDecimal && ((BigDecimal) v).signum() > 0) {
-                        c.setForeground(Theme.TEXT_DANGER);
+                        componente.setForeground(Theme.TEXT_INACTIVE);
+                    } else if (col == COL_SALDO && valor instanceof BigDecimal && ((BigDecimal) valor).signum() > 0) {
+                        componente.setForeground(Theme.TEXT_DANGER);
                     } else {
-                        c.setForeground(Theme.TEXT_PRIMARY);
+                        componente.setForeground(Theme.TEXT_PRIMARY);
                     }
                 }
-                return c;
+                return componente;
             }
         });
     }
@@ -194,12 +194,10 @@ public class ProveedorHistorialDialog extends JDialog {
     /**
      * Lee las compras del proveedor y llena la tabla.
      *
-     * <ul>
-     *   <li>1) Pide al service las compras del proveedor (más recientes primero).</li>
-     *   <li>2) Por cada una agrega una fila con su saldo pendiente (un saldo nulo cuenta como cero).</li>
-     *   <li>3) Muestra abajo lo que se le debe y lo comprado en total.</li>
-     *   <li>4) Deja la tabla sin compra elegida; si no hay ninguna compra, muestra el aviso.</li>
-     * </ul>
+     * - 1) Pide al service las compras del proveedor (más recientes primero).
+     * - 2) Por cada una agrega una fila con su saldo pendiente (un saldo nulo cuenta como cero).
+     * - 3) Muestra abajo lo que se le debe y lo comprado en total.
+     * - 4) Deja la tabla sin compra elegida; si no hay ninguna compra, muestra el aviso.
      * Si la consulta falla, se informa el error y el diálogo queda vacío.
      */
     private void cargar() {
@@ -207,15 +205,15 @@ public class ProveedorHistorialDialog extends JDialog {
             compras = compraService.findByProveedor(proveedor.getId());
             comprasModel.setRowCount(0);
 
-            for (Compra c : compras) {
-                BigDecimal saldo = c.getSaldoPendienteOCero();
+            for (Compra compra : compras) {
+                BigDecimal saldo = compra.getSaldoPendienteOCero();
                 comprasModel.addRow(new Object[]{
-                    c.getFechaCompra() != null ? c.getFechaCompra().format(DF) : "",
-                    c.getNumeroFactura(),
-                    c.getTotalCompra(),
+                    compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "",
+                    compra.getNumeroFactura(),
+                    compra.getTotalCompra(),
                     saldo,
-                    c.getFechaVencimiento() != null ? c.getFechaVencimiento().format(DF) : "-",
-                    c.getEstadoPago()   // un solo estado, igual que en Historial de Compras
+                    compra.getFechaVencimiento() != null ? compra.getFechaVencimiento().format(DF) : "-",
+                    compra.getEstadoPago()   // un solo estado, igual que en Historial de Compras
                 });
             }
 
@@ -242,19 +240,19 @@ public class ProveedorHistorialDialog extends JDialog {
             mostrarTotalesDelProveedor();
             return;
         }
-        Compra c = compras.get(row);
+        Compra compra = compras.get(row);
         // Una compra cancelada ya no se debe, aunque conserve un saldo viejo.
-        mostrarTotales(EstadoCompra.CANCELADA.equals(c.getEstadoCompra()) ? BigDecimal.ZERO : c.getSaldoPendienteOCero(),
-            c.getTotalCompra());
+        mostrarTotales(EstadoCompra.CANCELADA.equals(compra.getEstadoCompra()) ? BigDecimal.ZERO : compra.getSaldoPendienteOCero(),
+            compra.getTotalCompra());
         try {
-            List<CompraPago> pagos = cuentaPagarService.getPagosDeCompra(c.getId());
-            for (CompraPago p : pagos) {
+            List<CompraPago> pagos = cuentaPagarService.getPagosDeCompra(compra.getId());
+            for (CompraPago pago : pagos) {
                 pagosModel.addRow(new Object[]{
-                    p.getFechaPago() != null ? p.getFechaPago().format(DFH) : "-",
-                    FormaPago.etiqueta(p.getFormaPago()),   // "Transferencia / QR", no el código
-                    p.getMonto(),
-                    p.getReferencia(),
-                    p.getUsuario().getNombreCompleto()
+                    pago.getFechaPago() != null ? pago.getFechaPago().format(DFH) : "-",
+                    FormaPago.etiqueta(pago.getFormaPago()),   // "Transferencia / QR", no el código
+                    pago.getMonto(),
+                    pago.getReferencia(),
+                    pago.getUsuario().getNombreCompleto()
                 });
             }
         } catch (Exception ex) {
@@ -270,10 +268,10 @@ public class ProveedorHistorialDialog extends JDialog {
         BigDecimal saldoTotal = BigDecimal.ZERO;
         BigDecimal totalComprado = BigDecimal.ZERO;
         if (compras != null) {
-            for (Compra c : compras) {
-                if (EstadoCompra.CANCELADA.equals(c.getEstadoCompra())) continue;
-                saldoTotal = saldoTotal.add(c.getSaldoPendienteOCero());
-                if (c.getTotalCompra() != null) totalComprado = totalComprado.add(c.getTotalCompra());
+            for (Compra compra : compras) {
+                if (EstadoCompra.CANCELADA.equals(compra.getEstadoCompra())) continue;
+                saldoTotal = saldoTotal.add(compra.getSaldoPendienteOCero());
+                if (compra.getTotalCompra() != null) totalComprado = totalComprado.add(compra.getTotalCompra());
             }
         }
         mostrarTotales(saldoTotal, totalComprado);

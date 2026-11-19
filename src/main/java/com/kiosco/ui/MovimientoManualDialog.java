@@ -39,26 +39,24 @@ import javax.swing.SwingUtilities;
  * Diálogo para registrar un movimiento manual de caja: ingreso (entra efectivo al cajón) o egreso
  * (retiro). Cubre el efectivo que entra o sale del cajón sin que haya una venta de por medio, por
  * ejemplo dejar cambio, pagar un servicio o retirar plata el dueño. Se abre desde
- * {@code ControlCajaPanel} y es modal (bloquea la ventana de atrás hasta cerrarse).
+ * ControlCajaPanel y es modal (bloquea la ventana de atrás hasta cerrarse).
  *
- * <p>Qué ve el usuario: el operador, un campo Monto, un combo Motivo (editable, con opciones
+ * Qué ve el usuario: el operador, un campo Monto, un combo Motivo (editable, con opciones
  * distintas para ingreso y egreso) y una Descripción opcional. Al aceptar se pide una confirmación
  * con el monto y el motivo. Atajos: Alt+R registrar, Alt+C cancelar, Alt+M monto, Alt+O motivo,
  * Alt+D descripción; Enter en Monto o Descripción también acepta.
  *
- * <p>Reglas:
- * <ul>
- *   <li>El monto se lee como {@code BigDecimal} (número decimal exacto, sin errores de redondeo,
- *       que es lo correcto para dinero) y debe ser mayor a cero. Solo acepta punto como separador
- *       decimal (por ejemplo {@code 1500.50}).</li>
- *   <li>Si la descripción queda vacía se usa el motivo como descripción.</li>
- *   <li>El registro lo hace {@code CajaService.registrarIngreso} / {@code registrarEgreso}, que exige
- *       el permiso {@code CAJA_MOVIMIENTOS}, una caja abierta y un monto válido, y guarda el
- *       movimiento en una transacción propia. Este diálogo solo traduce esas excepciones a mensajes.</li>
- *   <li>El pago a proveedores no se hace acá: en el retiro hay un botón que lleva a Cuentas a Pagar.</li>
- * </ul>
+ * Reglas:
+ * - El monto se lee como BigDecimal (número decimal exacto, sin errores de redondeo,
+ *   que es lo correcto para dinero) y debe ser mayor a cero. Solo acepta punto como separador
+ *   decimal (por ejemplo 1500.50).
+ * - Si la descripción queda vacía se usa el motivo como descripción.
+ * - El registro lo hace CajaService.registrarIngreso / registrarEgreso, que exige
+ *   el permiso CAJA_MOVIMIENTOS, una caja abierta y un monto válido, y guarda el
+ *   movimiento en una transacción propia. Este diálogo solo traduce esas excepciones a mensajes.
+ * - El pago a proveedores no se hace acá: en el retiro hay un botón que lleva a Cuentas a Pagar.
  *
- * <p>Después de cerrarse, quien lo abrió consulta {@link #isAceptado()} para saber si se registró
+ * Después de cerrarse, quien lo abrió consulta isAceptado() para saber si se registró
  * algo y así refrescar sus totales.
  */
 public class MovimientoManualDialog extends JDialog {
@@ -81,16 +79,16 @@ public class MovimientoManualDialog extends JDialog {
     /** Solo se crea en el retiro (egreso); en el ingreso queda null. */
     private JButton btnIrCuentasPagar;
     
-    /** true solo si el movimiento se registró; se consulta con {@link #isAceptado()}. */
+    /** true solo si el movimiento se registró; se consulta con isAceptado(). */
     private boolean aceptado = false;
     
     /**
      * Arma el diálogo modal.
      *
-     * @param parent    ventana dueña (normalmente {@code MainWindow})
-     * @param titulo    título de la ventana
+     * @param parent ventana dueña (normalmente MainWindow)
+     * @param titulo título de la ventana
      * @param esIngreso true para ingreso de efectivo, false para egreso
-     * @param usuario   operador que registra el movimiento
+     * @param usuario operador que registra el movimiento
      */
     public MovimientoManualDialog(Frame parent, String titulo, boolean esIngreso, Usuario usuario) {
         super(parent, titulo, true);
@@ -308,16 +306,16 @@ public class MovimientoManualDialog extends JDialog {
     /**
      * Valida el formulario, pide confirmación y registra el movimiento.
      *
-     * <p>Pasos: 1) el monto no puede estar vacío ni ser un número inválido ni ser menor o igual a
+     * Pasos: 1) el monto no puede estar vacío ni ser un número inválido ni ser menor o igual a
      * cero (estas validaciones de formato se hacen acá para avisar sin molestar al service);
      * 2) si no hay descripción se usa el motivo; 3) se pide confirmación mostrando el monto;
-     * 4) se registra con {@code CajaService} y se cierra el diálogo marcándolo como aceptado.
+     * 4) se registra con CajaService y se cierra el diálogo marcándolo como aceptado.
      *
-     * <p>Errores: falta de permiso ({@code SinPermisoException}), falla de base de datos
-     * ({@code SQLException}) y reglas de negocio del service ({@code IllegalStateException}, por
+     * Errores: falta de permiso (SinPermisoException), falla de base de datos
+     * (SQLException) y reglas de negocio del service (IllegalStateException, por
      * ejemplo caja cerrada) se muestran con un mensaje y el diálogo queda abierto para corregir.
      * Un monto con más de 2 decimales o demasiado grande lo rechaza el service con
-     * {@code IllegalArgumentException}, que este método no captura.
+     * IllegalArgumentException, que este método no captura.
      */
     private void aceptarMovimiento(ActionEvent e) {
         try {
