@@ -17,7 +17,7 @@ import javax.persistence.TypedQuery;
  * del sistema (ventas, caja, ediciones). Sirve para poder reconstruir y justificar cambios
  * ante el dueño del negocio. Usa JPA (API estándar de Java para mapear tablas a objetos, con
  * Hibernate como implementación) y un EntityManager (la "sesión" con la base) por operación.
- * Declara {@code throws SQLException} para que {@code AuditoriaService} y la UI manejen
+ * Declara throws SQLException para que AuditoriaService y la UI manejen
  * un único tipo de error de base.
  */
 public class AuditoriaDAO {
@@ -26,16 +26,16 @@ public class AuditoriaDAO {
      * Registra una fila de auditoría: quién (usuario), sobre qué tabla y registro, qué acción
      * y los valores antes/después. Corre en su propia transacción.
      *
-     * Si falla, se deshace (rollback) y se lanza {@code SQLException}; el service decide si
+     * Si falla, se deshace (rollback) y se lanza SQLException; el service decide si
      * ese fallo debe frenar la operación original.
      *
-     * @param usuarioId         id del usuario que realizó la acción (obligatorio)
-     * @param tablaAfectada     nombre de la tabla modificada
-     * @param registroId        id de la fila afectada; si es null se guarda 0
-     * @param accion            tipo de acción (por ejemplo ELIMINAR_CLIENTE o UPDATE_MASIVO)
+     * @param usuarioId id del usuario que realizó la acción (obligatorio)
+     * @param tablaAfectada nombre de la tabla modificada
+     * @param registroId id de la fila afectada; si es null se guarda 0
+     * @param accion tipo de acción (por ejemplo ELIMINAR_CLIENTE o UPDATE_MASIVO)
      * @param valoresAnteriores estado previo del registro, en texto
-     * @param valoresNuevos     estado posterior del registro, en texto
-     * @param ipAddress         dirección IP o equipo desde el que se hizo
+     * @param valoresNuevos estado posterior del registro, en texto
+     * @param ipAddress dirección IP o equipo desde el que se hizo
      */
     public void insert(Integer usuarioId, String tablaAfectada, Integer registroId, String accion,
                        String valoresAnteriores, String valoresNuevos, String ipAddress) throws SQLException {
@@ -50,18 +50,18 @@ public class AuditoriaDAO {
      */
     public void insert(EntityManager em, Integer usuarioId, String tablaAfectada, Integer registroId,
                        String accion, String valoresAnteriores, String valoresNuevos, String ipAddress) {
-        Auditoria a = new Auditoria();
+        Auditoria registro = new Auditoria();
         // getReference setea el FK usuario_id sin cargar el Usuario completo
-        a.setUsuario(em.getReference(Usuario.class, usuarioId));
-        a.setTablaAfectada(tablaAfectada);
-        a.setRegistroId(registroId != null ? registroId : 0); // registro_id es NOT NULL
-        a.setAccion(accion);
-        a.setValoresAnteriores(valoresAnteriores);
-        a.setValoresNuevos(valoresNuevos);
-        a.setIpAddress(ipAddress);
+        registro.setUsuario(em.getReference(Usuario.class, usuarioId));
+        registro.setTablaAfectada(tablaAfectada);
+        registro.setRegistroId(registroId != null ? registroId : 0); // registro_id es NOT NULL
+        registro.setAccion(accion);
+        registro.setValoresAnteriores(valoresAnteriores);
+        registro.setValoresNuevos(valoresNuevos);
+        registro.setIpAddress(ipAddress);
         // fecha_accion la estampa la BD (DEFAULT CURRENT_TIMESTAMP)
 
-        em.persist(a);
+        em.persist(registro);
     }
 
     /**
@@ -73,7 +73,7 @@ public class AuditoriaDAO {
      *
      * accion y usuarioId van al WHERE y no se filtran en memoria a propósito: si se
      * filtraran después del tope, "buscar por acción" significaría en silencio
-     * "buscar entre las últimas {@code max} filas" en vez de "en todo el rango". El
+     * "buscar entre las últimas max filas" en vez de "en todo el rango". El
      * texto libre se filtra en la UI, porque no es indexable de forma simple.
      *
      * La condición sobre fecha_accion es una comparación directa sobre la columna, sin
@@ -85,12 +85,12 @@ public class AuditoriaDAO {
      * Usa LEFT JOIN FETCH del usuario para evitar el problema N+1 (una consulta extra por
      * fila) al llenar la tabla; es LEFT para no perder las acciones de sistema, sin usuario.
      *
-     * @param desde     inicio del rango (inclusive); obligatorio
-     * @param hasta     fin del rango (exclusivo); obligatorio
-     * @param accion    null = todas
+     * @param desde inicio del rango (inclusive); obligatorio
+     * @param hasta fin del rango (exclusivo); obligatorio
+     * @param accion null = todas
      * @param usuarioId null = todos
-     * @param max       cantidad máxima de filas a devolver
-     * @throws IllegalArgumentException si falta {@code desde} o {@code hasta}
+     * @param max cantidad máxima de filas a devolver
+     * @throws IllegalArgumentException si falta desde o hasta
      */
     public List<Auditoria> findByFecha(LocalDateTime desde, LocalDateTime hasta,
                                        String accion, Integer usuarioId, int max) throws SQLException {
@@ -105,13 +105,13 @@ public class AuditoriaDAO {
             if (usuarioId != null) jpql.append(" AND u.id = :usuarioId");
             jpql.append(" ORDER BY a.fechaAccion DESC");
 
-            TypedQuery<Auditoria> q = em.createQuery(jpql.toString(), Auditoria.class)
+            TypedQuery<Auditoria> consulta = em.createQuery(jpql.toString(), Auditoria.class)
                 .setParameter("desde", desde)
                 .setParameter("hasta", hasta);
-            if (accion != null)    q.setParameter("accion", accion);
-            if (usuarioId != null) q.setParameter("usuarioId", usuarioId);
+            if (accion != null)    consulta.setParameter("accion", accion);
+            if (usuarioId != null) consulta.setParameter("usuarioId", usuarioId);
 
-            return q.setMaxResults(max).getResultList();
+            return consulta.setMaxResults(max).getResultList();
         });
     }
 }

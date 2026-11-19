@@ -17,23 +17,21 @@ import javax.persistence.EntityManager;
  * cuánto, el stock antes y después, quién lo hizo y cuándo. Es la bitácora que permite
  * explicar por qué un producto tiene el stock que tiene.
  *
- * <ul>
- *   <li>Usa JPA (Java Persistence API) con un EntityManager, la sesión de trabajo con
- *       la base.</li>
- *   <li>{@code producto} y {@code usuario} son EAGER (se cargan junto con el movimiento).
- *       Las consultas los traen con JOIN FETCH en la misma sentencia, para que la pantalla
- *       de movimientos pueda mostrarlos aunque el EntityManager ya esté cerrado.</li>
- *   <li>Las consultas las usa {@code ProductoService} para la pantalla de movimientos.</li>
- *   <li>El ingreso de stock por compra lo registra {@code CompraService} con su propio
- *       EntityManager; este DAO guarda el movimiento de los ajustes manuales de stock y
- *       resuelve las consultas.</li>
- * </ul>
+ * - Usa JPA (Java Persistence API) con un EntityManager, la sesión de trabajo con
+ *   la base.
+ * - producto y usuario son EAGER (se cargan junto con el movimiento).
+ *   Las consultas los traen con JOIN FETCH en la misma sentencia, para que la pantalla
+ *   de movimientos pueda mostrarlos aunque el EntityManager ya esté cerrado.
+ * - Las consultas las usa ProductoService para la pantalla de movimientos.
+ * - El ingreso de stock por compra lo registra CompraService con su propio
+ *   EntityManager; este DAO guarda el movimiento de los ajustes manuales de stock y
+ *   resuelve las consultas.
  */
 public class MovimientoStockDAO {
 
     /**
      * Movimientos de stock dentro del rango de fechas indicado, del más reciente al más
-     * antiguo. Filtra en SQL (con {@code BETWEEN}, que incluye ambos extremos) para no
+     * antiguo. Filtra en SQL (con BETWEEN, que incluye ambos extremos) para no
      * cargar todo el historial en memoria.
      *
      * @param desde fecha y hora inicial, inclusive
@@ -59,17 +57,17 @@ public class MovimientoStockDAO {
     /**
      * Guarda el movimiento con el EntityManager (y la transacción ya abierta) de quien
      * llama, para que el movimiento y el cambio de stock del producto sean atómicos:
-     * se confirman juntos o no se confirma ninguno. Lo usa {@code ProductoService} al
+     * se confirman juntos o no se confirma ninguno. Lo usa ProductoService al
      * ajustar el stock.
      *
-     * <p>Producto y usuario llegan como objetos sueltos; se reemplazan con
-     * {@code getReference}, que arma una referencia gestionada solo con el id (sin
+     * Producto y usuario llegan como objetos sueltos; se reemplazan con
+     * getReference, que arma una referencia gestionada solo con el id (sin
      * consultar la base) porque para insertar la fila alcanza con la clave foránea.
      * Este método no abre, confirma ni cierra la transacción: eso es responsabilidad de
-     * quien llama.</p>
+     * quien llama.
      *
      * @param mov movimiento a guardar, con producto y usuario con id informado
-     * @param em  EntityManager de quien llama, con la transacción abierta
+     * @param em EntityManager de quien llama, con la transacción abierta
      * @return el mismo movimiento, ya persistido
      */
     public MovimientoStock save(MovimientoStock mov, EntityManager em) {
@@ -84,15 +82,15 @@ public class MovimientoStockDAO {
      * guarda y confirma. Sirve cuando el movimiento se guarda solo, sin otros cambios
      * que deban ir en la misma transacción.
      *
-     * <p>Producto y usuario llegan como objetos simples: se re-vinculan a referencias
+     * Producto y usuario llegan como objetos simples: se re-vinculan a referencias
      * gestionadas por id (solo se necesita la clave foránea). La fecha del movimiento
-     * la pone la base: la columna {@code fecha_movimiento} está mapeada como no
-     * insertable, así que lo que traiga el objeto en ese campo se ignora.</p>
+     * la pone la base: la columna fecha_movimiento está mapeada como no
+     * insertable, así que lo que traiga el objeto en ese campo se ignora.
      *
      * @param mov movimiento a guardar, con producto y usuario con id informado
      * @return el mismo movimiento, ya persistido
      * @throws SQLException si falla el guardado; antes se hace rollback (se deshace la
-     *                      transacción)
+     * transacción)
      */
     public MovimientoStock save(MovimientoStock mov) throws SQLException {
         BaseDeDatos.enTransaccion("Error al guardar movimiento de stock", em -> save(mov, em));

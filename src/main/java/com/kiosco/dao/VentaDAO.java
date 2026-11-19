@@ -14,41 +14,37 @@ import javax.persistence.LockModeType;
 
 /**
  * DAO (Data Access Object, objeto de acceso a datos) de la cabecera de las ventas: la
- * fila de la tabla {@code ventas} que guarda número, fecha, cliente, usuario, turno de
+ * fila de la tabla ventas que guarda número, fecha, cliente, usuario, turno de
  * caja, estado y total. Las líneas y los pagos tienen sus propios DAO
- * ({@code VentaDetalleDAO} y {@code VentaPagoDAO}).
+ * (VentaDetalleDAO y VentaPagoDAO).
  *
- * Usa JPA (Java Persistence API) con un {@code EntityManager}, que es la "sesión" de
+ * Usa JPA (Java Persistence API) con un EntityManager, que es la "sesión" de
  * trabajo con la base de datos. Hay dos modos de uso:
- * <ul>
- *   <li>Escritura ({@code insert}): no abre sesión propia. Recibe el {@code EntityManager}
+ * - Escritura (insert): no abre sesión propia. Recibe el EntityManager
  *   de quien llama, que ya tiene una transacción abierta (la de
- *   {@code VentaService.procesarVentaCompleta}). Así la cabecera, los detalles, los
+ *   VentaService.procesarVentaCompleta). Así la cabecera, los detalles, los
  *   pagos, el stock y la caja se confirman juntos o, si algo falla, se deshacen juntos
- *   (rollback).</li>
- *   <li>Lectura: cada método abre su propio {@code EntityManager}, lo cierra al terminar
- *   y envuelve cualquier error en {@code SQLException}.</li>
- * </ul>
- * La anulación y la devolución no se hacen acá: las resuelve {@code VentaService}, cada
+ *   (rollback).
+ * - Lectura: cada método abre su propio EntityManager, lo cierra al terminar
+ *   y envuelve cualquier error en SQLException.
+ * La anulación y la devolución no se hacen acá: las resuelve VentaService, cada
  * una en su propia transacción.
  */
 public class VentaDAO {
 
     /**
-     * Guarda la cabecera de la venta con el {@code EntityManager} de quien llama (que ya
+     * Guarda la cabecera de la venta con el EntityManager de quien llama (que ya
      * tiene una transacción activa; este método no la abre ni la confirma).
      *
      * Pasos:
-     * <ul>
-     *   <li>Exige turno de caja: toda venta debe quedar atada a un turno abierto, porque el
+     * - Exige turno de caja: toda venta debe quedar atada a un turno abierto, porque el
      *   arqueo (conteo de caja al cierre) se calcula por turno. Sin turno lanza
-     *   {@code IllegalStateException}.</li>
-     *   <li>Si la venta no trae número, le asigna el siguiente correlativo.</li>
-     *   <li>Si no trae estado, la deja como ACTIVA.</li>
-     *   <li>Copia a {@code total_venta} el total final calculado por la propia venta.</li>
-     * </ul>
-     * El {@code flush} final obliga a ejecutar el INSERT ya mismo: la base genera el
-     * {@code id} de la venta y los detalles y pagos que se guardan después lo necesitan
+     *   IllegalStateException.
+     * - Si la venta no trae número, le asigna el siguiente correlativo.
+     * - Si no trae estado, la deja como ACTIVA.
+     * - Copia a total_venta el total final calculado por la propia venta.
+     * El flush final obliga a ejecutar el INSERT ya mismo: la base genera el
+     * id de la venta y los detalles y pagos que se guardan después lo necesitan
      * como clave foránea.
      */
     public void insert(Venta venta, EntityManager em) {
@@ -73,12 +69,12 @@ public class VentaDAO {
     /**
      * Número correlativo de venta con formato V-00000001 (V- y 8 dígitos).
      *
-     * Sale de la entidad {@link VentaSecuencia} (una sola fila con el último número
+     * Sale de la entidad VentaSecuencia (una sola fila con el último número
      * entregado). Calcularlo con MAX(numero_venta)+1 antes del INSERT permitiría que dos
      * ventas casi simultáneas obtuvieran el mismo número, y la segunda chocaría con la
      * restricción UNIQUE y se perdería entera (rollback).
      *
-     * Por eso la fila se lee con {@code PESSIMISTIC_WRITE} (en SQL, {@code SELECT ... FOR
+     * Por eso la fila se lee con PESSIMISTIC_WRITE (en SQL, SELECT ... FO
      * UPDATE}): queda bloqueada hasta que la transacción de la venta termina, así que dos
      * ventas concurrentes se ponen en fila y la segunda ve el valor que dejó la primera.
      *
@@ -97,8 +93,8 @@ public class VentaDAO {
      * Ventas realizadas entre dos fechas, ambas inclusive, de la más reciente a la más
      * antigua. Trae también usuario y cliente en la misma consulta.
      *
-     * El rango se arma como {@code fechaVenta >= desde 00:00} y
-     * {@code fechaVenta < (hasta + 1 día) 00:00}. Así entra todo el último día completo
+     * El rango se arma como fechaVenta >= desde 00:00 y
+     * fechaVenta < (hasta + 1 día) 00:00. Así entra todo el último día completo
      * sin importar la hora de la venta; comparar con "hasta 00:00" dejaría afuera las
      * ventas de ese día.
      *

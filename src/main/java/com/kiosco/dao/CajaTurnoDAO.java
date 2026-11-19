@@ -68,11 +68,11 @@ public class CajaTurnoDAO {
     /**
      * Turnos abiertos dentro de un rango de fechas, del más nuevo al más viejo.
      *
-     * Filtra por {@code fechaApertura}, no por cierre: un turno se busca por el
+     * Filtra por fechaApertura, no por cierre: un turno se busca por el
      * día en que se trabajó. Un turno abierto el 31 a las 23:00 y cerrado el 1 a
      * las 02:00 aparece buscando el 31, que es donde el operador lo va a buscar.
      *
-     * El {@code hasta} llega como fin del día (23:59:59.999) desde el Service: si
+     * El hasta llega como fin del día (23:59:59.999) desde el Service: si
      * se pasara la medianoche, un turno abierto a las 09:00 de ese mismo día
      * quedaría afuera de su propia fecha.
      */

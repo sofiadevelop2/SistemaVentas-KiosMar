@@ -12,23 +12,21 @@ import java.util.List;
  * kiosco hizo a un proveedor por una compra. Sirve para la parte de cuentas a pagar:
  * una compra puede saldarse en varios pagos parciales y acá se consulta ese historial.
  *
- * <ul>
- *   <li>Es de solo lectura; la consume {@code CuentaPagarService}.</li>
- *   <li>El alta y el borrado de pagos los hace {@code CuentaPagarService} con su propio
- *       EntityManager (la sesión JPA, el canal de trabajo con la base) y su
- *       transacción, porque cada alta o baja de un pago también modifica el saldo
- *       pendiente de la compra (y, si el pago fue en efectivo, genera un movimiento de
- *       caja). Todo eso debe confirmarse junto.</li>
- * </ul>
+ * - Es de solo lectura; la consume CuentaPagarService.
+ * - El alta y el borrado de pagos los hace CuentaPagarService con su propio
+ *   EntityManager (la sesión JPA, el canal de trabajo con la base) y su
+ *   transacción, porque cada alta o baja de un pago también modifica el saldo
+ *   pendiente de la compra (y, si el pago fue en efectivo, genera un movimiento de
+ *   caja). Todo eso debe confirmarse junto.
  */
 public class CompraPagoDAO {
 
     /**
      * Devuelve los pagos de una compra, del más reciente al más antiguo.
      *
-     * <p>El usuario que registró el pago se trae con LEFT JOIN FETCH en la misma
+     * El usuario que registró el pago se trae con LEFT JOIN FETCH en la misma
      * consulta, para poder mostrarlo con el EntityManager ya cerrado. Al ser LEFT JOIN,
-     * ningún pago queda fuera de la lista por el hecho de traer al usuario.</p>
+     * ningún pago queda fuera de la lista por el hecho de traer al usuario.
      *
      * @param compraId id de la compra cuyos pagos se piden
      * @return lista de pagos ordenada por fecha de pago descendente; vacía si no hay

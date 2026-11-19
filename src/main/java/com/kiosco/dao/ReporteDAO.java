@@ -25,21 +25,19 @@ import javax.persistence.Query;
  * por día, vendedor, categoría, producto y forma de pago; resumen de caja por turno;
  * morosos (clientes que deben plata) y antigüedad del fiado.
  *
- * <ul>
- *   <li>Son consultas de agregación: juntan muchas filas en una sola con {@code SUM}
- *       (suma), {@code COUNT} (cuenta) y {@code GROUP BY} (agrupa).</li>
- *   <li>Todo pasa por el EntityManager de JPA. Caja, morosos y antigüedad del fiado son
- *       JPQL sobre las entidades. Los cinco reportes de ventas son consultas nativas
- *       ({@code em.createNativeQuery}), porque usan una subconsulta en el FROM y la función
- *       {@code DATE()}, que JPQL no tiene.</li>
- *   <li>Son solo lecturas: no modifican ninguna tabla.</li>
- *   <li>Los importes se leen como {@code BigDecimal} (decimal exacto), para no perder
- *       centavos como pasaría con {@code double}.</li>
- *   <li>Las ventas anuladas ({@code EstadoVenta.ANULADA}) nunca se suman a los reportes
- *       de ventas.</li>
- *   <li>Lo consume {@code ReporteService}, que exige el permiso {@code REPORTES_VER}; este
- *       DAO no controla permisos. Los resultados se muestran en {@code ReportesFrame}.</li>
- * </ul>
+ * - Son consultas de agregación: juntan muchas filas en una sola con SUM
+ *   (suma), COUNT (cuenta) y GROUP BY (agrupa).
+ * - Todo pasa por el EntityManager de JPA. Caja, morosos y antigüedad del fiado son
+ *   JPQL sobre las entidades. Los cinco reportes de ventas son consultas nativas
+ *   (em.createNativeQuery), porque usan una subconsulta en el FROM y la función
+ *   DATE(), que JPQL no tiene.
+ * - Son solo lecturas: no modifican ninguna tabla.
+ * - Los importes se leen como BigDecimal (decimal exacto), para no perder
+ *   centavos como pasaría con double.
+ * - Las ventas anuladas (EstadoVenta.ANULADA) nunca se suman a los reportes
+ *   de ventas.
+ * - Lo consume ReporteService, que exige el permiso REPORTES_VER; este
+ *   DAO no controla permisos. Los resultados se muestran en ReportesFrame.
  */
 public class ReporteDAO {
 
@@ -70,11 +68,11 @@ public class ReporteDAO {
     private static final String UNIDADES_RENGLON = "(d.cantidad - d.cantidad_devuelta)";
 
     /**
-     * Corre una consulta nativa de ventas con el rango de fechas ({@code ?1} = desde,
-     * {@code ?2} = día siguiente a hasta, para que hasta quede incluido) y arma un item por
+     * Corre una consulta nativa de ventas con el rango de fechas (?1 = desde,
+     * ?2 = día siguiente a hasta, para que hasta quede incluido) y arma un item por
      * fila. Cada fila trae etiqueta, total y cantidad, en ese orden.
      *
-     * @param limite          cantidad máxima de filas, o 0 para traerlas todas
+     * @param limite cantidad máxima de filas, o 0 para traerlas todas
      * @param etiquetaSiFalta texto a mostrar cuando la etiqueta viene vacía
      */
     private List<ReporteVentaItem> ventasDelRango(String sql, LocalDate desde, LocalDate hasta,
@@ -106,13 +104,13 @@ public class ReporteDAO {
     /**
      * Total vendido y cantidad de ventas por día en el rango, sin contar las anuladas.
      * Una fila por cada día que tuvo ventas, ordenadas por fecha; los días sin ventas no
-     * aparecen. La etiqueta de cada fila es la fecha ({@code AAAA-MM-DD}) y la cantidad es
+     * aparecen. La etiqueta de cada fila es la fecha (AAAA-MM-DD) y la cantidad es
      * el número de ventas (no de unidades).
      *
      * @param desde primer día, inclusive
      * @param hasta último día, inclusive (se compara solo la fecha, sin la hora)
-     * @throws IllegalArgumentException si alguna de las dos fechas es {@code null}
-     * @throws SQLException             si falla la consulta
+     * @throws IllegalArgumentException si alguna de las dos fechas es null
+     * @throws SQLException si falla la consulta
      */
     public List<ReporteVentaItem> ventasPorDia(LocalDate desde, LocalDate hasta) throws SQLException {
         // Rango de fechas como ">= desde AND < hasta+1" y no "DATE(fecha) BETWEEN": envolver la
@@ -136,8 +134,8 @@ public class ReporteDAO {
      *
      * @param desde primer día, inclusive
      * @param hasta último día, inclusive
-     * @throws IllegalArgumentException si alguna de las dos fechas es {@code null}
-     * @throws SQLException             si falla la consulta
+     * @throws IllegalArgumentException si alguna de las dos fechas es null
+     * @throws SQLException si falla la consulta
      */
     public List<ReporteVentaItem> ventasPorVendedor(LocalDate desde, LocalDate hasta) throws SQLException {
         String sql = "SELECT TRIM(CONCAT(u.nombre, ' ', COALESCE(u.apellido,''))) as vendedor, "
@@ -152,16 +150,16 @@ public class ReporteDAO {
 
     /**
      * Total vendido por categoría de producto en el rango, sin contar ventas anuladas.
-     * Parte de las líneas de venta ({@code venta_detalles}); el total es la suma de los
+     * Parte de las líneas de venta (venta_detalles); el total es la suma de los
      * subtotales de las líneas y la cantidad es la suma de unidades vendidas. Los productos
      * sin categoría se agrupan bajo la etiqueta "Sin categoría" (por eso el
-     * {@code LEFT JOIN} con categorías: un {@code INNER JOIN} los dejaría afuera).
+     * LEFT JOIN con categorías: un INNER JOIN los dejaría afuera).
      * Ordenado de mayor a menor total.
      *
      * @param desde primer día, inclusive
      * @param hasta último día, inclusive
-     * @throws IllegalArgumentException si alguna de las dos fechas es {@code null}
-     * @throws SQLException             si falla la consulta
+     * @throws IllegalArgumentException si alguna de las dos fechas es null
+     * @throws SQLException si falla la consulta
      */
     public List<ReporteVentaItem> ventasPorCategoria(LocalDate desde, LocalDate hasta) throws SQLException {
         String sql = "SELECT c.nombre as categoria, ROUND(COALESCE(SUM(" + NETO_RENGLON + "),0), 2) as total, "
@@ -178,7 +176,7 @@ public class ReporteDAO {
     }
 
     /**
-     * Los {@code limit} productos más vendidos del rango, sin contar ventas anuladas.
+     * Los limit productos más vendidos del rango, sin contar ventas anuladas.
      * "Más vendido" se mide por importe (suma de subtotales), no por unidades; la cantidad
      * de cada fila sí son las unidades. Se agrupa por id de producto además del nombre,
      * para que dos productos con el mismo nombre no se mezclen.
@@ -186,8 +184,8 @@ public class ReporteDAO {
      * @param desde primer día, inclusive
      * @param hasta último día, inclusive
      * @param limit cantidad máxima de productos a devolver (el "top N")
-     * @throws IllegalArgumentException si alguna de las dos fechas es {@code null}
-     * @throws SQLException             si falla la consulta
+     * @throws IllegalArgumentException si alguna de las dos fechas es null
+     * @throws SQLException si falla la consulta
      */
     public List<ReporteVentaItem> ventasPorProducto(LocalDate desde, LocalDate hasta, int limit) throws SQLException {
         String sql = "SELECT p.nombre as producto, ROUND(COALESCE(SUM(" + NETO_RENGLON + "),0), 2) as total, "
@@ -212,8 +210,8 @@ public class ReporteDAO {
      *
      * @param desde primer día, inclusive
      * @param hasta último día, inclusive
-     * @throws IllegalArgumentException si alguna de las dos fechas es {@code null}
-     * @throws SQLException             si falla la consulta
+     * @throws IllegalArgumentException si alguna de las dos fechas es null
+     * @throws SQLException si falla la consulta
      */
     public List<ReporteVentaItem> ventasPorFormaPago(LocalDate desde, LocalDate hasta) throws SQLException {
         // Cada pago se lleva la parte de la venta NETA que le corresponde por su monto (un pago
@@ -236,16 +234,16 @@ public class ReporteDAO {
      * Es la base del arqueo (control que compara el efectivo que debería haber en el cajón
      * con el que realmente se contó al cerrar).
      *
-     * <p>El filtro es por la fecha de apertura del turno. Se usa {@code LEFT JOIN} con los
+     * El filtro es por la fecha de apertura del turno. Se usa LEFT JOIN con los
      * movimientos de caja para que un turno sin movimientos igual aparezca (con ceros).
-     * Un turno todavía abierto trae el monto de cierre en {@code NULL}, que se toma como
-     * cero; por eso su diferencia no es significativa hasta que se cierre.</p>
+     * Un turno todavía abierto trae el monto de cierre en NULL, que se toma como
+     * cero; por eso su diferencia no es significativa hasta que se cierre.
      *
      * @param desde fecha y hora inicial de apertura, inclusive
      * @param hasta fecha y hora final de apertura, inclusive
      * @return un item por turno, del más reciente al más antiguo
-     * @throws IllegalArgumentException si alguna de las dos fechas es {@code null}
-     * @throws SQLException             si falla la consulta
+     * @throws IllegalArgumentException si alguna de las dos fechas es null
+     * @throws SQLException si falla la consulta
      */
     public List<ReporteCajaTurnoItem> resumenCajaPorTurno(LocalDateTime desde, LocalDateTime hasta) throws SQLException {
         if (desde == null || hasta == null) {
@@ -273,36 +271,36 @@ public class ReporteDAO {
             .getResultList());
 
         List<ReporteCajaTurnoItem> items = new ArrayList<>();
-        for (Object[] f : filas) {
-            ReporteCajaTurnoItem it = new ReporteCajaTurnoItem();
-            it.setTurnoId((Integer) f[0]);
-            it.setOperador((f[1] + " " + (f[2] != null ? f[2] : "")).trim());
-            it.setApertura((LocalDateTime) f[3]);
-            it.setCierre((LocalDateTime) f[4]);
-            it.setMontoApertura((BigDecimal) f[5]);
-            it.setMontoCierre((BigDecimal) f[6]);
-            it.setVentasEfectivo(decimal(f[7]));
-            it.setIngresos(decimal(f[8]));
-            it.setRetiros(decimal(f[9]));
+        for (Object[] fila : filas) {
+            ReporteCajaTurnoItem item = new ReporteCajaTurnoItem();
+            item.setTurnoId((Integer) fila[0]);
+            item.setOperador((fila[1] + " " + (fila[2] != null ? fila[2] : "")).trim());
+            item.setApertura((LocalDateTime) fila[3]);
+            item.setCierre((LocalDateTime) fila[4]);
+            item.setMontoApertura((BigDecimal) fila[5]);
+            item.setMontoCierre((BigDecimal) fila[6]);
+            item.setVentasEfectivo(decimal(fila[7]));
+            item.setIngresos(decimal(fila[8]));
+            item.setRetiros(decimal(fila[9]));
 
-            BigDecimal aperturaMonto = it.getMontoApertura() != null ? it.getMontoApertura() : BigDecimal.ZERO;
-            BigDecimal cierreMonto = it.getMontoCierre() != null ? it.getMontoCierre() : BigDecimal.ZERO;
+            BigDecimal aperturaMonto = item.getMontoApertura() != null ? item.getMontoApertura() : BigDecimal.ZERO;
+            BigDecimal cierreMonto = item.getMontoCierre() != null ? item.getMontoCierre() : BigDecimal.ZERO;
 
             // 2) Con esos totales se calcula el efectivo esperado y la diferencia.
             // Efectivo esperado, con la MISMA fórmula que
             // CajaService.calcularEfectivoEsperado (referencia única del cálculo):
             //   apertura + (VENTA_EFECTIVO + INGRESO) − (RETIRO + EGRESO + PAGO_PROVEEDOR)
             // La diferencia es lo contado al cierre menos lo esperado.
-            BigDecimal esperado = aperturaMonto.add(it.getVentasEfectivo()).add(it.getIngresos()).subtract(it.getRetiros());
-            it.setDiferencia(cierreMonto.subtract(esperado));
+            BigDecimal esperado = aperturaMonto.add(item.getVentasEfectivo()).add(item.getIngresos()).subtract(item.getRetiros());
+            item.setDiferencia(cierreMonto.subtract(esperado));
 
-            items.add(it);
+            items.add(item);
         }
         return items;
     }
 
     /**
-     * Las {@code limit} cuentas corrientes activas con mayor deuda (los "morosos"), de mayor
+     * Las limit cuentas corrientes activas con mayor deuda (los "morosos"), de mayor
      * a menor saldo. Cada item trae cliente, saldo y, solo si la cuenta tiene fecha de
      * vencimiento, esa fecha y los días de atraso (puede ser negativo o cero si todavía no
      * venció). Sin fecha de vencimiento, la fecha y los días quedan sin informar.
@@ -321,17 +319,17 @@ public class ReporteDAO {
 
         LocalDate hoy = LocalDate.now();
         List<ReporteMorosoItem> items = new ArrayList<>();
-        for (Object[] f : filas) {
-            ReporteMorosoItem it = new ReporteMorosoItem();
-            it.setCuentaId((Integer) f[0]);
-            it.setCliente((f[1] + " " + (f[2] != null ? f[2] : "")).trim());
-            it.setSaldoDeuda((BigDecimal) f[3]);
-            LocalDate vencimiento = (LocalDate) f[4];
+        for (Object[] fila : filas) {
+            ReporteMorosoItem item = new ReporteMorosoItem();
+            item.setCuentaId((Integer) fila[0]);
+            item.setCliente((fila[1] + " " + (fila[2] != null ? fila[2] : "")).trim());
+            item.setSaldoDeuda((BigDecimal) fila[3]);
+            LocalDate vencimiento = (LocalDate) fila[4];
             if (vencimiento != null) {
-                it.setFechaVencimiento(vencimiento);
-                it.setDiasVencidos((int) ChronoUnit.DAYS.between(vencimiento, hoy));
+                item.setFechaVencimiento(vencimiento);
+                item.setDiasVencidos((int) ChronoUnit.DAYS.between(vencimiento, hoy));
             }
-            items.add(it);
+            items.add(item);
         }
         return items;
     }
@@ -340,12 +338,10 @@ public class ReporteDAO {
      * Antigüedad del fiado ("aging"): suma y cantidad de cuentas con deuda agrupadas por
      * días de vencimiento. Considera solo cuentas activas con saldo mayor a cero. Cada
      * fila es un tramo, con la etiqueta:
-     * <ul>
-     *   <li>{@code SIN_VENCIMIENTO}: la cuenta no tiene fecha de vencimiento cargada.</li>
-     *   <li>{@code NO_VENCIDA}: tiene fecha y todavía no pasó (o vence hoy).</li>
-     *   <li>{@code 1-30}, {@code 31-60}, {@code 61-90}, {@code 90+}: días transcurridos
-     *       desde el vencimiento.</li>
-     * </ul>
+     * - SIN_VENCIMIENTO: la cuenta no tiene fecha de vencimiento cargada.
+     * - NO_VENCIDA: tiene fecha y todavía no pasó (o vence hoy).
+     * - 1-30, 31-60, 61-90, 90+: días transcurridos
+     *   desde el vencimiento.
      * El total de cada fila es la deuda del tramo y la cantidad es el número de cuentas.
      * Las filas salen ordenadas por el texto de la etiqueta, no por antigüedad.
      *

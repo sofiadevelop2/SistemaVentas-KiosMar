@@ -14,7 +14,7 @@ import javax.persistence.EntityManager;
 
 /**
  * DAO de los clientes (los que compran, incluidos los que tienen cuenta corriente o "fiado").
- * Usa JPA con un EntityManager (sesión con la base) por operación y declara {@code throws SQLException}.
+ * Usa JPA con un EntityManager (sesión con la base) por operación y declara throws SQLException.
  *
  * tieneDeudaActiva y tieneHistorial usan SQL nativo sobre cuentas_corrientes,
  * ventas y cc_movimientos (no están mapeadas como @Entity). Sirven para bloquear
@@ -41,7 +41,7 @@ public class ClienteDAO {
 
     /**
      * Búsqueda del autocompletado del POS: clientes ACTIVOS por nombre, apellido,
-     * nombre completo o documento, ordenados por apellido y acotados a {@code max}
+     * nombre completo o documento, ordenados por apellido y acotados a max
      * filas por la base.
      *
      * También compara contra el nombre completo: buscar "juan perez" encuentra a Juan Pérez,
@@ -67,19 +67,19 @@ public class ClienteDAO {
             .getResultList());
     }
 
-    /** Actualiza un cliente existente (ver {@link #save(Cliente, Integer)}). */
+    /** Actualiza un cliente existente (ver save(Cliente,). */
     public void save(Cliente cliente) throws SQLException {
         save(cliente, null);
     }
 
     /**
      * Crea (si no tiene id) o actualiza el cliente. Corre en su propia transacción; si falla
-     * se deshace (rollback) y se lanza {@code SQLException}. Al crear, deja el id generado en
+     * se deshace (rollback) y se lanza SQLException. Al crear, deja el id generado en
      * el objeto recibido.
      *
-     * <p>Todo cliente nace con su cuenta corriente para fiar (activa, sin deuda y sin tope de
+     * Todo cliente nace con su cuenta corriente para fiar (activa, sin deuda y sin tope de
      * crédito; el límite se ajusta después en Cuentas Corrientes). Se crea en la misma
-     * transacción: no puede quedar un cliente sin cuenta ni una cuenta sin cliente.</p>
+     * transacción: no puede quedar un cliente sin cuenta ni una cuenta sin cliente.
      *
      * @param usuarioId quien registra el cliente (queda en la cuenta); obligatorio al crear
      */
@@ -91,13 +91,13 @@ public class ClienteDAO {
                 em.persist(cliente);
                 em.flush(); // fuerza el INSERT para obtener el id generado
 
-                CuentaCorriente cc = new CuentaCorriente();
-                cc.setCliente(cliente);
-                cc.setUsuario(em.getReference(Usuario.class, usuarioId));
-                cc.setLimiteCredito(BigDecimal.ZERO); // cero = sin tope
-                cc.setSaldoDeuda(BigDecimal.ZERO);
-                cc.setActiva(true);
-                em.persist(cc);
+                CuentaCorriente cuenta = new CuentaCorriente();
+                cuenta.setCliente(cliente);
+                cuenta.setUsuario(em.getReference(Usuario.class, usuarioId));
+                cuenta.setLimiteCredito(BigDecimal.ZERO); // cero = sin tope
+                cuenta.setSaldoDeuda(BigDecimal.ZERO);
+                cuenta.setActiva(true);
+                em.persist(cuenta);
             } else {
                 // Solo los datos de la ficha. No se usa em.merge(): copiaría también los campos
                 // que la pantalla no edita (como la fecha de alta) tal como estaban al
@@ -117,21 +117,21 @@ public class ClienteDAO {
 
     /**
      * Elimina físicamente al cliente. Devuelve false si no existía.
-     * {@code ClienteService.deleteFisico} lo llama solo si el cliente no tiene historial de
-     * ventas ni de cuenta corriente ({@link #tieneHistorial}); la baja habitual es desactivarlo,
-     * que se bloquea si tiene deuda ({@link #tieneDeudaActiva}).
+     * ClienteService.deleteFisico lo llama solo si el cliente no tiene historial de
+     * ventas ni de cuenta corriente (tieneHistorial); la baja habitual es desactivarlo,
+     * que se bloquea si tiene deuda (tieneDeudaActiva).
      */
     public boolean delete(Integer id) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
-            Cliente c = em.find(Cliente.class, id);
-            if (c != null) {
+            Cliente cliente = em.find(Cliente.class, id);
+            if (cliente != null) {
                 // Su cuenta para fiar se va con él: no tiene movimientos (lo garantiza
                 // tieneHistorial) y si quedara impediría borrar al cliente.
                 em.createQuery("DELETE FROM CuentaCorriente cc WHERE cc.cliente.id = :id")
                     .setParameter("id", id).executeUpdate();
-                em.remove(c);
+                em.remove(cliente);
                 em.getTransaction().commit();
                 return true;
             }
@@ -155,9 +155,9 @@ public class ClienteDAO {
             String jpql = idExcluir == null
                 ? "SELECT COUNT(c) FROM Cliente c WHERE c.documento = :doc"
                 : "SELECT COUNT(c) FROM Cliente c WHERE c.documento = :doc AND c.id <> :id";
-            var q = em.createQuery(jpql, Long.class).setParameter("doc", documento);
-            if (idExcluir != null) q.setParameter("id", idExcluir);
-            return q.getSingleResult() > 0;
+            var consulta = em.createQuery(jpql, Long.class).setParameter("doc", documento);
+            if (idExcluir != null) consulta.setParameter("id", idExcluir);
+            return consulta.getSingleResult() > 0;
         });
     }
 
@@ -174,11 +174,11 @@ public class ClienteDAO {
                 : "SELECT COUNT(c) FROM Cliente c " +
                   "WHERE LOWER(c.nombre) = LOWER(:nom) AND LOWER(c.apellido) = LOWER(:ape) " +
                   "AND c.id <> :id";
-            var q = em.createQuery(jpql, Long.class)
+            var consulta = em.createQuery(jpql, Long.class)
                       .setParameter("nom", nombre)
                       .setParameter("ape", apellido);
-            if (idExcluir != null) q.setParameter("id", idExcluir);
-            return q.getSingleResult() > 0;
+            if (idExcluir != null) consulta.setParameter("id", idExcluir);
+            return consulta.getSingleResult() > 0;
         });
     }
 

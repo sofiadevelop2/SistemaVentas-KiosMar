@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * DAO de las compras a proveedores, es decir, la mercadería que el kiosco le compra a sus
  * proveedores (cabecera de la compra; sus detalles y pagos se guardan en cascada). Usa JPA con un EntityManager (sesión con la base) por operación
- * y declara {@code throws SQLException}.
+ * y declara throws SQLException.
  */
 public class CompraDAO {
 
@@ -49,7 +49,7 @@ public class CompraDAO {
     /**
      * Compras realizadas dentro del rango de fechas indicado, ambos días incluidos.
      * La compra guarda solo la fecha (sin hora), por eso se compara por día: se descarta la
-     * hora de {@code fechaInicio} y {@code fechaFin}.
+     * hora de fechaInicio y fechaFin.
      */
     public List<Compra> findByFecha(LocalDateTime fechaInicio, LocalDateTime fechaFin) throws SQLException {
         return BaseDeDatos.leer("Error en findByFecha compras", em ->

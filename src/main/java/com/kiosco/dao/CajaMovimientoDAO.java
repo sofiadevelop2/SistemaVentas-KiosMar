@@ -16,11 +16,11 @@ import javax.persistence.EntityManager;
 
 /**
  * DAO de los movimientos de caja (ingresos, egresos, retiros, ventas en efectivo) de un turno.
- * Las sumas alimentan el arqueo (cuadre del efectivo) que hace {@code CajaService}: al cerrar
+ * Las sumas alimentan el arqueo (cuadre del efectivo) que hace CajaService: al cerrar
  * el turno se compara el efectivo que debería haber en el cajón (apertura + ingresos - egresos)
  * con el efectivo realmente contado.
- * Los tipos de movimiento son los de {@code TipoMovimientoCaja}.
- * Usa JPA con un EntityManager (sesión con la base) y declara {@code throws SQLException}.
+ * Los tipos de movimiento son los de TipoMovimientoCaja.
+ * Usa JPA con un EntityManager (sesión con la base) y declara throws SQLException.
  */
 public class CajaMovimientoDAO {
 
@@ -83,7 +83,7 @@ public class CajaMovimientoDAO {
 
     /**
      * Suma el monto de los movimientos del turno cuyos tipos están en la lista.
-     * Devuelve cero (y no null) cuando no hay ninguno, porque {@code SUM} sobre cero filas es
+     * Devuelve cero (y no null) cuando no hay ninguno, porque SUM sobre cero filas es
      * NULL en SQL y los cálculos del arqueo necesitan un número.
      */
     private BigDecimal sumarPorTipos(Integer turnoId, List<String> tipos) throws SQLException {
@@ -116,9 +116,9 @@ public class CajaMovimientoDAO {
                     "SELECT m.cajaTurno.id, m.tipoMovimiento, SUM(m.monto) FROM CajaMovimiento m " +
                     "WHERE m.cajaTurno.id IN :ids GROUP BY m.cajaTurno.id, m.tipoMovimiento",
                     Object[].class).setParameter("ids", lote).getResultList();
-                for (Object[] f : filas) {
-                    sumas.computeIfAbsent((Integer) f[0], k -> new HashMap<>())
-                         .put((String) f[1], f[2] != null ? (BigDecimal) f[2] : BigDecimal.ZERO);
+                for (Object[] fila : filas) {
+                    sumas.computeIfAbsent((Integer) fila[0], k -> new HashMap<>())
+                         .put((String) fila[1], fila[2] != null ? (BigDecimal) fila[2] : BigDecimal.ZERO);
                 }
             }
             return sumas;

@@ -11,7 +11,7 @@ import java.util.List;
  * DAO de las categorías de productos (rubros como bebidas, golosinas, cigarrillos) que
  * sirven para ordenar el catálogo. Lo usan CategoriaService y ProductoService.
  * Usa JPA con un EntityManager (sesión con la base) por operación y declara
- * {@code throws SQLException}.
+ * throws SQLException.
  */
 public class CategoriaDAO {
 
@@ -25,7 +25,7 @@ public class CategoriaDAO {
 
     /**
      * Busca por nombre o descripción (LIKE, case-insensitive del lado SQL).
-     * El texto se rodea con {@code %} para que coincida en cualquier parte; se pasa como
+     * El texto se rodea con % para que coincida en cualquier parte; se pasa como
      * parámetro y no concatenado a la consulta, para evitar inyección SQL.
      */
     public List<Categoria> findByFiltro(String texto) throws SQLException {
@@ -57,9 +57,9 @@ public class CategoriaDAO {
             String jpql = idExcluir == null
                 ? "SELECT COUNT(c) FROM Categoria c WHERE LOWER(c.nombre) = LOWER(:nombre)"
                 : "SELECT COUNT(c) FROM Categoria c WHERE LOWER(c.nombre) = LOWER(:nombre) AND c.id <> :id";
-            var q = em.createQuery(jpql, Long.class).setParameter("nombre", nombre.trim());
-            if (idExcluir != null) q.setParameter("id", idExcluir);
-            return q.getSingleResult() > 0;
+            var consulta = em.createQuery(jpql, Long.class).setParameter("nombre", nombre.trim());
+            if (idExcluir != null) consulta.setParameter("id", idExcluir);
+            return consulta.getSingleResult() > 0;
         });
     }
 
@@ -73,7 +73,7 @@ public class CategoriaDAO {
         return contarProductos(categoriaId, true);
     }
 
-    /** Cuántos productos tiene cada categoría: {@code [activos, total]} por id. */
+    /** Cuántos productos tiene cada categoría: [activos, total] por id. */
     public java.util.Map<Integer, int[]> contarProductosPorCategoria() throws SQLException {
         return BaseDeDatos.leer("Error en contarProductosPorCategoria", em -> {
             // Una sola consulta agrupada para todas las categorías, en lugar de una consulta
@@ -84,10 +84,10 @@ public class CategoriaDAO {
                 Object[].class).getResultList();
 
             java.util.Map<Integer, int[]> out = new java.util.HashMap<>();
-            for (Object[] f : filas) {
-                int total   = ((Number) f[1]).intValue();
-                int activos = f[2] != null ? ((Number) f[2]).intValue() : 0;
-                out.put((Integer) f[0], new int[]{activos, total});
+            for (Object[] fila : filas) {
+                int total   = ((Number) fila[1]).intValue();
+                int activos = fila[2] != null ? ((Number) fila[2]).intValue() : 0;
+                out.put((Integer) fila[0], new int[]{activos, total});
             }
             return out;
         });
@@ -106,35 +106,35 @@ public class CategoriaDAO {
     /**
      * Crea o actualiza la categoría; al crear, deja el id generado en el objeto recibido.
      * Corre en su propia transacción: si algo falla se deshace (rollback) y se lanza
-     * {@code SQLException}.
+     * SQLException.
      */
-    public void save(Categoria c) throws SQLException {
+    public void save(Categoria categoria) throws SQLException {
         BaseDeDatos.enTransaccion("Error al guardar categoria", em -> {
-            if (c.getId() == null) {
-                em.persist(c);
+            if (categoria.getId() == null) {
+                em.persist(categoria);
                 em.flush();          // asigna el id generado al objeto recibido
             } else {
                 // Solo los datos de la ficha, sobre la fila actual. No se usa em.merge(): copiaría
                 // el objeto de la pantalla tal como estaba al abrirla.
-                Categoria enBase = em.find(Categoria.class, c.getId());
+                Categoria enBase = em.find(Categoria.class, categoria.getId());
                 if (enBase == null) throw new IllegalArgumentException("La categoría ya no existe.");
-                enBase.setNombre(c.getNombre());
-                enBase.setDescripcion(c.getDescripcion());
-                enBase.setCodigoRapido(c.getCodigoRapido());
-                enBase.setActiva(c.isActiva());
+                enBase.setNombre(categoria.getNombre());
+                enBase.setDescripcion(categoria.getDescripcion());
+                enBase.setCodigoRapido(categoria.getCodigoRapido());
+                enBase.setActiva(categoria.isActiva());
             }
         });
     }
 
     /**
      * Elimina físicamente la categoría (borra la fila). Si todavía tiene productos asociados
-     * la base puede rechazar el borrado; esa verificación previa ({@link #tieneProductos}) la
+     * la base puede rechazar el borrado; esa verificación previa (tieneProductos) la
      * hace el service. Si el id no existe, no hace nada.
      */
     public void delete(Integer id) throws SQLException {
         BaseDeDatos.enTransaccion("Error al eliminar categoria", em -> {
-            Categoria c = em.find(Categoria.class, id);
-            if (c != null) em.remove(c);
+            Categoria categoria = em.find(Categoria.class, id);
+            if (categoria != null) em.remove(categoria);
         });
     }
 
@@ -144,8 +144,8 @@ public class CategoriaDAO {
      */
     public void cambiarEstado(Integer id, boolean activa) throws SQLException {
         BaseDeDatos.enTransaccion("Error en cambiarEstado categoria", em -> {
-            Categoria c = em.find(Categoria.class, id);
-            if (c != null) c.setActiva(activa);
+            Categoria categoria = em.find(Categoria.class, id);
+            if (categoria != null) categoria.setActiva(activa);
         });
     }
 }

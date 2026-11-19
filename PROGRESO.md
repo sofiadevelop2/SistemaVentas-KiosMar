@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 313: nombres completos y comentarios en texto plano en dao.
 - 312: nombres completos y comentarios en texto plano en model y session.
 - 311: nombres completos en las variables (producto, cliente, detalle, pago...) y comentarios en texto plano, sin HTML: Compra, CompraService, VentaPresenter, VentaService, ProveedorService.
 - 310: las reglas del proyecto pasan a `docs/CONVENCIONES.md`; se quitan los archivos de configuración de herramientas.

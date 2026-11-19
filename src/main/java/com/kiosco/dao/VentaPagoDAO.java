@@ -16,38 +16,36 @@ import javax.persistence.EntityManager;
 /**
  * DAO (Data Access Object, objeto de acceso a datos) de los pagos de una venta. Una venta
  * puede pagarse con varias formas de pago a la vez (por ejemplo, parte en efectivo y parte
- * con tarjeta), y cada una queda como una fila de {@code venta_pagos}. Usa JPA (Java
+ * con tarjeta), y cada una queda como una fila de venta_pagos. Usa JPA (Java
  * Persistence API).
  *
- * <ul>
- *   <li>Escritura ({@code insert}): ocurre dentro de la transacción de la venta, con el
- *   {@code EntityManager} (la sesión con la base) de quien llama, para que los pagos se
- *   confirmen o se deshagan junto con la cabecera y las líneas.</li>
- *   <li>Lecturas: cada método abre y cierra su propio {@code EntityManager} y envuelve los
- *   errores en {@code SQLException}.</li>
- * </ul>
+ * - Escritura (insert): ocurre dentro de la transacción de la venta, con el
+ *   EntityManager (la sesión con la base) de quien llama, para que los pagos se
+ *   confirmen o se deshagan junto con la cabecera y las líneas.
+ * - Lecturas: cada método abre y cierra su propio EntityManager y envuelve los
+ *   errores en SQLException.
  * Las consultas por turno alimentan el arqueo (conteo de caja al cierre), que necesita
  * saber cuánto se cobró por cada forma de pago.
  */
 public class VentaPagoDAO {
 
     /**
-     * Guarda un pago de la venta con el {@code EntityManager} de quien llama (dentro de la
+     * Guarda un pago de la venta con el EntityManager de quien llama (dentro de la
      * transacción de la venta).
      *
-     * {@code Pago} es un objeto liviano que arma la pantalla de cobro; la entidad que se
-     * guarda es {@code VentaPago}. {@code VentaPago.desdePago()} es el único lugar que hace
+     * Pago es un objeto liviano que arma la pantalla de cobro; la entidad que se
+     * guarda es VentaPago. VentaPago.desdePago() es el único lugar que hace
      * esa conversión, así los campos opcionales (tarjeta, banco, CUIT, CBU, referencia) se
-     * copian siempre igual. {@code fecha_pago} la completa la base con su valor por defecto
+     * copian siempre igual. fecha_pago la completa la base con su valor por defecto
      * (DEFAULT NOW(), columna no insertable desde JPA), por eso no se asigna acá.
      *
-     * @param pago    forma de pago y monto ingresados en la pantalla de cobro
-     * @param venta   venta a la que pertenece el pago (ya con {@code id})
+     * @param pago forma de pago y monto ingresados en la pantalla de cobro
+     * @param venta venta a la que pertenece el pago (ya con id)
      * @param usuario usuario que registra el cobro
      */
     public void insert(Pago pago, Venta venta, Usuario usuario, EntityManager em) {
-        VentaPago vp = VentaPago.desdePago(pago, venta, usuario);
-        em.persist(vp);
+        VentaPago ventaPago = VentaPago.desdePago(pago, venta, usuario);
+        em.persist(ventaPago);
     }
 
     /**
@@ -67,8 +65,8 @@ public class VentaPagoDAO {
                 List<VentaPago> pagos = em.createQuery(
                     "SELECT vp FROM VentaPago vp WHERE vp.venta.id IN :ids ORDER BY vp.id", VentaPago.class)
                     .setParameter("ids", lote).getResultList();
-                for (VentaPago vp : pagos) {
-                    porVenta.computeIfAbsent(vp.getVenta().getId(), k -> new java.util.ArrayList<>()).add(vp);
+                for (VentaPago pago : pagos) {
+                    porVenta.computeIfAbsent(pago.getVenta().getId(), k -> new java.util.ArrayList<>()).add(pago);
                 }
             }
             return porVenta;

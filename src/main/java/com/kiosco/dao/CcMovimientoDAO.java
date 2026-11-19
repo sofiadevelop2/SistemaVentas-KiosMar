@@ -14,7 +14,7 @@ import javax.persistence.EntityManager;
  *
  * Cada vez que un cliente se lleva algo fiado o paga parte de su deuda se agrega una fila;
  * el saldo actual vive en la cuenta corriente y estos movimientos son su historial.
- * El alta ({@link #save}) recibe el EntityManager de quien llama para que el movimiento y la
+ * El alta (save) recibe el EntityManager de quien llama para que el movimiento y la
  * actualización del saldo se confirmen o se deshagan juntos en la misma transacción.
  */
 public class CcMovimientoDAO {

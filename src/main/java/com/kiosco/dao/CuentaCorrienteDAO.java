@@ -12,23 +12,21 @@ import javax.persistence.EntityManager;
 /**
  * DAO (objeto de acceso a datos: la clase que habla con la base) de las cuentas
  * corrientes. La CC es el "fiado": el kiosco le permite a un cliente llevarse mercadería
- * sin pagar en el momento, y la cuenta registra cuánto debe ({@code saldoDeuda}) y hasta
- * cuánto se le puede fiar ({@code limiteCredito}).
+ * sin pagar en el momento, y la cuenta registra cuánto debe (saldoDeuda) y hasta
+ * cuánto se le puede fiar (limiteCredito).
  *
- * <ul>
- *   <li>Usa JPA (Java Persistence API) con EntityManager, la sesión de trabajo con la
- *       base.</li>
- *   <li>Hay dos formas de uso. Las modificaciones que forman parte de una transacción
- *       mayor (una venta fiada o un cobro de deuda) reciben el EntityManager de quien
- *       llama, para que todo se confirme junto o se deshaga junto (rollback). Las
- *       lecturas y las escrituras sueltas abren su propio EntityManager y lo cierran al
- *       terminar.</li>
- *   <li>{@code saldoDeuda} de la cuenta es el dato de referencia de lo que debe el cliente.
- *       El saldo se cambia solo en {@code CuentaCorrienteService.aplicarMovimiento}.</li>
- *   <li>Lo usan {@code CuentaCorrienteService} (altas, límites, bajas, cobros) y
- *       {@code VentaService} (ventas fiadas). Los permisos se controlan en esos services,
- *       no acá.</li>
- * </ul>
+ * - Usa JPA (Java Persistence API) con EntityManager, la sesión de trabajo con la
+ *   base.
+ * - Hay dos formas de uso. Las modificaciones que forman parte de una transacción
+ *   mayor (una venta fiada o un cobro de deuda) reciben el EntityManager de quien
+ *   llama, para que todo se confirme junto o se deshaga junto (rollback). Las
+ *   lecturas y las escrituras sueltas abren su propio EntityManager y lo cierran al
+ *   terminar.
+ * - saldoDeuda de la cuenta es el dato de referencia de lo que debe el cliente.
+ *   El saldo se cambia solo en CuentaCorrienteService.aplicarMovimiento.
+ * - Lo usan CuentaCorrienteService (altas, límites, bajas, cobros) y
+ *   VentaService (ventas fiadas). Los permisos se controlan en esos services,
+ *   no acá.
  */
 public class CuentaCorrienteDAO {
 
@@ -39,8 +37,8 @@ public class CuentaCorrienteDAO {
      * llama (no abre ni cierra nada). El JOIN FETCH trae el cliente junto con la cuenta.
      *
      * @param clienteId id del cliente (no el de la cuenta)
-     * @param em        EntityManager de quien llama
-     * @return la cuenta, o {@code null} si el cliente no tiene
+     * @param em EntityManager de quien llama
+     * @return la cuenta, o null si el cliente no tiene
      */
     public CuentaCorriente findByClienteId(Integer clienteId, EntityManager em) {
         List<CuentaCorriente> result = em.createQuery(
@@ -58,7 +56,7 @@ public class CuentaCorrienteDAO {
      * Cuenta corriente de un cliente. Abre su propio EntityManager y lo cierra al
      * terminar; reutiliza la variante que recibe el EntityManager.
      *
-     * @return la cuenta, o {@code null} si el cliente no tiene
+     * @return la cuenta, o null si el cliente no tiene
      * @throws SQLException si falla la consulta
      */
     public CuentaCorriente findByClienteId(Integer clienteId) throws SQLException {
@@ -100,15 +98,15 @@ public class CuentaCorrienteDAO {
      * propia transacción. Si no existe una cuenta con ese id no hace nada. La regla de
      * quién puede cambiarlo está en el service.
      *
-     * @param ccId        id de la cuenta
+     * @param ccId id de la cuenta
      * @param nuevoLimite nuevo tope de crédito
      * @throws SQLException si falla el guardado; antes se hace rollback (se deshace la
-     *                      transacción)
+     * transacción)
      */
     public void actualizarLimite(Integer ccId, BigDecimal nuevoLimite) throws SQLException {
         BaseDeDatos.enTransaccion("Error en actualizarLimite", em -> {
-            CuentaCorriente cc = em.find(CuentaCorriente.class, ccId);
-            if (cc != null) cc.setLimiteCredito(nuevoLimite);
+            CuentaCorriente cuenta = em.find(CuentaCorriente.class, ccId);
+            if (cuenta != null) cuenta.setLimiteCredito(nuevoLimite);
         });
     }
 
