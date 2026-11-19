@@ -67,7 +67,7 @@ public class ClienteDAO {
             .getResultList());
     }
 
-    /** Actualiza un cliente existente (ver save(Cliente,). */
+    /** Actualiza un cliente existente (ver save(Cliente, Integer)). */
     public void save(Cliente cliente) throws SQLException {
         save(cliente, null);
     }

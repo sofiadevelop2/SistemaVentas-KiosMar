@@ -816,7 +816,7 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     // ── Helpers de UI ──────────────────────────────────────────────
     // Construyen y alinean componentes visuales; no tienen lógica de negocio, salvo el análisis de montos.
-    /** Igual que campo(String,, con la etiqueta asociada al control y Alt+tecla. */
+    /** Igual que campo(String, JComponent), con la etiqueta asociada al control y Alt+tecla. */
     private JPanel campo(String label, JComponent comp, JComponent control, int tecla) {
         JPanel panel = campo(label, comp);
         JLabel etiqueta = (JLabel) ((BorderLayout) panel.getLayout()).getLayoutComponent(BorderLayout.NORTH);

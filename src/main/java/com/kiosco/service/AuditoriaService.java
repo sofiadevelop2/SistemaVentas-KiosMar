@@ -169,7 +169,7 @@ public class AuditoriaService {
     }
 
     /**
-     * Igual que registrarAccion(Usuario, pero
+     * Igual que registrarAccion(Usuario, AccionAuditoria, String, String) pero
      * guardando además el estado ANTERIOR de lo que se modificó.
      *
      * Es necesario en operaciones que tocan varios registros a la vez: sin el estado

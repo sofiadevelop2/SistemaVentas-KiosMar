@@ -168,7 +168,7 @@ public class UsuarioDAO {
 
     /**
      * Cambia el hash de la contraseña y deja debe_cambiar_password en false (el usuario ya
-     * eligió la suya). Atajo de updatePassword(Integer,.
+     * eligió la suya). Atajo de updatePassword(Integer, String, boolean).
      *
      * @param id id del usuario
      * @param passwordHash hash BCrypt de la nueva contraseña (nunca el texto plano)

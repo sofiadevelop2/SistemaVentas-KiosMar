@@ -25,7 +25,7 @@ public class CompraDAO {
      */
     public boolean existeFactura(Integer proveedorId, String numeroFactura) throws SQLException {
         return BaseDeDatos.leer("Error en existeFactura", em -> {
-            Long n = em.createQuery(
+            Long cantidad = em.createQuery(
                 "SELECT COUNT(c) FROM Compra c " +
                 "WHERE c.proveedor.id = :prov AND c.numeroFactura = :factura " +
                 "AND (c.estadoCompra IS NULL OR c.estadoCompra <> :cancelada)", Long.class)
@@ -33,7 +33,7 @@ public class CompraDAO {
                 .setParameter("factura", numeroFactura)
                 .setParameter("cancelada", com.kiosco.constants.EstadoCompra.CANCELADA)
                 .getSingleResult();
-            return n > 0;
+            return cantidad > 0;
         });
     }
 

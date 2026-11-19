@@ -321,7 +321,7 @@ public class ProductoService {
      * - Si se tocó el stock pero en la base también cambió, se rechaza: no se sabe cuál
      *   de los dos números es el correcto.
      * - Si se tocó el stock y en la base no cambió, es un ajuste normal (ver
-     *   save(Producto,).
+     *   save(Producto, Usuario)).
      *
      * @param stockAlAbrir stock que mostraba la pantalla al abrirse; null para un alta
      * @throws IllegalArgumentException si el stock cambió en la base y también en la pantalla

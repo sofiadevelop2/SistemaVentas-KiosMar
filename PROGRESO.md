@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 319: repaso final: enlaces a métodos con varios parámetros corregidos en los comentarios, últimos nombres cortos, y la GUIA y CONVENCIONES explican la regla de nombres y los comentarios en texto plano.
 - 318: nombres completos y comentarios en texto plano en las otras 20 pantallas de ui (LogsActividadFrame a UsuariosFrame).
 - 317: nombres completos y comentarios en texto plano en las primeras 20 pantallas de ui (BloqueoInactividad a LoginFrame).
 - 316: nombres completos y comentarios en texto plano en ui/soporte.

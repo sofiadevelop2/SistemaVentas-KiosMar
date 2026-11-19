@@ -78,7 +78,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
      * mover columnas con el mouse, y JTable.getValueAt interpreta el
      * índice como columna de la vista. Pasarle estos números directamente
      * leería otra columna si el usuario reordenó los encabezados.
-     * Ver valorFila(int,.
+     * Ver valorFila(int, int).
      */
     /** Oculta: id de la cuenta corriente, necesario para pagar, cambiar el límite y pedir los movimientos. */
     private static final int COL_ID          = 0;

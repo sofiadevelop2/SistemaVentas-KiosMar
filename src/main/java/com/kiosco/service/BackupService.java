@@ -24,9 +24,9 @@ import com.kiosco.model.Usuario;
  * se puede volver a cargar en MySQL.
  *
  * Cómo funciona:
- * - ejecutarBackup(File, lanza mysqldump como proceso externo,
+ * - ejecutarBackup(File, String, Usuario) lanza mysqldump como proceso externo,
  *   guarda la salida en un archivo con fecha y hora, y borra los backups más viejos.
- * - generarScriptTareaProgramada(File, arma un .bat para que el
+ * - generarScriptTareaProgramada(File, String, Usuario) arma un .bat para que el
  *   Programador de Tareas de Windows haga el mismo backup todos los días sin intervención.
  * - Los datos de conexión (host, puerto, base, usuario y contraseña) son los mismos con
  *   los que se conecta la aplicación (~/.kiosco-sistema/.env).
@@ -190,7 +190,7 @@ public class BackupService {
     /**
      * Variante que toma la ruta de mysqldump guardada en Configuración (o "mysqldump" si no
      * hay ninguna), para que la pantalla no tenga que conocerla. Hace el mismo backup que
-     * ejecutarBackup(File,.
+     * ejecutarBackup(File, String, Usuario).
      *
      * @throws BackupException si el backup falla
      * @throws SinPermisoException si el usuario no tiene CONFIGURACION_SISTEMA
@@ -210,7 +210,7 @@ public class BackupService {
      * Genera dos archivos en la carpeta de destino: backup_diario.bat (el script) y
      * backup_credenciales.cnf (la contraseña). El nombre de cada backup que produzca
      * el script lleva la fecha y la hora del momento en que corre. A diferencia de
-     * ejecutarBackup(File,, el script no aplica la retención de 30
+     * ejecutarBackup(File, String, Usuario), el script no aplica la retención de 30
      * copias: no borra backups viejos.
      *
      * La contraseña NO va en el .bat, porque cualquiera que abriera el archivo (o que

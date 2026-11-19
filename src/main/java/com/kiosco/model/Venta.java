@@ -256,9 +256,9 @@ public class Venta extends EntidadBase {
     public void setClienteNombre(String clienteNombre) { this.clienteNombre = clienteNombre; }
 
     public BigDecimal getDeudaPreviaAgregada() { return deudaPreviaAgregada; }
-    public void setDeudaPreviaAgregada(BigDecimal d) { this.deudaPreviaAgregada = d; }
+    public void setDeudaPreviaAgregada(BigDecimal deudaPrevia) { this.deudaPreviaAgregada = deudaPrevia; }
     public String getAdvertenciaStockNegativo() { return advertenciaStockNegativo; }
-    public void setAdvertenciaStockNegativo(String a) { this.advertenciaStockNegativo = a; }
+    public void setAdvertenciaStockNegativo(String advertencia) { this.advertenciaStockNegativo = advertencia; }
 
     public List<VentaDetalle> getDetalles() { return detalles; }
     /** Reemplaza las líneas de la venta y recalcula el total. */

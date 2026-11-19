@@ -30,7 +30,7 @@ import com.formdev.flatlaf.FlatLightLaf;
  *
  * Orden de uso en main(): primero installLookAndFeel() (aspecto visual),
  * después install(), y recién entonces crear ventanas.
- * Botones: applyButtonStyle(AbstractButton,. Badges: badgeRenderer().
+ * Botones: applyButtonStyle(AbstractButton, String). Badges: badgeRenderer().
  *
  * Los textos de color cuidan el contraste (relación de luminosidad entre texto y fondo) para
  * que se lean bien: ver las notas de BORDER_INPUT y TEXT_INACTIVE.

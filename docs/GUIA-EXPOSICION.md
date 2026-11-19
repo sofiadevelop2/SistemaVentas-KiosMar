@@ -388,10 +388,7 @@ nombres de los métodos públicos. El resto es el "cómo".
 |---|---|---|
 | `// texto` | Comentario de una línea. | No |
 | `/* texto */` | Comentario de varias líneas. | No |
-| `/** texto */` | **Javadoc**: comentario de documentación. Va arriba de una clase o método y explica para qué sirve. | No |
-| `<p>`, `<ul>`, `<li>` dentro de `/** */` | HTML para que la documentación se vea con párrafos y viñetas. | No |
-| `{@code db.url}` dentro de `/** */` | "Esto es código": se muestra en otra letra. | No |
-| `{@link #ejecutarBackup}` dentro de `/** */` | Un link a otro método. | No |
+| `/** texto */` | **Javadoc**: comentario de documentación. Va arriba de una clase o método y explica para qué sirve. Está en texto plano, con guiones para las listas. | No |
 
 ##### Las `@`: hay DOS usos distintos
 
@@ -413,6 +410,7 @@ librería.
 |---|---|---|
 | `@Override` | A Java: "este método reemplaza uno de la clase padre". Si te equivocás en el nombre, avisa. | Pantallas, renderers |
 | `@Entity`, `@Table`, `@Column` | A Hibernate: "esta clase es una tabla; este campo, una columna". | `model/` |
+| `@ManyToOne`, `@OneToMany` | A Hibernate: cómo se relacionan dos tablas (muchas compras → un proveedor; una compra → muchos renglones). | `model/` |
 | `@Test` | A JUnit: "esto es un test, correlo". | `src/test/` |
 
 ##### `throw` y `throws`: lanzar errores

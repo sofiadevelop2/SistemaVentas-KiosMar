@@ -117,7 +117,7 @@ public class CajaMovimientoDAO {
                     "WHERE m.cajaTurno.id IN :ids GROUP BY m.cajaTurno.id, m.tipoMovimiento",
                     Object[].class).setParameter("ids", lote).getResultList();
                 for (Object[] fila : filas) {
-                    sumas.computeIfAbsent((Integer) fila[0], k -> new HashMap<>())
+                    sumas.computeIfAbsent((Integer) fila[0], turnoId -> new HashMap<>())
                          .put((String) fila[1], fila[2] != null ? (BigDecimal) fila[2] : BigDecimal.ZERO);
                 }
             }
