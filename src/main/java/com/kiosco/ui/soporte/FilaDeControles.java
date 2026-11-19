@@ -12,14 +12,12 @@ import javax.swing.SwingUtilities;
 
 /**
  * Distribución de las barras de arriba de los listados (filtros y acciones): los controles van
- * de izquierda a derecha como en un {@code FlowLayout}, pero con dos diferencias.
- * <ul>
- *   <li><b>Mismo alto:</b> botones, campos, fechas y combos de un renglón toman el alto del más
- *       alto, así no quedan escalonados. Las etiquetas de texto ({@code JLabel}) conservan su
- *       alto y se centran.</li>
- *   <li><b>Baja de renglón si no entra</b> (pantalla angosta) y avisa el alto que necesita, en
- *       lugar de cortar los últimos botones como hace {@code FlowLayout}.</li>
- * </ul>
+ * de izquierda a derecha como en un FlowLayout, pero con dos diferencias.
+ * - Mismo alto: botones, campos, fechas y combos de un renglón toman el alto del más
+ *   alto, así no quedan escalonados. Las etiquetas de texto (JLabel) conservan su
+ *   alto y se centran.
+ * - Baja de renglón si no entra (pantalla angosta) y avisa el alto que necesita, en
+ *   lugar de cortar los últimos botones como hace FlowLayout.
  */
 public class FilaDeControles implements LayoutManager {
 
@@ -37,9 +35,9 @@ public class FilaDeControles implements LayoutManager {
 
     /** Panel transparente con esta distribución, listo para agregarle controles. */
     public static JPanel panel() {
-        JPanel p = new JPanel(new FilaDeControles());
-        p.setBorder(BorderFactory.createEmptyBorder(6, 6, 2, 6));
-        return p;
+        JPanel panel = new JPanel(new FilaDeControles());
+        panel.setBorder(BorderFactory.createEmptyBorder(6, 6, 2, 6));
+        return panel;
     }
 
     @Override public void addLayoutComponent(String name, Component comp) { }
@@ -58,16 +56,16 @@ public class FilaDeControles implements LayoutManager {
 
     @Override
     public void layoutContainer(Container target) {
-        Insets in = target.getInsets();
-        int y = in.top;
+        Insets margenes = target.getInsets();
+        int y = margenes.top;
         for (List<Component> fila : renglones(target, target.getWidth())) {
             int alto = altoDe(fila);
-            int x = in.left;
-            for (Component c : fila) {
-                Dimension d = c.getPreferredSize();
-                int h = c instanceof JLabel ? d.height : alto;
-                c.setBounds(x, y + (alto - h) / 2, d.width, h);
-                x += d.width + hgap;
+            int x = margenes.left;
+            for (Component componente : fila) {
+                Dimension tamano = componente.getPreferredSize();
+                int h = componente instanceof JLabel ? tamano.height : alto;
+                componente.setBounds(x, y + (alto - h) / 2, tamano.width, h);
+                x += tamano.width + hgap;
             }
             y += alto + vgap;
         }
@@ -78,36 +76,36 @@ public class FilaDeControles implements LayoutManager {
     }
 
     private Dimension medir(Container target, int ancho) {
-        Insets in = target.getInsets();
+        Insets margenes = target.getInsets();
         int maxAncho = 0, alto = 0;
         List<List<Component>> filas = renglones(target, ancho);
         for (List<Component> fila : filas) {
             int w = 0;
-            for (Component c : fila) w += c.getPreferredSize().width + hgap;
+            for (Component componente : fila) w += componente.getPreferredSize().width + hgap;
             maxAncho = Math.max(maxAncho, w - hgap);
             alto += altoDe(fila);
         }
         alto += Math.max(0, filas.size() - 1) * vgap;
-        return new Dimension(maxAncho + in.left + in.right, alto + in.top + in.bottom);
+        return new Dimension(maxAncho + margenes.left + margenes.right, alto + margenes.top + margenes.bottom);
     }
 
     /** Reparte los controles visibles en renglones que entren en el ancho dado. */
     private List<List<Component>> renglones(Container target, int ancho) {
-        Insets in = target.getInsets();
-        int disponible = ancho == Integer.MAX_VALUE ? ancho : ancho - in.left - in.right;
+        Insets margenes = target.getInsets();
+        int disponible = ancho == Integer.MAX_VALUE ? ancho : ancho - margenes.left - margenes.right;
         List<List<Component>> filas = new ArrayList<>();
         List<Component> actual = new ArrayList<>();
         int usado = 0;
-        for (Component c : target.getComponents()) {
-            if (!c.isVisible()) continue;
-            int w = c.getPreferredSize().width;
+        for (Component componente : target.getComponents()) {
+            if (!componente.isVisible()) continue;
+            int w = componente.getPreferredSize().width;
             if (!actual.isEmpty() && usado + hgap + w > disponible) {
                 filas.add(actual);
                 actual = new ArrayList<>();
                 usado = 0;
             }
             usado += (actual.isEmpty() ? 0 : hgap) + w;
-            actual.add(c);
+            actual.add(componente);
         }
         if (!actual.isEmpty()) filas.add(actual);
         return filas;
@@ -115,7 +113,7 @@ public class FilaDeControles implements LayoutManager {
 
     private static int altoDe(List<Component> fila) {
         int alto = 0;
-        for (Component c : fila) alto = Math.max(alto, c.getPreferredSize().height);
+        for (Component componente : fila) alto = Math.max(alto, componente.getPreferredSize().height);
         return alto;
     }
 }

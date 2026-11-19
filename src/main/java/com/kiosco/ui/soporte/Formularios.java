@@ -17,14 +17,12 @@ import javax.swing.text.JTextComponent;
 /**
  * Comportamiento común de los formularios de alta y edición (clientes, proveedores, categorías,
  * usuarios), para que todos se manejen igual con el teclado:
- * <ul>
- *   <li>{@link #preparar}: al abrir, el cursor queda en el primer campo y la tecla Enter
- *       aprieta "Guardar", así se carga un registro sin tocar el mouse.</li>
- *   <li>{@link #validarAlSalir}: cuando la persona termina de escribir un campo y pasa al
- *       siguiente, se revisa lo escrito. Si está mal, el campo se marca en rojo y el motivo
- *       aparece al pasar el mouse. Es una ayuda: la validación que cuenta sigue siendo la de
- *       "Guardar", que no se reemplaza.</li>
- * </ul>
+ * - preparar: al abrir, el cursor queda en el primer campo y la tecla Enter
+ *   aprieta "Guardar", así se carga un registro sin tocar el mouse.
+ * - validarAlSalir: cuando la persona termina de escribir un campo y pasa al
+ *   siguiente, se revisa lo escrito. Si está mal, el campo se marca en rojo y el motivo
+ *   aparece al pasar el mouse. Es una ayuda: la validación que cuenta sigue siendo la de
+ *   "Guardar", que no se reemplaza.
  * Un campo que la persona no tocó no se marca (no se avisa "obligatorio" a quien solo está
  * pasando de largo con Tab).
  */
@@ -36,8 +34,8 @@ public final class Formularios {
     private Formularios() {}
 
     /**
-     * Deja el diálogo listo para teclear: Enter aprieta {@code guardar} y el foco inicial va a
-     * {@code primerCampo} cuando la ventana se abre.
+     * Deja el diálogo listo para teclear: Enter aprieta guardar y el foco inicial va a
+     * primerCampo cuando la ventana se abre.
      */
     public static void preparar(JDialog dialogo, JButton guardar, JComponent primerCampo) {
         dialogo.getRootPane().setDefaultButton(guardar);
@@ -52,8 +50,8 @@ public final class Formularios {
      * Revisa el campo al salir de él, pero solo si la persona escribió algo en él.
      *
      * @param validador recibe el texto sin espacios en los extremos y lanza
-     *                  {@code IllegalArgumentException} con el motivo si no es válido
-     *                  (por ejemplo, un método de {@code ValidationUtils})
+     * IllegalArgumentException con el motivo si no es válido
+     * (por ejemplo, un método de ValidationUtils)
      */
     public static void validarAlSalir(JTextComponent campo, Consumer<String> validador) {
         final boolean[] tocado = {false};
@@ -77,7 +75,7 @@ public final class Formularios {
 
     /**
      * Marca el campo en rojo con el motivo como ayuda emergente, o lo deja normal si
-     * {@code motivo} es null.
+     * motivo es null.
      */
     public static void marcarError(JComponent campo, String motivo) {
         campo.putClientProperty(PROP_BORDE, motivo == null ? null : "error");
@@ -126,7 +124,7 @@ public final class Formularios {
     /**
      * Saca el rojo de "obligatorio" apenas el campo tiene algo: al escribir en un texto o al
      * elegir en un combo. Se engancha una sola vez por campo. Un rojo puesto por otro motivo
-     * (formato inválido) no se toca: ese lo maneja {@link #validarAlSalir}.
+     * (formato inválido) no se toca: ese lo maneja validarAlSalir.
      */
     private static void limpiarAlCompletar(JComponent campo) {
         if (campo.getClientProperty("kiosco.limpiaAlCompletar") != null) return;

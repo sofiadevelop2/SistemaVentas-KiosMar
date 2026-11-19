@@ -21,19 +21,19 @@ import com.formdev.flatlaf.FlatLightLaf;
  * Sistema visual central de KiosMar: paleta de colores, fuentes, estilos de botones y
  * de badges (etiquetas de estado coloreadas) para toda la interfaz Swing, más algunos
  * componentes de apoyo (selector de fecha, estado vacío de tablas).
- * <p>
+ *
  * Swing es la biblioteca de Java para armar ventanas; el UIManager es su tabla central de
- * "claves de estilo" (por ejemplo {@code Table.background}) que consultan todos los
+ * "claves de estilo" (por ejemplo Table.background) que consultan todos los
  * componentes al dibujarse. Esta clase carga esa tabla con la paleta del sistema, de modo
  * que las pantallas no definen colores propios: los piden acá. Así un cambio de color se
  * hace en un solo lugar y toda la aplicación se ve como un único producto.
- * <p>
- * Orden de uso en {@code main()}: primero {@link #installLookAndFeel()} (aspecto visual),
- * después {@link #install()}, y recién entonces crear ventanas.
- * Botones: {@link #applyButtonStyle(AbstractButton, String)}. Badges: {@link #badgeRenderer()}.
- * <p>
+ *
+ * Orden de uso en main(): primero installLookAndFeel() (aspecto visual),
+ * después install(), y recién entonces crear ventanas.
+ * Botones: applyButtonStyle(AbstractButton,. Badges: badgeRenderer().
+ *
  * Los textos de color cuidan el contraste (relación de luminosidad entre texto y fondo) para
- * que se lean bien: ver las notas de {@link #BORDER_INPUT} y {@link #TEXT_INACTIVE}.
+ * que se lean bien: ver las notas de BORDER_INPUT y TEXT_INACTIVE.
  */
 public final class Theme {
 
@@ -123,8 +123,8 @@ public final class Theme {
      * Marcador de AVISO para los textos de la interfaz.
      *
      * No es "⚠" fijo a propósito: ese carácter (U+26A0) no existe en Segoe UI ni en Arial
-     * (se comprueba con {@code Font.canDisplay}) y esta clase impone Segoe UI a toda la
-     * aplicación en {@link #normalizeFonts}, por lo que se dibujaría el cuadrito hueco de
+     * (se comprueba con Font.canDisplay) y esta clase impone Segoe UI a toda la
+     * aplicación en normalizeFonts, por lo que se dibujaría el cuadrito hueco de
      * glifo faltante.
      *
      * Se elige en tiempo de ejecución contra la fuente real, así que si cambia la
@@ -133,24 +133,25 @@ public final class Theme {
      */
     public static final String AVISO = primeroQueSeVea("⚠", "▲", "!");
 
-    /** Marcador de OK / correcto. Se elige igual que {@link #AVISO}, porque "✓" (U+2713)
-     *  tampoco existe en Segoe UI ni en Arial. */
+    /** Marcador de OK / correcto. Se elige igual que AVISO, porque "✓" (U+2713)
+     * tampoco existe en Segoe UI ni en Arial.
+     */
     public static final String OK = primeroQueSeVea("✓", "√", "+");
 
     /**
      * El primer texto cuyos caracteres la fuente base pueda dibujar de verdad.
      * El último de la lista tiene que ser ASCII puro: es la red de seguridad.
-     * Se pregunta con {@code Font.canDisplay} carácter por carácter; si ninguno de los
+     * Se pregunta con Font.canDisplay carácter por carácter; si ninguno de los
      * candidatos se puede dibujar, devuelve el último.
      */
     private static String primeroQueSeVea(String... candidatos) {
-        Font f = new Font("Segoe UI", Font.PLAIN, 12);
-        for (String c : candidatos) {
+        Font fuente = new Font("Segoe UI", Font.PLAIN, 12);
+        for (String candidato : candidatos) {
             boolean todos = true;
-            for (char ch : c.toCharArray()) {
-                if (!f.canDisplay(ch)) { todos = false; break; }
+            for (char letra : candidato.toCharArray()) {
+                if (!fuente.canDisplay(letra)) { todos = false; break; }
             }
-            if (todos) return c;
+            if (todos) return candidato;
         }
         return candidatos[candidatos.length - 1];
     }
@@ -179,15 +180,15 @@ public final class Theme {
 
     // ── Look & Feel base (aspecto general de los componentes) ────────────────
     /**
-     * Instala FlatLaf como Look&amp;Feel (aspecto visual) en lugar del nativo de Windows.
+     * Instala FlatLaf como Look&Feel (aspecto visual) en lugar del nativo de Windows.
      *
      * FlatLaf es plano por diseño (sin el relieve 3D de los controles nativos), así que la
      * misma paleta se ve moderna sin tocar cada pantalla.
      *
-     * Debe llamarse primero, y recién después {@link #install()}, que sigue siendo la única
+     * Debe llamarse primero, y recién después install(), que sigue siendo la única
      * fuente de verdad de los colores: los expresa tanto en las claves estándar de Swing
      * como en las propias de FlatLaf (arcos, accentColor).
-     * <p>
+     *
      * Qué configura: radios de esquina redondeada, barras de desplazamiento finas y sin
      * flechas, colores de foco y de borde, y la pestaña seleccionada. Si FlatLaf no se
      * puede instalar, sólo se registra un aviso y la aplicación sigue con el aspecto que
@@ -232,16 +233,14 @@ public final class Theme {
     /**
      * Carga en el UIManager la paleta y las fuentes del sistema y deja activado el estilo
      * automático de botones.
-     * <ol>
-     *   <li>Reemplaza todas las fuentes registradas por Segoe UI.</li>
-     *   <li>Fija colores de fondo y texto de paneles, campos, combos, tablas, menús y barras
-     *       de título de ventanas internas.</li>
-     *   <li>Traduce al español los botones y títulos de los diálogos {@code JOptionPane}.</li>
-     *   <li>Registra un oyente global: cada vez que se abre una ventana o diálogo, se
-     *       estilan sus botones de acción y se unifica su tipografía. Así las pantallas no
-     *       tienen que llamar a Theme una por una.</li>
-     * </ol>
-     * Debe llamarse una vez, después de {@link #installLookAndFeel()} y antes de crear ventanas.
+     * - Reemplaza todas las fuentes registradas por Segoe UI.
+     * - Fija colores de fondo y texto de paneles, campos, combos, tablas, menús y barras
+     *   de título de ventanas internas.
+     * - Traduce al español los botones y títulos de los diálogos JOptionPane.
+     * - Registra un oyente global: cada vez que se abre una ventana o diálogo, se
+     *   estilan sus botones de acción y se unifica su tipografía. Así las pantallas no
+     *   tienen que llamar a Theme una por una.
+     * Debe llamarse una vez, después de installLookAndFeel() y antes de crear ventanas.
      */
     public static void install() {
         // Fuente Segoe UI en todos los componentes
@@ -322,18 +321,18 @@ public final class Theme {
 
     /**
      * Unifica la familia tipográfica a Segoe UI en todo el árbol (preserva tamaño y estilo).
-     * Recorre recursivamente los componentes hijos de {@code root}; sirve para componentes
+     * Recorre recursivamente los componentes hijos de root; sirve para componentes
      * creados con otra fuente por defecto, que el UIManager no alcanza.
      */
     public static void normalizeFonts(Container root) {
         if (root == null) return;
-        for (Component c : root.getComponents()) {
-            Font f = c.getFont();
-            if (f != null && !"Segoe UI".equalsIgnoreCase(f.getFamily())) {
-                c.setFont(new Font("Segoe UI", f.getStyle(), f.getSize()));
+        for (Component componente : root.getComponents()) {
+            Font fuente = componente.getFont();
+            if (fuente != null && !"Segoe UI".equalsIgnoreCase(fuente.getFamily())) {
+                componente.setFont(new Font("Segoe UI", fuente.getStyle(), fuente.getSize()));
             }
-            if (c instanceof JTable) alinearNumeros((JTable) c);
-            if (c instanceof Container) normalizeFonts((Container) c);
+            if (componente instanceof JTable) alinearNumeros((JTable) componente);
+            if (componente instanceof Container) normalizeFonts((Container) componente);
         }
     }
 
@@ -345,7 +344,7 @@ public final class Theme {
         return valor instanceof String && IMPORTE_O_PORCENTAJE.matcher(((String) valor).trim()).matches();
     }
 
-    /** Marca en la tabla que ya se le aplicó {@link #alinearNumeros}, para no envolverla dos veces. */
+    /** Marca en la tabla que ya se le aplicó alinearNumeros, para no envolverla dos veces. */
     private static final String TABLA_ALINEADA = "kiosmar.numerosAlineados";
 
     /**
@@ -364,8 +363,8 @@ public final class Theme {
         final int original = base instanceof JLabel
             ? ((JLabel) base).getHorizontalAlignment() : SwingConstants.LEFT;
         final boolean[] forzado = {false}; // la última celda se dejó a la derecha
-        tabla.setDefaultRenderer(Object.class, (t, valor, sel, foco, fila, col) -> {
-            Component comp = base.getTableCellRendererComponent(t, valor, sel, foco, fila, col);
+        tabla.setDefaultRenderer(Object.class, (tablaActual, valor, sel, foco, fila, col) -> {
+            Component comp = base.getTableCellRendererComponent(tablaActual, valor, sel, foco, fila, col);
             if (comp instanceof JLabel) {
                 JLabel etiqueta = (JLabel) comp;
                 if (valor instanceof Number || esImporteOPorcentaje(valor)) {
@@ -384,21 +383,19 @@ public final class Theme {
     // ── Botones (Swing no hereda el color del UIManager, por eso el estilo es explícito) ─────
     /**
      * Aplica a un botón una de las variantes visuales del sistema.
-     * <ul>
-     *   <li>{@code primary}: azul oscuro con texto blanco; acciones principales (Guardar,
-     *       Confirmar, Cobrar).</li>
-     *   <li>{@code positive}: verde claro; acciones que suman (Abrir Caja, Registrar Ingreso).</li>
-     *   <li>{@code warning}: amarillo; acciones que sacan dinero pero se pueden compensar.</li>
-     *   <li>{@code destructive}: rojo claro con borde; acciones irreversibles.</li>
-     *   <li>{@code secondary} o null: no se toca nada y queda el estilo nativo.</li>
-     * </ul>
+     * - primary: azul oscuro con texto blanco; acciones principales (Guardar,
+     *   Confirmar, Cobrar).
+     * - positive: verde claro; acciones que suman (Abrir Caja, Registrar Ingreso).
+     * - warning: amarillo; acciones que sacan dinero pero se pueden compensar.
+     * - destructive: rojo claro con borde; acciones irreversibles.
+     * - secondary o null: no se toca nada y queda el estilo nativo.
      * Una variante desconocida sólo deja el botón opaco, sin borde ni marco de foco y con
      * cursor de mano.
-     * <p>
+     *
      * Se pinta el color de forma explícita porque Swing no lo toma solo de las claves del
      * UIManager para los botones.
      *
-     * @param btn     botón a estilar
+     * @param btn botón a estilar
      * @param variant nombre de la variante (ver lista)
      */
     public static void applyButtonStyle(AbstractButton btn, String variant) {
@@ -431,23 +428,23 @@ public final class Theme {
     }
 
     // Atajos: cada uno aplica la variante que indica su nombre (ver applyButtonStyle).
-    public static void primary(AbstractButton b)     { applyButtonStyle(b, "primary"); }
-    public static void positive(AbstractButton b)    { applyButtonStyle(b, "positive"); }
-    public static void destructive(AbstractButton b) { applyButtonStyle(b, "destructive"); }
-    public static void warning(AbstractButton b)     { applyButtonStyle(b, "warning"); }
+    public static void primary(AbstractButton boton)     { applyButtonStyle(boton, "primary"); }
+    public static void positive(AbstractButton boton)    { applyButtonStyle(boton, "positive"); }
+    public static void destructive(AbstractButton boton) { applyButtonStyle(boton, "destructive"); }
+    public static void warning(AbstractButton boton)     { applyButtonStyle(boton, "warning"); }
 
     /**
      * Estila los JButton de ACCIÓN (primary/positive/destructive); los comunes quedan nativos.
-     * Recorre el árbol de componentes de {@code root} y elige la variante de cada botón según su
-     * texto con {@link #variantForText(String)}. Sólo alcanza a {@code JButton}.
+     * Recorre el árbol de componentes de root y elige la variante de cada botón según su
+     * texto con variantForText(String). Sólo alcanza a JButton.
      */
     public static void styleButtonsByText(Container root) {
         if (root == null) return;
-        for (Component c : root.getComponents()) {
-            if (c instanceof JButton) {
-                applyButtonStyle((JButton) c, variantForText(((JButton) c).getText()));
-            } else if (c instanceof Container) {
-                styleButtonsByText((Container) c);
+        for (Component componente : root.getComponents()) {
+            if (componente instanceof JButton) {
+                applyButtonStyle((JButton) componente, variantForText(((JButton) componente).getText()));
+            } else if (componente instanceof Container) {
+                styleButtonsByText((Container) componente);
             }
         }
     }
@@ -457,51 +454,51 @@ public final class Theme {
      *
      * "Cerrar Caja" y "Registrar Retiro" no comparten variante, porque su peso es distinto:
      *
-     *  - Registrar Retiro anota un movimiento; si hubo un error se corrige registrando el
-     *    ingreso inverso. Es un aviso: "warning".
-     *  - Cerrar Caja termina el turno y dispara el arqueo; no se puede deshacer (hay que
-     *    abrir un turno nuevo y la diferencia queda registrada). Es "destructive".
+     * - Registrar Retiro anota un movimiento; si hubo un error se corrige registrando el
+     *   ingreso inverso. Es un aviso: "warning".
+     * - Cerrar Caja termina el turno y dispara el arqueo; no se puede deshacer (hay que
+     *   abrir un turno nuevo y la diferencia queda registrada). Es "destructive".
      *
      * Verse distintos evita apretar por confusión el botón más costoso.
-     * <p>
+     *
      * La comparación ignora mayúsculas y busca el fragmento dentro del texto ("contiene"), por
-     * lo que cualquier texto que incluya "cobrar" cae en {@code primary}. El orden de las reglas importa:
+     * lo que cualquier texto que incluya "cobrar" cae en primary. El orden de las reglas importa:
      * las más específicas van primero.
      *
      * @param text texto visible del botón (puede ser null)
-     * @return {@code destructive}, {@code lila}, {@code warning}, {@code positive}, {@code primary},
-     *         {@code info} o {@code secondary}
+     * @return destructive, lila, warning, positive, primary,
+     * info o secondary
      */
     public static String variantForText(String text) {
-        String t = text == null ? "" : text.trim().toLowerCase();
-        if (t.isEmpty()) return "secondary";
+        String texto = text == null ? "" : text.trim().toLowerCase();
+        if (texto.isEmpty()) return "secondary";
         // Irreversibles: terminan algo, borran algo o lo anulan (rojo en todas las pantallas).
-        if (has(t, "cerrar caja", "cerrar turno", "eliminar", "borrar", "anular")) return "destructive";
+        if (has(texto, "cerrar caja", "cerrar turno", "eliminar", "borrar", "anular")) return "destructive";
         // "Registrar Pago de Deuda" cae en el "registrar" genérico (oscuro), igual que "Registrar Pago".
         // "Ver Ticket" es la acción principal del Historial de Ventas: oscuro aunque empiece con "Ver".
-        if (has(t, "ver ticket")) return "primary";
+        if (has(texto, "ver ticket")) return "primary";
         // Lavanda: modifican datos que ya existen (no cobran ni registran plata).
-        if (has(t, "editar datos", "reset pass", "configurar", "actualización masiva", "actualizacion masiva"))
+        if (has(texto, "editar datos", "reset pass", "configurar", "actualización masiva", "actualizacion masiva"))
             return "lila";
         // Sacan plata del cajón, pero son un movimiento más: se corrigen con otro.
-        if (has(t, "registrar egreso", "registrar retiro")) return "warning";
+        if (has(texto, "registrar egreso", "registrar retiro")) return "warning";
         // "Registrar Ingreso" necesita regla propia: sin ella caería en el "registrar"
         // genérico (primary, el color de "Guardar"/"Confirmar"). Un ingreso de plata a la
         // caja es una buena noticia, igual que "Abrir Caja", que también es positive.
-        if (has(t, "registrar ingreso")) return "positive";
-        if (has(t, "abrir caja")) return "primary"; // oscuro, letras blancas
-        if (has(t, "cobrar", "guardar", "registrar", "confirmar", "aceptar", "finalizar")) return "primary";
+        if (has(texto, "registrar ingreso")) return "positive";
+        if (has(texto, "abrir caja")) return "primary"; // oscuro, letras blancas
+        if (has(texto, "cobrar", "guardar", "registrar", "confirmar", "aceptar", "finalizar")) return "primary";
         // Dar de alta: "Nuevo Producto", "Nueva Categoría" (igual que Guardar/Registrar).
-        if (t.startsWith("nuevo") || t.startsWith("nueva")) return "primary";
+        if (texto.startsWith("nuevo") || texto.startsWith("nueva")) return "primary";
         // Consultar o sacar datos: "Ver Detalle", "Ver Comprobante", "Exportar CSV", "Imprimir".
         // "Ver " al principio y con espacio, para que "Volver" no caiga acá.
-        if (t.startsWith("ver ") || has(t, "exportar", "imprimir")) return "info";
+        if (texto.startsWith("ver ") || has(texto, "exportar", "imprimir")) return "info";
         return "secondary"; // cancelar, cerrar, limpiar, buscar, alertas, ... → estilo nativo
     }
 
     /** true si el texto contiene alguna de las claves. */
-    private static boolean has(String t, String... claves) {
-        for (String k : claves) if (t.contains(k)) return true;
+    private static boolean has(String texto, String... claves) {
+        for (String clave : claves) if (texto.contains(clave)) return true;
         return false;
     }
 
@@ -521,34 +518,34 @@ public final class Theme {
     /**
      * Renderizador (objeto que dibuja una celda) para columnas de estado de una JTable.
      * Escribe el texto (sin negrita) con el color que corresponde al valor según
-     * {@link #coloresPara(Object)}. Un {@code Boolean} se muestra como "Activo" o "Inactivo".
+     * coloresPara(Object). Un Boolean se muestra como "Activo" o "Inactivo".
      * Colorea sólo el texto, sin fondo; en una fila seleccionada deja el color de selección
      * de la tabla para que se siga leyendo.
      */
     public static TableCellRenderer badgeRenderer() {
         return new DefaultTableCellRenderer() {
             @Override
-            public Component getTableCellRendererComponent(JTable t, Object value, boolean sel,
+            public Component getTableCellRendererComponent(JTable tabla, Object value, boolean sel,
                     boolean foc, int row, int col) {
-                Component c = super.getTableCellRendererComponent(t, value, sel, foc, row, col);
+                Component componente = super.getTableCellRendererComponent(tabla, value, sel, foc, row, col);
                 if (value instanceof Boolean) setText(((Boolean) value) ? "Activo" : "Inactivo");
                 else if (value instanceof String) setText(textoDeEstado((String) value)); // "AL DÍA" -> "Al día"
                 Color[] cols = coloresPara(value);
-                if (!sel) c.setForeground(cols[1]); // sólo texto en color, sin fondo
-                return c;
+                if (!sel) componente.setForeground(cols[1]); // sólo texto en color, sin fondo
+                return componente;
             }
         };
     }
 
     /**
-     * Estado en letras de color, sin fondo, con el color de {@link #coloresPara} (por ejemplo
+     * Estado en letras de color, sin fondo, con el color de coloresPara (por ejemplo
      * "Vigente" en verde, "Pago parcial" en ámbar). La usan los detalles.
      */
     public static JLabel badge(String estado) {
-        Color[] c = coloresPara(estado);
-        JLabel l = new JLabel(textoDeEstado(estado));
-        l.setForeground(c[1]);
-        return l;
+        Color[] colores = coloresPara(estado);
+        JLabel etiqueta = new JLabel(textoDeEstado(estado));
+        etiqueta.setForeground(colores[1]);
+        return etiqueta;
     }
 
     /**
@@ -568,8 +565,8 @@ public final class Theme {
 
     /**
      * Devuelve {bg, fg} (fondo y texto) para un valor de estado (paleta AMELIA).
-     * <p>
-     * Un {@code Boolean} da verde si es true y rojo si es false. Un texto se pasa a
+     *
+     * Un Boolean da verde si es true y rojo si es false. Un texto se pasa a
      * mayúsculas y se busca por coincidencia en este orden: rojo (inactivo, cerrado,
      * pendiente, anulado, bloqueado, sin stock, sin pagos), verde (activo, vigente, al día, abierto,
      * pagado, normal, recibida), amarillo (vencido, por vencer, stock bajo, pago parcial), azul (cuenta
@@ -582,28 +579,28 @@ public final class Theme {
             return ((Boolean) value) ? new Color[]{BADGE_ACTIVE_BG, BADGE_ACTIVE_TEXT}
                                      : new Color[]{BADGE_DANGER_BG, BADGE_DANGER_TEXT};
         }
-        String s = value == null ? "" : value.toString().trim().toUpperCase();
+        String texto = value == null ? "" : value.toString().trim().toUpperCase();
         // "INACTIVO"/"INACTIVA" van ANTES que "ACTIVO"/"ACTIVA": m() compara con
         // contains() e "INACTIVO" contiene el texto "ACTIVO"; en otro orden, un estado
         // inactivo se pintaría de verde como si estuviera activo.
-        if (m(s, "INACTIVO", "INACTIVA", "CERRADO", "CERRADA", "PENDIENTE", "ANULADA", "ANULADO", "BLOQUEADA", "SIN STOCK", "SIN PAGOS"))
+        if (m(texto, "INACTIVO", "INACTIVA", "CERRADO", "CERRADA", "PENDIENTE", "ANULADA", "ANULADO", "BLOQUEADA", "SIN STOCK", "SIN PAGOS"))
             return new Color[]{BADGE_DANGER_BG, BADGE_DANGER_TEXT};
         // "RECIBIDA" (estado logístico de una compra: PENDIENTE/RECIBIDA/CANCELADA) es el
         // estado bueno y terminado de una compra, no una alerta: va con ACTIVO/PAGADA y no
         // con "STOCK BAJO"/"POR VENCER". Casi todas las compras del historial terminan en
         // RECIBIDA, y pintarlas con el color de aviso lo dejaría sin significado.
-        if (m(s, "ACTIVO", "ACTIVA", "VIGENTE", "AL DÍA", "AL DIA", "ABIERTO", "ABIERTA", "PAGADA", "PAGADO", "NORMAL", "RECIBIDA"))
+        if (m(texto, "ACTIVO", "ACTIVA", "VIGENTE", "AL DÍA", "AL DIA", "ABIERTO", "ABIERTA", "PAGADA", "PAGADO", "NORMAL", "RECIBIDA"))
             return new Color[]{BADGE_ACTIVE_BG, BADGE_ACTIVE_TEXT};
-        if (m(s, "VENCIDO", "VENCIDA", "POR VENCER", "STOCK BAJO", "BAJO", "PAGO PARCIAL"))
+        if (m(texto, "VENCIDO", "VENCIDA", "POR VENCER", "STOCK BAJO", "BAJO", "PAGO PARCIAL"))
             return new Color[]{BADGE_WARNING_BG, BADGE_WARNING_TEXT};
-        if (m(s, "CUENTA_CORRIENTE", "CONFIRMADO", "CONFIRMADA"))
+        if (m(texto, "CUENTA_CORRIENTE", "CONFIRMADO", "CONFIRMADA"))
             return new Color[]{BADGE_INFO_BG, BADGE_INFO_TEXT};
         return new Color[]{BADGE_NEUTRAL_BG, BADGE_NEUTRAL_TEXT};
     }
 
     /** true si el texto es igual a alguna clave o la contiene. */
-    private static boolean m(String s, String... claves) {
-        for (String k : claves) if (s.equals(k) || s.contains(k)) return true;
+    private static boolean m(String texto, String... claves) {
+        for (String clave : claves) if (texto.equals(clave) || texto.contains(clave)) return true;
         return false;
     }
 
@@ -614,28 +611,28 @@ public final class Theme {
      * @param inicial fecha que muestra al abrirse; si es null queda la fecha y hora actuales
      */
     public static JSpinner dateSpinner(LocalDate inicial) {
-        JSpinner sp = new JSpinner(new SpinnerDateModel());
-        sp.setEditor(new JSpinner.DateEditor(sp, "dd/MM/yyyy"));
+        JSpinner selector = new JSpinner(new SpinnerDateModel());
+        selector.setEditor(new JSpinner.DateEditor(selector, "dd/MM/yyyy"));
         if (inicial != null) {
-            sp.setValue(Date.from(inicial.atStartOfDay(ZoneId.systemDefault()).toInstant()));
+            selector.setValue(Date.from(inicial.atStartOfDay(ZoneId.systemDefault()).toInstant()));
         }
-        return sp;
+        return selector;
     }
 
     /**
-     * Lee la fecha de un JSpinner creado con {@link #dateSpinner}.
-     * Convierte el {@code Date} del spinner a {@code LocalDate} con la zona horaria del equipo,
+     * Lee la fecha de un JSpinner creado con dateSpinner.
+     * Convierte el Date del spinner a LocalDate con la zona horaria del equipo,
      * descartando la hora.
      */
-    public static LocalDate spinnerDate(JSpinner sp) {
-        Date d = (Date) sp.getValue();
-        return d.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+    public static LocalDate spinnerDate(JSpinner selector) {
+        Date fecha = (Date) selector.getValue();
+        return fecha.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
     // ── Estado vacío para listas ─────────────────────────────────────────────
     /**
      * Envuelve una tabla en un JScrollPane con un mensaje centrado que aparece SÓLO
-     * cuando la tabla no tiene filas; se usa en lugar de {@code new JScrollPane(tabla)}.
+     * cuando la tabla no tiene filas; se usa en lugar de new JScrollPane(tabla).
      *
      * Una tabla vacía sin explicación no dice si no hay datos todavía, si el filtro no
      * encontró nada o si algo falló; el mensaje despeja la duda sin rediseñar cada pantalla.
@@ -643,8 +640,8 @@ public final class Theme {
      * Se actualiza solo cuando el modelo cambia (alta o baja de filas, nuevo resultado de
      * búsqueda) mediante un TableModelListener, sin llamarlo de nuevo tras cada recarga.
      *
-     * @param tabla     la JTable a envolver.
-     * @param titulo    primera línea del mensaje (ej. "No hay proveedores todavía").
+     * @param tabla la JTable a envolver.
+     * @param titulo primera línea del mensaje (ej. "No hay proveedores todavía").
      * @param subtitulo segunda línea, más chica (ej. "Creá el primero con \"Nuevo Proveedor\"").
      * @return panel contenedor que se agrega a la pantalla en lugar del JScrollPane
      */

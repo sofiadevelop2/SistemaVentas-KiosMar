@@ -29,8 +29,8 @@ import javax.swing.SwingUtilities;
  * el buscador, "Nuevo (+)" y "Limpiar carrito", un encabezado de columnas y un renglón por producto
  * (nombre, − cantidad +, precio unitario, subtotal y X).
  *
- * <p>Solo arma lo visual. Qué pasa al tocar cada botón lo decide cada pantalla: el Punto de Venta
- * pasa por su presenter (que controla el stock) y Nueva Compra suma o resta en su lista.</p>
+ * Solo arma lo visual. Qué pasa al tocar cada botón lo decide cada pantalla: el Punto de Venta
+ * pasa por su presenter (que controla el stock) y Nueva Compra suma o resta en su lista.
  */
 public final class CarritoDeProductos {
 
@@ -104,10 +104,10 @@ public final class CarritoDeProductos {
     /**
      * Un renglón: nombre, − cantidad +, precio unitario, subtotal y X.
      *
-     * @param menos            al tocar "−" (la pantalla decide si con una unidad quita el renglón)
-     * @param mas              al tocar "+"
+     * @param menos al tocar "−" (la pantalla decide si con una unidad quita el renglón)
+     * @param mas al tocar "+"
      * @param escribirCantidad al escribir una cantidad y pulsar Enter (un texto que no es número se ignora)
-     * @param quitar           al tocar la X
+     * @param quitar al tocar la X
      */
     public static JPanel renglon(String nombre, int cantidad, BigDecimal precioUnitario, BigDecimal subtotal,
                                  Runnable menos, Runnable mas, IntConsumer escribirCantidad, Runnable quitar) {
@@ -169,8 +169,8 @@ public final class CarritoDeProductos {
             add(renglones, BorderLayout.NORTH);
         }
         @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
-        @Override public int getScrollableUnitIncrement(Rectangle r, int orientacion, int direccion) { return 16; }
-        @Override public int getScrollableBlockIncrement(Rectangle r, int orientacion, int direccion) { return r.height; }
+        @Override public int getScrollableUnitIncrement(Rectangle area, int orientacion, int direccion) { return 16; }
+        @Override public int getScrollableBlockIncrement(Rectangle area, int orientacion, int direccion) { return area.height; }
         @Override public boolean getScrollableTracksViewportWidth() { return true; }
         @Override public boolean getScrollableTracksViewportHeight() {
             // Con pocos renglones ocupa todo el alto (fondo blanco); con muchos, aparece la barra vertical.
@@ -180,34 +180,34 @@ public final class CarritoDeProductos {
 
     /** Título de columna en negrita, igual que los encabezados de las tablas. */
     private static JLabel tituloDeColumna(String texto) {
-        JLabel l = new JLabel(texto);
-        l.setFont(Theme.FONT_HEADER);
-        l.setForeground(Theme.TABLE_HEADER_FORE);
-        return l;
+        JLabel etiqueta = new JLabel(texto);
+        etiqueta.setFont(Theme.FONT_HEADER);
+        etiqueta.setForeground(Theme.TABLE_HEADER_FORE);
+        return etiqueta;
     }
 
     private static JPanel columnasDerecha(JComponent... columnas) {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        p.setOpaque(false);
-        for (JComponent c : columnas) p.add(c);
-        return p;
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        panel.setOpaque(false);
+        for (JComponent componente : columnas) panel.add(componente);
+        return panel;
     }
 
-    private static JComponent conAncho(JComponent c, int ancho) {
-        JPanel p = new JPanel(new BorderLayout());
-        p.setOpaque(false);
-        p.add(c, BorderLayout.CENTER);
-        p.setPreferredSize(new Dimension(ancho, c.getPreferredSize().height));
-        return p;
+    private static JComponent conAncho(JComponent componente, int ancho) {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setOpaque(false);
+        panel.add(componente, BorderLayout.CENTER);
+        panel.setPreferredSize(new Dimension(ancho, componente.getPreferredSize().height));
+        return panel;
     }
 
-    private static JComponent centrado(JLabel l, int ancho) {
-        l.setHorizontalAlignment(SwingConstants.CENTER);
-        return conAncho(l, ancho);
+    private static JComponent centrado(JLabel etiqueta, int ancho) {
+        etiqueta.setHorizontalAlignment(SwingConstants.CENTER);
+        return conAncho(etiqueta, ancho);
     }
 
-    private static JComponent aLaDerecha(JLabel l, int ancho) {
-        l.setHorizontalAlignment(SwingConstants.RIGHT);
-        return conAncho(l, ancho);
+    private static JComponent aLaDerecha(JLabel etiqueta, int ancho) {
+        etiqueta.setHorizontalAlignment(SwingConstants.RIGHT);
+        return conAncho(etiqueta, ancho);
     }
 }

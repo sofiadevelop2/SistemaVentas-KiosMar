@@ -7,19 +7,17 @@ import javax.swing.JOptionPane;
 
 /**
  * Punto único para los avisos al usuario que no son errores del sistema.
- * <p>
- * Las pantallas llaman acá en lugar de armar cada una su {@code JOptionPane}, así todos los
+ *
+ * Las pantallas llaman acá en lugar de armar cada una su JOptionPane, así todos los
  * avisos se ven igual y el criterio queda en un solo lugar:
- * <ul>
- *   <li>{@link #exito}: confirma que algo salió bien ("Cliente guardado"), en una ventana
- *       con "Aceptar".</li>
- *   <li>{@link #info}: información que la persona tiene que leer con calma (una ruta de
- *       archivo, una diferencia de caja). Es un diálogo que espera a que se cierre.</li>
- *   <li>{@link #advertencia}: el usuario tiene que corregir algo (dato faltante o inválido,
- *       regla del negocio). Diálogo con ícono de advertencia.</li>
- *   <li>{@link #error}: algo salió mal. Para fallas de la operación conviene
- *       {@link UiErrores}, que además deja el detalle en el log.</li>
- * </ul>
+ * - exito: confirma que algo salió bien ("Cliente guardado"), en una ventana
+ *   con "Aceptar".
+ * - info: información que la persona tiene que leer con calma (una ruta de
+ *   archivo, una diferencia de caja). Es un diálogo que espera a que se cierre.
+ * - advertencia: el usuario tiene que corregir algo (dato faltante o inválido,
+ *   regla del negocio). Diálogo con ícono de advertencia.
+ * - error: algo salió mal. Para fallas de la operación conviene
+ *   UiErrores, que además deja el detalle en el log.
  */
 public final class Avisos {
 
@@ -29,7 +27,7 @@ public final class Avisos {
      * Confirma que una acción salió bien ("Cliente guardado"): ventana con "Aceptar", igual
      * que los demás avisos. Sin pantalla (pruebas automáticas) no muestra nada.
      *
-     * @param padre   componente desde el que se pide (puede ser null)
+     * @param padre componente desde el que se pide (puede ser null)
      * @param mensaje texto corto
      */
     public static void exito(Component padre, String mensaje) {
@@ -47,7 +45,7 @@ public final class Avisos {
         JOptionPane.showMessageDialog(padre, mensaje, "Atención", JOptionPane.WARNING_MESSAGE);
     }
 
-    /** Algo salió mal. Para fallas de una operación usar {@link UiErrores#operacion}. */
+    /** Algo salió mal. Para fallas de una operación usar UiErrores.operacion. */
     public static void error(Component padre, String mensaje) {
         JOptionPane.showMessageDialog(padre, mensaje, "Error", JOptionPane.ERROR_MESSAGE);
     }

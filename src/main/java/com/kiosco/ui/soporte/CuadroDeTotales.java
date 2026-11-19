@@ -16,9 +16,7 @@ import javax.swing.JPanel;
  * proveedor y el detalle de caja. Va dentro del recuadro de abajo, debajo de su tabla, en una sola
  * línea: a la izquierda el saldo pendiente (con la letra de la línea de datos de arriba) y a la
  * derecha el total, en negrita y 2 puntos más grande.
- * <pre>
- *   Saldo pendiente: $1.200,00                              Total: $1.500,00
- * </pre>
+ *   Saldo pendiente: $1.200,00 Total: $1.500,00
  */
 public final class CuadroDeTotales {
 
@@ -28,7 +26,7 @@ public final class CuadroDeTotales {
      * Saldo pendiente a la izquierda (rojo si es mayor a cero, gris si es cero) y total a la derecha.
      *
      * @param saldoPendiente lo que falta pagar (cero si no se debe nada)
-     * @param total          el total
+     * @param total el total
      */
     public static JPanel lineas(BigDecimal saldoPendiente, BigDecimal total) {
         BigDecimal saldo = saldoPendiente == null ? BigDecimal.ZERO : saldoPendiente;

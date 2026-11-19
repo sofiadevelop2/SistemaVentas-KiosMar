@@ -10,8 +10,8 @@ import java.awt.*;
  * que el conteo de Auditoría / Logs y, si hay algo que revisar, una etiqueta con fondo de color
  * ("13 anuladas"). Así la pantalla queda con todo arriba y la tabla debajo, sin un pie aparte.
  *
- * <p>Los botones usan {@link FilaDeControles}: tienen el mismo alto que los de la fila de
- * filtros y, si la pantalla es angosta, bajan a otro renglón sin pisar los datos.</p>
+ * Los botones usan FilaDeControles: tienen el mismo alto que los de la fila de
+ * filtros y, si la pantalla es angosta, bajan a otro renglón sin pisar los datos.
  */
 public class BarraResumen extends JPanel {
 

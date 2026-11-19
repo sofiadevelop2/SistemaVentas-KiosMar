@@ -21,22 +21,22 @@ import javax.swing.JToggleButton;
 /**
  * Piezas de la columna de cobro (total, formas de pago, abonado, saldo y botón principal).
  *
- * <p>La usan el Punto de Venta y Nueva Compra, así las dos pantallas se ven igual sin copiar
+ * La usan el Punto de Venta y Nueva Compra, así las dos pantallas se ven igual sin copiar
  * código: una tarjeta blanca, títulos chicos en mayúscula, importes en negrita a la derecha y
- * una fila "Forma [monto] X" por cada forma de pago elegida.</p>
+ * una fila "Forma [monto] X" por cada forma de pago elegida.
  */
 public final class ColumnaDeCobro {
 
     private ColumnaDeCobro() { }
 
-    /** Tarjeta blanca con borde suave, donde se apilan las filas (con {@code BoxLayout} vertical). */
+    /** Tarjeta blanca con borde suave, donde se apilan las filas (con BoxLayout vertical). */
     public static JPanel tarjeta() {
-        JPanel p = new JPanel();
-        p.setBackground(Theme.CARD_WHITE);
-        p.setBorder(BorderFactory.createCompoundBorder(
+        JPanel panel = new JPanel();
+        panel.setBackground(Theme.CARD_WHITE);
+        panel.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(Theme.BORDER_LIGHT),
             BorderFactory.createEmptyBorder(14, 16, 14, 16)));
-        return p;
+        return panel;
     }
 
     /**
@@ -57,23 +57,23 @@ public final class ColumnaDeCobro {
         return col;
     }
 
-    /** Panel transparente que apila sus filas de arriba hacia abajo (para armar una {@link #columna}). */
+    /** Panel transparente que apila sus filas de arriba hacia abajo (para armar una columna). */
     public static JPanel pila() {
-        JPanel p = new JPanel();
-        p.setOpaque(false);
-        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        return p;
+        JPanel panel = new JPanel();
+        panel.setOpaque(false);
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        return panel;
     }
 
     /** Botón principal de la columna (COBRAR, Registrar compra): oscuro, a todo el ancho y de 48 px de alto. */
     public static JButton botonPrincipal(String texto) {
-        JButton b = new JButton(texto);
-        Theme.primary(b);
-        b.setFont(Theme.FONT_DESTACADO);
-        b.setPreferredSize(new Dimension(0, 48));
-        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
-        b.setEnabled(false); // se habilita cuando hay algo que cobrar o registrar
-        return b;
+        JButton boton = new JButton(texto);
+        Theme.primary(boton);
+        boton.setFont(Theme.FONT_DESTACADO);
+        boton.setPreferredSize(new Dimension(0, 48));
+        boton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
+        boton.setEnabled(false); // se habilita cuando hay algo que cobrar o registrar
+        return boton;
     }
 
     /**
@@ -81,59 +81,59 @@ public final class ColumnaDeCobro {
      * Compra. Con poco margen interno, para que entren tres en la fila sin cortar el texto.
      */
     public static JToggleButton botonDeFormaDePago(String texto) {
-        JToggleButton b = new JToggleButton(texto);
-        b.setMargin(new Insets(2, 4, 2, 4));
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        return b;
+        JToggleButton boton = new JToggleButton(texto);
+        boton.setMargin(new Insets(2, 4, 2, 4));
+        boton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return boton;
     }
 
     /** Título chico en gris ("FORMA DE PAGO", "ABONADO:"). */
-    public static JLabel tituloDeSeccion(String t) {
-        JLabel l = new JLabel(t);
-        l.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        l.setForeground(Theme.TEXT_SECONDARY);
-        return l;
+    public static JLabel tituloDeSeccion(String texto) {
+        JLabel etiqueta = new JLabel(texto);
+        etiqueta.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        etiqueta.setForeground(Theme.TEXT_SECONDARY);
+        return etiqueta;
     }
 
     /** Importe en negrita, del tamaño y color pedidos. */
-    public static JLabel etiquetaDeValor(String t, int size, Color c) {
-        JLabel l = new JLabel(t);
-        l.setFont(new Font("Segoe UI", Font.BOLD, size));
-        l.setForeground(c);
-        return l;
+    public static JLabel etiquetaDeValor(String texto, int size, Color color) {
+        JLabel etiqueta = new JLabel(texto);
+        etiqueta.setFont(new Font("Segoe UI", Font.BOLD, size));
+        etiqueta.setForeground(color);
+        return etiqueta;
     }
 
     /** Fila con el título a la izquierda y el valor a la derecha. */
     public static JComponent filaEtiquetaValor(JComponent cap, JComponent val) {
-        JPanel p = new JPanel(new BorderLayout());
-        p.setOpaque(false);
-        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        p.add(cap, BorderLayout.WEST);
-        p.add(val, BorderLayout.EAST);
-        return p;
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setOpaque(false);
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        panel.add(cap, BorderLayout.WEST);
+        panel.add(val, BorderLayout.EAST);
+        return panel;
     }
 
     /** Deja un componente pegado a la izquierda, con su alto natural. */
-    public static JComponent alinearIzquierda(JComponent c) {
-        JPanel p = new JPanel(new BorderLayout());
-        p.setOpaque(false);
-        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height + 4));
-        p.add(c, BorderLayout.WEST);
-        return p;
+    public static JComponent alinearIzquierda(JComponent componente) {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setOpaque(false);
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, componente.getPreferredSize().height + 4));
+        panel.add(componente, BorderLayout.WEST);
+        return panel;
     }
 
     /** Línea fina horizontal. */
     public static JComponent separador() {
-        JSeparator s = new JSeparator();
-        s.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
-        s.setForeground(Theme.BORDER_LIGHT);
-        return s;
+        JSeparator separador = new JSeparator();
+        separador.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
+        separador.setForeground(Theme.BORDER_LIGHT);
+        return separador;
     }
 
     /** Agrega una fila a la tarjeta, alineada a la izquierda como las demás. */
-    public static void agregarFila(JPanel box, JComponent c) {
-        c.setAlignmentX(Component.LEFT_ALIGNMENT);
-        box.add(c);
+    public static void agregarFila(JPanel box, JComponent componente) {
+        componente.setAlignmentX(Component.LEFT_ALIGNMENT);
+        box.add(componente);
     }
 
     /**

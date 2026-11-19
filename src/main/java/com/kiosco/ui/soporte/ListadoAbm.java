@@ -23,28 +23,26 @@ import javax.swing.table.TableColumn;
  * Usuarios, Clientes y Productos. Todo lo que esas pantallas hacen igual está acá, una sola vez;
  * cambiar un texto, el orden de los botones o cómo se pregunta una baja es tocar este archivo.
  *
- * <p>Es el patrón <b>Template Method</b>: esta clase arma la pantalla y maneja los eventos, y en
+ * Es el patrón Template Method: esta clase arma la pantalla y maneja los eventos, y en
  * los pasos que cambian según la pantalla llama a métodos abstractos que cada subclase completa
- * (qué columnas tiene, cómo busca, qué hace "nuevo", cómo se desactiva...).</p>
+ * (qué columnas tiene, cómo busca, qué hace "nuevo", cómo se desactiva...).
  *
- * <p>Qué resuelve la base:</p>
- * <ul>
- *   <li>Fila de filtros: "Buscar:" (filtra solo al escribir), Limpiar y "Mostrar Inactivos" (y lo propio de cada
- *       pantalla con {@link #filtrosExtra(JPanel)}).</li>
- *   <li>Botonera: "Nuevo ...", Eliminar (o Reactivar si la fila elegida está inactiva), la ayuda
- *       "(doble clic en una fila para editar)" y las acciones propias de cada pantalla
- *       ({@link #accionDeFila} y {@link #accionDePantalla}).</li>
- *   <li>Tabla: id oculto, columna Estado como etiqueta Activo/Inactivo, filas inactivas con
- *       tinte, botones de fila grises hasta elegir una fila y doble clic para editar.</li>
- *   <li>Orden: lo último cargado arriba (id de mayor a menor). Después de crear o editar, la
- *       fila queda elegida y a la vista, sin tener que buscarla.</li>
- *   <li>Baja: el diálogo único {@link DialogoBaja} (desactivar o eliminar) y el mismo manejo de
- *       errores en todas: sin permiso, regla de negocio o falla.</li>
- * </ul>
+ * Qué resuelve la base:
+ * - Fila de filtros: "Buscar:" (filtra solo al escribir), Limpiar y "Mostrar Inactivos" (y lo propio de cada
+ *   pantalla con filtrosExtra(JPanel)).
+ * - Botonera: "Nuevo ...", Eliminar (o Reactivar si la fila elegida está inactiva), la ayuda
+ *   "(doble clic en una fila para editar)" y las acciones propias de cada pantalla
+ *   (accionDeFila y accionDePantalla).
+ * - Tabla: id oculto, columna Estado como etiqueta Activo/Inactivo, filas inactivas con
+ *   tinte, botones de fila grises hasta elegir una fila y doble clic para editar.
+ * - Orden: lo último cargado arriba (id de mayor a menor). Después de crear o editar, la
+ *   fila queda elegida y a la vista, sin tener que buscarla.
+ * - Baja: el diálogo único DialogoBaja (desactivar o eliminar) y el mismo manejo de
+ *   errores en todas: sin permiso, regla de negocio o falla.
  * Las reglas de negocio no están acá: siguen en los services, que la subclase llama.
  *
- * <p>La subclase completa sus campos (por ejemplo el service) en su constructor y después
- * llama a {@link #construir()}.</p>
+ * La subclase completa sus campos (por ejemplo el service) en su constructor y después
+ * llama a construir().
  *
  * @param <T> lo que se lista (Categoria, Cliente, ...)
  */
@@ -63,7 +61,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     private final BarraResumen botonera = new BarraResumen();
     /** Lado derecho de la fila de filtros, donde algunas pantallas ponen sus botones propios. */
     private JPanel filtrosDerecha;
-    /** Si no es null, {@link #accionDeFila}/{@link #accionDePantalla} agregan acá y no en la botonera. */
+    /** Si no es null, accionDeFila/accionDePantalla agregan acá y no en la botonera. */
     private JPanel destinoExtra = null;
     private JButton btnBaja;
     /** Botones que actúan sobre la fila elegida: grises hasta que haya una. */
@@ -84,14 +82,14 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     protected abstract String entidadPlural();
     /** Títulos de las columnas visibles (el id lo agrega la base, oculto). */
     protected abstract String[] columnas();
-    /** Posición de la columna Estado dentro de {@link #columnas()}, o -1 si no tiene. */
+    /** Posición de la columna Estado dentro de columnas(), o -1 si no tiene. */
     protected abstract int columnaEstado();
     /** Lo que se lista según el texto buscado y si se piden también los inactivos. */
     protected abstract List<T> buscar(String texto, boolean mostrarInactivos) throws SQLException;
     protected abstract Integer id(T item);
     protected abstract String nombre(T item);
     protected abstract boolean estaActivo(T item);
-    /** Valores de las columnas visibles, en el orden de {@link #columnas()}. */
+    /** Valores de las columnas visibles, en el orden de columnas(). */
     protected abstract Object[] fila(T item);
 
     protected abstract void nuevo() throws SQLException;
@@ -113,14 +111,14 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     protected String permisoDeBaja() { return null; }
     /** Para agregar filtros propios (por ejemplo, un combo) después de "Buscar". */
     protected void filtrosExtra(JPanel filtros) { }
-    /** Para agregar botones propios con {@link #accionDeFila} o {@link #accionDePantalla}. */
+    /** Para agregar botones propios con accionDeFila o accionDePantalla. */
     protected void accionesExtra() { }
     /** true: los botones propios van a la derecha de la fila de filtros, no a la botonera. */
     protected boolean accionesEnLaFilaDeFiltros() { return false; }
     /** Para ajustar la tabla (anchos, renderers de columnas). En la tabla, el índice 0 es el id oculto. */
     protected void configurarTabla(JTable tabla) { }
     /**
-     * Tipo real de una columna visible (índice de {@link #columnas()}), para que se ordene bien:
+     * Tipo real de una columna visible (índice de columnas()), para que se ordene bien:
      * BigDecimal en la plata, Integer en cantidades, LocalDate en fechas. Por defecto, Object.
      */
     protected Class<?> claseDeColumna(int columnaVisible) { return Object.class; }
@@ -231,10 +229,10 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         System.arraycopy(visibles, 0, todas, 1, visibles.length);
         int colEstado = columnaEstado() >= 0 ? columnaEstado() + 1 : -1;
         modelo = new DefaultTableModel(todas, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
-            @Override public Class<?> getColumnClass(int c) {
-                if (c == 0) return Integer.class;
-                return c == colEstado ? Boolean.class : claseDeColumna(c - 1);
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
+            @Override public Class<?> getColumnClass(int columna) {
+                if (columna == 0) return Integer.class;
+                return columna == colEstado ? Boolean.class : claseDeColumna(columna - 1);
             }
         };
         tabla = new JTable(modelo);
@@ -254,29 +252,29 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
      * @return el botón, por si la pantalla necesita guardarlo
      */
     protected final JButton accionDeFila(String texto, Accion<T> accion) {
-        JButton b = new JButton(texto);
-        b.addActionListener(e -> {
+        JButton boton = new JButton(texto);
+        boton.addActionListener(e -> {
             T item = seleccionado();
             if (item != null) ejecutar(texto.toLowerCase(), () -> accion.ejecutar(item));
         });
-        botonesDeFila.add(b);
-        agregarAccionBtn(b);
-        b.setEnabled(false);
-        return b;
+        botonesDeFila.add(boton);
+        agregarAccionBtn(boton);
+        boton.setEnabled(false);
+        return boton;
     }
 
     /** Agrega un botón de pantalla, siempre activo (no depende de la fila elegida). */
     protected final JButton accionDePantalla(String texto, Runnable accion) {
-        JButton b = new JButton(texto);
-        b.addActionListener(e -> accion.run());
-        agregarAccionBtn(b);
-        return b;
+        JButton boton = new JButton(texto);
+        boton.addActionListener(e -> accion.run());
+        agregarAccionBtn(boton);
+        return boton;
     }
 
     /** Agrega el botón al destino actual: la fila de filtros (derecha) o la botonera. */
-    private void agregarAccionBtn(JButton b) {
-        if (destinoExtra != null) destinoExtra.add(b);
-        else botonera.agregarAccion(b);
+    private void agregarAccionBtn(JButton boton) {
+        if (destinoExtra != null) destinoExtra.add(boton);
+        else botonera.agregarAccion(boton);
     }
 
     /** Acción sobre un registro que puede fallar (la base muestra el error). */
@@ -328,7 +326,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     /** Botones de fila habilitados solo con una fila elegida; Eliminar pasa a Reactivar si está inactiva. */
     private void actualizarBotones() {
         T item = seleccionado();
-        for (JButton b : botonesDeFila) b.setEnabled(item != null);
+        for (JButton boton : botonesDeFila) boton.setEnabled(item != null);
         String texto = (item != null && !estaActivo(item)) ? "Reactivar" : "Eliminar";
         if (!texto.equals(btnBaja.getText())) {
             btnBaja.setText(texto);
@@ -399,16 +397,16 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     /** Filas inactivas con tinte rojizo y texto gris; las activas, con el fondo que diga la pantalla. */
     private final class RendererDeFila extends DefaultTableCellRenderer {
         @Override
-        public Component getTableCellRendererComponent(JTable t, Object value, boolean sel, boolean foco, int row, int col) {
-            Component c = super.getTableCellRendererComponent(t, value, sel, foco, row, col);
+        public Component getTableCellRendererComponent(JTable tabla, Object value, boolean sel, boolean foco, int row, int col) {
+            Component componente = super.getTableCellRendererComponent(tabla, value, sel, foco, row, col);
             if (!sel) {
-                int modelRow = t.convertRowIndexToModel(row);
+                int modelRow = tabla.convertRowIndexToModel(row);
                 T item = modelRow < filas.size() ? filas.get(modelRow) : null;
                 boolean activo = item == null || estaActivo(item);
-                c.setBackground(activo ? (item != null ? fondoDeFila(item) : Theme.ROW_BACKGROUND) : Theme.FILA_INACTIVA);
-                c.setForeground(activo ? Theme.TEXT_PRIMARY : Theme.TEXT_INACTIVE);
+                componente.setBackground(activo ? (item != null ? fondoDeFila(item) : Theme.ROW_BACKGROUND) : Theme.FILA_INACTIVA);
+                componente.setForeground(activo ? Theme.TEXT_PRIMARY : Theme.TEXT_INACTIVE);
             }
-            return c;
+            return componente;
         }
     }
 }

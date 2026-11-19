@@ -10,30 +10,28 @@ import javax.swing.JOptionPane;
 
 /**
  * Punto único para avisarle al usuario que algo falló.
- * <p>
+ *
  * Las pantallas atrapan las excepciones que suben desde los services y llaman acá en lugar
- * de armar su propio {@code JOptionPane}; así todos los errores se ven y se registran igual.
- * <p>
+ * de armar su propio JOptionPane; así todos los errores se ven y se registran igual.
+ *
  * Centraliza, para la capa de pantallas (UI, interfaz de usuario), qué diálogo se muestra
  * y con qué severidad se registra en el log (SLF4J, biblioteca de logging), de modo que
  * ambas cosas coincidan y el formato del mensaje se cambie en un solo lugar.
  *
  * La severidad se elige según la consecuencia real:
- * <ul>
- *   <li>{@link #operacion} → ERROR. Lo que el usuario pidió no se hizo por una falla. Si en
- *       cambio se rechazó por una regla de negocio ({@code IllegalArgumentException}: dato
- *       inválido; {@code IllegalStateException}: no se puede hacer ahora), se muestra como
- *       aviso amarillo con el motivo, sin registrarlo como falla.</li>
- *   <li>{@link #carga} → WARN. Falló algo secundario y la pantalla sigue usable.</li>
- *   <li>{@link #sinPermiso} → INFO. No es una falla del sistema.</li>
- * </ul>
+ * - operacion → ERROR. Lo que el usuario pidió no se hizo por una falla. Si en
+ *   cambio se rechazó por una regla de negocio (IllegalArgumentException: dato
+ *   inválido; IllegalStateException: no se puede hacer ahora), se muestra como
+ *   aviso amarillo con el motivo, sin registrarlo como falla.
+ * - carga → WARN. Falló algo secundario y la pantalla sigue usable.
+ * - sinPermiso → INFO. No es una falla del sistema.
  * Una falta de permiso no es ninguna de las dos primeras: el sistema funcionó como debía.
- * Por eso {@code operacion()} y {@code carga()} la detectan y la desvían a
- * {@code sinPermiso()}, así un catch genérico no puede presentarla como si el programa se
+ * Por eso operacion() y carga() la detectan y la desvían a
+ * sinPermiso(), así un catch genérico no puede presentarla como si el programa se
  * hubiera roto.
- * <p>
+ *
  * Si la causa es una base de datos inalcanzable, el mensaje técnico se reemplaza por uno en
- * lenguaje llano (ver {@link MensajesDeError#siEsFalloDeConexion}). Cualquier otra falla técnica
+ * lenguaje llano (ver MensajesDeError.siEsFalloDeConexion). Cualquier otra falla técnica
  * se muestra como "No se pudo …" sin el texto de la excepción, que no le sirve al usuario y puede
  * nombrar tablas o el usuario de la base. El detalle completo, con el rastro de la excepción,
  * queda siempre en el log.
@@ -48,11 +46,11 @@ public final class UiErrores {
     /**
      * La operación que el usuario pidió no se completó.
      *
-     * @param padre  componente sobre el que centrar el diálogo (puede ser null)
+     * @param padre componente sobre el que centrar el diálogo (puede ser null)
      * @param accion qué se estaba intentando, en infinitivo y en minúscula:
-     *               "guardar el cliente", "cerrar la caja". Se usa tal cual en
-     *               el mensaje y en el log, así que tiene que leerse solo.
-     * @param e      la excepción atrapada; si es de falta de permiso se muestra como tal
+     * "guardar el cliente", "cerrar la caja". Se usa tal cual en
+     * el mensaje y en el log, así que tiene que leerse solo.
+     * @param e la excepción atrapada; si es de falta de permiso se muestra como tal
      */
     public static void operacion(Component padre, String accion, Exception e) {
         if (e instanceof SinPermisoException) {
@@ -72,8 +70,8 @@ public final class UiErrores {
 
     /**
      * Las reglas de negocio de los services usan las excepciones estándar de Java: dato
-     * inválido ({@code IllegalArgumentException}) u operación que no se puede hacer ahora
-     * ({@code IllegalStateException}). El usuario las corrige; no son fallas del sistema.
+     * inválido (IllegalArgumentException) u operación que no se puede hacer ahora
+     * (IllegalStateException). El usuario las corrige; no son fallas del sistema.
      */
     private static boolean esReglaDeNegocio(Exception e) {
         return e instanceof IllegalArgumentException || e instanceof IllegalStateException;
@@ -84,8 +82,8 @@ public final class UiErrores {
      * quedó vacío, una tabla que no se refrescó, un total que no se recalculó.
      *
      * @param queSeCargaba qué no se pudo traer: "los proveedores", "el detalle
-     *                     de la compra".
-     * @param e            la excepción atrapada; si es de falta de permiso se muestra como tal
+     * de la compra".
+     * @param e la excepción atrapada; si es de falta de permiso se muestra como tal
      */
     public static void carga(Component padre, String queSeCargaba, Exception e) {
         if (e instanceof SinPermisoException) {

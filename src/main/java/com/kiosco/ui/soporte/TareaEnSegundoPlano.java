@@ -17,21 +17,19 @@ import javax.swing.SwingWorker;
 /**
  * Corre una consulta fuera del hilo de la pantalla y muestra el resultado al terminar.
  *
- * <p>Swing dibuja y atiende clics en un único hilo (el EDT). Si una consulta a la base corre
+ * Swing dibuja y atiende clics en un único hilo (el EDT). Si una consulta a la base corre
  * ahí, la ventana se congela mientras dura: con años de datos en un historial o un reporte, o
- * con la base caída (varios segundos por consulta), no se puede ni mover. Con este ayudante:</p>
- * <ul>
- *   <li>la consulta corre en otro hilo ({@link SwingWorker}) y la ventana sigue respondiendo;</li>
- *   <li>el resultado se vuelca en la pantalla desde el EDT, el único que puede tocar los
- *       componentes;</li>
- *   <li>mientras dura, la ventana muestra el cursor de espera, y un segundo pedido (doble clic
- *       en "Buscar") se ignora en lugar de lanzar otra consulta igual;</li>
- *   <li>los errores se muestran como en el resto de la aplicación ({@link UiErrores}), con el
- *       aviso de conexión si la base no responde.</li>
- * </ul>
+ * con la base caída (varios segundos por consulta), no se puede ni mover. Con este ayudante:
+ * - la consulta corre en otro hilo (SwingWorker) y la ventana sigue respondiendo;
+ * - el resultado se vuelca en la pantalla desde el EDT, el único que puede tocar los
+ *   componentes;
+ * - mientras dura, la ventana muestra el cursor de espera, y un segundo pedido (doble clic
+ *   en "Buscar") se ignora en lugar de lanzar otra consulta igual;
+ * - los errores se muestran como en el resto de la aplicación (UiErrores), con el
+ *   aviso de conexión si la base no responde.
  *
- * <p>Regla para quien lo usa: dentro de {@code consulta} no se tocan componentes de Swing
- * (solo services y cálculos); dentro de {@code mostrar} sí.</p>
+ * Regla para quien lo usa: dentro de consulta no se tocan componentes de Swing
+ * (solo services y cálculos); dentro de mostrar sí.
  */
 public final class TareaEnSegundoPlano {
 
@@ -41,13 +39,13 @@ public final class TareaEnSegundoPlano {
     private static final String EN_CURSO = "kiosmar.cargaEnCurso";
 
     /**
-     * Corre la consulta en segundo plano. Los errores se muestran con {@link UiErrores}: falta
+     * Corre la consulta en segundo plano. Los errores se muestran con UiErrores: falta
      * de permiso como tal, y cualquier otro (incluida la base caída) como una carga fallida.
      *
-     * @param dueno      componente de la pantalla que pide la carga (para el cursor y los avisos)
+     * @param dueno componente de la pantalla que pide la carga (para el cursor y los avisos)
      * @param queSeCarga qué se está cargando, para el aviso de error: "el historial de ventas"
-     * @param consulta   lo que se ejecuta fuera de la pantalla (sin tocar componentes)
-     * @param mostrar    lo que se hace con el resultado, en la pantalla
+     * @param consulta lo que se ejecuta fuera de la pantalla (sin tocar componentes)
+     * @param mostrar lo que se hace con el resultado, en la pantalla
      */
     public static <T> void ejecutar(JComponent dueno, String queSeCarga, Callable<T> consulta, Consumer<T> mostrar) {
         ejecutar(dueno, consulta, mostrar, e -> {
@@ -101,10 +99,10 @@ public final class TareaEnSegundoPlano {
     }
 
     /** La ventana interna (o la principal) que contiene al componente, para poner el cursor. */
-    private static Component ventanaDe(JComponent c) {
-        Component interna = SwingUtilities.getAncestorOfClass(JInternalFrame.class, c);
+    private static Component ventanaDe(JComponent componente) {
+        Component interna = SwingUtilities.getAncestorOfClass(JInternalFrame.class, componente);
         if (interna != null) return interna;
-        Component raiz = SwingUtilities.getRoot(c);
-        return raiz != null ? raiz : c;
+        Component raiz = SwingUtilities.getRoot(componente);
+        return raiz != null ? raiz : componente;
     }
 }

@@ -12,7 +12,7 @@ import javax.swing.ImageIcon;
  * Lee el logo del local (la ruta guardada en Configuración) y lo achica para mostrarlo.
  * Lo usan el login (logo grande) y la cabecera del menú lateral (logo chico).
  *
- * Se lee con {@link ImageIO} cada vez, sin caché: si se cambia el logo en Configuración,
+ * Se lee con ImageIO cada vez, sin caché: si se cambia el logo en Configuración,
  * la próxima lectura ya trae la imagen nueva aunque el archivo tenga el mismo nombre.
  */
 public final class LogoDelNegocio {

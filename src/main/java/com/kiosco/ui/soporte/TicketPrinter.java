@@ -11,7 +11,7 @@ import java.awt.print.PrinterJob;
 
 /**
  * Manda el texto de un ticket a la impresora térmica de 80 mm (la impresora por defecto, sin
- * diálogo). El texto lo arma {@link com.kiosco.service.TicketTexto}; esta clase solo imprime.
+ * diálogo). El texto lo arma com.kiosco.service.TicketTexto; esta clase solo imprime.
  * La fuente y el alto de renglón pueden necesitar un ajuste fino según la impresora real.
  */
 public final class TicketPrinter {

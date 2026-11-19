@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 316: nombres completos y comentarios en texto plano en ui/soporte.
 - 315: nombres completos y comentarios en texto plano en util, constants, infra y herramientas.
 - 314: nombres completos y comentarios en texto plano en service y controller.
 - 313: nombres completos y comentarios en texto plano en dao.
