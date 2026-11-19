@@ -17,10 +17,10 @@ import java.util.Set;
  * sino que se asigna un rol y el usuario hereda lo que ese rol permite.
  *
  * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
- * mapeada a la tabla 'roles'. Cada {@code Usuario} tiene exactamente un rol. Sus permisos
- * están en {@link #permisos} (tabla intermedia {@code roles_permisos}); quien los consulta
- * es {@code GestorDePermisos}. La decisión de si un rol es el de administrador la toma
- * {@code Roles.esAdministrador} comparando el nombre.
+ * mapeada a la tabla 'roles'. Cada Usuario tiene exactamente un rol. Sus permisos
+ * están en permisos (tabla intermedia roles_permisos); quien los consulta
+ * es GestorDePermisos. La decisión de si un rol es el de administrador la toma
+ * Roles.esAdministrador comparando el nombre.
  */
 @Entity
 @Table(name = "roles")

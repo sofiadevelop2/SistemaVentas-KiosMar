@@ -9,17 +9,16 @@ import java.time.LocalDateTime;
  * (tarjeta, cuotas, banco, CUIT y CBU, esto último en transferencias), más el usuario
  * que cobró.
  *
- * <p>Una venta puede tener varios pagos (pago mixto, por ejemplo parte en efectivo y
+ * Una venta puede tener varios pagos (pago mixto, por ejemplo parte en efectivo y
  * parte en cuenta corriente). Estos registros son la fuente que usan los reportes por
  * forma de pago, el ticket reimpreso y la anulación, que revierte el dinero de cada
  * pago según su forma (efectivo vuelve a la caja, cuenta corriente baja la deuda).
  *
- * <p>Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
- * mapeada a 'venta_pagos'. {@code Pago} es el objeto liviano que se arma en pantalla;
- * esta clase es la versión persistida (ver {@link #desdePago}). Colabora con Venta y
+ * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
+ * mapeada a 'venta_pagos'. Pago es el objeto liviano que se arma en pantalla;
+ * esta clase es la versión persistida (ver desdePago). Colabora con Venta y
  * Usuario. CUIT es la clave tributaria argentina de 11 dígitos; CBU es el número de
  * 22 dígitos que identifica una cuenta bancaria.
-
  */
 @Entity
 @Table(name = "venta_pagos")
@@ -77,23 +76,23 @@ public class VentaPago extends EntidadBase {
      * Crea el pago persistible a partir del objeto de pantalla, copiando forma, monto y datos del medio.
      * Lo llama la capa de datos al guardar la venta, dentro de su transacción.
      *
-     * @param pago    pago ingresado en pantalla
-     * @param venta   venta a la que se asocia
+     * @param pago pago ingresado en pantalla
+     * @param venta venta a la que se asocia
      * @param usuario usuario que cobró
      */
     public static VentaPago desdePago(Pago pago, Venta venta, Usuario usuario) {
-        VentaPago vp = new VentaPago();
-        vp.venta       = venta;
-        vp.formaPago   = pago.getFormaPago();
-        vp.monto       = pago.getMonto();
-        vp.usuario     = usuario;
-        vp.referencia  = pago.getReferencia();
-        vp.tipoTarjeta = pago.getTipoTarjeta();
-        vp.cuotas      = pago.getCuotas();
-        vp.banco       = pago.getBanco();
-        vp.cuit        = pago.getCuit();
-        vp.cbu         = pago.getCbu();
-        return vp;
+        VentaPago nuevo = new VentaPago();
+        nuevo.venta       = venta;
+        nuevo.formaPago   = pago.getFormaPago();
+        nuevo.monto       = pago.getMonto();
+        nuevo.usuario     = usuario;
+        nuevo.referencia  = pago.getReferencia();
+        nuevo.tipoTarjeta = pago.getTipoTarjeta();
+        nuevo.cuotas      = pago.getCuotas();
+        nuevo.banco       = pago.getBanco();
+        nuevo.cuit        = pago.getCuit();
+        nuevo.cbu         = pago.getCbu();
+        return nuevo;
     }
 
     // ── Getters y Setters ────────────────────────────────────────────────────

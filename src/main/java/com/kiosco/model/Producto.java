@@ -11,22 +11,20 @@ import java.time.LocalDateTime;
  * los precios de compra (costo) y de venta, el stock actual, el mínimo y el máximo, y la
  * fecha de vencimiento. Cada producto decide si controla stock y/o vencimiento.
  *
- * <ul>
- *   <li>Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
- *       mapeada a {@code productos}. Colabora con {@link Categoria} y {@link Proveedor}.</li>
- *   <li>Categoría y proveedor se cargan EAGER (junto con el producto) para poder usarlos
- *       después de cerrar el {@code EntityManager} (el objeto que representa la sesión de trabajo
- *       con la base); con carga LAZY (diferida) fallarían al pedirlos con la sesión cerrada.</li>
- *   <li>Se puede buscar por código de barras (único). {@code ProductoService} valida el alta
- *       y la edición; {@code CompraService} suma stock y actualiza el costo al recibir mercadería;
- *       {@code VentaService} controla el stock disponible al vender.</li>
- *   <li>Los ajustes manuales y las compras dejan un {@link MovimientoStock} por cada cambio de stock.</li>
- *   <li>Si el producto ya tiene ventas o compras, no se puede eliminar: se lo da de baja de
- *       forma lógica con la marca {@code activo}, para conservar el historial.</li>
- *   <li>Los precios son {@code BigDecimal} (decimales exactos) para no perder centavos.</li>
- *   <li>Los indicadores de estado ({@link #isStockBajo()}, {@link #isVencido()},
- *       {@link #isPorVencer()}) se calculan al consultarlos; no son columnas.</li>
- * </ul>
+ * - Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
+ *   mapeada a productos. Colabora con Categoria y Proveedor.
+ * - Categoría y proveedor se cargan EAGER (junto con el producto) para poder usarlos
+ *   después de cerrar el EntityManager (el objeto que representa la sesión de trabajo
+ *   con la base); con carga LAZY (diferida) fallarían al pedirlos con la sesión cerrada.
+ * - Se puede buscar por código de barras (único). ProductoService valida el alta
+ *   y la edición; CompraService suma stock y actualiza el costo al recibir mercadería;
+ *   VentaService controla el stock disponible al vender.
+ * - Los ajustes manuales y las compras dejan un MovimientoStock por cada cambio de stock.
+ * - Si el producto ya tiene ventas o compras, no se puede eliminar: se lo da de baja de
+ *   forma lógica con la marca activo, para conservar el historial.
+ * - Los precios son BigDecimal (decimales exactos) para no perder centavos.
+ * - Los indicadores de estado (isStockBajo(), isVencido(),
+ *   isPorVencer()) se calculan al consultarlos; no son columnas.
  */
 @Entity
 @Table(name = "productos")
@@ -205,7 +203,7 @@ public class Producto extends EntidadBase {
 
     /**
      * Ganancia como porcentaje del precio de venta (por ejemplo, costo $80 y precio $100 da 20).
-     * Es null en los mismos casos que {@link #getMargen()}.
+     * Es null en los mismos casos que getMargen().
      */
     public BigDecimal getMargenPorcentaje() {
         if (!tieneCostoYPrecio()) return null;

@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
  * caracteres) para buscarla y escribirla sin recorrer listas, y una marca de activa:
  * desactivar una categoría la oculta sin borrar los productos que ya tiene. La fecha
  * de creación la asigna la base de datos. Colabora con Producto, y el acceso a la base
- * lo hace {@code CategoriaDAO}.
+ * lo hace CategoriaDAO.
  */
 @Entity
 @Table(name = "categorias")

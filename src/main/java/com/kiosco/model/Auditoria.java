@@ -11,21 +11,19 @@ import java.time.LocalDateTime;
  *
  * Entidad JPA (Java Persistence API, estándar de mapeo objeto-tabla que usa
  * Hibernate) mapeada a la tabla 'auditoria'. Cada instancia es una fila. Las filas
- * las escribe {@code AuditoriaDAO.insert} (en su propia transacción) a pedido de los
- * services, y las lee la pantalla de logs a través de {@code AuditoriaService}.
+ * las escribe AuditoriaDAO.insert (en su propia transacción) a pedido de los
+ * services, y las lee la pantalla de logs a través de AuditoriaService.
  * Colabora con Usuario.
  *
- * <ul>
- *   <li>El usuario se carga EAGER (junto con la auditoría, en la misma consulta) porque
+ * - El usuario se carga EAGER (junto con la auditoría, en la misma consulta) porque
  *   la UI (interfaz de usuario) muestra su nombre. Con LAZY (carga recién al pedirlo)
- *   fallaría si la sesión ya está cerrada.</li>
- *   <li>'accion' es VARCHAR(50) y no un ENUM, para admitir INSERT/UPDATE/DELETE y también
+ *   fallaría si la sesión ya está cerrada.
+ * - 'accion' es VARCHAR(50) y no un ENUM, para admitir INSERT/UPDATE/DELETE y también
  *   acciones largas de los services (CC_PAGO, UPDATE_LIMITE_CC,
- *   EXPORTAR_REPORTE_STOCK_CSV, ...) sin tocar la estructura de la base.</li>
- *   <li>'fecha_accion' la estampa la base de datos (DEFAULT CURRENT_TIMESTAMP), por eso
- *   no es insertable ni actualizable desde JPA.</li>
- *   <li>La columna 'mensaje' de la tabla no se mapea porque el dominio no la usa.</li>
- * </ul>
+ *   EXPORTAR_REPORTE_STOCK_CSV, ...) sin tocar la estructura de la base.
+ * - 'fecha_accion' la estampa la base de datos (DEFAULT CURRENT_TIMESTAMP), por eso
+ *   no es insertable ni actualizable desde JPA.
+ * - La columna 'mensaje' de la tabla no se mapea porque el dominio no la usa.
  */
 @Entity
 @Table(name = "auditoria")
@@ -67,7 +65,7 @@ public class Auditoria extends EntidadBase {
     public Auditoria() {}
 
     /**
-     * Arma un registro con todos sus datos. {@code fechaAccion} se completa con la hora
+     * Arma un registro con todos sus datos. fechaAccion se completa con la hora
      * actual solo para que el objeto sea coherente en memoria; al insertar, la fecha
      * que vale es la que estampa la base.
      */

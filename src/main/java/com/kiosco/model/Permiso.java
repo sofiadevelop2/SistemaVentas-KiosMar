@@ -6,11 +6,11 @@ import javax.persistence.Table;
 import java.time.LocalDateTime;
 
 /**
- * Un permiso del catálogo (por ejemplo {@code VENTAS_ANULAR}): una acción protegida que
- * se le habilita a un {@link Rol}. Entidad JPA mapeada a la tabla {@code permisos}.
+ * Un permiso del catálogo (por ejemplo VENTAS_ANULAR): una acción protegida que
+ * se le habilita a un Rol. Entidad JPA mapeada a la tabla permisos.
  *
- * <p>Qué rol tiene qué permiso lo guarda {@code Rol.permisos} (tabla
- * {@code roles_permisos}); quien lo consulta es {@code GestorDePermisos}.</p>
+ * Qué rol tiene qué permiso lo guarda Rol.permisos (tabla
+ * roles_permisos); quien lo consulta es GestorDePermisos.
  */
 @Entity
 @Table(name = "permisos")

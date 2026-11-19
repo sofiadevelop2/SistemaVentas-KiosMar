@@ -11,14 +11,12 @@ import java.time.LocalDateTime;
  * comparar lo que debería haber con lo que se contó.
  *
  * Entidad JPA (Java Persistence API, mapeo objeto-tabla) mapeada a 'caja_turnos'.
- * <ul>
- *   <li>El estado es 'ABIERTO' o 'CERRADO' (ver {@code EstadoCaja}). Hay como máximo un
- *   turno abierto a la vez; lo abre y lo cierra {@code CajaService}.</li>
- *   <li>El usuario se carga EAGER (junto con el turno) porque las pantallas muestran
- *   quién tiene la caja.</li>
- *   <li>Los montos son {@code BigDecimal} con 2 decimales: con dinero se evita
- *   {@code double} porque acumula errores de redondeo.</li>
- * </ul>
+ * - El estado es 'ABIERTO' o 'CERRADO' (ver EstadoCaja). Hay como máximo un
+ *   turno abierto a la vez; lo abre y lo cierra CajaService.
+ * - El usuario se carga EAGER (junto con el turno) porque las pantallas muestran
+ *   quién tiene la caja.
+ * - Los montos son BigDecimal con 2 decimales: con dinero se evita
+ *   double porque acumula errores de redondeo.
  * Colabora con Usuario y CajaMovimiento (los movimientos del turno).
  */
 @Entity

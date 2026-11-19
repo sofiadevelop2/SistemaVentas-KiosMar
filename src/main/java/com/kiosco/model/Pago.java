@@ -8,17 +8,15 @@ import java.math.BigDecimal;
  * transferencia). Una venta puede cobrarse con varios pagos (pago mixto, por ejemplo
  * parte en efectivo y parte con tarjeta); cada uno es un objeto de esta clase.
  *
- * <ul>
- *   <li>Es un objeto simple, no entidad JPA: vive solo en memoria mientras se arma la venta
- *       (lo crea la pantalla del POS y {@code VentaPresenter}).</li>
- *   <li>Al guardar, {@code VentaService} lo convierte en {@code VentaPago}, que es lo que
- *       queda en la tabla {@code venta_pagos}.</li>
- *   <li>Para reimprimir el ticket de una venta ya guardada, el service rearma estos objetos a
- *       partir de los {@code VentaPago} persistidos.</li>
- *   <li>El monto es {@code BigDecimal} (decimales exactos) para no perder centavos.</li>
- *   <li>Siglas: CUIT (clave única de identificación tributaria), CBU (clave bancaria uniforme,
- *       el número de cuenta bancaria; también se puede informar un alias).</li>
- * </ul>
+ * - Es un objeto simple, no entidad JPA: vive solo en memoria mientras se arma la venta
+ *   (lo crea la pantalla del POS y VentaPresenter).
+ * - Al guardar, VentaService lo convierte en VentaPago, que es lo que
+ *   queda en la tabla venta_pagos.
+ * - Para reimprimir el ticket de una venta ya guardada, el service rearma estos objetos a
+ *   partir de los VentaPago persistidos.
+ * - El monto es BigDecimal (decimales exactos) para no perder centavos.
+ * - Siglas: CUIT (clave única de identificación tributaria), CBU (clave bancaria uniforme,
+ *   el número de cuenta bancaria; también se puede informar un alias).
  */
 public class Pago {
     // Medio de pago (constantes de FormaPago: EFECTIVO, tarjeta, transferencia, cuenta corriente...).

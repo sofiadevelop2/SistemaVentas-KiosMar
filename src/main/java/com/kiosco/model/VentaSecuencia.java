@@ -6,12 +6,12 @@ import javax.persistence.Id;
 import javax.persistence.Table;
 
 /**
- * Contador de números de venta: una sola fila (id {@link #UNICA}) con el último número
- * entregado. Entidad JPA mapeada a la tabla {@code venta_secuencia} (ver
- * {@code database/migrations/2026-09-21_secuencia_numero_venta.sql}).
+ * Contador de números de venta: una sola fila (id UNICA) con el último número
+ * entregado. Entidad JPA mapeada a la tabla venta_secuencia (ver
+ * database/migrations/2026-09-21_secuencia_numero_venta.sql).
  *
- * <p>Lo usa {@code VentaDAO.generarNumeroVenta}, que la lee bloqueada para que dos ventas
- * simultáneas nunca reciban el mismo número.</p>
+ * Lo usa VentaDAO.generarNumeroVenta, que la lee bloqueada para que dos ventas
+ * simultáneas nunca reciban el mismo número.
  */
 @Entity
 @Table(name = "venta_secuencia")

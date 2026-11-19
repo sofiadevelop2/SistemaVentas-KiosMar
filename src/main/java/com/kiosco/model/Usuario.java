@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
  *
  * Seguridad del inicio de sesión: tras 5 intentos fallidos seguidos la cuenta queda
  * bloqueada 15 minutos. Los contadores viven en esta entidad y los aplica
- * {@code UsuarioService}. El usuario llega a otras entidades (por ejemplo {@code Venta})
+ * UsuarioService. El usuario llega a otras entidades (por ejemplo Venta)
  * para saber quién hizo cada operación.
  */
 @Entity

@@ -8,13 +8,13 @@ import java.math.BigDecimal;
  * porcentual opcional y el subtotal resultante. Lleva también cuántas unidades ya
  * fueron devueltas.
  *
- * <p>El precio unitario se guarda en la línea (no se lee del producto) para que la venta
+ * El precio unitario se guarda en la línea (no se lee del producto) para que la venta
  * conserve el precio con el que se cobró aunque el producto cambie de precio después.
  * El subtotal se recalcula solo cada vez que cambian cantidad, precio o descuento.
  *
- * <p>Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
+ * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
  * mapeada a 'venta_detalles'. Colabora con Venta (a quien pertenece) y Producto (lo
- * vendido). {@code VentaService} usa {@code cantidadDevuelta} para controlar las
+ * vendido). VentaService usa cantidadDevuelta para controlar las
  * devoluciones parciales y para saber qué stock reponer al anular.
  */
 @Entity
@@ -71,7 +71,7 @@ public class VentaDetalle extends EntidadBase {
      * Recalcula el subtotal: precio x cantidad, menos el descuento porcentual si lo hay.
      * Queda en cero si falta el precio o la cantidad no es positiva.
      *
-     * <p>Se usa BigDecimal y no double para que el dinero no tenga errores de redondeo
+     * Se usa BigDecimal y no double para que el dinero no tenga errores de redondeo
      * (con double, 0.1 + 0.2 no da exactamente 0.3). Dividir por 100 es exacto en
      * BigDecimal, por eso no hace falta indicar modo de redondeo. Lo llaman los
      * constructores y los setters de cantidad, precio y descuento, así el subtotal nunca

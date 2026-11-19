@@ -8,23 +8,21 @@ import java.math.BigDecimal;
  * subtotal (cantidad por precio, que se recalcula al cambiar precio o cantidad).
  * Una compra tiene una línea por cada producto distinto que llegó en la factura.
  *
- * <ul>
- *   <li>Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
- *       mapeada a {@code compra_detalles}. Colabora con {@link Compra} y {@link Producto}.</li>
- *   <li>Se crean desde la pantalla Nueva Compra y {@code CompraService.registrarCompra}
- *       las persiste junto con la compra. Al registrar, el service recalcula el subtotal
- *       de cada línea, suma el total de la compra y aumenta el stock de cada producto.</li>
- *   <li>El precio unitario es el costo de compra: el service lo copia al
- *       {@code precioCompra} del producto si cambió.</li>
- *   <li>Los importes son {@code BigDecimal} (decimales exactos) para no perder centavos.</li>
- *   <li>Una vez creada la compra, las líneas no se editan (solo se consultan, por ejemplo
- *       con {@code CompraDetalleDAO.findByCompra}).</li>
- * </ul>
+ * - Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
+ *   mapeada a compra_detalles. Colabora con Compra y Producto.
+ * - Se crean desde la pantalla Nueva Compra y CompraService.registrarCompra
+ *   las persiste junto con la compra. Al registrar, el service recalcula el subtotal
+ *   de cada línea, suma el total de la compra y aumenta el stock de cada producto.
+ * - El precio unitario es el costo de compra: el service lo copia al
+ *   precioCompra del producto si cambió.
+ * - Los importes son BigDecimal (decimales exactos) para no perder centavos.
+ * - Una vez creada la compra, las líneas no se editan (solo se consultan, por ejemplo
+ *   con CompraDetalleDAO.findByCompra).
  *
- * {@code productoId} no se persiste (la relación ya lo mapea),
- * pero {@code setProductoId()} sí guarda el valor: la pantalla Nueva Compra informa solo
- * el id del producto y {@code CompraService} lo usa para buscar el producto y validarlo
- * cuando no hay objeto {@code Producto} en la línea.
+ * productoId no se persiste (la relación ya lo mapea),
+ * pero setProductoId() sí guarda el valor: la pantalla Nueva Compra informa solo
+ * el id del producto y CompraService lo usa para buscar el producto y validarlo
+ * cuando no hay objeto Producto en la línea.
  */
 @Entity
 @Table(name = "compra_detalles")

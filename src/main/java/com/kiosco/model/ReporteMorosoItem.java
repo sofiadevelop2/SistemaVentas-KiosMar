@@ -7,12 +7,12 @@ import java.time.LocalDate;
  * Fila del reporte de morosos: un cliente con deuda en su cuenta corriente, con el
  * saldo adeudado, la fecha de vencimiento y los días de atraso.
  *
- * <p>Cuenta corriente (CC, también "fiado") = el cliente se lleva la mercadería y paga
+ * Cuenta corriente (CC, también "fiado") = el cliente se lleva la mercadería y paga
  * después; queda un saldo de deuda a su nombre. Moroso = cliente que mantiene deuda.
  *
- * <p>DTO (Data Transfer Object: objeto que sólo transporta datos, sin lógica ni tabla
- * propia). Lo arma {@code ReporteDAO.topMorosos}, que toma las cuentas activas con
- * saldo mayor a cero ordenadas de mayor a menor deuda, y lo muestra {@code ReportesFrame}.
+ * DTO (Data Transfer Object: objeto que sólo transporta datos, sin lógica ni tabla
+ * propia). Lo arma ReporteDAO.topMorosos, que toma las cuentas activas con
+ * saldo mayor a cero ordenadas de mayor a menor deuda, y lo muestra ReportesFrame.
  * No es una entidad JPA, no se guarda en la base.
  */
 public class ReporteMorosoItem {

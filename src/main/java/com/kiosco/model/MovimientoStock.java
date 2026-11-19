@@ -9,20 +9,18 @@ import java.time.LocalDateTime;
  * usuario responsable y, si corresponde, el documento que lo originó (referencia).
  * Sirve para auditar por qué el stock tiene el valor que tiene.
  *
- * <ul>
- *   <li>Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
- *       mapeada a {@code movimientos_stock}. Colabora con {@link Producto} y {@link Usuario}.</li>
- *   <li>El tipo se guarda como texto (VARCHAR(50)) y vale ENTRADA o SALIDA (ver
- *       {@code TipoMovimientoStock}); un ajuste manual se registra como ENTRADA o SALIDA
- *       según suba o baje el stock, con el motivo en {@code motivo} y {@code referencia_tipo} AJUSTE.</li>
- *   <li>Lo generan los services en la misma transacción que modifica el stock del producto
- *       (así stock e historial no pueden quedar desparejos): {@code CompraService} al
- *       ingresar mercadería o revertir una compra cancelada, {@code ProductoService} en
- *       ajustes manuales de stock.</li>
- *   <li>Es un registro histórico: no se edita. La pantalla Movimientos de Stock lo consulta.</li>
- * </ul>
+ * - Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
+ *   mapeada a movimientos_stock. Colabora con Producto y Usuario.
+ * - El tipo se guarda como texto (VARCHAR(50)) y vale ENTRADA o SALIDA (ver
+ *   TipoMovimientoStock); un ajuste manual se registra como ENTRADA o SALIDA
+ *   según suba o baje el stock, con el motivo en motivo y referencia_tipo AJUSTE.
+ * - Lo generan los services en la misma transacción que modifica el stock del producto
+ *   (así stock e historial no pueden quedar desparejos): CompraService al
+ *   ingresar mercadería o revertir una compra cancelada, ProductoService en
+ *   ajustes manuales de stock.
+ * - Es un registro histórico: no se edita. La pantalla Movimientos de Stock lo consulta.
  *
- * {@code referenciaId} y {@code referenciaTipo} (constantes de {@code ReferenciaTipo}) dicen de
+ * referenciaId y referenciaTipo (constantes de ReferenciaTipo) dicen de
  * qué documento salió el movimiento, por ejemplo COMPRA con el id de la compra.
  */
 @Entity
@@ -78,9 +76,9 @@ public class MovimientoStock extends EntidadBase {
      * Arma un movimiento completo listo para guardar. La fecha no se pasa: la pone la base.
      *
      * @param stockAnterior stock del producto antes del cambio
-     * @param stockNuevo    stock del producto después del cambio
-     * @param referenciaId  id del documento de origen, o null si no hay (ej. ajuste manual)
-     * @param referenciaTipo tipo del documento de origen (constantes de {@code ReferenciaTipo})
+     * @param stockNuevo stock del producto después del cambio
+     * @param referenciaId id del documento de origen, o null si no hay (ej. ajuste manual)
+     * @param referenciaTipo tipo del documento de origen (constantes de ReferenciaTipo)
      */
     public MovimientoStock(Producto producto, String tipoMovimiento, Integer cantidad,
                            Integer stockAnterior, Integer stockNuevo, String motivo,

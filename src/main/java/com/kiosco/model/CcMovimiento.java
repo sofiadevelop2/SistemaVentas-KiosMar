@@ -15,9 +15,9 @@ import java.time.LocalDateTime;
  * principio, y cada fila deja ver cuánto debía el cliente antes y cuánto después.
  *
  * Entidad JPA (Java Persistence API, mapeo objeto-tabla) mapeada a 'cc_movimientos'.
- * Lo crean {@code CuentaCorrienteService} y {@code VentaService} dentro de la misma
+ * Lo crean CuentaCorrienteService y VentaService dentro de la misma
  * transacción que actualiza el saldo de la cuenta. Los tipos están en
- * {@code TipoMovimientoCC} (DEUDA, PAGO, COMPRA). Colabora con CuentaCorriente,
+ * TipoMovimientoCC (DEUDA, PAGO, COMPRA). Colabora con CuentaCorriente,
  * Venta (opcional) y Usuario; las tres relaciones son LAZY (se cargan recién cuando
  * se piden), por eso las consultas que las muestran usan JOIN FETCH.
  */

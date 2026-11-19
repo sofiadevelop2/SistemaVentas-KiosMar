@@ -7,16 +7,14 @@ import java.time.LocalDateTime;
  * Proveedor al que el kiosco le compra mercadería: nombre, CUIT (clave única de
  * identificación tributaria en Argentina), datos de contacto y marca de activo.
  *
- * <ul>
- *   <li>Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
- *       mapeada a {@code proveedores}. Colabora con {@link Producto} (cada producto puede
- *       tener un proveedor habitual) y {@link Compra} (cada compra se hace a un proveedor).</li>
- *   <li>{@code ProveedorService} valida el alta y la edición (nombre, CUIT válido y sin
- *       duplicar, teléfono, email), exige el permiso de gestión de proveedores y deja
- *       registro en la auditoría.</li>
- *   <li>Un proveedor inactivo (baja lógica) no puede recibir compras nuevas. Si ya tiene compras
- *       o productos asignados no se puede eliminar, solo desactivar, para no perder el historial.</li>
- * </ul>
+ * - Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
+ *   mapeada a proveedores. Colabora con Producto (cada producto puede
+ *   tener un proveedor habitual) y Compra (cada compra se hace a un proveedor).
+ * - ProveedorService valida el alta y la edición (nombre, CUIT válido y sin
+ *   duplicar, teléfono, email), exige el permiso de gestión de proveedores y deja
+ *   registro en la auditoría.
+ * - Un proveedor inactivo (baja lógica) no puede recibir compras nuevas. Si ya tiene compras
+ *   o productos asignados no se puede eliminar, solo desactivar, para no perder el historial.
  */
 @Entity
 @Table(name = "proveedores")

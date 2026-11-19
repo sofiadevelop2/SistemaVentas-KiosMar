@@ -10,19 +10,17 @@ import java.time.LocalDateTime;
  * mercadería sin pagarla en el momento, hasta un límite de crédito, y la cuenta lleva
  * cuánto debe hoy (saldo de deuda) y hasta cuándo tiene para pagar (vencimiento).
  *
- * <ul>
- *   <li>Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
- *       mapeada a {@code cuentas_corrientes}. Colabora con {@link Cliente}, {@link Usuario}
- *       y {@link CcMovimiento} (cada deuda o pago queda como un movimiento de historial).</li>
- *   <li>El saldo no se modifica a mano: lo actualiza {@code CuentaCorrienteService} al
- *       registrar una deuda o un pago, dentro de una transacción (todo o nada), junto con el
- *       movimiento de historial. Ese service también controla que una deuda nueva no
- *       supere el límite y exige el permiso de gestión de cuentas corrientes.</li>
- *   <li>El límite por defecto de una cuenta nueva es 10000 y arranca activa y sin deuda.</li>
- *   <li>Los importes son {@code BigDecimal} (decimales exactos) para no perder centavos.</li>
- *   <li>El estado que se muestra (AL DÍA, CON DEUDA, VENCIDA, EXCEDIDA, BLOQUEADA) no se
- *       guarda: se calcula en {@link #getEstado()} a partir del resto de los datos.</li>
- * </ul>
+ * - Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
+ *   mapeada a cuentas_corrientes. Colabora con Cliente, Usuario
+ *   y CcMovimiento (cada deuda o pago queda como un movimiento de historial).
+ * - El saldo no se modifica a mano: lo actualiza CuentaCorrienteService al
+ *   registrar una deuda o un pago, dentro de una transacción (todo o nada), junto con el
+ *   movimiento de historial. Ese service también controla que una deuda nueva no
+ *   supere el límite y exige el permiso de gestión de cuentas corrientes.
+ * - El límite por defecto de una cuenta nueva es 10000 y arranca activa y sin deuda.
+ * - Los importes son BigDecimal (decimales exactos) para no perder centavos.
+ * - El estado que se muestra (AL DÍA, CON DEUDA, VENCIDA, EXCEDIDA, BLOQUEADA) no se
+ *   guarda: se calcula en getEstado() a partir del resto de los datos.
  */
 @Entity
 @Table(name = "cuentas_corrientes")
@@ -90,13 +88,11 @@ public class CuentaCorriente extends EntidadBase {
     /**
      * Estado de la cuenta para mostrar en pantalla. No se guarda: se calcula cada vez, por
      * orden de prioridad (el primero que se cumple gana):
-     * <ul>
-     *   <li>BLOQUEADA: la cuenta está inactiva (o sin marca de activa).</li>
-     *   <li>EXCEDIDA: tiene tope y la deuda es mayor que el límite (crédito disponible negativo).</li>
-     *   <li>VENCIDA: tiene deuda y la fecha de vencimiento ya pasó (hoy es posterior a esa fecha).</li>
-     *   <li>CON DEUDA: tiene deuda dentro del plazo.</li>
-     *   <li>AL DÍA: no debe nada.</li>
-     * </ul>
+     * - BLOQUEADA: la cuenta está inactiva (o sin marca de activa).
+     * - EXCEDIDA: tiene tope y la deuda es mayor que el límite (crédito disponible negativo).
+     * - VENCIDA: tiene deuda y la fecha de vencimiento ya pasó (hoy es posterior a esa fecha).
+     * - CON DEUDA: tiene deuda dentro del plazo.
+     * - AL DÍA: no debe nada.
      */
     public String getEstado() {
         if (activa == null || !activa) return "BLOQUEADA";
@@ -110,16 +106,16 @@ public class CuentaCorriente extends EntidadBase {
 
     /**
      * Fecha de vencimiento que corresponde después de un cambio de saldo. La deuda "arranca"
-     * cuando la cuenta pasa de no deber nada a deber: ahí se fija {@code hoy + plazoDias}. Mientras
+     * cuando la cuenta pasa de no deber nada a deber: ahí se fija hoy + plazoDias. Mientras
      * siga debiendo, la fecha no se mueve (los fiados nuevos y los pagos parciales no la corren,
      * porque la antigüedad la define la deuda más vieja que sigue impaga). Cuando la cuenta
      * queda saldada, la fecha se borra. Si debe pero no tiene fecha (deuda anterior a esta regla),
-     * se completa con {@code hoy + plazoDias}.
+     * se completa con hoy + plazoDias.
      *
-     * @param saldoAnterior    saldo antes del movimiento
-     * @param saldoNuevo       saldo después del movimiento
+     * @param saldoAnterior saldo antes del movimiento
+     * @param saldoNuevo saldo después del movimiento
      * @param vencimientoActual fecha guardada hasta ahora (puede ser null)
-     * @param plazoDias        días de plazo de fiado de la configuración
+     * @param plazoDias días de plazo de fiado de la configuración
      * @return la fecha que debe quedar guardada (null si la cuenta no debe nada)
      */
     public static LocalDate vencimientoTrasMovimiento(BigDecimal saldoAnterior, BigDecimal saldoNuevo,
@@ -132,10 +128,10 @@ public class CuentaCorriente extends EntidadBase {
 
     /**
      * Recalcula la fecha de vencimiento de esta cuenta con el saldo que tiene ahora, según
-     * {@link #vencimientoTrasMovimiento}. Se llama justo después de cambiar {@code saldoDeuda}.
+     * vencimientoTrasMovimiento. Se llama justo después de cambiar saldoDeuda.
      *
      * @param saldoAnterior saldo que tenía la cuenta antes del movimiento
-     * @param plazoDias     días de plazo de fiado de la configuración
+     * @param plazoDias días de plazo de fiado de la configuración
      */
     public void actualizarVencimiento(BigDecimal saldoAnterior, int plazoDias) {
         this.fechaVencimiento = vencimientoTrasMovimiento(saldoAnterior, this.saldoDeuda, this.fechaVencimiento, plazoDias);

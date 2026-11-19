@@ -12,13 +12,13 @@ import java.time.LocalDateTime;
  *
  * Entidad JPA (Java Persistence API, mapeo objeto-tabla) mapeada a 'caja_movimientos'.
  * Colabora con CajaTurno y Usuario. Los tipos válidos están en
- * {@code TipoMovimientoCaja} y el origen en {@code ReferenciaTipo}. Los crean
- * {@code CajaService}, {@code VentaService}, {@code CompraService},
- * {@code CuentaPagarService} y {@code CuentaCorrienteService}, siempre dentro de una
+ * TipoMovimientoCaja y el origen en ReferenciaTipo. Los crean
+ * CajaService, VentaService, CompraService,
+ * CuentaPagarService y CuentaCorrienteService, siempre dentro de una
  * transacción.
  *
- * Tiene una referencia opcional al documento que lo originó ({@code referenciaId} +
- * {@code referenciaTipo}): por ejemplo, un EGRESO puede venir de una anulación o de una
+ * Tiene una referencia opcional al documento que lo originó (referenciaId +
+ * referenciaTipo): por ejemplo, un EGRESO puede venir de una anulación o de una
  * compra, y el tipo solo no lo distingue. Turno y usuario son LAZY (se cargan recién
  * cuando se piden), porque al listar movimientos casi nunca hace falta el detalle de
  * ambos.

@@ -8,14 +8,14 @@ import java.time.LocalDateTime;
  * cerró, los montos del turno (efectivo de ventas, ingresos, retiros) y la diferencia
  * del arqueo.
  *
- * <p>Arqueo = contar el efectivo real del cajón al cerrar y compararlo con el que el
- * sistema espera. La diferencia es {@code montoCierre - esperado}, con
- * {@code esperado = montoApertura + ventasEfectivo + ingresos - retiros}. Un valor
+ * Arqueo = contar el efectivo real del cajón al cerrar y compararlo con el que el
+ * sistema espera. La diferencia es montoCierre - esperado, con
+ * esperado = montoApertura + ventasEfectivo + ingresos - retiros. Un valor
  * negativo es faltante y uno positivo es sobrante.
  *
- * <p>DTO (Data Transfer Object: objeto que sólo transporta datos, sin lógica ni tabla
- * propia). Lo arma {@code ReporteDAO.resumenCajaPorTurno} con una consulta SQL y lo
- * muestra la pestaña de caja de {@code ReportesFrame}. No es una entidad JPA, no se
+ * DTO (Data Transfer Object: objeto que sólo transporta datos, sin lógica ni tabla
+ * propia). Lo arma ReporteDAO.resumenCajaPorTurno con una consulta SQL y lo
+ * muestra la pestaña de caja de ReportesFrame. No es una entidad JPA, no se
  * guarda en la base.
  */
 public class ReporteCajaTurnoItem {

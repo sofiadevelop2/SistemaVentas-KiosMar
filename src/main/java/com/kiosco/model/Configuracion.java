@@ -7,10 +7,10 @@ import java.time.LocalDateTime;
 
 /**
  * Una opción de configuración del sistema guardada como par clave-valor (por ejemplo
- * {@code dias_plazo_fiado = 30}). Entidad JPA mapeada a la tabla {@code configuracion}.
+ * dias_plazo_fiado = 30). Entidad JPA mapeada a la tabla configuracion.
  *
- * <p>El valor siempre es texto: convertirlo a número o decidir un valor por defecto es
- * tarea de {@code ConfiguracionService}.</p>
+ * El valor siempre es texto: convertirlo a número o decidir un valor por defecto es
+ * tarea de ConfiguracionService.
  */
 @Entity
 @Table(name = "configuracion")

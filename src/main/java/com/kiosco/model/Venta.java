@@ -11,35 +11,31 @@ import java.util.List;
  * estado y tipo, más sus detalles (productos) y pagos. También hace de carrito mientras
  * se arma la venta en pantalla.
  *
- * <p>Ciclo de vida:
- * <ul>
- *   <li>Armado: la pantalla ({@code PointOfSaleFrame}, a través de {@code VentaPresenter})
- *       agrega productos con {@link #agregarDetalle}, un descuento y pagos con
- *       {@link #agregarPago}. Nada de esto toca la base todavía.</li>
- *   <li>Confirmación: {@code VentaService.procesarVentaCompleta} valida y guarda cabecera,
- *       detalles y pagos en una sola transacción (si algo falla se deshace todo), descuenta
- *       stock y registra los movimientos de caja o de cuenta corriente.</li>
- *   <li>Anulación: la venta no se borra; pasa a estado ANULADA con su motivo y el usuario
- *       que la anuló, para poder auditarla.</li>
- * </ul>
+ * Ciclo de vida:
+ * - Armado: la pantalla (PointOfSaleFrame, a través de VentaPresenter)
+ *   agrega productos con agregarDetalle, un descuento y pagos con
+ *   agregarPago. Nada de esto toca la base todavía.
+ * - Confirmación: VentaService.procesarVentaCompleta valida y guarda cabecera,
+ *   detalles y pagos en una sola transacción (si algo falla se deshace todo), descuenta
+ *   stock y registra los movimientos de caja o de cuenta corriente.
+ * - Anulación: la venta no se borra; pasa a estado ANULADA con su motivo y el usuario
+ *   que la anuló, para poder auditarla.
  *
- * <p>Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
+ * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
  * mapeada a la tabla 'ventas'. Colabora con Usuario (quién vendió), CajaTurno (en qué
  * turno de caja), Cliente (opcional, para ventas fiadas o con nombre), VentaDetalle
  * (líneas) y VentaPago (pagos persistidos).
  *
- * <p>Notas de mapeo:
- * <ul>
- *   <li>{@code estadoVenta} y {@code tipoVenta} se guardan como texto (no con
- *       {@code @Enumerated}). Los valores de estado están en {@code EstadoVenta}.</li>
- *   <li>{@code deudaPreviaAgregada}, {@code cajaTurnoId}, {@code advertenciaStockNegativo}
- *       y {@code pagos} son {@code @Transient} (no se guardan): el id repite lo que ya dice
- *       la relación, y los otros son datos de pantalla.</li>
- *   <li>{@code pagos} (lista de {@code Pago}) es el objeto liviano de pantalla;
- *       {@code ventaPagos} (lista de {@code VentaPago}) es la relación que sí se guarda.</li>
- *   <li>Los importes son {@code BigDecimal}, no {@code double}, para que las sumas de
- *       dinero no arrastren errores de redondeo.</li>
- * </ul>
+ * Notas de mapeo:
+ * - estadoVenta y tipoVenta se guardan como texto (no con
+ *   @Enumerated). Los valores de estado están en EstadoVenta.
+ * - deudaPreviaAgregada, cajaTurnoId, advertenciaStockNegativo
+ *   y pagos son @Transient (no se guardan): el id repite lo que ya dice
+ *   la relación, y los otros son datos de pantalla.
+ * - pagos (lista de Pago) es el objeto liviano de pantalla;
+ *   ventaPagos (lista de VentaPago) es la relación que sí se guarda.
+ * - Los importes son BigDecimal, no double, para que las sumas de
+ *   dinero no arrastren errores de redondeo.
  */
 @Entity
 @Table(name = "ventas")
@@ -121,8 +117,9 @@ public class Venta extends EntidadBase {
     private BigDecimal deudaPreviaAgregada = BigDecimal.ZERO;
 
     /** Lo llena VentaService cuando un administrador fuerza una venta que deja el stock de
-     *  algún producto en negativo; la pantalla (Presenter) lo lee para avisarle, ya que
-     *  restarStock() no rechaza la venta. Null si no hubo advertencia. */
+     * algún producto en negativo; la pantalla (Presenter) lo lee para avisarle, ya que
+     * restarStock() no rechaza la venta. Null si no hubo advertencia.
+     */
     @Transient
     private String advertenciaStockNegativo;
 
@@ -197,9 +194,9 @@ public class Venta extends EntidadBase {
 
     /**
      * Indica si lo pagado coincide EXACTO con el total final: ni un centavo de menos ni de más,
-     * igual que exige el punto de venta ({@code ArmadoPagos}) y Cuentas a Pagar. Los importes ya
+     * igual que exige el punto de venta (ArmadoPagos) y Cuentas a Pagar. Los importes ya
      * llegan redondeados a 2 decimales (el descuento por porcentaje se redondea en
-     * {@code Montos.porcentaje}), así que no hace falta tolerancia. Con tolerancia, una venta podía
+     * Montos.porcentaje), así que no hace falta tolerancia. Con tolerancia, una venta podía
      * quedar con un total distinto de sus pagos y su devolución "inventaba" un centavo
      * (diagnóstico R2-08).
      */
@@ -235,20 +232,20 @@ public class Venta extends EntidadBase {
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
     public CajaTurno getCajaTurno() { return cajaTurno; }
-    /** Asigna el turno de caja y copia su id a {@code cajaTurnoId}. */
-    public void setCajaTurno(CajaTurno ct) {
-        this.cajaTurno   = ct;
-        this.cajaTurnoId = ct != null ? ct.getId() : null;
+    /** Asigna el turno de caja y copia su id a cajaTurnoId. */
+    public void setCajaTurno(CajaTurno turno) {
+        this.cajaTurno   = turno;
+        this.cajaTurnoId = turno != null ? turno.getId() : null;
     }
 
     public Integer getCajaTurnoId() { return cajaTurnoId; }
     public void setCajaTurnoId(Integer cajaTurnoId) { this.cajaTurnoId = cajaTurnoId; }
 
     public Cliente getCliente() { return cliente; }
-    /** Asigna el cliente y, si hay uno, copia su nombre completo a {@code clienteNombre}. */
-    public void setCliente(Cliente c) {
-        this.cliente      = c;
-        if (c != null) this.clienteNombre = c.getNombreCompleto();
+    /** Asigna el cliente y, si hay uno, copia su nombre completo a clienteNombre. */
+    public void setCliente(Cliente cliente) {
+        this.cliente      = cliente;
+        if (cliente != null) this.clienteNombre = cliente.getNombreCompleto();
     }
 
     /** Nombre del cliente: el de la relación si está cargada; si no, el texto guardado en la venta. */

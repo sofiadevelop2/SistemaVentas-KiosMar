@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
  *
  * Una venta puede asociarse a un cliente (es opcional) y, si se deja fiada, la deuda
  * se registra en su cuenta corriente (CC, el crédito/fiado). Lo que debe el cliente
- * es el saldo de esa cuenta ({@code CuentaCorriente.saldoDeuda}).
+ * es el saldo de esa cuenta (CuentaCorriente.saldoDeuda).
  *
  * Entidad JPA (Java Persistence API, mapeo objeto-tabla) mapeada a la tabla 'clientes'.
  * El documento es único: la base rechaza dos clientes con el mismo. Un cliente nuevo
