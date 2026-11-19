@@ -12,14 +12,14 @@ import java.sql.SQLException;
 /**
  * Presenter (patrón MVP: Modelo-Vista-Presentador) de la pantalla de punto de venta (POS).
  *
- * Es el intermediario entre la pantalla ({@code PointOfSaleFrame}, vista) y las reglas de
- * negocio ({@code VentaService}): mantiene la venta en curso (carrito, cliente, pagos,
+ * Es el intermediario entre la pantalla (PointOfSaleFrame, vista) y las reglas de
+ * negocio (VentaService): mantiene la venta en curso (carrito, cliente, pagos,
  * descuento), valida antes de cobrar y le avisa a la pantalla qué mostrar a través de la
- * interfaz {@link VentaView}. No usa Swing, por lo que se puede probar sin ventanas.
+ * interfaz VentaView. No usa Swing, por lo que se puede probar sin ventanas.
  *
- * Flujo típico: la pantalla llama a {@link #iniciarNuevaVenta()}, el cajero agrega productos,
- * elige un cliente (opcional), carga uno o más pagos y {@link #finalizarVenta()} guarda todo.
- * Las reglas de dinero y stock NO se aplican acá: las valida {@code VentaService} dentro de
+ * Flujo típico: la pantalla llama a iniciarNuevaVenta(), el cajero agrega productos,
+ * elige un cliente (opcional), carga uno o más pagos y finalizarVenta() guarda todo.
+ * Las reglas de dinero y stock NO se aplican acá: las valida VentaService dentro de
  * una transacción (todo se guarda junto o no se guarda nada). El presenter solo evita
  * pedidos obviamente inválidos para responder rápido en pantalla.
  *
@@ -53,12 +53,12 @@ public class VentaPresenter {
     private BigDecimal deudaClienteActualBuscada = BigDecimal.ZERO;
 
     /**
-     * @param view            pantalla a la que se le informan cambios y errores
-     * @param usuario         usuario logueado que está vendiendo
-     * @param ventaService    reglas de negocio para registrar la venta
+     * @param view pantalla a la que se le informan cambios y errores
+     * @param usuario usuario logueado que está vendiendo
+     * @param ventaService reglas de negocio para registrar la venta
      * @param productoService búsqueda de productos
-     * @param clienteService  alta y búsqueda de clientes
-     * @param ccService       consulta de cuenta corriente (fiado)
+     * @param clienteService alta y búsqueda de clientes
+     * @param ccService consulta de cuenta corriente (fiado)
      */
     public VentaPresenter(VentaView view, Usuario usuario,
                           VentaService ventaService,
@@ -101,9 +101,9 @@ public class VentaPresenter {
      * Agrega una unidad del producto sin validar stock (el llamador ya lo eligió).
      * Siempre crea una línea nueva; no suma a una línea existente.
      */
-    public void agregarProductoDirecto(Producto p) {
-        if(p != null) {
-             ventaActual.agregarDetalle(p, 1);
+    public void agregarProductoDirecto(Producto producto) {
+        if(producto != null) {
+             ventaActual.agregarDetalle(producto, 1);
              actualizarVista();
         }
     }
@@ -126,16 +126,16 @@ public class VentaPresenter {
      * activos). Sin stock no entra; si ya está en el carrito suma una unidad a esa línea. Si está
      * vencido, pregunta antes de agregarlo.
      */
-    public void agregarProductoSeleccionado(Producto p) {
-        if (p == null) return;
-        if (Boolean.TRUE.equals(p.getControlaStock()) && p.getStockActual() <= 0) {
-            view.mostrarError("Sin Stock: " + p.getNombre());
+    public void agregarProductoSeleccionado(Producto producto) {
+        if (producto == null) return;
+        if (Boolean.TRUE.equals(producto.getControlaStock()) && producto.getStockActual() <= 0) {
+            view.mostrarError("Sin Stock: " + producto.getNombre());
             return;
         }
         boolean existe = false;
-        for (VentaDetalle d : ventaActual.getDetalles()) {
-            if (d.getProducto().getId().equals(p.getId())) {
-                d.setCantidad(d.getCantidad() + 1);
+        for (VentaDetalle detalle : ventaActual.getDetalles()) {
+            if (detalle.getProducto().getId().equals(producto.getId())) {
+                detalle.setCantidad(detalle.getCantidad() + 1);
                 existe = true;
                 break;
             }
@@ -144,13 +144,13 @@ public class VentaPresenter {
             // Vencido: no se bloquea (puede ser algo que se vende igual, como unas pilas), pero el
             // cajero tiene que saberlo antes de venderlo. Se pregunta una vez, al entrar al carrito,
             // no en cada unidad que se suma (decisión de Sofia, diagnóstico R2-12).
-            if (p.isVencido() && !view.confirmarAccion("«" + p.getNombre() + "» venció el "
-                    + p.getFechaVencimiento().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+            if (producto.isVencido() && !view.confirmarAccion("«" + producto.getNombre() + "» venció el "
+                    + producto.getFechaVencimiento().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
                     + ".\n\n¿Venderlo igual?")) {
                 view.enfocarBusquedaProducto();
                 return;
             }
-            ventaActual.agregarDetalle(p, 1);
+            ventaActual.agregarDetalle(producto, 1);
         }
         actualizarVista();
         view.enfocarBusquedaProducto();
@@ -173,16 +173,16 @@ public class VentaPresenter {
      * deuda ahora. La respuesta se guarda como "deuda previa agregada", que aumenta el total
      * a pagar de esta venta.
      *
-     * @param c cliente elegido (no puede ser nulo; para quitarlo se usa {@link #quitarCliente()})
+     * @param c cliente elegido (no puede ser nulo; para quitarlo se usa quitarCliente())
      */
-    public void setClienteEnVenta(Cliente c) {
+    public void setClienteEnVenta(Cliente cliente) {
         try {
-            ventaActual.setCliente(c);
+            ventaActual.setCliente(cliente);
             
-            CuentaCorriente cc = ccService.findByClienteId(c.getId());
-            deudaClienteActualBuscada = (cc != null) ? cc.getSaldoDeuda() : BigDecimal.ZERO;
+            CuentaCorriente cuenta = ccService.findByClienteId(cliente.getId());
+            deudaClienteActualBuscada = (cuenta != null) ? cuenta.getSaldoDeuda() : BigDecimal.ZERO;
             
-            view.mostrarInfoCliente(c.getNombreCompleto(), deudaClienteActualBuscada);
+            view.mostrarInfoCliente(cliente.getNombreCompleto(), deudaClienteActualBuscada);
             
             if (deudaClienteActualBuscada.compareTo(BigDecimal.ZERO) > 0) {
                 boolean pagarAhora = view.preguntarPagarDeudaAnterior(deudaClienteActualBuscada);
@@ -244,8 +244,8 @@ public class VentaPresenter {
     /**
      * Atajo para agregar un pago indicando solo medio y monto.
      *
-     * @param medioPago forma de pago (ver {@code MedioPago}: efectivo, transferencia, fiado)
-     * @param monto     importe pagado con ese medio
+     * @param medioPago forma de pago (ver MedioPago: efectivo, transferencia, fiado)
+     * @param monto importe pagado con ese medio
      */
     public void agregarPago(String medioPago, BigDecimal monto) {
         agregarPago(new Pago(medioPago, monto));
@@ -256,8 +256,8 @@ public class VentaPresenter {
      * (fiado) exige haber elegido un cliente al que cargarle la deuda.
      *
      * Una venta puede tener varios pagos (pago mixto, por ejemplo parte en efectivo y parte
-     * fiado). La suma de los pagos se compara con el total en {@link #finalizarVenta()}.
-     * Se usa {@code BigDecimal} y no {@code double} para que los importes en pesos no
+     * fiado). La suma de los pagos se compara con el total en finalizarVenta().
+     * Se usa BigDecimal y no double para que los importes en pesos no
      * arrastren errores de redondeo.
      */
     public void agregarPago(Pago pago) {
@@ -311,7 +311,7 @@ public class VentaPresenter {
     /**
      * Aplica un descuento en porcentaje del subtotal (por ejemplo 10 = 10 %). El monto en pesos
      * se recalcula cada vez que cambia el carrito, con la misma cuenta y redondeo que usa
-     * {@code VentaService} para el tope ({@code Montos.porcentaje}).
+     * VentaService para el tope (Montos.porcentaje).
      */
     public void aplicarDescuentoPorcentaje(BigDecimal porcentaje) {
         if (ventaActual != null) {
@@ -336,16 +336,14 @@ public class VentaPresenter {
      * el service y muestra ticket y avisos. Cada tipo de error se informa a la vista por separado.
      *
      * Errores que distingue:
-     * <ul>
-     *   <li>{@code SinPermisoException}: el usuario no tiene permiso; no es una falla técnica.</li>
-     *   <li>{@code IllegalStateException} o {@code IllegalArgumentException}: regla de negocio
-     *       incumplida (caja cerrada, descuento mayor al subtotal...). Se muestra el mensaje tal
-     *       cual y no va al log: no es una falla, el cajero lo corrige. Es el mismo criterio que
-     *       {@code UiErrores} usa en el resto de las pantallas.</li>
-     *   <li>Cualquier otra excepción ({@code SQLException} o de Hibernate): la venta no se
-     *       guardó. Va al log; el cajero ve el aviso de conexión o "No se pudo guardar la venta",
-     *       sin el texto técnico.</li>
-     * </ul>
+     * - SinPermisoException: el usuario no tiene permiso; no es una falla técnica.
+     * - IllegalStateException o IllegalArgumentException: regla de negocio
+     *   incumplida (caja cerrada, descuento mayor al subtotal...). Se muestra el mensaje tal
+     *   cual y no va al log: no es una falla, el cajero lo corrige. Es el mismo criterio que
+     *   UiErrores usa en el resto de las pantallas.
+     * - Cualquier otra excepción (SQLException o de Hibernate): la venta no se
+     *   guardó. Va al log; el cajero ve el aviso de conexión o "No se pudo guardar la venta",
+     *   sin el texto técnico.
      * Si el service falla, la venta en curso no se reinicia (solo se reinicia tras un éxito),
      * así el cajero puede corregir y reintentar. La transacción del service hace rollback
      * (deshace lo escrito) ante errores, para no dejar una venta a medias.
@@ -434,11 +432,11 @@ public class VentaPresenter {
     /**
      * Muestra una falla al consultar o guardar, sin el texto técnico de la excepción: si la
      * base no responde, el aviso de conexión; si es otra falla, "No se pudo …" (ver
-     * {@code MensajesDeError.fallaTecnica}). El detalle queda en el log.
+     * MensajesDeError.fallaTecnica). El detalle queda en el log.
      *
-     * @param accion     qué no se pudo hacer, en infinitivo: "buscar el producto"
+     * @param accion qué no se pudo hacer, en infinitivo: "buscar el producto"
      * @param esBusqueda si es una búsqueda por tecla: el aviso de conexión se muestra una sola
-     *                   vez por corte (no uno por letra) y se pausa la búsqueda
+     * vez por corte (no uno por letra) y se pausa la búsqueda
      */
     private void mostrarErrorDeBase(String accion, Exception e, boolean esBusqueda) {
         String sinConexion = MensajesDeError.siEsFalloDeConexion(e);

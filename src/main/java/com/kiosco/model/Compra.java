@@ -13,26 +13,24 @@ import java.util.List;
  * recibe cuando repone productos. Guarda el proveedor, el número de factura, el total,
  * la forma de pago, el saldo que todavía se le debe al proveedor, la fecha de
  * vencimiento de esa deuda y el estado de la compra. De ella cuelgan sus líneas
- * ({@link CompraDetalle}, un producto por línea) y sus pagos ({@link CompraPago}).
+ * (CompraDetalle, un producto por línea) y sus pagos (CompraPago).
  *
- * <ul>
- *   <li>Entidad JPA (Java Persistence API: la forma estándar de Java de guardar objetos
- *       en tablas): se mapea a la tabla {@code compras}.</li>
- *   <li>Colabora con {@link Proveedor}, {@link Usuario} (quien registró la compra),
- *       {@link CompraDetalle} y {@link CompraPago}.</li>
- *   <li>La crea y completa {@code CompraService.registrarCompra}, que calcula el total, el
- *       saldo y el estado, y exige el permiso de compras. Los pagos posteriores los
- *       registra {@code CuentaPagarService}, que va bajando el saldo pendiente.</li>
- *   <li>El estado de la compra ({@code estadoCompra}) es logístico: indica si la mercadería
- *       ingresó. Si la compra está paga o no se deduce del saldo pendiente
- *       (ver {@link #getEstadoPago()}).</li>
- *   <li>Los importes son {@code BigDecimal} (decimales exactos) y no {@code double}, para
- *       no arrastrar errores de redondeo al sumar dinero.</li>
- * </ul>
+ * - Entidad JPA (Java Persistence API: la forma estándar de Java de guardar objetos
+ *   en tablas): se mapea a la tabla compras.
+ * - Colabora con Proveedor, Usuario (quien registró la compra),
+ *   CompraDetalle y CompraPago.
+ * - La crea y completa CompraService.registrarCompra, que calcula el total, el
+ *   saldo y el estado, y exige el permiso de compras. Los pagos posteriores los
+ *   registra CuentaPagarService, que va bajando el saldo pendiente.
+ * - El estado de la compra (estadoCompra) es logístico: indica si la mercadería
+ *   ingresó. Si la compra está paga o no se deduce del saldo pendiente
+ *   (ver getEstadoPago()).
+ * - Los importes son BigDecimal (decimales exactos) y no double, para
+ *   no arrastrar errores de redondeo al sumar dinero.
  *
- * La columna se llama {@code estado} pero el atributo y el getter usan "estadoCompra".
- * {@code fecha_compra} es DATE en la base (sin hora): internamente es {@code LocalDate}, y
- * {@code getFechaCompra()} la expone como {@code LocalDateTime}
+ * La columna se llama estado pero el atributo y el getter usan "estadoCompra".
+ * fecha_compra es DATE en la base (sin hora): internamente es LocalDate, y
+ * getFechaCompra() la expone como LocalDateTime
  * (a las 00:00) para quienes la piden con hora.
  */
 @Entity
@@ -111,7 +109,7 @@ public class Compra extends EntidadBase {
 
     /**
      * Crea una compra vacía con valores de partida: fecha de hoy, estado PENDIENTE y
-     * total y saldo en cero. {@code CompraService} los reemplaza al registrarla.
+     * total y saldo en cero. CompraService los reemplaza al registrarla.
      */
     public Compra() {
         this.fechaCompraDate = LocalDate.now();
@@ -121,7 +119,7 @@ public class Compra extends EntidadBase {
     }
 
     /**
-     * Fecha de compra como {@code LocalDateTime} a las 00:00. La base solo guarda el día, así
+     * Fecha de compra como LocalDateTime a las 00:00. La base solo guarda el día, así
      * que la hora es siempre medianoche; se expone así por compatibilidad con quienes la piden con hora.
      */
     public LocalDateTime getFechaCompra() {
@@ -163,7 +161,7 @@ public class Compra extends EntidadBase {
     /**
      * Indica si a esta compra le falta pagar algo (saldo pendiente mayor que cero).
      *
-     * Es la misma regla que usa {@link #getEstadoPago()} para decir "Pagada", definida
+     * Es la misma regla que usa getEstadoPago() para decir "Pagada", definida
      * en un solo lugar para que todas las pantallas coincidan (por ejemplo, Cuentas a
      * Pagar y el historial de compras).
      */
@@ -176,15 +174,13 @@ public class Compra extends EntidadBase {
      * Estado de PAGO derivado del saldo pendiente (NO persistido, @Transient: se calcula
      * cada vez que se pide y no tiene columna).
      *
-     * Es independiente del estado logístico ({@code estadoCompra}): responde "¿le pagué al
+     * Es independiente del estado logístico (estadoCompra): responde "¿le pagué al
      * proveedor?", no "¿llegó la mercadería?". Se deduce así:
-     * <ul>
-     *   <li>compra cancelada (anulada): "Cancelada". Su saldo queda en cero, pero no es que se
-     *       haya pagado: ya no se debe porque se anuló.</li>
-     *   <li>saldo == 0: "Pagada".</li>
-     *   <li>saldo &gt;= total: "Sin pagos" (no se abonó nada).</li>
-     *   <li>0 &lt; saldo &lt; total: "Pago parcial".</li>
-     * </ul>
+     * - compra cancelada (anulada): "Cancelada". Su saldo queda en cero, pero no es que se
+     *   haya pagado: ya no se debe porque se anuló.
+     * - saldo == 0: "Pagada".
+     * - saldo >= total: "Sin pagos" (no se abonó nada).
+     * - 0 < saldo < total: "Pago parcial".
      * Se calcula en vez de guardarse para que no pueda quedar desactualizado respecto del saldo.
      */
     @Transient

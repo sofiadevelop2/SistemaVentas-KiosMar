@@ -15,20 +15,18 @@ import com.kiosco.util.ValidationUtils;
 /**
  * Reglas de negocio de los proveedores (a quienes el kiosco les compra mercadería).
  * Las pantallas piden acá y este service valida y aplica permisos antes de pasarle el
- * trabajo a {@code ProveedorDAO} (DAO = clase de acceso a datos: la que lee y escribe la
- * tabla {@code proveedores}).
+ * trabajo a ProveedorDAO (DAO = clase de acceso a datos: la que lee y escribe la
+ * tabla proveedores).
  *
- * <ul>
- *   <li>Alta y edición con validación: nombre, CUIT (válido) y teléfono obligatorios, email
- *       correcto si se carga, y nombre y CUIT sin repetirse.
- *       CUIT es la clave tributaria argentina de 11 dígitos; se valida su dígito
- *       verificador para detectar errores de tipeo.</li>
- *   <li>Baja lógica (desactivar sin borrar) y borrado real, con las restricciones que
- *       protegen el historial de compras.</li>
- *   <li>Las operaciones de escritura exigen el permiso {@code PROVEEDORES_GESTION}
- *       (si falta, se lanza {@code SinPermisoException}) y quedan registradas en
- *       {@code AuditoriaService}. Las consultas no piden permiso.</li>
- * </ul>
+ * - Alta y edición con validación: nombre, CUIT (válido) y teléfono obligatorios, email
+ *   correcto si se carga, y nombre y CUIT sin repetirse.
+ *   CUIT es la clave tributaria argentina de 11 dígitos; se valida su dígito
+ *   verificador para detectar errores de tipeo.
+ * - Baja lógica (desactivar sin borrar) y borrado real, con las restricciones que
+ *   protegen el historial de compras.
+ * - Las operaciones de escritura exigen el permiso PROVEEDORES_GESTION
+ *   (si falta, se lanza SinPermisoException) y quedan registradas en
+ *   AuditoriaService. Las consultas no piden permiso.
  */
 public class ProveedorService {
     
@@ -66,15 +64,15 @@ public class ProveedorService {
      * @return el proveedor, o null si no existe ese id.
      */
     /** Los datos del proveedor que se muestran en Logs al editarlo. */
-    private static java.util.Map<String, String> datosParaAuditoria(Proveedor p) {
-        java.util.Map<String, String> d = new java.util.LinkedHashMap<>();
-        d.put("Nombre", AuditoriaService.oVacio(p.getNombre()));
-        d.put("CUIT", AuditoriaService.oVacio(p.getCuit()));
-        d.put("Teléfono", AuditoriaService.oVacio(p.getTelefono()));
-        d.put("Email", AuditoriaService.oVacio(p.getEmail()));
-        d.put("Dirección", AuditoriaService.oVacio(p.getDireccion()));
-        d.put("Activo", p.isActivo() ? "Sí" : "No");
-        return d;
+    private static java.util.Map<String, String> datosParaAuditoria(Proveedor proveedor) {
+        java.util.Map<String, String> datos = new java.util.LinkedHashMap<>();
+        datos.put("Nombre", AuditoriaService.oVacio(proveedor.getNombre()));
+        datos.put("CUIT", AuditoriaService.oVacio(proveedor.getCuit()));
+        datos.put("Teléfono", AuditoriaService.oVacio(proveedor.getTelefono()));
+        datos.put("Email", AuditoriaService.oVacio(proveedor.getEmail()));
+        datos.put("Dirección", AuditoriaService.oVacio(proveedor.getDireccion()));
+        datos.put("Activo", proveedor.isActivo() ? "Sí" : "No");
+        return datos;
     }
 
     public Proveedor findById(Integer id) throws SQLException {
@@ -83,7 +81,7 @@ public class ProveedorService {
     
     // --- Validaciones ---
     /**
-     * Reglas de formato, sin consultar la base. Lanza {@code IllegalArgumentException} con
+     * Reglas de formato, sin consultar la base. Lanza IllegalArgumentException con
      * un mensaje para el usuario si falta el nombre, si el CUIT falta o es inválido
      * (formato y dígito verificador), si falta el teléfono o tiene un formato incorrecto, o
      * si el email cargado tiene un formato incorrecto. El email es opcional (decisión de Sofia:
@@ -131,14 +129,14 @@ public class ProveedorService {
     /**
      * Crea o edita un proveedor (es nuevo si no tiene id) y registra la acción en la auditoría.
      *
-     * <p>Pasos: 1) verificar permiso, 2) normalizar (nombre sin espacios sobrantes, CUIT
+     * Pasos: 1) verificar permiso, 2) normalizar (nombre sin espacios sobrantes, CUIT
      * con formato XX-XXXXXXXX-X, email en minúsculas, para que el mismo dato no se guarde
-     * escrito de dos formas), 3) validar formato, 4) validar duplicados, 5) guardar.</p>
+     * escrito de dos formas), 3) validar formato, 4) validar duplicados, 5) guardar.
      *
      * @return el proveedor guardado (con id si era nuevo)
-     * @throws SinPermisoException      si el usuario no tiene el permiso PROVEEDORES_GESTION
+     * @throws SinPermisoException si el usuario no tiene el permiso PROVEEDORES_GESTION
      * @throws IllegalArgumentException si falla alguna validación o hay duplicados
-     * @throws SQLException             si falla el guardado
+     * @throws SQLException si falla el guardado
      */
     public Proveedor save(Proveedor proveedor, Usuario usuario) throws SQLException {
         usuarioService.exigirPermiso(usuario, Permisos.PROVEEDORES_GESTION,
@@ -194,12 +192,12 @@ public class ProveedorService {
      * Cambia el estado activo/inactivo de un proveedor (baja lógica: la fila se conserva
      * junto con su historial de compras). Se audita la acción.
      *
-     * <p>Regla: no se puede desactivar un proveedor que tiene compras en estado PENDIENTE
+     * Regla: no se puede desactivar un proveedor que tiene compras en estado PENDIENTE
      * (pedidas y todavía no recibidas), para no dejar compras en curso con un proveedor
-     * dado de baja. Activar no tiene restricciones.</p>
+     * dado de baja. Activar no tiene restricciones.
      *
-     * @param activar {@code true} para activar, {@code false} para desactivar
-     * @throws SinPermisoException   si el usuario no tiene el permiso PROVEEDORES_GESTION
+     * @param activar true para activar, false para desactivar
+     * @throws SinPermisoException si el usuario no tiene el permiso PROVEEDORES_GESTION
      * @throws IllegalStateException si al desactivar tiene compras pendientes
      */
     public void cambiarEstado(Integer proveedorId, boolean activar, Usuario usuario) throws SQLException {
@@ -220,7 +218,7 @@ public class ProveedorService {
      * el mensaje indica usar "Desactivar", que lo saca de circulación sin perder nada.
      * Se audita la acción.
      *
-     * @throws SinPermisoException   si el usuario no tiene el permiso PROVEEDORES_GESTION
+     * @throws SinPermisoException si el usuario no tiene el permiso PROVEEDORES_GESTION
      * @throws IllegalStateException si el proveedor tiene compras o productos asociados
      */
     public void delete(Integer proveedorId, Usuario usuario) throws SQLException {

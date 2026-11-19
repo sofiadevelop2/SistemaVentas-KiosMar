@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 311: nombres completos en las variables (producto, cliente, detalle, pago...) y comentarios en texto plano, sin HTML: Compra, CompraService, VentaPresenter, VentaService, ProveedorService.
 - 310: las reglas del proyecto pasan a `docs/CONVENCIONES.md`; se quitan los archivos de configuración de herramientas.
 - 309: los intentos sin permiso quedan en Logs (Intento sin permiso: quién, qué permiso y el mensaje); navegando con los 3 roles no aparece ninguno.
 - 308: Logs: nombres claros (Cobro de fiado, Límite de fiado, Devolución de ítem...), el límite de fiado con antes → ahora y el cierre de sesión registrado; guion de la demo ajustado (no se cierra sesión con la caja abierta).
