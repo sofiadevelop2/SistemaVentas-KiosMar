@@ -1,17 +1,17 @@
 package com.kiosco.constants;
 
 /**
- * Origen de un movimiento, en la columna {@code referencia_tipo} de
- * {@code caja_movimientos} y {@code movimientos_stock}. Junto con
- * {@code referencia_id} dice de dónde salió el movimiento: qué venta, qué compra,
+ * Origen de un movimiento, en la columna referencia_tipo de
+ * caja_movimientos y movimientos_stock. Junto con
+ * referencia_id dice de dónde salió el movimiento: qué venta, qué compra,
  * qué cuenta corriente.
  *
- * No es lo mismo que el TIPO del movimiento (ver {@link TipoMovimientoCaja} y
- * {@link TipoMovimientoStock}): un EGRESO de caja puede venir de una ANULACION, de una
+ * No es lo mismo que el TIPO del movimiento (ver TipoMovimientoCaja y
+ * TipoMovimientoStock): un EGRESO de caja puede venir de una ANULACION, de una
  * DEVOLUCION o de una COMPRA, y el tipo por sí solo no lo distingue.
  *
- * Ojo con {@link #CUENTA_CORRIENTE}: acá significa "este movimiento vino de un cobro de
- * cuenta corriente", mientras que en {@link FormaPago#CUENTA_CORRIENTE} significa "esta
+ * Ojo con CUENTA_CORRIENTE: acá significa "este movimiento vino de un cobro de
+ * cuenta corriente", mientras que en FormaPago.CUENTA_CORRIENTE significa "esta
  * venta se pagó fiada". Mismo texto, dos columnas y dos sentidos distintos.
  */
 public final class ReferenciaTipo {

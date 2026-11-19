@@ -8,12 +8,10 @@ import javax.persistence.EntityManager;
  * Acceso a la base sin repetir el "abrir, (transacción), cerrar" en cada DAO (patrón
  * execute-around: estos métodos hacen lo de alrededor y el DAO pone solo lo suyo).
  *
- * <pre>
- * return BaseDeDatos.leer("Error en findAll categorias", em -&gt;
+ * return BaseDeDatos.leer("Error en findAll categorias", em ->
  *     em.createQuery("SELECT c FROM Categoria c", Categoria.class).getResultList());
  *
- * BaseDeDatos.enTransaccion("Error al guardar cliente", em -&gt; em.persist(cliente));
- * </pre>
+ * BaseDeDatos.enTransaccion("Error al guardar cliente", em -> em.persist(cliente));
  */
 public final class BaseDeDatos {
 
@@ -36,7 +34,7 @@ public final class BaseDeDatos {
      * pool aunque falle). Es solo lectura: no abre transacción.
      *
      * @param errorAlLeer comienzo del mensaje si falla, por ejemplo "Error al buscar clientes"
-     * @throws SQLException si la consulta falla; el mensaje es {@code errorAlLeer: causa}
+     * @throws SQLException si la consulta falla; el mensaje es errorAlLeer: causa
      */
     public static <T> T leer(String errorAlLeer, Consulta<T> consulta) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -54,7 +52,7 @@ public final class BaseDeDatos {
      * lo hecho (rollback) y avisa; el EntityManager se cierra siempre.
      *
      * @param errorAlGuardar comienzo del mensaje si falla, por ejemplo "Error al guardar cliente"
-     * @throws SQLException si el trabajo falla; el mensaje es {@code errorAlGuardar: causa}
+     * @throws SQLException si el trabajo falla; el mensaje es errorAlGuardar: causa
      */
     public static void enTransaccion(String errorAlGuardar, Trabajo trabajo) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();

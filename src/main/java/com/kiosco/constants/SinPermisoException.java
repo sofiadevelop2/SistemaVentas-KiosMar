@@ -23,11 +23,11 @@ public class SinPermisoException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
-    /** Nombre del permiso que faltó, tal como está en la tabla {@code permisos}. */
+    /** Nombre del permiso que faltó, tal como está en la tabla permisos. */
     private final String permiso;
 
     /**
-     * @param permiso nombre del permiso exigido (ver {@link Permisos})
+     * @param permiso nombre del permiso exigido (ver Permisos)
      * @param mensaje texto que la pantalla muestra tal cual al usuario
      */
     public SinPermisoException(String permiso, String mensaje) {
@@ -35,7 +35,7 @@ public class SinPermisoException extends RuntimeException {
         this.permiso = permiso;
     }
 
-    /** El permiso que faltó, p. ej. {@code "VENTAS_ANULAR"}. Útil para auditar el rechazo. */
+    /** El permiso que faltó, p. ej. "VENTAS_ANULAR". Útil para auditar el rechazo. */
     public String getPermiso() {
         return permiso;
     }

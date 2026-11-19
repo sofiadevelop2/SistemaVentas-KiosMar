@@ -7,22 +7,20 @@ import java.util.Set;
 /**
  * Reglas para las contraseñas NUEVAS (alta de usuario y cambio de la propia).
  *
- * <ul>
- *   <li><b>Mínimo 8 caracteres.</b> El largo es lo que más pesa contra un ataque de fuerza bruta.</li>
- *   <li><b>Máximo 72 bytes</b> (UTF-8): BCrypt ignora en silencio todo lo que pasa de 72 bytes, así que
- *       permitir más daría la falsa impresión de que una frase larga entera cuenta. Con 72 caben
- *       frases largas, que son fáciles de recordar. BCrypt es el algoritmo de hash con
- *       sal pensado para guardar contraseñas.</li>
- *   <li><b>No puede ser el nombre de usuario</b> ni una de las contraseñas más comunes (lista corta,
- *       incluye las que se le ocurrirían a alguien de un kiosco), ni un mismo carácter repetido.</li>
- * </ul>
+ * - Mínimo 8 caracteres. El largo es lo que más pesa contra un ataque de fuerza bruta.
+ * - Máximo 72 bytes (UTF-8): BCrypt ignora en silencio todo lo que pasa de 72 bytes, así que
+ *   permitir más daría la falsa impresión de que una frase larga entera cuenta. Con 72 caben
+ *   frases largas, que son fáciles de recordar. BCrypt es el algoritmo de hash con
+ *   sal pensado para guardar contraseñas.
+ * - No puede ser el nombre de usuario ni una de las contraseñas más comunes (lista corta,
+ *   incluye las que se le ocurrirían a alguien de un kiosco), ni un mismo carácter repetido.
  *
  * Deliberadamente NO exige mezclar mayúsculas, números y símbolos: obliga a escribir
  * "Kiosco2026!" en un papel pegado al monitor. Las contraseñas ya existentes no se
  * validan con estas reglas: siguen funcionando hasta que su dueño las cambie.
  *
- * Las reglas se comprueban en {@code UsuarioService} (al crear un usuario y al cambiar la propia
- * contraseña), que es la que cuenta, y también en {@code UsuarioDialog} para avisar antes de enviar el formulario.
+ * Las reglas se comprueban en UsuarioService (al crear un usuario y al cambiar la propia
+ * contraseña), que es la que cuenta, y también en UsuarioDialog para avisar antes de enviar el formulario.
  * Esta clase no guarda ni cifra nada: sólo acepta o rechaza el texto.
  */
 public final class PasswordPolicy {
@@ -48,8 +46,8 @@ public final class PasswordPolicy {
      * @param password la contraseña propuesta (en texto plano)
      * @param username usuario al que se le asigna, para rechazar "igual al usuario"; puede ser null
      * @throws IllegalArgumentException con el motivo, listo para mostrar. Se rechaza si está vacía,
-     *         tiene menos de {@link #MINIMO} caracteres, pasa de {@link #MAXIMO_BYTES} bytes, es igual
-     *         al usuario o a una contraseña común, o repite un único carácter
+     * tiene menos de MINIMO caracteres, pasa de MAXIMO_BYTES bytes, es igual
+     * al usuario o a una contraseña común, o repite un único carácter
      */
     public static void validar(String password, String username) {
         if (password == null || password.isEmpty())
@@ -72,7 +70,7 @@ public final class PasswordPolicy {
     }
 
     /** Pasa a minúscula, quita espacios de los extremos y elimina las tildes (descompone con NFD y descarta las marcas). */
-    private static String normalizar(String s) {
-        return Normalizer.normalize(s.trim(), Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase();
+    private static String normalizar(String texto) {
+        return Normalizer.normalize(texto.trim(), Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase();
     }
 }

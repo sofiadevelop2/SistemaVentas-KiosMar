@@ -9,10 +9,10 @@ import java.math.RoundingMode;
  * no entran en la columna de la base, evitando mostrar al usuario un error técnico de Hibernate.
  *
  * Los topes salen de las columnas: DECIMAL(12,2) para importes (saldos, pagos, totales) y
- * DECIMAL(10,2) para precios de producto. {@code DECIMAL(12,2)} significa 12 dígitos en total,
+ * DECIMAL(10,2) para precios de producto. DECIMAL(12,2) significa 12 dígitos en total,
  * 2 de ellos decimales: el mayor valor posible es 9.999.999.999,99.
  *
- * Los importes son {@code BigDecimal} (decimal exacto) y no {@code double}, porque este último
+ * Los importes son BigDecimal (decimal exacto) y no double, porque este último
  * comete errores de representación (0,1 + 0,2 no da exactamente 0,3) que en plata no se aceptan.
  * La validación vive en el service y no sólo en la pantalla, para que valga sin importar desde dónde
  * se llame. La usan los services de caja, compras, cuenta corriente, cuentas a pagar, productos y ventas.
@@ -40,8 +40,8 @@ public final class Montos {
     /**
      * Obligatorio, no negativo, (opcionalmente) mayor a cero, hasta 2 decimales y dentro del techo.
      *
-     * @param nombre      cómo se llama el dato en el mensaje de error (p. ej. "El monto")
-     * @param permiteCero si es {@code false}, el cero también se rechaza (un pago o ingreso de $0 no tiene sentido)
+     * @param nombre cómo se llama el dato en el mensaje de error (p. ej. "El monto")
+     * @param permiteCero si es false, el cero también se rechaza (un pago o ingreso de $0 no tiene sentido)
      * @throws IllegalArgumentException con el motivo, listo para mostrar al usuario
      */
     public static void validar(BigDecimal monto, String nombre, boolean permiteCero) {
@@ -58,7 +58,7 @@ public final class Montos {
      * Sólo la escala y el techo, para sumarlo a validaciones de signo que el service ya tiene (y
      * cuyos mensajes no conviene cambiar). Un null se ignora: lo atrapa la validación de obligatorio.
      *
-     * @param maximo techo permitido: {@link #MAXIMO} para importes o {@link #MAXIMO_PRECIO} para precios
+     * @param maximo techo permitido: MAXIMO para importes o MAXIMO_PRECIO para precios
      * @throws IllegalArgumentException si tiene más de 2 decimales o supera el máximo
      */
     public static void validarEscalaYMaximo(BigDecimal monto, String nombre, BigDecimal maximo) {

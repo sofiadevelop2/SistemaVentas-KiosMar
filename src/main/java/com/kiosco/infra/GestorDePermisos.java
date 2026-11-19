@@ -15,23 +15,21 @@ import java.util.concurrent.ConcurrentHashMap;
  * (por ejemplo vender o administrar usuarios) según su rol. Los services lo consultan
  * antes de ejecutar una operación protegida; la regla "quién puede qué" vive en la base
  * de datos y no en el código, así que se ajusta sin recompilar.
- * <p>
+ *
  * Modelo de datos:
- * <ul>
- *   <li>{@code usuarios.rol_id}: FK (clave foránea) a {@code roles.id}; un rol por
- *       usuario, sin tabla intermedia.</li>
- *   <li>{@code roles_permisos}: qué permisos tiene cada rol.</li>
- *   <li>{@code permisos}: catálogo de permisos.</li>
- * </ul>
- * La lectura es una consulta JPQL sobre las entidades {@code Usuario → Rol → Permiso},
+ * - usuarios.rol_id: FK (clave foránea) a roles.id; un rol por
+ *   usuario, sin tabla intermedia.
+ * - roles_permisos: qué permisos tiene cada rol.
+ * - permisos: catálogo de permisos.
+ * La lectura es una consulta JPQL sobre las entidades Usuario → Rol → Permiso,
  * ejecutada por el EntityManager (objeto de JPA que abre una sesión de trabajo con la base;
  * acá lo provee Hibernate con el pool de conexiones HikariCP). Los nombres de permiso se
  * normalizan a MAYÚSCULAS para que la comparación no dependa de cómo estén escritos.
- * <p>
+ *
  * Para no consultar la base en cada clic, los permisos de cada usuario se guardan en una
  * caché con TTL (tiempo de vida) de 5 minutos, que se puede invalidar con
- * {@link #olvidarPermisosDe}. Es un singleton: hay una única instancia compartida por
- * toda la aplicación, obtenida con {@link #instancia()}. Colabora con {@code Usuario}.
+ * olvidarPermisosDe. Es un singleton: hay una única instancia compartida por
+ * toda la aplicación, obtenida con instancia(). Colabora con Usuario.
  */
 public class GestorDePermisos {
     private static final org.slf4j.Logger log =
@@ -57,7 +55,7 @@ public class GestorDePermisos {
         this.horaDeCarga      = new ConcurrentHashMap<>();
     }
 
-    /** Devuelve la instancia única, creándola la primera vez ({@code synchronized} evita que dos hilos creen dos). */
+    /** Devuelve la instancia única, creándola la primera vez (synchronized evita que dos hilos creen dos). */
     public static synchronized GestorDePermisos instancia() {
         if (unica == null) {
             unica = new GestorDePermisos();
@@ -67,13 +65,13 @@ public class GestorDePermisos {
 
     /**
      * Indica si el usuario tiene el permiso (sin distinguir mayúsculas); ante un error de lectura devuelve false (deniega).
-     * <p>
+     *
      * Devuelve false también si el usuario o el nombre del permiso son null o vacíos.
      * Ante cualquier falla se deniega: es más seguro bloquear una acción legítima por un
      * error de base que dejar pasar una que no corresponde.
      *
-     * @param usuario    quien intenta la acción
-     * @param permiso nombre del permiso (por ejemplo {@code USUARIOS_GESTION})
+     * @param usuario quien intenta la acción
+     * @param permiso nombre del permiso (por ejemplo USUARIOS_GESTION)
      */
     public boolean tienePermiso(Usuario usuario, String permiso) {
         if (usuario == null || permiso == null || permiso.trim().isEmpty()) return false;
@@ -92,10 +90,10 @@ public class GestorDePermisos {
     /**
      * Corta la operación si el usuario no tiene el permiso. Es la primera línea de cada
      * operación protegida de los services; todos la usan (directo o a través de
-     * {@code UsuarioService.exigirPermiso}), así la regla "quién puede qué" se pide en un solo lugar.
+     * UsuarioService.exigirPermiso), así la regla "quién puede qué" se pide en un solo lugar.
      *
-     * <p>Si no lo tiene, el intento queda en Logs: así el dueño ve si alguien quiso hacer algo
-     * que su rol no permite (por ejemplo, una vendedora intentando anular una venta).</p>
+     * Si no lo tiene, el intento queda en Logs: así el dueño ve si alguien quiso hacer algo
+     * que su rol no permite (por ejemplo, una vendedora intentando anular una venta).
      *
      * @param mensaje lo que ve el usuario, por ejemplo "No tiene permiso para anular ventas."
      * @throws SinPermisoException si no lo tiene (o si no se pudo verificar)
@@ -124,7 +122,7 @@ public class GestorDePermisos {
 
     /**
      * Obtiene todos los permisos de un usuario, usando la caché si sigue vigente.
-     * <p>
+     *
      * Un usuario tiene exactamente un rol, así que sus permisos son los de ese rol. El
      * resultado se guarda en la caché junto con la hora de carga.
      *
@@ -144,9 +142,9 @@ public class GestorDePermisos {
 
     /**
      * Lee de la base los permisos del rol del usuario, en MAYÚSCULAS. Un usuario dado de baja
-     * ({@code activo = false}) no tiene ningún permiso, aunque siga con la sesión abierta.
-     * <p>
-     * Abre un EntityManager por consulta y siempre lo cierra en el {@code finally}, para
+     * (activo = false) no tiene ningún permiso, aunque siga con la sesión abierta.
+     *
+     * Abre un EntityManager por consulta y siempre lo cierra en el finally, para
      * devolver la conexión al pool aunque la consulta falle. Es una lectura: no abre
      * transacción. Los errores de JPA se re-lanzan como SQLException.
      */
@@ -176,7 +174,7 @@ public class GestorDePermisos {
         horaDeCarga.remove(usuarioId);
     }
 
-    /** La caché de un usuario vale si existe y se cargó hace menos de {@link #VIGENCIA_CACHE_MS}. */
+    /** La caché de un usuario vale si existe y se cargó hace menos de VIGENCIA_CACHE_MS. */
     private boolean cacheVigente(int usuarioId) {
         Long last = horaDeCarga.get(usuarioId);
         return last != null && (System.currentTimeMillis() - last) < VIGENCIA_CACHE_MS;

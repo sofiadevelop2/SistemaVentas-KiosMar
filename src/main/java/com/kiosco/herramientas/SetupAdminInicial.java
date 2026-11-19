@@ -22,16 +22,16 @@ import java.nio.charset.StandardCharsets;
  * forma de "resetear" el admin.
  *
  * CÓMO CORRERLA (desde la raíz del proyecto, con el .jar ya compilado):
- *   java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar ^
- *        com.kiosco.herramientas.SetupAdminInicial
+ * java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar ^
+ * com.kiosco.herramientas.SetupAdminInicial
  *
  * Imprime la contraseña generada UNA sola vez por consola — no queda
  * guardada en ningún archivo. Copiarla y dársela a quien va a usar el
  * sistema; el login ya la va a obligar a cambiarla en el primer ingreso
  * (debe_cambiar_password queda en TRUE).
  *
- * Colabora con {@code UsuarioDAO} (lee la cuenta admin y le guarda el hash) y con
- * {@link PasswordUtils} (genera la contraseña temporal y calcula su hash BCrypt, un
+ * Colabora con UsuarioDAO (lee la cuenta admin y le guarda el hash) y con
+ * PasswordUtils (genera la contraseña temporal y calcula su hash BCrypt, un
  * algoritmo que convierte la contraseña en un texto del que no se puede recuperar el
  * original). Si algo falla informa el error y termina con código 1.
  */
@@ -47,13 +47,11 @@ public final class SetupAdminInicial {
 
     /**
      * Punto de entrada de la consola; no recibe argumentos.
-     * <ol>
-     *   <li>Busca el usuario {@code admin}; si no existe, avisa que probablemente no se aplicó
-     *       schema.sql.</li>
-     *   <li>Si su hash no es el placeholder de schema.sql, se niega a tocarla.</li>
-     *   <li>Genera una contraseña temporal, guarda su hash con la marca de "debe cambiarla" y
-     *       la imprime una sola vez.</li>
-     * </ol>
+     * - Busca el usuario admin; si no existe, avisa que probablemente no se aplicó
+     *   schema.sql.
+     * - Si su hash no es el placeholder de schema.sql, se niega a tocarla.
+     * - Genera una contraseña temporal, guarda su hash con la marca de "debe cambiarla" y
+     *   la imprime una sola vez.
      */
     public static void main(String[] args) {
         // System.out usa la codificación por defecto del sistema operativo, que en Windows

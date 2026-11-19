@@ -1,13 +1,13 @@
 package com.kiosco.constants;
 
 /**
- * Nombres de permisos del sistema. Coinciden 1:1 con la columna {@code permisos.nombre}
+ * Nombres de permisos del sistema. Coinciden 1:1 con la columna permisos.nombre
  * de la base de datos. Usar estas constantes en vez de literales evita errores de tipeo
  * (por ejemplo confundir "ANULAR_VENTAS" con "VENTAS_ANULAR").
  * Un permiso es una autorización puntual (p. ej. anular una venta). Cada permiso se asigna
  * a los roles (Administrador, Encargado, Vendedor) desde la base, y cada usuario tiene un
  * rol. Los Services y las pantallas consultan estas constantes antes de ejecutar la acción;
- * si falta el permiso se lanza {@link SinPermisoException}.
+ * si falta el permiso se lanza SinPermisoException.
  */
 public final class Permisos {
     private Permisos() {}

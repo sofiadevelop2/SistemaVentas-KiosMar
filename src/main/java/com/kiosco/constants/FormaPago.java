@@ -3,20 +3,20 @@ package com.kiosco.constants;
 import java.util.Map;
 
 /**
- * Códigos de forma de pago tal como se guardan en la columna {@code forma_pago} de
- * {@code venta_pagos}, {@code compra_pagos} y {@code compras}.
+ * Códigos de forma de pago tal como se guardan en la columna forma_pago de
+ * venta_pagos, compra_pagos y compras.
  *
  * Los medios que se ofrecen hoy y lo que hace cada uno (caja, deuda, cliente) están en
- * {@link MedioPago}: ahí se agrega uno nuevo. Acá quedan los códigos, incluidos los viejos
+ * MedioPago: ahí se agrega uno nuevo. Acá quedan los códigos, incluidos los viejos
  * que pueden figurar en ventas o compras anteriores (DEBITO, TARJETA, OTRO, CONTADO), para
  * que el historial se siga mostrando bien.
  *
  * Una venta puede pagarse con varias formas a la vez (pago mixto): cada parte se guarda
- * como una fila de {@code venta_pagos}. CUENTA_CORRIENTE es el "fiado". En compras, CREDITO
+ * como una fila de venta_pagos. CUENTA_CORRIENTE es el "fiado". En compras, CREDITO
  * es "a crédito" (se le debe al proveedor) y MIXTO una compra pagada con más de una forma.
  *
  * No confundir con los tipos de movimiento de caja (VENTA_EFECTIVO, INGRESO, EGRESO...)
- * ni con {@code referencia_tipo} (ver {@link ReferenciaTipo}).
+ * ni con referencia_tipo (ver ReferenciaTipo).
  */
 public final class FormaPago {
     private FormaPago() {}
@@ -31,7 +31,7 @@ public final class FormaPago {
     public static final String TARJETA          = "TARJETA";          // ya no se ofrece: pagos viejos a proveedores
     public static final String OTRO             = "OTRO";             // ya no se ofrece: pagos viejos a proveedores
 
-    /** Nombres de los códigos que no son un {@link MedioPago} actual (historial). */
+    /** Nombres de los códigos que no son un MedioPago actual (historial). */
     private static final Map<String, String> ETIQUETAS_HISTORICAS = Map.of(
         DEBITO,  "Débito",
         CREDITO, "Crédito",

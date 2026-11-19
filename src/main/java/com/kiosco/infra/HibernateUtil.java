@@ -17,16 +17,14 @@ import javax.persistence.Persistence;
  * la que se leen y guardan las entidades en la base). Todos los DAO (clases que hacen las
  * consultas y los guardados) y varios services piden aquí su EntityManager.
  *
- * <ul>
- *   <li>Hibernate es la implementación de JPA que traduce las entidades Java a tablas MySQL.</li>
- *   <li>Las credenciales se leen de ~/.kiosco-sistema/.env y sobreescriben en tiempo de
- *       ejecución los valores de persistence.xml, que por eso no necesita credenciales reales.</li>
- *   <li>Con la propiedad {@code kiosco.env=test} se lee en cambio {@code db-test.properties}
- *       del classpath, que apunta a H2 (base en memoria) para las pruebas automáticas.</li>
- *   <li>Las conexiones se reutilizan mediante un pool (conjunto de conexiones abiertas
- *       que se prestan y devuelven) de HikariCP, porque abrir una conexión nueva por cada
- *       consulta sería lento.</li>
- * </ul>
+ * - Hibernate es la implementación de JPA que traduce las entidades Java a tablas MySQL.
+ * - Las credenciales se leen de ~/.kiosco-sistema/.env y sobreescriben en tiempo de
+ *   ejecución los valores de persistence.xml, que por eso no necesita credenciales reales.
+ * - Con la propiedad kiosco.env=test se lee en cambio db-test.properties
+ *   del classpath, que apunta a H2 (base en memoria) para las pruebas automáticas.
+ * - Las conexiones se reutilizan mediante un pool (conjunto de conexiones abiertas
+ *   que se prestan y devuelven) de HikariCP, porque abrir una conexión nueva por cada
+ *   consulta sería lento.
  *
  * La fábrica (una por programa) se crea una sola vez; cada EntityManager que se pide es
  * liviano y de uso corto. Quien lo pide es responsable de cerrarlo.
@@ -44,9 +42,9 @@ public class HibernateUtil {
 
     /**
      * Devuelve la fábrica única, creándola en el primer uso. El doble control con
-     * {@code synchronized} ("double-checked locking") evita que dos hilos que llegan a la vez
+     * synchronized ("double-checked locking") evita que dos hilos que llegan a la vez
      * creen dos fábricas, sin pagar el costo del bloqueo en cada llamada posterior; por eso el
-     * campo es {@code volatile}.
+     * campo es volatile.
      */
     private static EntityManagerFactory obtenerEmf() {
         EntityManagerFactory local = emf;
@@ -63,7 +61,7 @@ public class HibernateUtil {
     }
 
     /**
-     * Arma la fábrica a partir de la unidad de persistencia {@code kioscoPU}, pisando con los
+     * Arma la fábrica a partir de la unidad de persistencia kioscoPU, pisando con los
      * valores del archivo de configuración la URL, usuario, contraseña y driver de la base,
      * el dialecto (el "idioma" SQL de cada motor), la estrategia de esquema y el tamaño del pool.
      * Lanza una excepción si MySQL no responde o falta la configuración.
@@ -107,9 +105,9 @@ public class HibernateUtil {
     }
 
     /**
-     * Datos de conexión que usa la aplicación (los mismos de {@link #getEntityManager()}):
-     * {@code ~/.kiosco-sistema/.env} en uso real, {@code db-test.properties} en los tests.
-     * Los usa también {@code BackupService} para conectar mysqldump a la misma base.
+     * Datos de conexión que usa la aplicación (los mismos de getEntityManager()):
+     * ~/.kiosco-sistema/.env en uso real, db-test.properties en los tests.
+     * Los usa también BackupService para conectar mysqldump a la misma base.
      */
     public static Properties propiedadesConexion() {
         Properties copia = new Properties();
@@ -128,13 +126,13 @@ public class HibernateUtil {
      */
     private static Properties loadDbProperties() {
         String modo = String.valueOf(System.getProperty("kiosco.env"));
-        Properties p = propiedadesLeidas;
-        if (p == null || !modo.equals(modoLeido)) {
-            p = leerDbProperties();
-            propiedadesLeidas = p;
+        Properties propiedades = propiedadesLeidas;
+        if (propiedades == null || !modo.equals(modoLeido)) {
+            propiedades = leerDbProperties();
+            propiedadesLeidas = propiedades;
             modoLeido = modo;
         }
-        return p;
+        return propiedades;
     }
 
     private static Properties leerDbProperties() {
@@ -154,14 +152,14 @@ public class HibernateUtil {
      */
     private static Properties loadDesdeClasspath(String resourceName) {
         Properties props = new Properties();
-        try (InputStream in = HibernateUtil.class
+        try (InputStream entrada = HibernateUtil.class
                 .getClassLoader()
                 .getResourceAsStream(resourceName)) {
-            if (in == null) {
+            if (entrada == null) {
                 throw new IllegalStateException(
                     resourceName + " no encontrado en el classpath.");
             }
-            props.load(in);
+            props.load(entrada);
         } catch (IOException e) {
             throw new IllegalStateException("No se pudo leer " + resourceName + ".", e);
         }
@@ -186,8 +184,8 @@ public class HibernateUtil {
                 + "tus valores de conexión (ver README.md, sección \"Puesta en marcha\").");
         }
         Properties props = new Properties();
-        try (InputStream in = Files.newInputStream(archivo)) {
-            props.load(in);
+        try (InputStream entrada = Files.newInputStream(archivo)) {
+            props.load(entrada);
         } catch (IOException e) {
             throw new IllegalStateException("No se pudo leer " + archivo + ".", e);
         }
@@ -208,7 +206,7 @@ public class HibernateUtil {
      * La app no arranca con la contraseña de ejemplo: avisa qué cambiar y dónde, en vez de
      * funcionar con una contraseña que figura en el repositorio.
      *
-     * @throws IllegalStateException si {@code db.password} es una de las contraseñas de ejemplo
+     * @throws IllegalStateException si db.password es una de las contraseñas de ejemplo
      */
     static void exigirPasswordPropia(String password, Path archivo) {
         if (password != null && PASSWORDS_DE_EJEMPLO.contains(password.trim())) {
@@ -221,14 +219,12 @@ public class HibernateUtil {
 
     /**
      * Agrega a una URL de MySQL los tiempos máximos de espera, si no los trae ya:
-     * <ul>
-     *   <li>{@code connectTimeout}: cuánto esperar para conectar (MySQL apagado o PC
-     *       equivocada).</li>
-     *   <li>{@code socketTimeout}: cuánto esperar la respuesta de una consulta. Sin él, un
-     *       MySQL colgado (que no se apagó pero no contesta) deja la caja congelada sin límite;
-     *       con él, la operación falla con un aviso y se puede reintentar.</li>
-     * </ul>
-     * Los valores salen de {@code db.connectTimeout} y {@code db.socketTimeout} del .env (en
+     * - connectTimeout: cuánto esperar para conectar (MySQL apagado o PC
+     *   equivocada).
+     * - socketTimeout: cuánto esperar la respuesta de una consulta. Sin él, un
+     *   MySQL colgado (que no se apagó pero no contesta) deja la caja congelada sin límite;
+     *   con él, la operación falla con un aviso y se puede reintentar.
+     * Los valores salen de db.connectTimeout y db.socketTimeout del .env (en
      * milisegundos). Otras bases (H2 en los tests) no se tocan.
      */
     static String conTiempoMaximo(String url, String connectTimeout, String socketTimeout) {
@@ -247,15 +243,15 @@ public class HibernateUtil {
      * si está colgado, a los 2 s. Sirve para avisar al instante antes de una operación que
      * haría varias consultas seguidas (cada una esperaría el tiempo del pool).
      *
-     * <p>Con otra base (H2 en los tests) devuelve true: no hay servidor que pueda caerse.</p>
+     * Con otra base (H2 en los tests) devuelve true: no hay servidor que pueda caerse.
      */
     public static boolean baseResponde() {
-        Properties p = loadDbProperties();
-        String url = p.getProperty("db.url");
+        Properties propiedades = loadDbProperties();
+        String url = propiedades.getProperty("db.url");
         if (url == null || !url.startsWith("jdbc:mysql:")) return true;
-        try (java.sql.Connection c = java.sql.DriverManager.getConnection(
-                conTiempoMaximo(url, "2000", "2000"), p.getProperty("db.username"), p.getProperty("db.password"))) {
-            return c.isValid(2);
+        try (java.sql.Connection conexion = java.sql.DriverManager.getConnection(
+                conTiempoMaximo(url, "2000", "2000"), propiedades.getProperty("db.username"), propiedades.getProperty("db.password"))) {
+            return conexion.isValid(2);
         } catch (java.sql.SQLException e) {
             return false;
         }
@@ -268,8 +264,8 @@ public class HibernateUtil {
      * La primera llamada del programa abre la conexión con la base y puede tardar o fallar si
      * MySQL no está disponible.
      *
-     * Quien lo pide debe cerrarlo con {@code close()} al terminar (típicamente en un
-     * {@code finally}); si no, quedaría ocupada una conexión del pool.
+     * Quien lo pide debe cerrarlo con close() al terminar (típicamente en un
+     * finally); si no, quedaría ocupada una conexión del pool.
      */
     public static EntityManager getEntityManager() {
         return obtenerEmf().createEntityManager();

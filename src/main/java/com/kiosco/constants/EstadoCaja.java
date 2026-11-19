@@ -1,7 +1,7 @@
 package com.kiosco.constants;
 
 /**
- * Estado de un turno de caja (columna {@code caja_turnos.estado}).
+ * Estado de un turno de caja (columna caja_turnos.estado).
  *
  * Un turno es el período en que la caja está en uso: se abre con un monto inicial y se
  * cierra al final de la jornada o al cambiar de cajero, contando el dinero (arqueo). Hay

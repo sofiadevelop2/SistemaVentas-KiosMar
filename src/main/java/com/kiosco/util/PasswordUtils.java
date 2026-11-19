@@ -6,18 +6,18 @@ import org.mindrot.jbcrypt.BCrypt;
 /**
  * Utilidades para el manejo seguro de contraseñas usando BCrypt (algoritmo de hash
  * lento y con sal, pensado para guardar contraseñas).
- * <p>
+ *
  * Un hash es una huella de la contraseña que no se puede volver a convertir en el texto
  * original: en la base de datos nunca se guarda la contraseña, sólo su hash. Para
  * comprobar un ingreso se calcula el hash de lo tipeado y se lo compara con el guardado.
- * <p>
+ *
  * La sal (salt) es un dato aleatorio que se mezcla con la contraseña antes de calcular el
  * hash, para que dos usuarios con la misma contraseña no tengan el mismo hash. BCrypt
  * genera la sal y la guarda dentro del propio hash resultante, por lo que no hace falta
  * almacenarla por separado.
- * <p>
- * Colaboran con esta clase {@code UsuarioService} (login y cambio de contraseña),
- * {@link com.kiosco.herramientas.SetupAdminInicial} y {@link com.kiosco.herramientas.ResetPasswordEmergencia}.
+ *
+ * Colaboran con esta clase UsuarioService (login y cambio de contraseña),
+ * com.kiosco.herramientas.SetupAdminInicial y com.kiosco.herramientas.ResetPasswordEmergencia.
  */
 public final class PasswordUtils {
 
@@ -26,7 +26,7 @@ public final class PasswordUtils {
      * que con el valor por defecto (10): imperceptible para quien inicia sesión (~0,3 s) pero
      * encarece lo mismo un ataque de fuerza bruta contra un hash robado.
      * Los hashes con costo menor siguen validando y se recalculan solos en el próximo
-     * ingreso correcto (ver {@link #necesitaRehash}).
+     * ingreso correcto (ver necesitaRehash).
      */
     public static final int COSTO = 12;
 
@@ -55,12 +55,12 @@ public final class PasswordUtils {
     }
 
     /**
-     * Indica si el hash es BCrypt de un costo menor al vigente ({@link #COSTO}) y por lo tanto
+     * Indica si el hash es BCrypt de un costo menor al vigente (COSTO) y por lo tanto
      * hay que recalcularlo en el próximo ingreso correcto, que es cuando se conoce la
      * contraseña en texto plano.
-     * <p>
+     *
      * El costo está escrito en el propio hash: un hash BCrypt tiene la forma
-     * {@code $2a$12$...}, y los caracteres 4 y 5 son el costo. Devuelve false si el texto no
+     * $2a$12$..., y los caracteres 4 y 5 son el costo. Devuelve false si el texto no
      * es BCrypt, es demasiado corto o el costo no es un número.
      */
     public static boolean necesitaRehash(String hash) {
@@ -75,7 +75,7 @@ public final class PasswordUtils {
     /**
      * Genera un hash BCrypt a partir de una contraseña en texto plano.
      * Cada llamada produce un resultado distinto, porque la sal es aleatoria; por eso el
-     * resultado se compara siempre con {@link #verificar} y nunca con {@code equals}.
+     * resultado se compara siempre con verificar y nunca con equals.
      *
      * @param passwordPlano La contraseña en texto plano
      * @return El hash BCrypt de la contraseña (con la sal y el costo incluidos)
@@ -107,7 +107,7 @@ public final class PasswordUtils {
      * puede verificar con BCrypt.
      *
      * @param hash El hash a verificar
-     * @return true si empieza con {@code $2}; false si es null o tiene otro formato
+     * @return true si empieza con $2; false si es null o tiene otro formato
      */
     public static boolean esHashBCrypt(String hash) {
         return hash != null && hash.startsWith("$2");
@@ -117,13 +117,13 @@ public final class PasswordUtils {
      * Contraseña temporal de 8 caracteres, con SecureRandom (no java.util.Random,
      * que es predecible: conocida o adivinada su semilla, se reproduce la secuencia
      * entera — inaceptable para algo que es literalmente una credencial de acceso).
-     * <p>
+     *
      * El alfabeto excluye O/0, I/1/L y similares porque esta contraseña se dicta o
      * se escribe en un papel: la confusión visual genera llamados al soporte, no
      * seguridad. Se compensa con 8 caracteres en vez de 6.
-     * <p>
-     * Se centraliza acá porque la usan UsuarioService, {@link com.kiosco.herramientas.SetupAdminInicial} y
-     * {@link com.kiosco.herramientas.ResetPasswordEmergencia} (ver database/schema.sql: el admin nace con un hash
+     *
+     * Se centraliza acá porque la usan UsuarioService, com.kiosco.herramientas.SetupAdminInicial y
+     * com.kiosco.herramientas.ResetPasswordEmergencia (ver database/schema.sql: el admin nace con un hash
      * inválido a propósito). Las dos herramientas de línea de comandos la dejan marcada como
      * obligatoria de cambiar en el próximo ingreso.
      */

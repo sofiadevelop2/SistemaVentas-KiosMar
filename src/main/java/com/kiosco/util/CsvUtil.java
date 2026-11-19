@@ -11,19 +11,17 @@ import java.util.regex.Pattern;
  * Punto único para las tres exportaciones (Reportes, Exportación / Backup y Reporte de
  * Stock), de modo que todas escapan igual:
  *
- * <ul>
- *   <li><b>Inyección de fórmulas</b>: Excel ejecuta una celda que empieza con
- *       {@code = + - @} (o tabulación) al abrir el archivo; por ejemplo, un cliente o
- *       producto llamado {@code =HYPERLINK(...)}. Esas celdas se prefijan con
- *       {@code '} para que se lean como texto.</li>
- *   <li><b>Codificación</b>: UTF-8 <b>con BOM</b> (marca de orden de bytes), que Excel
- *       necesita para mostrar bien las tildes al abrir el archivo con doble clic.</li>
- *   <li><b>Escapado</b>: comillas, separadores, saltos de línea y valores null se
- *       tratan de forma consistente.</li>
- * </ul>
+ * - Inyección de fórmulas: Excel ejecuta una celda que empieza con
+ *   = + - @ (o tabulación) al abrir el archivo; por ejemplo, un cliente o
+ *   producto llamado =HYPERLINK(...). Esas celdas se prefijan con
+ *   ' para que se lean como texto.
+ * - Codificación: UTF-8 con BOM (marca de orden de bytes), que Excel
+ *   necesita para mostrar bien las tildes al abrir el archivo con doble clic.
+ * - Escapado: comillas, separadores, saltos de línea y valores null se
+ *   tratan de forma consistente.
  *
- * Los números negativos legítimos ({@code -1500.00}, {@code -1.234,56}) y los teléfonos
- * internacionales ({@code +54 376 4123456}) NO se prefijan, para que Excel los siga leyendo
+ * Los números negativos legítimos (-1500.00, -1.234,56) y los teléfonos
+ * internacionales (+54 376 4123456) NO se prefijan, para que Excel los siga leyendo
  * como número o como teléfono.
  */
 public final class CsvUtil {
@@ -52,32 +50,32 @@ public final class CsvUtil {
 
     /**
      * Una celda lista para insertar en una línea: sin fórmulas ejecutables, sin
-     * saltos de línea y entre comillas si hace falta. {@code null} es celda vacía.
+     * saltos de línea y entre comillas si hace falta. null es celda vacía.
      *
      * Pasos: 1) convierte el valor a texto y cambia los saltos de línea por espacios (una celda
-     * no debe partir la fila); 2) si empieza con {@code = @} o tabulación, con {@code +} sin ser un
-     * teléfono internacional, o con {@code -} sin ser un número, le antepone {@code '}; 3) si contiene coma, punto y coma o comillas, la
+     * no debe partir la fila); 2) si empieza con = @ o tabulación, con + sin ser un
+     * teléfono internacional, o con - sin ser un número, le antepone '; 3) si contiene coma, punto y coma o comillas, la
      * encierra entre comillas y duplica las comillas internas, que es la forma de escaparlas en CSV.
      */
     public static String celda(Object valor) {
         if (valor == null) return "";
-        String s = String.valueOf(valor).replace("\r", " ").replace("\n", " ");
-        if (s.isEmpty()) return "";
+        String texto = String.valueOf(valor).replace("\r", " ").replace("\n", " ");
+        if (texto.isEmpty()) return "";
 
-        char primero = s.charAt(0);
-        boolean peligrosa = primero == '=' || (primero == '+' && !TELEFONO_INTERNACIONAL.matcher(s.trim()).matches())
+        char primero = texto.charAt(0);
+        boolean peligrosa = primero == '=' || (primero == '+' && !TELEFONO_INTERNACIONAL.matcher(texto.trim()).matches())
             || primero == '@' || primero == '\t'
-            || (primero == '-' && !NUMERO_NEGATIVO.matcher(s.trim()).matches());
-        if (peligrosa) s = "'" + s;
+            || (primero == '-' && !NUMERO_NEGATIVO.matcher(texto.trim()).matches());
+        if (peligrosa) texto = "'" + texto;
 
-        boolean comillas = s.indexOf(SEPARADOR) >= 0 || s.indexOf(';') >= 0 || s.indexOf('"') >= 0;
-        s = s.replace("\"", "\"\"");
-        return comillas ? "\"" + s + "\"" : s;
+        boolean comillas = texto.indexOf(SEPARADOR) >= 0 || texto.indexOf(';') >= 0 || texto.indexOf('"') >= 0;
+        texto = texto.replace("\"", "\"\"");
+        return comillas ? "\"" + texto + "\"" : texto;
     }
 
     /**
      * Una línea completa (con salto de línea final) a partir de sus valores, separados por
-     * {@link #SEPARADOR}; cada valor pasa por {@link #celda(Object)}.
+     * SEPARADOR; cada valor pasa por celda(Object).
      */
     public static String fila(Object... valores) {
         StringBuilder sb = new StringBuilder();

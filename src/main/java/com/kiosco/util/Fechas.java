@@ -8,11 +8,11 @@ import java.time.format.ResolverStyle;
 
 /**
  * Lee las fechas que se tipean en los filtros, como se escriben en Argentina: día, mes y año,
- * con uno o dos dígitos ({@code 1/10/2026} o {@code 01/10/2026}) y con barra o guion. Antes
- * los filtros exigían {@code 01/10/2026} y rechazaban (o, en Cuentas Corrientes, ignoraban
+ * con uno o dos dígitos (1/10/2026 o 01/10/2026) y con barra o guion. Antes
+ * los filtros exigían 01/10/2026 y rechazaban (o, en Cuentas Corrientes, ignoraban
  * sin avisar) la forma habitual.
  *
- * <p>La validación es estricta: una fecha que no existe, como 31/02/2026, no se acepta.</p>
+ * La validación es estricta: una fecha que no existe, como 31/02/2026, no se acepta.
  */
 public final class Fechas {
 

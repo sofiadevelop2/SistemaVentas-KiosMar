@@ -50,23 +50,21 @@ import java.util.Random;
  * ventas de todos los días con las tres formas de pago, descuentos, anulaciones, devoluciones,
  * cobros de deuda, gastos de caja y cierres de caja con su arqueo.
  *
- * <p>Todo se registra con los mismos services que usa la aplicación (no con SQL a mano), así
+ * Todo se registra con los mismos services que usa la aplicación (no con SQL a mano), así
  * la caja, el stock, las cuentas corrientes y las cuentas a pagar quedan coherentes entre sí.
  * Lo único que se hace con SQL es "fechar": los services guardan la fecha y hora actuales, y
  * después de cada operación se les pone la del día simulado (para que historial, reportes y
- * vencimientos muestren un mes real). El día de hoy queda con la caja abierta y algunas ventas.</p>
+ * vencimientos muestren un mes real). El día de hoy queda con la caja abierta y algunas ventas.
  *
- * <p>Requisitos: una base vacía (recién creada con {@code schema.sql} o vaciada con
- * {@code database/limpiar_datos_de_prueba.sql}). Se niega a correr si ya hay productos, ventas, compras
- * o turnos de caja, para no ensuciar nunca una base en uso.</p>
+ * Requisitos: una base vacía (recién creada con schema.sql o vaciada con
+ * database/limpiar_datos_de_prueba.sql). Se niega a correr si ya hay productos, ventas, compras
+ * o turnos de caja, para no ensuciar nunca una base en uso.
  *
- * <p>Cómo correrla (desde la raíz del proyecto, con el .jar ya compilado):</p>
- * <pre>
+ * Cómo correrla (desde la raíz del proyecto, con el .jar ya compilado):
  *   java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar ^
  *        com.kiosco.herramientas.CargarDatosDemo
- * </pre>
  * Los usuarios que crea (una encargada y nueve vendedores) entran con la contraseña
- * {@value #PASSWORD_VENDEDORES}; como todo usuario nuevo, en su primer ingreso deben cambiarla.
+ * PASSWORD_VENDEDORES; como todo usuario nuevo, en su primer ingreso deben cambiarla.
  */
 public final class CargarDatosDemo {
 
@@ -140,10 +138,10 @@ public final class CargarDatosDemo {
         // El resto del personal: existe y puede entrar, pero las ventas simuladas las hacen
         // Lucía y Martín (los dos turnos de todos los días).
         asegurarUsuario("carla", "Carla", "Benítez", ROL_ENCARGADO);
-        for (String[] v : new String[][] {{"nicolas", "Nicolás", "Duarte"}, {"florencia", "Florencia", "Ríos"},
+        for (String[] vendedor : new String[][] {{"nicolas", "Nicolás", "Duarte"}, {"florencia", "Florencia", "Ríos"},
                 {"matias", "Matías", "Giménez"}, {"camila", "Camila", "Ortiz"}, {"agustin", "Agustín", "Ramírez"},
                 {"valentina", "Valentina", "Cabrera"}, {"joaquin", "Joaquín", "Villalba"}}) {
-            asegurarVendedor(v[0], v[1], v[2]);
+            asegurarVendedor(vendedor[0], vendedor[1], vendedor[2]);
         }
         cargarCatalogo();
         cargarClientes();
@@ -169,11 +167,12 @@ public final class CargarDatosDemo {
 
         if (primero) {
             // La mercadería inicial: a cada proveedor, una compra grande.
-            for (int p = 0; p < proveedores.size(); p++) comprarA(p, dia.atTime(8, 20 + p), true);
+            for (int indiceProveedor = 0; indiceProveedor < proveedores.size(); indiceProveedor++)
+                comprarA(indiceProveedor, dia.atTime(8, 20 + indiceProveedor), true);
         } else if (dia.getDayOfWeek() == DayOfWeek.MONDAY || dia.getDayOfWeek() == DayOfWeek.THURSDAY) {
             // Reposición dos veces por semana: a los proveedores con productos por debajo del mínimo.
-            for (int p = 0; p < proveedores.size(); p++) {
-                if (necesitaReponer(p)) comprarA(p, dia.atTime(9, 10 + p * 7), false);
+            for (int indiceProveedor = 0; indiceProveedor < proveedores.size(); indiceProveedor++) {
+                if (necesitaReponer(indiceProveedor)) comprarA(indiceProveedor, dia.atTime(9, 10 + indiceProveedor * 7), false);
             }
         }
         pagarFacturasQueVencen(dia);
@@ -238,13 +237,13 @@ public final class CargarDatosDemo {
         Venta venta = new Venta();
         int renglones = 1 + (rnd.nextInt(10) < 6 ? 0 : rnd.nextInt(4));
         List<Integer> usados = new ArrayList<>();
-        for (int r = 0; r < renglones; r++) {
-            Articulo a = elegirArticulo();
-            if (usados.contains(a.producto.getId())) continue;
+        for (int fila = 0; fila < renglones; fila++) {
+            Articulo articulo = elegirArticulo();
+            if (usados.contains(articulo.producto.getId())) continue;
             int cant = rnd.nextInt(10) < 7 ? 1 : 2 + rnd.nextInt(2);
-            if (stock(a.producto.getId()) < cant) continue;
-            usados.add(a.producto.getId());
-            venta.agregarDetalle(a.producto, cant);
+            if (stock(articulo.producto.getId()) < cant) continue;
+            usados.add(articulo.producto.getId());
+            venta.agregarDetalle(articulo.producto, cant);
         }
         if (venta.getDetalles().isEmpty()) return null;
 
@@ -256,8 +255,8 @@ public final class CargarDatosDemo {
         BigDecimal total = venta.getTotalFinal();
         int forma = rnd.nextInt(100);
         if (forma < 9 && !clientesConFiado.isEmpty()) {
-            Cliente c = clientesConFiado.get(rnd.nextInt(clientesConFiado.size()));
-            venta.setCliente(c);
+            Cliente cliente = clientesConFiado.get(rnd.nextInt(clientesConFiado.size()));
+            venta.setCliente(cliente);
             if (rnd.nextInt(3) == 0 && total.compareTo(new BigDecimal("2000")) > 0) {
                 // Deja algo en efectivo y el resto lo fía.
                 BigDecimal efectivo = new BigDecimal("1000.00");
@@ -267,9 +266,9 @@ public final class CargarDatosDemo {
                 venta.agregarPago(new Pago(FormaPago.CUENTA_CORRIENTE, total));
             }
         } else if (forma < 36) {
-            Pago p = new Pago(FormaPago.TRANSFERENCIA, total);
-            if (rnd.nextBoolean()) p.setReferencia("MP " + (100000 + rnd.nextInt(900000)));
-            venta.agregarPago(p);
+            Pago pago = new Pago(FormaPago.TRANSFERENCIA, total);
+            if (rnd.nextBoolean()) pago.setReferencia("MP " + (100000 + rnd.nextInt(900000)));
+            venta.agregarPago(pago);
         } else if (forma < 40 && total.compareTo(new BigDecimal("3000")) > 0) {
             BigDecimal efectivo = total.divide(new BigDecimal("2"), 0, RoundingMode.DOWN).setScale(2);
             venta.agregarPago(new Pago(FormaPago.EFECTIVO, efectivo));
@@ -306,10 +305,10 @@ public final class CargarDatosDemo {
         String[][] gastos = {
             {"Bolsas y papel para el mostrador", "3500"}, {"Artículos de limpieza", "4200"},
             {"Viáticos repartidor", "2500"}, {"Retiro de la dueña", "30000"}, {"Pago al cadete", "6000"}};
-        String[] g = gastos[rnd.nextInt(gastos.length)];
-        BigDecimal monto = new BigDecimal(g[1]);
+        String[] gasto = gastos[rnd.nextInt(gastos.length)];
+        BigDecimal monto = new BigDecimal(gasto[1]);
         if (rnd.nextInt(2) == 0 && disponible.compareTo(monto.add(new BigDecimal("5000"))) > 0) {
-            caja.registrarEgreso(monto, g[0], admin);
+            caja.registrarEgreso(monto, gasto[0], admin);
             fechar(dia.atTime(hora));
         }
         if (rnd.nextInt(7) == 0) {
@@ -320,18 +319,18 @@ public final class CargarDatosDemo {
 
     private void cobrarDeuda(LocalDateTime cuando) throws Exception {
         List<Cliente> deudores = new ArrayList<>();
-        for (Cliente c : clientesConFiado) {
-            CuentaCorriente cc = new CuentaCorrienteDAO().findByClienteId(c.getId());
-            if (cc != null && cc.getSaldoDeuda().compareTo(new BigDecimal("1000")) > 0) deudores.add(c);
+        for (Cliente cliente : clientesConFiado) {
+            CuentaCorriente cuenta = new CuentaCorrienteDAO().findByClienteId(cliente.getId());
+            if (cuenta != null && cuenta.getSaldoDeuda().compareTo(new BigDecimal("1000")) > 0) deudores.add(cliente);
         }
         if (deudores.isEmpty()) return;
-        Cliente c = deudores.get(rnd.nextInt(deudores.size()));
-        CuentaCorriente cc = new CuentaCorrienteDAO().findByClienteId(c.getId());
-        BigDecimal saldo = cc.getSaldoDeuda();
+        Cliente deudor = deudores.get(rnd.nextInt(deudores.size()));
+        CuentaCorriente cuentaDelDeudor = new CuentaCorrienteDAO().findByClienteId(deudor.getId());
+        BigDecimal saldo = cuentaDelDeudor.getSaldoDeuda();
         // Unos pagan todo, otros una parte redonda.
         BigDecimal monto = rnd.nextBoolean() ? saldo
             : saldo.divide(new BigDecimal("2"), -3, RoundingMode.DOWN).max(new BigDecimal("1000")).min(saldo);
-        cuentas.registrarPagoDeuda(cc.getId(), monto,
+        cuentas.registrarPagoDeuda(cuentaDelDeudor.getId(), monto,
             rnd.nextInt(3) == 0 ? FormaPago.TRANSFERENCIA : FormaPago.EFECTIVO, admin);
         cobros++;
         fechar(cuando);
@@ -340,8 +339,8 @@ public final class CargarDatosDemo {
     // ═══════════════════════════ Compras ═══════════════════════════
 
     private boolean necesitaReponer(int proveedor) throws Exception {
-        for (Articulo a : catalogo) {
-            if (a.proveedor == proveedor && stock(a.producto.getId()) <= a.producto.getStockMinimo()) return true;
+        for (Articulo articulo : catalogo) {
+            if (articulo.proveedor == proveedor && stock(articulo.producto.getId()) <= articulo.producto.getStockMinimo()) return true;
         }
         return false;
     }
@@ -351,18 +350,18 @@ public final class CargarDatosDemo {
         compra.setProveedor(proveedores.get(proveedor));
         compra.setNumeroFactura("A-0003-" + String.format("%08d", numeroFactura++));
         BigDecimal total = BigDecimal.ZERO;
-        for (Articulo a : catalogo) {
-            if (a.proveedor != proveedor) continue;
-            int actual = stock(a.producto.getId());
-            if (!inicial && actual > a.producto.getStockMinimo() * 2) continue;
-            int cant = a.objetivo - actual;
+        for (Articulo articulo : catalogo) {
+            if (articulo.proveedor != proveedor) continue;
+            int actual = stock(articulo.producto.getId());
+            if (!inicial && actual > articulo.producto.getStockMinimo() * 2) continue;
+            int cant = articulo.objetivo - actual;
             if (cant <= 0) continue;
-            CompraDetalle d = new CompraDetalle();
-            d.setProducto(a.producto);
-            d.setCantidad(cant);
-            d.setPrecioUnitario(a.producto.getPrecioCompra());
-            compra.getDetalles().add(d);
-            total = total.add(a.producto.getPrecioCompra().multiply(new BigDecimal(cant)));
+            CompraDetalle detalle = new CompraDetalle();
+            detalle.setProducto(articulo.producto);
+            detalle.setCantidad(cant);
+            detalle.setPrecioUnitario(articulo.producto.getPrecioCompra());
+            compra.getDetalles().add(detalle);
+            total = total.add(articulo.producto.getPrecioCompra().multiply(new BigDecimal(cant)));
         }
         if (compra.getDetalles().isEmpty()) return;
 
@@ -391,18 +390,18 @@ public final class CargarDatosDemo {
     }
 
     private static CompraPago pago(String forma, BigDecimal monto) {
-        CompraPago p = new CompraPago();
-        p.setFormaPago(forma);
-        p.setMonto(monto);
-        return p;
+        CompraPago pago = new CompraPago();
+        pago.setFormaPago(forma);
+        pago.setMonto(monto);
+        return pago;
     }
 
     /** Paga por transferencia las facturas a crédito que vencen en los próximos 2 días. */
     private void pagarFacturasQueVencen(LocalDate dia) throws Exception {
-        for (Compra c : compras.findComprasCreditoPendientes()) {
-            if (c.getFechaVencimiento() == null || c.getFechaVencimiento().isAfter(dia.plusDays(2))) continue;
-            if (c.getSaldoPendiente() == null || c.getSaldoPendiente().signum() <= 0) continue;
-            cuentasPagar.registrarPago(c.getId(), c.getSaldoPendiente(), FormaPago.TRANSFERENCIA,
+        for (Compra compra : compras.findComprasCreditoPendientes()) {
+            if (compra.getFechaVencimiento() == null || compra.getFechaVencimiento().isAfter(dia.plusDays(2))) continue;
+            if (compra.getSaldoPendiente() == null || compra.getSaldoPendiente().signum() <= 0) continue;
+            cuentasPagar.registrarPago(compra.getId(), compra.getSaldoPendiente(), FormaPago.TRANSFERENCIA,
                 "Transf. " + (200000 + rnd.nextInt(800000)), admin);
             pagosProveedor++;
             fechar(dia.atTime(10, 15));
@@ -420,20 +419,20 @@ public final class CargarDatosDemo {
 
     /** Crea el usuario con ese rol si no existe (pasa por UsuarioService, con sus validaciones). */
     private Usuario asegurarUsuario(String username, String nombre, String apellido, int rolId) throws Exception {
-        Usuario u = new UsuarioDAO().findByUsername(username);
-        if (u != null) return u;
-        u = new Usuario();
-        u.setUsername(username);
-        u.setNombre(nombre);
-        u.setApellido(apellido);
-        u.setActivo(true);
+        Usuario usuario = new UsuarioDAO().findByUsername(username);
+        if (usuario != null) return usuario;
+        usuario = new Usuario();
+        usuario.setUsername(username);
+        usuario.setNombre(nombre);
+        usuario.setApellido(apellido);
+        usuario.setActivo(true);
         EntityManager em = HibernateUtil.getEntityManager();
         try {
-            u.setRol(em.find(Rol.class, rolId));
+            usuario.setRol(em.find(Rol.class, rolId));
         } finally {
             em.close();
         }
-        new UsuarioService().save(u, PASSWORD_VENDEDORES, admin);
+        new UsuarioService().save(usuario, PASSWORD_VENDEDORES, admin);
         return new UsuarioDAO().findByUsername(username);
     }
 
@@ -442,11 +441,11 @@ public final class CargarDatosDemo {
         String[] nombresCat = {"Bebidas", "Golosinas", "Cigarrillos", "Almacén", "Lácteos",
             "Snacks", "Limpieza", "Varios", "Panificados", "Perfumería"};
         List<Categoria> cats = new ArrayList<>();
-        for (String n : nombresCat) {
-            Categoria c = new Categoria();
-            c.setNombre(n);
-            c.setActiva(true);
-            cats.add(categorias.save(c, admin));
+        for (String nombreCategoria : nombresCat) {
+            Categoria categoria = new Categoria();
+            categoria.setNombre(nombreCategoria);
+            categoria.setActiva(true);
+            cats.add(categorias.save(categoria, admin));
         }
 
         ProveedorService provService = new ProveedorService();
@@ -462,13 +461,13 @@ public final class CargarDatosDemo {
             {"Bebidas del Litoral", "376 446-9905", "Ruta 12 km 7, Garupá"},
             {"Mayorista El Yerbal", "376 447-2268", "Av. Lavalle 3150, Posadas"}};
         for (int i = 0; i < provs.length; i++) {
-            Proveedor p = new Proveedor();
-            p.setNombre(provs[i][0]);
-            p.setTelefono(provs[i][1]);
-            p.setDireccion(provs[i][2]);
-            p.setCuit(cuitValido(30, 71234560 + i * 1371));
-            p.setActivo(true);
-            proveedores.add(provService.save(p, admin));
+            Proveedor proveedor = new Proveedor();
+            proveedor.setNombre(provs[i][0]);
+            proveedor.setTelefono(provs[i][1]);
+            proveedor.setDireccion(provs[i][2]);
+            proveedor.setCuit(cuitValido(30, 71234560 + i * 1371));
+            proveedor.setActivo(true);
+            proveedores.add(provService.save(proveedor, admin));
         }
 
         // nombre, categoría, proveedor, precio de venta, popularidad, stock mínimo
@@ -499,29 +498,29 @@ public final class CargarDatosDemo {
             {"Chipá x 100 g", 8, 5, 1200, 9, 6}, {"Bizcochitos Don Satur 200 g", 8, 5, 1400, 6, 5},
             {"Desodorante Rexona 150 ml", 9, 6, 3800, 3, 3}, {"Jabón Dove 90 g", 9, 6, 2100, 3, 3}};
         int codigo = 1;
-        for (Object[] it : items) {
-            int precio = (Integer) it[3];
+        for (Object[] fila : items) {
+            int precio = (Integer) fila[3];
             if (precio == 0) continue; // las recargas no son mercadería
-            Producto p = new Producto();
-            p.setCodigoBarras(ean13("779" + String.format("%09d", 40000 + codigo++)));
-            p.setNombre((String) it[0]);
-            p.setCategoria(cats.get((Integer) it[1]));
-            p.setProveedor(proveedores.get((Integer) it[2]));
-            p.setPrecioVenta(new BigDecimal(precio).setScale(2));
+            Producto producto = new Producto();
+            producto.setCodigoBarras(ean13("779" + String.format("%09d", 40000 + codigo++)));
+            producto.setNombre((String) fila[0]);
+            producto.setCategoria(cats.get((Integer) fila[1]));
+            producto.setProveedor(proveedores.get((Integer) fila[2]));
+            producto.setPrecioVenta(new BigDecimal(precio).setScale(2));
             // Margen de kiosco: el cigarrillo deja poco; las golosinas, bastante.
-            double margen = (Integer) it[1] == 2 ? 0.86 : 0.62 + rnd.nextInt(10) / 100.0;
-            p.setPrecioCompra(new BigDecimal(precio * margen).setScale(0, RoundingMode.HALF_UP).setScale(2));
-            p.setStockActual(0);
-            p.setStockMinimo((Integer) it[5]);
-            p.setControlaStock(true);
-            p.setControlaVencimiento(false);
-            p.setActivo(true);
-            Articulo a = new Articulo();
-            a.producto = productos.save(p, admin);
-            a.proveedor = (Integer) it[2];
-            a.popularidad = (Integer) it[4];
-            a.objetivo = Math.max(10, (Integer) it[5] * 4);
-            catalogo.add(a);
+            double margen = (Integer) fila[1] == 2 ? 0.86 : 0.62 + rnd.nextInt(10) / 100.0;
+            producto.setPrecioCompra(new BigDecimal(precio * margen).setScale(0, RoundingMode.HALF_UP).setScale(2));
+            producto.setStockActual(0);
+            producto.setStockMinimo((Integer) fila[5]);
+            producto.setControlaStock(true);
+            producto.setControlaVencimiento(false);
+            producto.setActivo(true);
+            Articulo articulo = new Articulo();
+            articulo.producto = productos.save(producto, admin);
+            articulo.proveedor = (Integer) fila[2];
+            articulo.popularidad = (Integer) fila[4];
+            articulo.objetivo = Math.max(10, (Integer) fila[5] * 4);
+            catalogo.add(articulo);
         }
     }
 
@@ -541,29 +540,29 @@ public final class CargarDatosDemo {
             {"Mirta", "Kowalczuk", "16789012", "376 452-8841", 20000},
             {"Lucas", "Fernández", "42345678", "376 453-6610", 0},
             {"Natalia", "Schmidt", "38765432", "376 454-1177", 0}};
-        for (Object[] d : datos) {
-            Cliente c = new Cliente((String) d[0], (String) d[1]);
-            c.setDocumento((String) d[2]);
-            c.setTelefono((String) d[3]);
-            c = service.save(c, admin);
-            clientes.add(c);
-            int limite = (Integer) d[4];
+        for (Object[] fila : datos) {
+            Cliente cliente = new Cliente((String) fila[0], (String) fila[1]);
+            cliente.setDocumento((String) fila[2]);
+            cliente.setTelefono((String) fila[3]);
+            cliente = service.save(cliente, admin);
+            clientes.add(cliente);
+            int limite = (Integer) fila[4];
             if (limite > 0) {
                 // La cuenta para fiar nace con el cliente; acá solo se le pone un tope.
-                CuentaCorriente cc = new CuentaCorrienteDAO().findByClienteId(c.getId());
-                cuentas.actualizarConfiguracion(cc.getId(), new BigDecimal(limite).setScale(2), admin);
-                clientesConFiado.add(c);
+                CuentaCorriente cuenta = new CuentaCorrienteDAO().findByClienteId(cliente.getId());
+                cuentas.actualizarConfiguracion(cuenta.getId(), new BigDecimal(limite).setScale(2), admin);
+                clientesConFiado.add(cliente);
             }
         }
     }
 
     private Articulo elegirArticulo() {
         int total = 0;
-        for (Articulo a : catalogo) total += a.popularidad;
-        int r = rnd.nextInt(total);
-        for (Articulo a : catalogo) {
-            r -= a.popularidad;
-            if (r < 0) return a;
+        for (Articulo articulo : catalogo) total += articulo.popularidad;
+        int fila = rnd.nextInt(total);
+        for (Articulo cadaArticulo : catalogo) {
+            fila -= cadaArticulo.popularidad;
+            if (fila < 0) return cadaArticulo;
         }
         return catalogo.get(0);
     }
@@ -571,13 +570,13 @@ public final class CargarDatosDemo {
     // ═══════════════════════════ Fechas y SQL ═══════════════════════════
 
     /**
-     * Lleva al momento {@code cuando} todo lo que los services guardaron con la fecha actual
+     * Lleva al momento cuando todo lo que los services guardaron con la fecha actual
      * desde que arrancó la carga (ventas, pagos, caja, fiado, stock, compras, auditoría...).
      */
     private void fechar(LocalDateTime cuando) {
         // Se pasan como LocalDateTime/LocalDate, igual que las guardan las entidades: así la
         // conversión de zona horaria es la misma que usa la aplicación al leerlas.
-        LocalDateTime t = cuando;
+        LocalDateTime momento = cuando;
         LocalDateTime desde = inicio;
         // El vencimiento del fiado se fija "hoy + plazo" cuando arranca la deuda; solo se corren
         // las cuentas que tuvieron movimientos en esta carga.
@@ -585,7 +584,7 @@ public final class CargarDatosDemo {
             + "AND id IN (SELECT cc_id FROM cc_movimientos WHERE fecha_movimiento >= ?)",
             cuando.toLocalDate().plusDays(plazoFiado), LocalDate.now().plusDays(plazoFiado), desde);
         sql("UPDATE compras SET fecha_compra = ?, fecha_creacion = ? WHERE fecha_creacion >= ?",
-            cuando.toLocalDate(), t, desde);
+            cuando.toLocalDate(), momento, desde);
         String[][] columnas = {
             {"ventas", "fecha_venta"}, {"venta_pagos", "fecha_pago"}, {"caja_movimientos", "fecha_movimiento"},
             {"caja_turnos", "fecha_apertura"}, {"cc_movimientos", "fecha_movimiento"},
@@ -594,8 +593,8 @@ public final class CargarDatosDemo {
             {"cuentas_corrientes", "fecha_creacion"},
             {"clientes", "fecha_creacion"}, {"productos", "fecha_creacion"}, {"productos", "fecha_actualizacion"},
             {"categorias", "fecha_creacion"}, {"proveedores", "fecha_creacion"}, {"usuarios", "fecha_creacion"}};
-        for (String[] c : columnas) {
-            sql("UPDATE " + c[0] + " SET " + c[1] + " = ? WHERE " + c[1] + " >= ?", t, desde);
+        for (String[] columna : columnas) {
+            sql("UPDATE " + columna[0] + " SET " + columna[1] + " = ? WHERE " + columna[1] + " >= ?", momento, desde);
         }
     }
 
@@ -603,9 +602,9 @@ public final class CargarDatosDemo {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
-            javax.persistence.Query q = em.createNativeQuery(sentencia);
-            for (int i = 0; i < parametros.length; i++) q.setParameter(i + 1, parametros[i]);
-            q.executeUpdate();
+            javax.persistence.Query consulta = em.createNativeQuery(sentencia);
+            for (int i = 0; i < parametros.length; i++) consulta.setParameter(i + 1, parametros[i]);
+            consulta.executeUpdate();
             em.getTransaction().commit();
         } finally {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
@@ -645,9 +644,9 @@ public final class CargarDatosDemo {
             String base = prefijo + String.format("%08d", numero);
             int suma = 0;
             for (int i = 0; i < 10; i++) suma += (base.charAt(i) - '0') * pesos[i];
-            int dv = 11 - suma % 11;
-            if (dv == 11) dv = 0;
-            if (dv != 10) return prefijo + "-" + String.format("%08d", numero) + "-" + dv;
+            int digitoVerificador = 11 - suma % 11;
+            if (digitoVerificador == 11) digitoVerificador = 0;
+            if (digitoVerificador != 10) return prefijo + "-" + String.format("%08d", numero) + "-" + digitoVerificador;
             numero++;
         }
     }

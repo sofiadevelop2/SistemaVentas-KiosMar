@@ -1,7 +1,7 @@
 package com.kiosco.constants;
 
 /**
- * Estado de una venta (columna {@code ventas.estado_venta}).
+ * Estado de una venta (columna ventas.estado_venta).
  *
  * ACTIVA: venta vigente, cuenta para reportes y caja. ANULADA: venta dejada sin efecto
  * (se hace desde el historial con el permiso VENTAS_ANULAR); al anular se devuelve el
@@ -16,7 +16,7 @@ public final class EstadoVenta {
 
     /**
      * Texto para el usuario: "Vigente" (ACTIVA) o "Anulada". En la base se sigue guardando el
-     * código; esto es solo lo que se muestra, en un único lugar (como {@code FormaPago.etiqueta}).
+     * código; esto es solo lo que se muestra, en un único lugar (como FormaPago.etiqueta).
      */
     public static String etiqueta(String estado) {
         if (ACTIVA.equalsIgnoreCase(estado)) return "Vigente";

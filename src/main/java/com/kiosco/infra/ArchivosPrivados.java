@@ -23,19 +23,17 @@ import java.util.Set;
  * la base con DNI y teléfonos de clientes). Sin esto, otro usuario de la misma PC podría abrir un
  * respaldo y llevarse datos personales de los clientes.
  *
- * <ul>
- *   <li>Linux/Mac: permisos 600 (lectura y escritura sólo para el dueño) en archivos y 700 en carpetas.</li>
- *   <li>Windows: ACL (lista de control de acceso: quién puede hacer qué con el archivo) con permiso
- *       sólo para el dueño y para la cuenta SYSTEM, así una tarea programada que corra como SYSTEM
- *       sigue funcionando. Este camino no pudo probarse en Linux: conviene verificarlo en la PC del
- *       cliente.</li>
- * </ul>
+ * - Linux/Mac: permisos 600 (lectura y escritura sólo para el dueño) en archivos y 700 en carpetas.
+ * - Windows: ACL (lista de control de acceso: quién puede hacer qué con el archivo) con permiso
+ *   sólo para el dueño y para la cuenta SYSTEM, así una tarea programada que corra como SYSTEM
+ *   sigue funcionando. Este camino no pudo probarse en Linux: conviene verificarlo en la PC del
+ *   cliente.
  *
  * Todo es "mejor esfuerzo": si el sistema de archivos no lo permite, el archivo queda como estaba y
  * se devuelve false; el respaldo nunca se interrumpe por esto.
  *
- * Lo usa {@code BackupService}: {@link #escribir} para el archivo de credenciales y
- * {@link #restringir} para el respaldo generado y su carpeta.
+ * Lo usa BackupService: escribir para el archivo de credenciales y
+ * restringir para el respaldo generado y su carpeta.
  */
 public final class ArchivosPrivados {
 
@@ -47,7 +45,7 @@ public final class ArchivosPrivados {
      * (por ejemplo una contraseña) sería legible por otros usuarios.
      *
      * Pasos: 1) borra el archivo si existía, para no heredar permisos viejos; 2) lo crea ya con
-     * permisos {@code rw-------} si el sistema es POSIX (Linux/Mac), o lo crea y le aplica la ACL
+     * permisos rw------- si el sistema es POSIX (Linux/Mac), o lo crea y le aplica la ACL
      * si no lo es; 3) escribe el contenido.
      *
      * @throws IOException si no se puede borrar, crear o escribir el archivo
@@ -56,9 +54,9 @@ public final class ArchivosPrivados {
         Files.deleteIfExists(archivo);
         try {
             if (Files.getFileStore(archivo.toAbsolutePath().getParent()).supportsFileAttributeView("posix")) {
-                FileAttribute<Set<PosixFilePermission>> rw = PosixFilePermissions.asFileAttribute(
+                FileAttribute<Set<PosixFilePermission>> soloElDueno = PosixFilePermissions.asFileAttribute(
                     PosixFilePermissions.fromString("rw-------"));
-                Files.createFile(archivo, rw);
+                Files.createFile(archivo, soloElDueno);
             } else {
                 Files.createFile(archivo);
                 restringir(archivo);
@@ -76,8 +74,8 @@ public final class ArchivosPrivados {
      * una ACL con el dueño y, si existe esa cuenta, SYSTEM. En las carpetas la ACL se hereda a lo
      * que se cree adentro.
      *
-     * @return {@code true} si se aplicó la restricción; {@code false} si el sistema no lo
-     *         soporta o falló (nunca lanza excepción: es un refuerzo, no una condición)
+     * @return true si se aplicó la restricción; false si el sistema no lo
+     * soporta o falló (nunca lanza excepción: es un refuerzo, no una condición)
      */
     public static boolean restringir(Path ruta) {
         try {
@@ -105,7 +103,7 @@ public final class ArchivosPrivados {
         }
     }
 
-    /** Entrada de ACL que permite todo a {@code quien}; en carpetas se propaga a archivos y subcarpetas. */
+    /** Entrada de ACL que permite todo a quien; en carpetas se propaga a archivos y subcarpetas. */
     private static AclEntry entrada(UserPrincipal quien, boolean esCarpeta) {
         Set<AclEntryFlag> herencia = esCarpeta
             ? EnumSet.of(AclEntryFlag.FILE_INHERIT, AclEntryFlag.DIRECTORY_INHERIT)

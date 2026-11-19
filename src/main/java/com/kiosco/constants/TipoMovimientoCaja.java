@@ -3,7 +3,7 @@ package com.kiosco.constants;
 import java.util.List;
 
 /**
- * Tipo de movimiento de caja (columna {@code caja_movimientos.tipo_movimiento}): cada
+ * Tipo de movimiento de caja (columna caja_movimientos.tipo_movimiento): cada
  * entrada o salida de dinero dentro de un turno. El saldo esperado del turno es la suma de
  * los que entran menos los que salen.
  *
@@ -34,7 +34,7 @@ public final class TipoMovimientoCaja {
      */
     public static final List<String> ENTRAN = List.of(VENTA_EFECTIVO, INGRESO);
 
-    /** Los tipos que sacan plata del cajón (ver {@link #ENTRAN}). */
+    /** Los tipos que sacan plata del cajón (ver ENTRAN). */
     public static final List<String> SALEN = List.of(RETIRO, EGRESO, PAGO_PROVEEDOR);
 
     /** true si el movimiento mete plata en el cajón (false si el tipo es null). */

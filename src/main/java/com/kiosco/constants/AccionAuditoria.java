@@ -4,12 +4,12 @@ package com.kiosco.constants;
  * Las acciones que quedan en la auditoría, cada una con la frase que se muestra en Logs
  * ("Ana Pérez abrió la caja").
  *
- * <p>Código y frase viven juntos: una acción nueva es una línea acá, sin tocar los services
+ * Código y frase viven juntos: una acción nueva es una línea acá, sin tocar los services
  * ni la pantalla de Logs, y el compilador no deja escribir un código que no exista
- * (principio Abierto/Cerrado).</p>
+ * (principio Abierto/Cerrado).
  *
- * <p>En la base se guarda {@link #name()}, el mismo texto de siempre: los registros viejos se
- * siguen leyendo.</p>
+ * En la base se guarda name(), el mismo texto de siempre: los registros viejos se
+ * siguen leyendo.
  */
 public enum AccionAuditoria {
 

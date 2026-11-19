@@ -7,20 +7,20 @@ import java.util.stream.Collectors;
 /**
  * Medios de pago que el sistema ofrece hoy, cada uno con su comportamiento.
  *
- * <p>Es el único lugar que sabe qué hace cada medio: si el dinero entra o sale de la caja,
+ * Es el único lugar que sabe qué hace cada medio: si el dinero entra o sale de la caja,
  * si genera deuda del cliente, si pide elegir un cliente y en qué pantallas se ofrece. Los
  * services y las pantallas le preguntan al medio en lugar de comparar textos con
- * {@code if}/{@code switch}.</p>
+ * if/switch.
  *
- * <p><b>Agregar un medio nuevo</b> (por ejemplo "Mercado Pago" separado de la transferencia)
+ * Agregar un medio nuevo (por ejemplo "Mercado Pago" separado de la transferencia)
  * es agregar una constante acá: aparece en el punto de venta y/o en compras, cobra, mueve
- * (o no) la caja y sale en reportes sin tocar nada más. El {@code codigo} es el texto que se
- * guarda en la columna {@code forma_pago}; no cambiarlo en un medio existente, porque las
- * ventas ya guardadas lo usan.</p>
+ * (o no) la caja y sale en reportes sin tocar nada más. El codigo es el texto que se
+ * guarda en la columna forma_pago; no cambiarlo en un medio existente, porque las
+ * ventas ya guardadas lo usan.
  *
- * <p>Los códigos viejos que pueden figurar en ventas o compras anteriores (DEBITO, CREDITO,
+ * Los códigos viejos que pueden figurar en ventas o compras anteriores (DEBITO, CREDITO,
  * TARJETA, OTRO...) no están acá: ya no se ofrecen, pero se siguen mostrando con
- * {@link FormaPago#etiqueta(String)}.</p>
+ * FormaPago.etiqueta(String).
  */
 public enum MedioPago {
 
@@ -50,7 +50,7 @@ public enum MedioPago {
         this.enCompras = enCompras;
     }
 
-    /** Texto que se guarda en la columna {@code forma_pago}. */
+    /** Texto que se guarda en la columna forma_pago. */
     public String getCodigo() { return codigo; }
 
     /** Texto que ve el usuario. */
@@ -68,45 +68,45 @@ public enum MedioPago {
     /** Al cobrar se ofrece un campo opcional de referencia (n.º de operación, alias, etc.). */
     public boolean pideReferencia() { return pideReferencia; }
 
-    /** Devuelve el medio con ese código, o {@code null} si el código es viejo o desconocido. */
+    /** Devuelve el medio con ese código, o null si el código es viejo o desconocido. */
     public static MedioPago desdeCodigo(String codigo) {
         if (codigo == null) return null;
-        for (MedioPago m : values()) {
-            if (m.codigo.equalsIgnoreCase(codigo)) return m;
+        for (MedioPago medio : values()) {
+            if (medio.codigo.equalsIgnoreCase(codigo)) return medio;
         }
         return null;
     }
 
     /** Si el pago con ese código mueve la caja. Un código viejo o desconocido no la mueve. */
     public static boolean afectaCaja(String codigo) {
-        MedioPago m = desdeCodigo(codigo);
-        return m != null && m.afectaCaja;
+        MedioPago medio = desdeCodigo(codigo);
+        return medio != null && medio.afectaCaja;
     }
 
     /** Si el pago con ese código suma deuda al cliente. Un código viejo o desconocido no. */
     public static boolean generaDeuda(String codigo) {
-        MedioPago m = desdeCodigo(codigo);
-        return m != null && m.generaDeuda;
+        MedioPago medio = desdeCodigo(codigo);
+        return medio != null && medio.generaDeuda;
     }
 
     /** Si el pago con ese código exige un cliente elegido. */
     public static boolean requiereCliente(String codigo) {
-        MedioPago m = desdeCodigo(codigo);
-        return m != null && m.requiereCliente;
+        MedioPago medio = desdeCodigo(codigo);
+        return medio != null && medio.requiereCliente;
     }
 
     /** Medios que se ofrecen al cobrar una venta, en el orden en que se muestran. */
     public static List<MedioPago> paraVentas() {
-        return Arrays.stream(values()).filter(m -> m.enVentas).collect(Collectors.toList());
+        return Arrays.stream(values()).filter(medio -> medio.enVentas).collect(Collectors.toList());
     }
 
     /** Medios con los que un cliente puede pagar lo que fió: los de venta que no generan deuda. */
     public static List<MedioPago> paraCobrarDeuda() {
-        return Arrays.stream(values()).filter(m -> m.enVentas && !m.generaDeuda).collect(Collectors.toList());
+        return Arrays.stream(values()).filter(medio -> medio.enVentas && !medio.generaDeuda).collect(Collectors.toList());
     }
 
     /** Medios con los que se le puede pagar a un proveedor, en el orden en que se muestran. */
     public static List<MedioPago> paraCompras() {
-        return Arrays.stream(values()).filter(m -> m.enCompras).collect(Collectors.toList());
+        return Arrays.stream(values()).filter(medio -> medio.enCompras).collect(Collectors.toList());
     }
 }

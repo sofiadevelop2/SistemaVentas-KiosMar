@@ -8,23 +8,21 @@ import java.util.regex.Pattern;
  * IllegalArgumentException con un mensaje listo para mostrar. El CUIT (Clave Única de
  * Identificación Tributaria) es el identificador fiscal argentino, de 11 dígitos con el
  * último como verificador.
- * <p>
+ *
  * Las validaciones se escriben una sola vez acá y las usan los services y los diálogos de
  * alta (clientes, proveedores, usuarios, categorías), para que la misma regla valga sin importar
  * desde qué pantalla llegue el dato y no se repitan expresiones regulares por todo el código.
- * <p>
+ *
  * Convenciones:
- * <ul>
- *   <li>El parámetro {@code nombreCampo} es el nombre que se muestra en el mensaje de error
- *       (por ejemplo "Teléfono").</li>
- *   <li>Salvo {@code validarObligatorio}, {@code validarCUIT} y {@code validarAlMenosUno}, los
- *       métodos no recortan espacios: reciben el texto ya limpio (un null se rechaza con el
- *       mismo mensaje de formato inválido, sin provocar un NullPointerException). Por eso
- *       existen los métodos combinados {@code validarCampoObligatorio...}, que primero
- *       exigen que haya contenido y luego validan el formato sobre el texto con {@code trim}.</li>
- *   <li>Una expresión regular (regex) es un patrón que describe qué textos son válidos; las
- *       de esta clase se compilan una sola vez.</li>
- * </ul>
+ * - El parámetro nombreCampo es el nombre que se muestra en el mensaje de error
+ *   (por ejemplo "Teléfono").
+ * - Salvo validarObligatorio, validarCUIT y validarAlMenosUno, los
+ *   métodos no recortan espacios: reciben el texto ya limpio (un null se rechaza con el
+ *   mismo mensaje de formato inválido, sin provocar un NullPointerException). Por eso
+ *   existen los métodos combinados validarCampoObligatorio..., que primero
+ *   exigen que haya contenido y luego validan el formato sobre el texto con trim.
+ * - Una expresión regular (regex) es un patrón que describe qué textos son válidos; las
+ *   de esta clase se compilan una sola vez.
  */
 public class ValidationUtils {
     
@@ -85,7 +83,7 @@ public class ValidationUtils {
     /**
      * Valida un nombre de comercio, proveedor o categoría: obligatorio y formado por letras,
      * números, espacios y los signos habituales de una marca (. , - ' & / ( ) % + °).
-     * A diferencia de {@link #validarSoloLetras}, acepta dígitos, porque "Gaseosas 2L" o
+     * A diferencia de validarSoloLetras, acepta dígitos, porque "Gaseosas 2L" o
      * "Distribuidora 9 de Julio" son nombres válidos.
      *
      * @throws IllegalArgumentException si está vacío o tiene otros símbolos
@@ -115,7 +113,7 @@ public class ValidationUtils {
      * puntos; los espacios de los costados se ignoran.
      *
      * @throws IllegalArgumentException si está vacío ("es obligatorio"), tiene otros caracteres
-     *         o no tiene 7 u 8 dígitos; el mensaje nombra el campo
+     * o no tiene 7 u 8 dígitos; el mensaje nombra el campo
      */
     public static void validarDni(String valor, String nombreCampo) throws IllegalArgumentException {
         validarObligatorio(valor, nombreCampo);
@@ -130,7 +128,7 @@ public class ValidationUtils {
     
     /**
      * Valida formato de email: texto (admite punto, guion y "+"), una arroba y un dominio con
-     * punto, terminado en 2 o más letras (por eso sirven {@code .com.ar} y {@code .museum}). Controla la forma, no que la casilla exista realmente.
+     * punto, terminado en 2 o más letras (por eso sirven .com.ar y .museum). Controla la forma, no que la casilla exista realmente.
      *
      * @throws IllegalArgumentException si el formato es incorrecto o el valor es null
      */
@@ -154,11 +152,11 @@ public class ValidationUtils {
     
     /**
      * Valida formato de CUIT argentino con dígito verificador
-     * <p>
-     * Pasos: 1) no puede estar vacío; 2) debe tener el formato {@code XX-XXXXXXXX-X} (los
+     *
+     * Pasos: 1) no puede estar vacío; 2) debe tener el formato XX-XXXXXXXX-X (los
      * guiones son opcionales) y comenzar con un prefijo válido de persona o empresa (20, 23,
      * 24, 27, 30, 33 o 34); 3) quitados los guiones debe tener 11 dígitos; 4) el último dígito
-     * debe coincidir con el calculado por {@code verificarDigitoCUIT}. El dígito verificador
+     * debe coincidir con el calculado por verificarDigitoCUIT. El dígito verificador
      * detecta errores de tipeo: un número inventado o con un dígito cambiado casi nunca lo
      * cumple.
      *
@@ -266,7 +264,7 @@ public class ValidationUtils {
     
     /**
      * Método combinado para validar campos obligatorios de tipo letras:
-     * exige contenido y luego que sean sólo letras (ver {@link #validarSoloLetras}).
+     * exige contenido y luego que sean sólo letras (ver validarSoloLetras).
      */
     public static void validarCampoObligatorioLetras(String valor, String nombreCampo) throws IllegalArgumentException {
         validarObligatorio(valor, nombreCampo);
@@ -292,7 +290,7 @@ public class ValidationUtils {
     
     /**
      * Método combinado para validar CUIT obligatorio: exige contenido y luego aplica
-     * {@link #validarCUIT} sobre el texto sin espacios en los extremos.
+     * validarCUIT sobre el texto sin espacios en los extremos.
      */
     public static void validarCampoObligatorioCUIT(String valor, String nombreCampo) throws IllegalArgumentException {
         validarObligatorio(valor, nombreCampo);

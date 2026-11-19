@@ -1,7 +1,7 @@
 package com.kiosco.constants;
 
 /**
- * Tipo de movimiento de cuenta corriente (columna {@code cc_movimientos.tipo_movimiento}).
+ * Tipo de movimiento de cuenta corriente (columna cc_movimientos.tipo_movimiento).
  * La cuenta corriente (CC) es el "fiado": lo que cada cliente le debe al kiosco.
  *
  * DEUDA y COMPRA suman a lo que el cliente debe; PAGO lo reduce. Cada movimiento guarda el
@@ -37,9 +37,9 @@ public final class TipoMovimientoCC {
      */
     public static String paraMostrar(String tipo, String descripcion) {
         if (!PAGO.equals(tipo)) return "Deuda";
-        String d = descripcion == null ? "" : descripcion;
-        if (d.startsWith(DESC_ANULACION)) return "Anulación";
-        if (d.startsWith(DESC_DEVOLUCION)) return "Devolución";
+        String detalle = descripcion == null ? "" : descripcion;
+        if (detalle.startsWith(DESC_ANULACION)) return "Anulación";
+        if (detalle.startsWith(DESC_DEVOLUCION)) return "Devolución";
         return "Cobro";
     }
 }
