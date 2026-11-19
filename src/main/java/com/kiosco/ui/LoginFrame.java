@@ -20,27 +20,25 @@ import javax.swing.*;
 
 
 /**
- * Ventana de inicio de sesión: es lo primero que ve quien abre KiosMar (tiene el {@code main}
+ * Ventana de inicio de sesión: es lo primero que ve quien abre KiosMar (tiene el main
  * de la aplicación) y la puerta de entrada al sistema. También reaparece al cerrar sesión o al
  * elegir "Cambiar de usuario" desde el bloqueo por inactividad.
  *
- * <p>Qué ve el usuario: el logo y el nombre del negocio (tomados de la configuración), los campos
+ * Qué ve el usuario: el logo y el nombre del negocio (tomados de la configuración), los campos
  * Usuario y Contraseña y el botón INGRESAR. Se puede confirmar con el botón o con Enter, y hay
  * atajos Alt+U (usuario) y Alt+C (contraseña).
  *
- * <p>Flujo:
- * <ol>
- *   <li>Se rechazan los campos vacíos sin consultar a la base.</li>
- *   <li>{@code UsuarioService.autenticar} busca al usuario y compara la contraseña con el hash
- *       BCrypt guardado (BCrypt es un algoritmo de hash lento y con sal, pensado para que la
- *       contraseña real nunca se guarde ni se pueda recuperar). Ahí también se aplican el
- *       bloqueo por intentos fallidos y el rechazo de usuarios inactivos.</li>
- *   <li>Si el usuario tiene una contraseña temporal ({@code debe_cambiar_password}), se abre
- *       {@code CambiarPasswordDialog} y no se entra hasta completar el cambio.</li>
- *   <li>Se registra la sesión en {@code SesionActual} y se abre {@code MainWindow}.</li>
- * </ol>
+ * Flujo:
+ * - Se rechazan los campos vacíos sin consultar a la base.
+ * - UsuarioService.autenticar busca al usuario y compara la contraseña con el hash
+ *   BCrypt guardado (BCrypt es un algoritmo de hash lento y con sal, pensado para que la
+ *   contraseña real nunca se guarde ni se pueda recuperar). Ahí también se aplican el
+ *   bloqueo por intentos fallidos y el rechazo de usuarios inactivos.
+ * - Si el usuario tiene una contraseña temporal (debe_cambiar_password), se abre
+ *   CambiarPasswordDialog y no se entra hasta completar el cambio.
+ * - Se registra la sesión en SesionActual y se abre MainWindow.
  *
- * <p>Esta pantalla no exige permisos: los permisos se aplican después, en la ventana principal
+ * Esta pantalla no exige permisos: los permisos se aplican después, en la ventana principal
  * y en cada pantalla. Los errores de autenticación se muestran en un cuadro de diálogo; la
  * contraseña nunca se escribe en el registro de eventos.
  */
@@ -68,7 +66,7 @@ public class LoginFrame extends JFrame {
     }
 
     /**
-     * Punto de entrada de la aplicación: instala el aspecto visual (Look &amp; Feel y paleta de
+     * Punto de entrada de la aplicación: instala el aspecto visual (Look & Feel y paleta de
      * colores) y muestra el login. No se crea ninguna otra ventana hasta que el usuario ingresa.
      */
     public static void main(String[] args) {
@@ -86,9 +84,9 @@ public class LoginFrame extends JFrame {
     }
 
     /**
-     * Arma la interfaz con un {@code GridBagLayout} (distribución en grilla): logo y nombre del
+     * Arma la interfaz con un GridBagLayout (distribución en grilla): logo y nombre del
      * negocio, los dos campos con su etiqueta y el botón Ingresar. El nombre y el logo se leen de
-     * la tabla de configuración ({@code nombre_negocio} y {@code logo_path}); si no están
+     * la tabla de configuración (nombre_negocio y logo_path); si no están
      * cargados se usa "KiosMar" y no se muestra logo. Las etiquetas quedan asociadas a sus
      * campos y con nombre accesible, para que funcionen los atajos Alt+letra y los lectores de pantalla.
      */
@@ -203,23 +201,23 @@ public class LoginFrame extends JFrame {
     /**
      * Carga el logo del negocio desde un archivo de imagen y lo escala para que entre en
      * 180x100 píxeles conservando la proporción (nunca lo agranda). Es tolerante: si la ruta está
-     * vacía, el archivo no existe o no se puede leer como imagen, devuelve {@code null} y el login
+     * vacía, el archivo no existe o no se puede leer como imagen, devuelve null y el login
      * simplemente se muestra sin logo, en lugar de fallar.
      *
-     * @param logoPath ruta del archivo configurada en {@code logo_path}
-     * @return una etiqueta con la imagen, o {@code null} si no hay un logo válido
+     * @param logoPath ruta del archivo configurada en logo_path
+     * @return una etiqueta con la imagen, o null si no hay un logo válido
      */
     private JLabel cargarLogo(String logoPath) {
         ImageIcon logo = LogoDelNegocio.escalado(logoPath, 180, 100);
         if (logo == null) return null;
-        JLabel l = new JLabel(logo);
-        l.setHorizontalAlignment(SwingConstants.CENTER);
-        return l;
+        JLabel etiqueta = new JLabel(logo);
+        etiqueta.setHorizontalAlignment(SwingConstants.CENTER);
+        return etiqueta;
     }
 
     /**
      * Conecta el botón y la tecla Enter (en cualquiera de los dos campos) con
-     * {@link #ingresar()}, y deja el foco inicial en el campo de usuario cuando la ventana se abre.
+     * ingresar(), y deja el foco inicial en el campo de usuario cuando la ventana se abre.
      */
     private void conectarEventos() {
         btnLogin.addActionListener(e -> ingresar());
@@ -245,21 +243,19 @@ public class LoginFrame extends JFrame {
     /**
      * Valida los campos, autentica al usuario y abre la ventana principal.
      *
-     * <p>Pasos: 1) rechazar campos vacíos; 2) autenticar con el service; 3) si la contraseña es
-     * temporal, forzar el cambio antes de continuar; 4) iniciar la sesión y abrir {@code MainWindow}.
+     * Pasos: 1) rechazar campos vacíos; 2) autenticar con el service; 3) si la contraseña es
+     * temporal, forzar el cambio antes de continuar; 4) iniciar la sesión y abrir MainWindow.
      *
-     * <p>Cómo se informan los errores, según la excepción que lance el service:
-     * <ul>
-     *   <li>{@code IllegalArgumentException}: usuario o contraseña incorrectos (el mensaje es el
-     *       mismo para un usuario inexistente, inactivo o con mala contraseña, para no revelar
-     *       qué nombres existen).</li>
-     *   <li>{@code IllegalStateException}: cuenta bloqueada por intentos fallidos o contraseña que
-     *       debe restablecerse.</li>
-     *   <li>Cualquier otra: falla técnica (por ejemplo, base de datos caída); se registra en el
-     *       log con el nombre de usuario, nunca con la contraseña.</li>
-     * </ul>
+     * Cómo se informan los errores, según la excepción que lance el service:
+     * - IllegalArgumentException: usuario o contraseña incorrectos (el mensaje es el
+     *   mismo para un usuario inexistente, inactivo o con mala contraseña, para no revelar
+     *   qué nombres existen).
+     * - IllegalStateException: cuenta bloqueada por intentos fallidos o contraseña que
+     *   debe restablecerse.
+     * - Cualquier otra: falla técnica (por ejemplo, base de datos caída); se registra en el
+     *   log con el nombre de usuario, nunca con la contraseña.
      *
-     * <p>La autenticación se difiere con {@code invokeLater} para que Swing alcance a pintar el
+     * La autenticación se difiere con invokeLater para que Swing alcance a pintar el
      * estado "AUTENTICANDO..." antes de empezar; igualmente corre en el hilo de la interfaz (EDT),
      * así que la ventana queda sin responder durante la consulta.
      */

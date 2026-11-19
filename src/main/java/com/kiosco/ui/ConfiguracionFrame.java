@@ -43,28 +43,26 @@ import javax.swing.filechooser.FileNameExtensionFilter;
  * Ventana interna (JInternalFrame: una ventana hija dentro de la ventana
  * principal) donde se
  * ajusta el comportamiento general del sistema, sin tocar el código.
- * <ul>
- * <li>Qué ve el usuario: un formulario con secciones (datos del local, datos de
+ * - Qué ve el usuario: un formulario con secciones (datos del local, datos de
  * transferencia,
  * fiado, stock, ventas, seguridad, ticket/login y respaldo de la base) y un
- * botón Guardar.</li>
- * <li>Qué guarda: cada opción es un par clave/valor (por ejemplo {@code "cbu"}
+ * botón Guardar.
+ * - Qué guarda: cada opción es un par clave/valor (por ejemplo "cbu"
  * y su número) que
- * {@link ConfiguracionService} lee y escribe en la tabla de configuración de la
+ * ConfiguracionService lee y escribe en la tabla de configuración de la
  * base.
  * CBU es la Clave Bancaria Uniforme, el número de 22 dígitos que identifica una
  * cuenta
- * bancaria en Argentina; el alias es el nombre corto equivalente.</li>
- * <li>Respaldos: {@link BackupService} genera la copia de la base (backup) con
- * mysqldump.</li>
- * <li>Permiso: todo guardado y todo respaldo exigen
- * {@code CONFIGURACION_SISTEMA}. La
+ * bancaria en Argentina; el alias es el nombre corto equivalente.
+ * - Respaldos: BackupService genera la copia de la base (backup) con
+ * mysqldump.
+ * - Permiso: todo guardado y todo respaldo exigen
+ * CONFIGURACION_SISTEMA. La
  * validación vive en los services, no en esta pantalla: si falta el permiso
  * lanzan
- * {@code SinPermisoException} y la pantalla solo muestra el aviso.</li>
- * <li>Los números se validan antes de escribir nada (ver
- * {@code leerEntero}).</li>
- * </ul>
+ * SinPermisoException y la pantalla solo muestra el aviso.
+ * - Los números se validan antes de escribir nada (ver
+ * leerEntero).
  */
 public class ConfiguracionFrame extends JInternalFrame {
 
@@ -108,7 +106,7 @@ public class ConfiguracionFrame extends JInternalFrame {
      * Arma la ventana y la llena con los valores guardados.
      *
      * @param usuarioActual usuario logueado; los services usan su permiso para
-     *                      aceptar o rechazar los cambios
+     * aceptar o rechazar los cambios
      */
     public ConfiguracionFrame(Usuario usuarioActual) {
         super("Configuración del Sistema", true, true, true, true);
@@ -128,7 +126,7 @@ public class ConfiguracionFrame extends JInternalFrame {
      * por secciones,
      * más la botonera de respaldo y el botón Guardar. Solo arma componentes; los
      * valores
-     * se cargan después en {@code cargar()}.
+     * se cargan después en cargar().
      */
     private void construirPantalla() {
         setLayout(new BorderLayout());
@@ -258,20 +256,20 @@ public class ConfiguracionFrame extends JInternalFrame {
      * @return la próxima fila libre del formulario
      */
     private int seccion(JPanel form, GridBagConstraints g, int y, String titulo) {
-        JLabel l = new JLabel(titulo);
-        l.setFont(Theme.FONT_HEADER);
-        l.setForeground(Theme.TEXT_SECONDARY);
+        JLabel etiqueta = new JLabel(titulo);
+        etiqueta.setFont(Theme.FONT_HEADER);
+        etiqueta.setForeground(Theme.TEXT_SECONDARY);
         g.gridx = 0;
         g.gridy = y;
         g.gridwidth = 2;
         g.weightx = 0;
-        form.add(l, g);
+        form.add(etiqueta, g);
         g.gridwidth = 1;
         return y + 1;
     }
 
     /**
-     * Agrega una fila "etiqueta + campo de texto" en la fila {@code y}.
+     * Agrega una fila "etiqueta + campo de texto" en la fila y.
      *
      * @return el campo creado, para que quien llama lo guarde en su atributo
      */
@@ -280,11 +278,11 @@ public class ConfiguracionFrame extends JInternalFrame {
         g.gridy = y;
         g.weightx = 0;
         form.add(new JLabel(label), g);
-        JTextField tf = new JTextField(22);
+        JTextField campo = new JTextField(22);
         g.gridx = 1;
         g.weightx = 1.0;
-        form.add(tf, g);
-        return tf;
+        form.add(campo, g);
+        return campo;
     }
 
     /**
@@ -292,11 +290,11 @@ public class ConfiguracionFrame extends JInternalFrame {
      * campo del logo (todavía no se copia ni se guarda).
      */
     private void elegirLogo() {
-        JFileChooser fc = new JFileChooser();
-        fc.setDialogTitle("Elegir imagen de logo");
-        fc.setFileFilter(new FileNameExtensionFilter("Imágenes (png, jpg, jpeg, gif)", "png", "jpg", "jpeg", "gif"));
-        if (fc.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-            txtLogo.setText(fc.getSelectedFile().getAbsolutePath());
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Elegir imagen de logo");
+        selector.setFileFilter(new FileNameExtensionFilter("Imágenes (png, jpg, jpeg, gif)", "png", "jpg", "jpeg", "gif"));
+        if (selector.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            txtLogo.setText(selector.getSelectedFile().getAbsolutePath());
         }
     }
 
@@ -305,35 +303,33 @@ public class ConfiguracionFrame extends JInternalFrame {
      * la elegida en el campo de destino del respaldo.
      */
     private void elegirCarpetaBackup() {
-        JFileChooser fc = new JFileChooser();
-        fc.setDialogTitle("Elegir carpeta para los backups");
-        fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Elegir carpeta para los backups");
+        selector.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
         if (!txtCarpetaBackup.getText().isBlank()) {
-            fc.setCurrentDirectory(new File(txtCarpetaBackup.getText()));
+            selector.setCurrentDirectory(new File(txtCarpetaBackup.getText()));
         }
-        if (fc.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-            txtCarpetaBackup.setText(fc.getSelectedFile().getAbsolutePath());
+        if (selector.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            txtCarpetaBackup.setText(selector.getSelectedFile().getAbsolutePath());
         }
     }
 
     /**
      * Genera un respaldo inmediato de la base en la carpeta elegida.
-     * <ul>
-     * <li>Si no hay carpeta escrita, avisa y no hace nada.</li>
-     * <li>mysqldump (herramienta de MySQL que vuelca la base a un archivo) puede
+     * - Si no hay carpeta escrita, avisa y no hace nada.
+     * - mysqldump (herramienta de MySQL que vuelca la base a un archivo) puede
      * tardar unos
      * segundos incluso en una base chica, por lo que se ejecuta en un hilo aparte
      * para no
      * congelar la ventana (el EDT, el hilo de eventos de Swing, que dibuja y
      * atiende los
-     * clics); mientras tanto se muestra el cursor de espera.</li>
-     * <li>Swing solo se puede tocar desde el EDT, así que el resultado se informa
+     * clics); mientras tanto se muestra el cursor de espera.
+     * - Swing solo se puede tocar desde el EDT, así que el resultado se informa
      * volviendo a
-     * él con {@code invokeLater}: éxito (ruta del archivo), {@code BackupException}
-     * (mensaje del service) o {@code SinPermisoException} (falta
-     * {@code CONFIGURACION_SISTEMA}).</li>
-     * <li>En los tres casos se restaura el cursor normal.</li>
-     * </ul>
+     * él con invokeLater: éxito (ruta del archivo), BackupException
+     * (mensaje del service) o SinPermisoException (falta
+     * CONFIGURACION_SISTEMA).
+     * - En los tres casos se restaura el cursor normal.
      */
     private void respaldarAhora() {
         String carpetaTexto = txtCarpetaBackup.getText().trim();
@@ -366,7 +362,7 @@ public class ConfiguracionFrame extends JInternalFrame {
     }
 
     /**
-     * Genera en la carpeta elegida el script {@code .bat} de respaldo diario y su
+     * Genera en la carpeta elegida el script .bat de respaldo diario y su
      * archivo de
      * credenciales, y explica al usuario cómo registrarlo en el Programador de
      * Tareas de Windows.
@@ -374,7 +370,7 @@ public class ConfiguracionFrame extends JInternalFrame {
      * programada
      * hace el respaldo sola. La ruta de mysqldump sale de la configuración (por
      * defecto,
-     * simplemente {@code "mysqldump"}). Los errores del service se muestran como
+     * simplemente "mysqldump"). Los errores del service se muestran como
      * aviso; no se
      * escribe nada en la base.
      */
@@ -410,8 +406,8 @@ public class ConfiguracionFrame extends JInternalFrame {
      * vacía)
      * se muestra su valor por defecto: el nombre del local "KIOSCO", los defaults
      * numéricos
-     * de {@link ConfiguracionService} y, para el respaldo, la carpeta
-     * {@code backups}
+     * de ConfiguracionService y, para el respaldo, la carpeta
+     * backups
      * dentro de la carpeta de datos locales de la aplicación.
      */
     private void cargar() {
@@ -442,7 +438,7 @@ public class ConfiguracionFrame extends JInternalFrame {
     /**
      * Lee un campo numérico, o devuelve null habiendo avisado ya al usuario.
      *
-     * Se valida ANTES de escribir nada: {@code getInt()} usa el valor por defecto
+     * Se valida ANTES de escribir nada: getInt() usa el valor por defecto
      * cuando
      * lo guardado no es un número, así que un texto inválido se aplicaría en
      * silencio
@@ -467,21 +463,19 @@ public class ConfiguracionFrame extends JInternalFrame {
 
     /**
      * Valida y guarda todas las opciones del formulario.
-     * <ul>
-     * <li>1) Valida los cuatro campos numéricos: plazo de fiado (mínimo 0),
+     * - 1) Valida los cuatro campos numéricos: plazo de fiado (mínimo 0),
      * porcentaje de aviso
      * de stock (mínimo 1), descuento máximo (0 a 100) y minutos de bloqueo (mínimo
      * 0).
      * Ante el primer error avisa, devuelve el foco al campo y corta sin escribir
-     * nada.</li>
-     * <li>2) Valida y copia el logo (ver {@code guardarLogoLocal}); puede fallar
-     * por archivo inválido.</li>
-     * <li>3) Escribe cada opción con {@code cfg.set(...)}, una por una. Cada
+     * nada.
+     * - 2) Valida y copia el logo (ver guardarLogoLocal); puede fallar
+     * por archivo inválido.
+     * - 3) Escribe cada opción con cfg.set(...), una por una. Cada
      * llamada vuelve a
-     * verificar el permiso {@code CONFIGURACION_SISTEMA} en el service y deja
-     * constancia del usuario.</li>
-     * </ul>
-     * Los errores se muestran con {@code UiErrores}: sin permiso, de base de datos
+     * verificar el permiso CONFIGURACION_SISTEMA en el service y deja
+     * constancia del usuario.
+     * Los errores se muestran con UiErrores: sin permiso, de base de datos
      * o de logo. No hay
      * una transacción única para todas las claves, por eso la validación previa
      * evita llegar a
@@ -558,18 +552,18 @@ public class ConfiguracionFrame extends JInternalFrame {
      * Valida el logo elegido (archivo existente, PNG/JPG/JPEG/GIF e imagen legible)
      * y lo copia a
      * la carpeta de configuración de la aplicación como "logo.ext".
-     * <p>
+     *
      * Se copia a una carpeta propia de la aplicación para que el login siga
      * mostrando el logo
      * aunque el archivo original se mueva o se borre. Como el nombre destino es
      * siempre
-     * {@code logo.<extensión>}, un logo nuevo con la misma extensión reemplaza al
+     * logo.<extensión>, un logo nuevo con la misma extensión reemplaza al
      * anterior.
      * Si el archivo elegido ya es el de destino, no se vuelve a copiar.
      *
      * @return ruta del logo copiado, o cadena vacía si no se eligió ninguno
-     * @throws IOException              si el archivo no existe, no es una imagen
-     *                                  legible o falla la copia
+     * @throws IOException si el archivo no existe, no es una imagen
+     * legible o falla la copia
      * @throws IllegalArgumentException si la extensión no es png, jpg, jpeg o gif
      */
     private String guardarLogoLocal(String logoPath) throws IOException {

@@ -29,16 +29,14 @@ import javax.swing.table.DefaultTableModel;
 
 /**
  * Ventana emergente (diálogo) con el detalle de un turno de caja.
- * <ul>
- *   <li>Arriba: operador, apertura, cierre ("En curso" si sigue abierto) y estado en letras de color.</li>
- *   <li>Debajo, en un recuadro "Resumen", la cuenta del efectivo: apertura, ventas en efectivo, ingresos
- *       manuales, retiros y egresos y, si ya se cerró, lo contado al cierre.</li>
- *   <li>Movimientos del turno: fecha y hora, tipo, descripción, monto y el saldo del cajón después
- *       de cada uno (los mismos que muestra Control de Caja).</li>
- *   <li>Al pie, en una línea: la diferencia a la izquierda (sobrante en verde, faltante en rojo),
- *       la nota del cajero en el medio y el efectivo esperado a la derecha.</li>
- * </ul>
- * Es de solo lectura y se cierra con la X. Las cifras salen de {@code CajaService} (las mismas
+ * - Arriba: operador, apertura, cierre ("En curso" si sigue abierto) y estado en letras de color.
+ * - Debajo, en un recuadro "Resumen", la cuenta del efectivo: apertura, ventas en efectivo, ingresos
+ *   manuales, retiros y egresos y, si ya se cerró, lo contado al cierre.
+ * - Movimientos del turno: fecha y hora, tipo, descripción, monto y el saldo del cajón después
+ *   de cada uno (los mismos que muestra Control de Caja).
+ * - Al pie, en una línea: la diferencia a la izquierda (sobrante en verde, faltante en rojo),
+ *   la nota del cajero en el medio y el efectivo esperado a la derecha.
+ * Es de solo lectura y se cierra con la X. Las cifras salen de CajaService (las mismas
  * del cierre de caja); si la lectura falla, se avisa y la ventana queda vacía.
  */
 public class DetalleTurnoDialog extends JDialog {
@@ -50,16 +48,16 @@ public class DetalleTurnoDialog extends JDialog {
     private final CajaTurno turno;
     private final CajaService cajaService;
     private DefaultTableModel model;
-    /** Renglón de arriba con la cuenta del efectivo; se llena en {@link #cargar()}. */
+    /** Renglón de arriba con la cuenta del efectivo; se llena en cargar(). */
     private JLabel lblCuenta;
-    /** Línea del pie (diferencia · observaciones · efectivo esperado); se llena en {@link #cargar()}. */
+    /** Línea del pie (diferencia · observaciones · efectivo esperado); se llena en cargar(). */
     private JPanel pPie;
 
     /**
      * Arma la ventana y carga los datos del turno (todavía no la muestra).
      *
-     * @param parent      ventana sobre la que se centra y a la que bloquea mientras está abierta
-     * @param turno       turno a mostrar
+     * @param parent ventana sobre la que se centra y a la que bloquea mientras está abierta
+     * @param turno turno a mostrar
      * @param cajaService service de caja (movimientos y resumen)
      */
     public DetalleTurnoDialog(Window parent, CajaTurno turno, CajaService cajaService) {
@@ -108,15 +106,15 @@ public class DetalleTurnoDialog extends JDialog {
 
         // --- MOVIMIENTOS --- "Saldo" = lo que queda en el cajón después de esa fila.
         model = new DefaultTableModel(new String[]{"Fecha", "Tipo", "Descripción", "Monto", "Saldo"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
         JTable table = new JTable(model);
         table.setRowHeight(24);
         table.getTableHeader().setBackground(Theme.COOL_CREAM); // títulos de columna en crema, como los otros detalles
         table.getColumnModel().getColumn(1).setCellRenderer(new DefaultTableCellRenderer() {
-            @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int col) {
-                Component comp = super.getTableCellRendererComponent(t, v, sel, foc, r, col);
-                String tipo = String.valueOf(v);
+            @Override public Component getTableCellRendererComponent(JTable tabla, Object valor, boolean sel, boolean foc, int fila, int col) {
+                Component comp = super.getTableCellRendererComponent(tabla, valor, sel, foc, fila, col);
+                String tipo = String.valueOf(valor);
                 setText(Theme.textoDeEstado(tipo.replace('_', ' ')));  // "VENTA_EFECTIVO" -> "Venta efectivo"
                 if (!sel) comp.setForeground(Theme.colorDeMovimientoCaja(tipo));
                 return comp;
@@ -145,14 +143,14 @@ public class DetalleTurnoDialog extends JDialog {
     private void cargar() {
         try {
             model.setRowCount(0);
-            for (CajaService.MovimientoConSaldo ms : cajaService.movimientosConSaldo(turno)) {
-                CajaMovimiento m = ms.movimiento;
+            for (CajaService.MovimientoConSaldo movimiento : cajaService.movimientosConSaldo(turno)) {
+                CajaMovimiento cajaMovimiento = movimiento.movimiento;
                 model.addRow(new Object[]{
-                    m.getFechaMovimiento() != null ? m.getFechaMovimiento().format(HORA) : "-",
-                    m.getTipoMovimiento(),  // el renderer lo muestra con mayúscula inicial y en color
-                    m.getDescripcion() != null ? m.getDescripcion() : "",
-                    m.getMonto(),
-                    ms.saldo
+                    cajaMovimiento.getFechaMovimiento() != null ? cajaMovimiento.getFechaMovimiento().format(HORA) : "-",
+                    cajaMovimiento.getTipoMovimiento(),  // el renderer lo muestra con mayúscula inicial y en color
+                    cajaMovimiento.getDescripcion() != null ? cajaMovimiento.getDescripcion() : "",
+                    cajaMovimiento.getMonto(),
+                    movimiento.saldo
                 });
             }
             armarResumen(cajaService.resumirTurno(turno));
@@ -166,30 +164,30 @@ public class DetalleTurnoDialog extends JDialog {
      * (sobrante en verde, faltante en rojo), la nota del cajero en el medio y el efectivo esperado a
      * la derecha. Mientras el turno está abierto no hay arqueo: la diferencia se muestra "en curso".
      */
-    private void armarResumen(CajaService.ResumenTurno r) {
+    private void armarResumen(CajaService.ResumenTurno resumen) {
         // Cuenta del efectivo en un renglón, con los rótulos en negrita.
         String sep = "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"; // aire entre datos, sin puntos
         // Todo en negro: el título en negrita (con dos puntos) y el importe sin negrita.
         lblCuenta.setText("<html>"
             + seg("Monto Inicio", turno.getMontoApertura()) + sep
-            + seg("Ventas en efectivo", r.ventasEfectivo) + sep
-            + seg("Ingresos manuales", r.ingresosManuales) + sep
-            + seg("Egresos", r.egresos)
-            + (r.tieneArqueo() ? sep + seg("Monto Cierre", turno.getMontoCierre()) : "")
+            + seg("Ventas en efectivo", resumen.ventasEfectivo) + sep
+            + seg("Ingresos manuales", resumen.ingresosManuales) + sep
+            + seg("Egresos", resumen.egresos)
+            + (resumen.tieneArqueo() ? sep + seg("Monto Cierre", turno.getMontoCierre()) : "")
             + "</html>");
 
         // Diferencia = contado - esperado: positiva es sobrante (verde), negativa faltante (rojo).
         // Se muestra el valor absoluto: el signo ya lo dice la palabra.
         String diferencia;
         Color color;
-        if (!r.tieneArqueo()) {
+        if (!resumen.tieneArqueo()) {
             diferencia = "Diferencia: en curso";
             color = Theme.TEXT_SECONDARY;
-        } else if (r.diferencia.signum() > 0) {
-            diferencia = "Sobrante: " + Formato.moneda(r.diferencia);
+        } else if (resumen.diferencia.signum() > 0) {
+            diferencia = "Sobrante: " + Formato.moneda(resumen.diferencia);
             color = Theme.TEXT_OK;
-        } else if (r.diferencia.signum() < 0) {
-            diferencia = "Faltante: " + Formato.moneda(r.diferencia.abs());
+        } else if (resumen.diferencia.signum() < 0) {
+            diferencia = "Faltante: " + Formato.moneda(resumen.diferencia.abs());
             color = Theme.TEXT_DANGER;
         } else {
             diferencia = "Diferencia: " + Formato.moneda(BigDecimal.ZERO);
@@ -200,7 +198,7 @@ public class DetalleTurnoDialog extends JDialog {
         lblDif.setFont(Theme.FONT_BASE);
         lblDif.setForeground(color);
 
-        JLabel lblEsperado = new JLabel("Efectivo esperado: " + Formato.moneda(r.esperado));
+        JLabel lblEsperado = new JLabel("Efectivo esperado: " + Formato.moneda(resumen.esperado));
         lblEsperado.setFont(Theme.FONT_BASE.deriveFont(Font.BOLD, Theme.FONT_BASE.getSize2D() + 2f));
 
         pPie.removeAll();

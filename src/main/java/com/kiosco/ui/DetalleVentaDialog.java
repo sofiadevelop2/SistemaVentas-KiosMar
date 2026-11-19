@@ -29,17 +29,15 @@ import javax.swing.table.DefaultTableModel;
 /**
  * Ventana emergente (diálogo modal: bloquea la ventana de atrás mientras está abierta)
  * con el detalle de una venta. Se abre desde el historial de ventas.
- * <ul>
- *   <li>Cabecera: número de venta, cliente (o "Consumidor Final" si no hay) y estado.</li>
- *   <li>Tabla: por cada producto, cantidad original, cantidad ya devuelta, cantidad
- *       disponible para devolver, precio unitario y subtotal.</li>
- *   <li>Botón "Devolver ítem": pide la cantidad y registra una devolución parcial.</li>
- * </ul>
- * El botón solo se habilita si el usuario tiene el permiso {@code DEVOLVER_VENTAS} y
- * la venta no está anulada. La devolución en sí la hace {@code VentaService.devolverItem},
+ * - Cabecera: número de venta, cliente (o "Consumidor Final" si no hay) y estado.
+ * - Tabla: por cada producto, cantidad original, cantidad ya devuelta, cantidad
+ *   disponible para devolver, precio unitario y subtotal.
+ * - Botón "Devolver ítem": pide la cantidad y registra una devolución parcial.
+ * El botón solo se habilita si el usuario tiene el permiso DEVOLVER_VENTAS y
+ * la venta no está anulada. La devolución en sí la hace VentaService.devolverItem,
  * que repite esas validaciones, repone el stock y reembolsa (cuenta corriente o caja)
  * en una única transacción; esta pantalla solo pide los datos y muestra el resultado.
- * Tiene la misma estructura que {@code DetalleCompraDialog}.
+ * Tiene la misma estructura que DetalleCompraDialog.
  */
 public class DetalleVentaDialog extends JDialog {
 
@@ -56,7 +54,7 @@ public class DetalleVentaDialog extends JDialog {
     /** "Devolver ítem seleccionado": gris hasta que se elige un producto. */
     private JButton btnDevolver;
 
-    /** Tabla visual de ítems; sus datos viven en {@code model}. */
+    /** Tabla visual de ítems; sus datos viven en model. */
     private JTable table;
     /** Datos de la tabla; la columna 0 (id del detalle) está oculta en la vista. */
     private DefaultTableModel model;
@@ -67,14 +65,14 @@ public class DetalleVentaDialog extends JDialog {
     private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     /**
-     * Arma y deja lista la ventana (quien la crea llama luego a {@code setVisible(true)}).
+     * Arma y deja lista la ventana (quien la crea llama luego a setVisible(true)).
      * Calcula si se puede devolver: la venta no debe estar anulada y el usuario debe
-     * tener el permiso {@code DEVOLVER_VENTAS}.
+     * tener el permiso DEVOLVER_VENTAS.
      *
-     * @param parent        ventana sobre la que se centra
-     * @param venta         venta a mostrar
+     * @param parent ventana sobre la que se centra
+     * @param venta venta a mostrar
      * @param usuarioActual usuario logueado; se usa para chequear el permiso y queda como autor de la devolución
-     * @param ventaService  service con el que se leen los ítems y se registran las devoluciones
+     * @param ventaService service con el que se leen los ítems y se registran las devoluciones
      */
     public DetalleVentaDialog(Frame parent, Venta venta, Usuario usuarioActual, VentaService ventaService) {
         super(parent, "Detalle de Venta " + venta.getNumeroVenta(), ModalityType.APPLICATION_MODAL);
@@ -156,7 +154,7 @@ public class DetalleVentaDialog extends JDialog {
         // service qué ítem se devuelve; por eso se saca de la vista y no del modelo.
         model = new DefaultTableModel(
             new String[]{"ID", "Producto", "Cantidad", "Devuelto", "Se puede devolver", "Precio Unit.", "Subtotal"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
         table = new JTable(model);
         table.getTableHeader().setBackground(Theme.COOL_CREAM); // títulos de columna en crema, como el carrito
@@ -199,7 +197,7 @@ public class DetalleVentaDialog extends JDialog {
 
         // Pagos: cómo pagó el cliente (sirve, por ejemplo, para saber cómo devolverle la plata).
         modelPagos = new DefaultTableModel(new String[]{"Fecha", "Forma", "Monto", "Referencia"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
         tablePagos = new JTable(modelPagos);
         tablePagos.getColumnModel().getColumn(2).setCellRenderer(moneda);
@@ -226,12 +224,12 @@ public class DetalleVentaDialog extends JDialog {
             List<VentaPago> pagos = ventaService.pagosPorVentas(List.of(venta.getId()), usuarioActual)
                 .getOrDefault(venta.getId(), List.of());
             modelPagos.setRowCount(0);
-            for (VentaPago p : pagos) {
+            for (VentaPago pago : pagos) {
                 modelPagos.addRow(new Object[]{
-                    p.getFechaPago() != null ? p.getFechaPago().format(DTF) : "-",
-                    FormaPago.etiqueta(p.getFormaPago()),   // "Fiado", no el código guardado
-                    p.getMonto(),
-                    p.getReferencia() != null ? p.getReferencia() : ""
+                    pago.getFechaPago() != null ? pago.getFechaPago().format(DTF) : "-",
+                    FormaPago.etiqueta(pago.getFormaPago()),   // "Fiado", no el código guardado
+                    pago.getMonto(),
+                    pago.getReferencia() != null ? pago.getReferencia() : ""
                 });
             }
         } catch (Exception e) {
@@ -240,18 +238,18 @@ public class DetalleVentaDialog extends JDialog {
         // "Referencia" (dato opcional del pago) se oculta si ningún pago la tiene: vacía confunde.
         boolean hayReferencia = false;
         for (int i = 0; i < modelPagos.getRowCount(); i++) {
-            Object r = modelPagos.getValueAt(i, 3);
-            if (r != null && !r.toString().isBlank()) hayReferencia = true;
+            Object referencia = modelPagos.getValueAt(i, 3);
+            if (referencia != null && !referencia.toString().isBlank()) hayReferencia = true;
         }
         if (!hayReferencia && tablePagos.getColumnCount() == 4) {
             tablePagos.removeColumn(tablePagos.getColumnModel().getColumn(3));
         }
     }
 
-    /** "<b>Rótulo:</b> valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
+    /** "Rótulo: valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
     private static String dato(String rotulo, String valor) {
-        String v = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-        return "<b>" + rotulo + ":</b> " + v;
+        String valorSeguro = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return "<b>" + rotulo + ":</b> " + valorSeguro;
     }
 
     /**
@@ -264,19 +262,19 @@ public class DetalleVentaDialog extends JDialog {
         try {
             model.setRowCount(0);
             List<VentaDetalle> detalles = ventaService.getDetallesDeVenta(venta.getId());
-            for (VentaDetalle d : detalles) {
+            for (VentaDetalle detalle : detalles) {
                 // Si nunca se devolvió nada, la base guarda null: se muestra como 0.
-                int dev = d.getCantidadDevuelta() != null ? d.getCantidadDevuelta() : 0;
-                String nombre = (d.getProducto() != null && d.getProducto().getNombre() != null)
-                    ? d.getProducto().getNombre() : "—";
+                int dev = detalle.getCantidadDevuelta() != null ? detalle.getCantidadDevuelta() : 0;
+                String nombre = (detalle.getProducto() != null && detalle.getProducto().getNombre() != null)
+                    ? detalle.getProducto().getNombre() : "—";
                 model.addRow(new Object[]{
-                    d.getId(),
+                    detalle.getId(),
                     nombre,
-                    d.getCantidad(),
+                    detalle.getCantidad(),
                     dev,
-                    d.getCantidadDisponible(),
-                    d.getPrecioUnitario(),
-                    d.getSubtotal()
+                    detalle.getCantidadDisponible(),
+                    detalle.getPrecioUnitario(),
+                    detalle.getSubtotal()
                 });
             }
         } catch (Exception ex) {
@@ -286,11 +284,12 @@ public class DetalleVentaDialog extends JDialog {
 
     /**
      * Registra la devolución del ítem seleccionado en la tabla.
-     * <p>Regla de negocio: la cantidad debe estar entre 1 y las unidades disponibles
-     * (vendidas menos ya devueltas), para no devolver más de lo que se vendió.</p>
+     *
+     * Regla de negocio: la cantidad debe estar entre 1 y las unidades disponibles
+     * (vendidas menos ya devueltas), para no devolver más de lo que se vendió.
      * Pasos: 1) verificar permiso, 2) verificar que haya un ítem elegido con unidades
      * disponibles, 3) pedir y validar la cantidad, 4) llamar a
-     * {@code VentaService.devolverItem}, que repone stock, recalcula el total de la
+     * VentaService.devolverItem, que repone stock, recalcula el total de la
      * venta y reembolsa (baja la deuda si fue fiado, o saca dinero de caja si fue en
      * efectivo; esto último exige un turno de caja abierto). 5) recargar la tabla.
      * Si el service rechaza la operación (permiso, caja cerrada, etc.), se muestra

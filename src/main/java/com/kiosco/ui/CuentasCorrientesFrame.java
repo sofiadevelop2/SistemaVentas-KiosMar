@@ -56,20 +56,18 @@ import javax.swing.table.TableColumn;
  * Pantalla de cuentas corrientes (CC) y fiados. El fiado es la venta a crédito: el cliente se
  * lleva la mercadería, queda debiendo y paga después. La CC es la cuenta donde el sistema anota
  * esa deuda, con un límite de crédito (tope de lo que puede deber).
- * <ul>
- *   <li>Arriba: lista de cuentas (cliente, DNI, límite, deuda, disponible y estado) con un buscador
- *       por nombre y tres acciones: registrar el pago de una deuda, configurar el límite y editar
- *       los datos del cliente. Las filas con deuda se pintan en rojo y las bloqueadas en gris.</li>
- *   <li>Abajo: historial de movimientos de la cuenta elegida (cada DEUDA y cada PAGO con saldo
- *       anterior y saldo nuevo), que se puede filtrar por tipo y por rango de fechas.</li>
- *   <li>Colabora con {@link CuentaCorrienteService} (saldos, pagos, límites) y
- *       {@link ClienteService} (datos del cliente). Las deudas nacen al vender a crédito, no en esta
- *       pantalla.</li>
- *   <li>Permisos: la pantalla no los verifica. Pagar y cambiar el límite los exige el service
- *       ({@code CUENTAS_CORRIENTES_GESTION}); si falta, se muestra el aviso de falta de permiso.</li>
- *   <li>Los importes son {@code BigDecimal} (decimal exacto): con {@code double} se acumularían
- *       errores de redondeo en una cuenta de dinero.</li>
- * </ul>
+ * - Arriba: lista de cuentas (cliente, DNI, límite, deuda, disponible y estado) con un buscador
+ *   por nombre y tres acciones: registrar el pago de una deuda, configurar el límite y editar
+ *   los datos del cliente. Las filas con deuda se pintan en rojo y las bloqueadas en gris.
+ * - Abajo: historial de movimientos de la cuenta elegida (cada DEUDA y cada PAGO con saldo
+ *   anterior y saldo nuevo), que se puede filtrar por tipo y por rango de fechas.
+ * - Colabora con CuentaCorrienteService (saldos, pagos, límites) y
+ *   ClienteService (datos del cliente). Las deudas nacen al vender a crédito, no en esta
+ *   pantalla.
+ * - Permisos: la pantalla no los verifica. Pagar y cambiar el límite los exige el service
+ *   (CUENTAS_CORRIENTES_GESTION); si falta, se muestra el aviso de falta de permiso.
+ * - Los importes son BigDecimal (decimal exacto): con double se acumularían
+ *   errores de redondeo en una cuenta de dinero.
  */
 public class CuentasCorrientesFrame extends JInternalFrame {
 
@@ -77,10 +75,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
      * Índices de COLUMNA DEL MODELO de la tabla de cuentas.
      *
      * Se leen siempre contra el modelo, nunca contra la vista: la tabla permite
-     * mover columnas con el mouse, y {@code JTable.getValueAt} interpreta el
+     * mover columnas con el mouse, y JTable.getValueAt interpreta el
      * índice como columna de la vista. Pasarle estos números directamente
      * leería otra columna si el usuario reordenó los encabezados.
-     * Ver {@link #valorFila(int, int)}.
+     * Ver valorFila(int,.
      */
     /** Oculta: id de la cuenta corriente, necesario para pagar, cambiar el límite y pedir los movimientos. */
     private static final int COL_ID          = 0;
@@ -92,7 +90,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     /** Límite menos deuda: cuánto fiado más se le puede dar. */
     private static final int COL_DISPONIBLE  = 5;
     private static final int COL_ESTADO      = 6;
-    /** Oculta, como {@link #COL_ID}: identifica al cliente para abrir su ficha. */
+    /** Oculta, como COL_ID: identifica al cliente para abrir su ficha. */
     private static final int COL_ID_CLIENTE  = 7;
     /** Columna Tipo del historial de movimientos (la tabla de abajo). */
     private static final int COL_MOV_TIPO    = 1;
@@ -256,8 +254,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         // Tipos como se leen en el historial: un cobro no se mezcla con la reversa de una anulación (R2-02).
         cmbTipo = new JComboBox<>(new String[]{"Todos", "Deuda", "Cobro", "Anulación", "Devolución"});
         cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
-            @Override public Component getListCellRendererComponent(javax.swing.JList<?> l, Object v, int i, boolean s, boolean f) {
-                return super.getListCellRendererComponent(l, Theme.textoDeEstado(String.valueOf(v)), i, s, f); // "DEUDA" -> "Deuda"
+            @Override public Component getListCellRendererComponent(javax.swing.JList<?> lista, Object valor, int i, boolean seleccionado, boolean conFoco) {
+                return super.getListCellRendererComponent(lista, Theme.textoDeEstado(String.valueOf(valor)), i, seleccionado, conFoco); // "DEUDA" -> "Deuda"
             }
         });
         // Al elegir una cuenta, el rango se ajusta solo: desde su primer movimiento hasta hoy.
@@ -279,7 +277,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
         modelMov = new DefaultTableModel(
             new String[]{"Fecha", "Tipo", "Monto", "Saldo Ant.", "Saldo Nuevo", "Descripción", "Venta", "Usuario"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
         tblMov = new JTable(modelMov);
         tblMov.getColumnModel().getColumn(2).setCellRenderer(new MontoRenderer());
@@ -303,7 +301,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
      * Devuelve el valor de una celda, siempre resuelto contra el MODELO.
      *
      * Es el único punto de acceso a los datos de una fila (cobrar, configurar el
-     * límite, editar al cliente y pintar la fila). {@code table.getValueAt}
+     * límite, editar al cliente y pintar la fila). table.getValueAt
      * interpreta la columna como índice de la VISTA, así que si el usuario
      * arrastra un encabezado leería otra columna. Acá el índice de columna es
      * del modelo y solo se convierte la fila, que es lo que puede cambiar de
@@ -319,8 +317,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
     /** Deja la columna en el modelo pero fuera de la vista: el usuario no la ve, pero el código puede leer su valor (ids internos). */
     private void ocultarColumna(int col) {
-        TableColumn c = table.getColumnModel().getColumn(col);
-        c.setMinWidth(0); c.setMaxWidth(0); c.setPreferredWidth(0); c.setWidth(0);
+        TableColumn columna = table.getColumnModel().getColumn(col);
+        columna.setMinWidth(0); columna.setMaxWidth(0); columna.setPreferredWidth(0); columna.setWidth(0);
     }
 
     // ── Cuentas ──
@@ -339,20 +337,20 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             tableModel.setRowCount(0);
             String filtro = txtBuscar.getText().toLowerCase();
 
-            for (CuentaCorriente cc : lista) {
-                if (!filtro.isEmpty() && !cc.getCliente().getNombreCompleto().toLowerCase().contains(filtro)) continue;
+            for (CuentaCorriente cuenta : lista) {
+                if (!filtro.isEmpty() && !cuenta.getCliente().getNombreCompleto().toLowerCase().contains(filtro)) continue;
 
                 // Se listan TODAS las cuentas (con o sin deuda). El renderer pinta en
                 // rojo a los que deben; los que están al día quedan en blanco.
                 tableModel.addRow(new Object[]{
-                    cc.getId(),
-                    cc.getCliente().getNombreCompleto(),
-                    cc.getCliente().getDocumento(),
-                    cc.getLimiteCredito(),
-                    cc.getSaldoDeuda(),
-                    cc.getCreditoDisponible(),
-                    cc.getEstado(),
-                    cc.getCliente().getId()
+                    cuenta.getId(),
+                    cuenta.getCliente().getNombreCompleto(),
+                    cuenta.getCliente().getDocumento(),
+                    cuenta.getLimiteCredito(),
+                    cuenta.getSaldoDeuda(),
+                    cuenta.getCreditoDisponible(),
+                    cuenta.getEstado(),
+                    cuenta.getCliente().getId()
                 });
             }
         } catch (SQLException e) {
@@ -464,28 +462,28 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             return;
         }
 
-        for (CcMovimiento m : movimientosCargados) {
-            String tipoParaMostrar = TipoMovimientoCC.paraMostrar(m.getTipoMovimiento(), m.getDescripcion());
+        for (CcMovimiento movimiento : movimientosCargados) {
+            String tipoParaMostrar = TipoMovimientoCC.paraMostrar(movimiento.getTipoMovimiento(), movimiento.getDescripcion());
             if (tipo != null && !"Todos".equals(tipo) && !tipo.equals(tipoParaMostrar)) continue;
 
-            LocalDate fecha = m.getFechaMovimiento() != null ? m.getFechaMovimiento().toLocalDate() : null;
+            LocalDate fecha = movimiento.getFechaMovimiento() != null ? movimiento.getFechaMovimiento().toLocalDate() : null;
             if (fecha != null) {
                 if (desde != null && fecha.isBefore(desde)) continue;
                 if (hasta != null && fecha.isAfter(hasta)) continue;
             }
 
-            String ventaNro = (m.getVenta() != null && m.getVenta().getNumeroVenta() != null) ? m.getVenta().getNumeroVenta() : "-";
-            String usuario = (m.getUsuario() != null && m.getUsuario().getNombreCompleto() != null) ? m.getUsuario().getNombreCompleto() : "-";
-            String fechaStr = m.getFechaMovimiento() != null
-                ? m.getFechaMovimiento().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) : "";
+            String ventaNro = (movimiento.getVenta() != null && movimiento.getVenta().getNumeroVenta() != null) ? movimiento.getVenta().getNumeroVenta() : "-";
+            String usuario = (movimiento.getUsuario() != null && movimiento.getUsuario().getNombreCompleto() != null) ? movimiento.getUsuario().getNombreCompleto() : "-";
+            String fechaStr = movimiento.getFechaMovimiento() != null
+                ? movimiento.getFechaMovimiento().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) : "";
 
             modelMov.addRow(new Object[]{
-                fechaStr, tipoParaMostrar, m.getMonto(),
+                fechaStr, tipoParaMostrar, movimiento.getMonto(),
                 // Saldos con formato de plata, igual que el Monto ("$3.650,00", no "3650.00").
-                m.getSaldoAnterior() != null ? Formato.moneda(m.getSaldoAnterior()) : "",
-                m.getSaldoNuevo() != null ? Formato.moneda(m.getSaldoNuevo()) : "",
+                movimiento.getSaldoAnterior() != null ? Formato.moneda(movimiento.getSaldoAnterior()) : "",
+                movimiento.getSaldoNuevo() != null ? Formato.moneda(movimiento.getSaldoNuevo()) : "",
                 // "Fiado en Venta #V-00001000" -> "Fiado": el número ya está en la columna Venta.
-                m.getDescripcion() != null ? m.getDescripcion().replaceFirst("\\s+en Venta #\\S+", "") : "", ventaNro, usuario
+                movimiento.getDescripcion() != null ? movimiento.getDescripcion().replaceFirst("\\s+en Venta #\\S+", "") : "", ventaNro, usuario
             });
         }
     }
@@ -498,9 +496,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         LocalDate hoy = LocalDate.now();
         LocalDate primero = hoy;
         if (movimientosCargados != null) {
-            for (CcMovimiento m : movimientosCargados) {
-                if (m.getFechaMovimiento() != null && m.getFechaMovimiento().toLocalDate().isBefore(primero))
-                    primero = m.getFechaMovimiento().toLocalDate();
+            for (CcMovimiento movimiento : movimientosCargados) {
+                if (movimiento.getFechaMovimiento() != null && movimiento.getFechaMovimiento().toLocalDate().isBefore(primero))
+                    primero = movimiento.getFechaMovimiento().toLocalDate();
             }
         }
         ZoneId zona = ZoneId.systemDefault();
@@ -516,15 +514,13 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     // ── Acciones ──
     /**
      * Registra el cobro (total o parcial) de la deuda de la cuenta elegida.
-     * <ul>
-     *   <li>1) Exige una cuenta seleccionada con deuda mayor a cero.</li>
-     *   <li>2) Pide el monto (propone la deuda completa), valida que sea positivo y no supere la deuda,
-     *       y pide confirmación.</li>
-     *   <li>3) Llama a {@code registrarPagoDeuda} con forma de pago EFECTIVO: el pago se asienta
-     *       siempre como efectivo. El service baja la deuda, guarda el movimiento PAGO, suma un
-     *       ingreso a la caja abierta y audita, todo en una sola transacción. Si la caja está
-     *       cerrada, el service rechaza el cobro y no queda nada a medias.</li>
-     * </ul>
+     * - 1) Exige una cuenta seleccionada con deuda mayor a cero.
+     * - 2) Pide el monto (propone la deuda completa), valida que sea positivo y no supere la deuda,
+     *   y pide confirmación.
+     * - 3) Llama a registrarPagoDeuda con forma de pago EFECTIVO: el pago se asienta
+     *   siempre como efectivo. El service baja la deuda, guarda el movimiento PAGO, suma un
+     *   ingreso a la caja abierta y audita, todo en una sola transacción. Si la caja está
+     *   cerrada, el service rechaza el cobro y no queda nada a medias.
      * Las reglas de fondo (permiso, 2 decimales, máximo) las controla el service; esta pantalla
      * valida antes para dar un mensaje inmediato.
      */
@@ -582,7 +578,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
     /**
      * Abre la ficha del cliente de la cuenta elegida, con ClienteDialog, y guarda los cambios
-     * con {@code ClienteService.save}, que verifica el permiso correspondiente.
+     * con ClienteService.save, que verifica el permiso correspondiente.
      *
      * El Cliente se vuelve a leer por id en vez de usar el asociado a la
      * CuentaCorriente: ese proviene de un EntityManager (sesión de JPA) ya
@@ -637,13 +633,11 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
     /**
      * Cambia el límite de crédito de la cuenta elegida.
-     * <ul>
-     *   <li>Regla de negocio de esta pantalla: el nuevo límite no puede ser negativo; 0 significa sin
-     *       tope; uno positivo menor a la deuda actual se guarda solo si el operador lo confirma.</li>
-     *   <li>Acepta coma o punto decimal.</li>
-     *   <li>El guardado lo hace {@code actualizarConfiguracion} del service, que exige
-     *       {@code CUENTAS_CORRIENTES_GESTION}, vuelve a validar el valor y audita el cambio.</li>
-     * </ul>
+     * - Regla de negocio de esta pantalla: el nuevo límite no puede ser negativo; 0 significa sin
+     *   tope; uno positivo menor a la deuda actual se guarda solo si el operador lo confirma.
+     * - Acepta coma o punto decimal.
+     * - El guardado lo hace actualizarConfiguracion del service, que exige
+     *   CUENTAS_CORRIENTES_GESTION, vuelve a validar el valor y audita el cambio.
      */
     private void abrirConfiguracion() {
         int row = table.getSelectedRow();
@@ -713,27 +707,27 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     /**
      * Filas blancas, solo las letras en color: toda la fila en gris si la cuenta está BLOQUEADA y
      * la Deuda en rojo si debe algo (el Estado tiene su propio color). Lee deuda y estado del
-     * modelo con {@code valorFila}, no de la celda que pinta. Una fila seleccionada conserva el
+     * modelo con valorFila, no de la celda que pinta. Una fila seleccionada conserva el
      * color de selección.
      */
     class EstadoDeudaRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
-            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
+            Component componente = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
             if (!isSelected) {
                 BigDecimal deuda = (BigDecimal) valorFila(row, COL_DEUDA);
                 String estado = (String) valorFila(row, COL_ESTADO);
-                c.setBackground(Theme.ROW_BACKGROUND);
+                componente.setBackground(Theme.ROW_BACKGROUND);
                 boolean esDeuda = table.convertColumnIndexToModel(col) == COL_DEUDA;
                 if ("BLOQUEADA".equals(estado)) {
-                    c.setForeground(Theme.TEXT_INACTIVE);
+                    componente.setForeground(Theme.TEXT_INACTIVE);
                 } else if (esDeuda && deuda != null && deuda.compareTo(BigDecimal.ZERO) > 0) {
-                    c.setForeground(Theme.TEXT_DANGER);
+                    componente.setForeground(Theme.TEXT_DANGER);
                 } else {
-                    c.setForeground(Theme.TEXT_PRIMARY);
+                    componente.setForeground(Theme.TEXT_PRIMARY);
                 }
             }
-            return c;
+            return componente;
         }
     }
 
@@ -750,7 +744,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
                 boolean isSelected, boolean hasFocus, int row, int column) {
-            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            Component componente = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             setHorizontalAlignment(SwingConstants.RIGHT);
             int columna = table.convertColumnIndexToModel(column);
             boolean limiteSinTope = columna == COL_LIMITE && value instanceof BigDecimal && ((BigDecimal) value).signum() <= 0;
@@ -760,7 +754,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
             } else if (value instanceof BigDecimal) {
                 setText(Formato.moneda((BigDecimal) value));
             }
-            return c;
+            return componente;
         }
     }
 
@@ -771,7 +765,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private class MontoRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
-            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            Component componente = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             setHorizontalAlignment(SwingConstants.RIGHT);
             if (value instanceof BigDecimal) {
                 setText(Formato.moneda((BigDecimal) value));
@@ -782,11 +776,11 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                     modelMov.getValueAt(table.convertRowIndexToModel(row), COL_MOV_TIPO));
                 // Rojo lo que sube la deuda, verde lo que el cliente pagó; las reversas de una
                 // anulación o devolución, en el color normal: bajan la deuda pero no son un cobro.
-                if ("Deuda".equals(tipo)) c.setForeground(Theme.TEXT_DANGER);
-                else if ("Cobro".equals(tipo)) c.setForeground(Theme.TEXT_OK);
-                else c.setForeground(Theme.TEXT_PRIMARY);
+                if ("Deuda".equals(tipo)) componente.setForeground(Theme.TEXT_DANGER);
+                else if ("Cobro".equals(tipo)) componente.setForeground(Theme.TEXT_OK);
+                else componente.setForeground(Theme.TEXT_PRIMARY);
             }
-            return c;
+            return componente;
         }
     }
 }

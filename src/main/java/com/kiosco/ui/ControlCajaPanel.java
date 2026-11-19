@@ -36,23 +36,21 @@ import javax.swing.table.DefaultTableModel;
 /**
  * Panel de control de caja: es la pantalla desde donde se maneja el turno de caja, es decir, el
  * período entre que se abre el cajón con un efectivo inicial y se cierra contando la plata.
- * <ul>
- *   <li>Qué ve el usuario: una fila de recuadros arriba que se lee como la cuenta de la caja
- *       (Estado · Inicio + Entradas − Salidas = En Caja) y, debajo, la tabla de movimientos del
- *       turno con su saldo acumulado.</li>
- *   <li>Qué puede hacer: abrir caja, cerrar caja (con arqueo, que es contar el efectivo real y
- *       compararlo con el esperado), y registrar un ingreso o un retiro manual de efectivo.
- *       Solo se habilitan los botones que tienen sentido: con caja cerrada, solo abrir; con caja
- *       abierta, todos menos abrir.</li>
- *   <li>Colaboración: los números salen de {@link CajaService}; abrir, cerrar y mover efectivo se
- *       hacen en diálogos aparte ({@code AperturaCajaDialog}, {@code CierreCajaDialog},
- *       {@code MovimientoManualDialog}) que llaman al service.</li>
- *   <li>Permisos: este panel no los verifica. Los exige {@link CajaService} al ejecutar la acción:
- *       {@code CAJA_APERTURA_CIERRE} para abrir y cerrar, {@code CAJA_MOVIMIENTOS} para ingresos y
- *       retiros. Si faltan, el diálogo muestra el aviso de falta de permiso.</li>
- *   <li>Todo importe se maneja como {@code BigDecimal} (decimal exacto, sin errores de redondeo
- *       de {@code double}) y se muestra con {@code Formato.moneda}.</li>
- * </ul>
+ * - Qué ve el usuario: una fila de recuadros arriba que se lee como la cuenta de la caja
+ *   (Estado · Inicio + Entradas − Salidas = En Caja) y, debajo, la tabla de movimientos del
+ *   turno con su saldo acumulado.
+ * - Qué puede hacer: abrir caja, cerrar caja (con arqueo, que es contar el efectivo real y
+ *   compararlo con el esperado), y registrar un ingreso o un retiro manual de efectivo.
+ *   Solo se habilitan los botones que tienen sentido: con caja cerrada, solo abrir; con caja
+ *   abierta, todos menos abrir.
+ * - Colaboración: los números salen de CajaService; abrir, cerrar y mover efectivo se
+ *   hacen en diálogos aparte (AperturaCajaDialog, CierreCajaDialog,
+ *   MovimientoManualDialog) que llaman al service.
+ * - Permisos: este panel no los verifica. Los exige CajaService al ejecutar la acción:
+ *   CAJA_APERTURA_CIERRE para abrir y cerrar, CAJA_MOVIMIENTOS para ingresos y
+ *   retiros. Si faltan, el diálogo muestra el aviso de falta de permiso.
+ * - Todo importe se maneja como BigDecimal (decimal exacto, sin errores de redondeo
+ *   de double) y se muestra con Formato.moneda.
  */
 public class ControlCajaPanel extends JPanel {
 
@@ -154,10 +152,10 @@ public class ControlCajaPanel extends JPanel {
         btnEgreso  = new JButton("Registrar Retiro (-)");
 
         // Padding vertical uniforme para que el texto quede centrado y no se vea cortado abajo
-        Insets m = new Insets(12, 18, 12, 18);
-        for (JButton b : new JButton[]{btnAbrir, btnIngreso, btnEgreso, btnCerrar}) {
-            b.setMargin(m);
-            b.setVerticalAlignment(SwingConstants.CENTER);
+        Insets margenes = new Insets(12, 18, 12, 18);
+        for (JButton boton : new JButton[]{btnAbrir, btnIngreso, btnEgreso, btnCerrar}) {
+            boton.setMargin(margenes);
+            boton.setVerticalAlignment(SwingConstants.CENTER);
         }
 
         pBotones.add(btnAbrir);
@@ -176,28 +174,28 @@ public class ControlCajaPanel extends JPanel {
 
     /** Agrega un recuadro al resumen, ocupando por igual el ancho que sobra. */
     private static void agregarTarjeta(JPanel panel, JLabel tarjeta) {
-        GridBagConstraints c = new GridBagConstraints();
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.weightx = 1;
-        panel.add(tarjeta, c);
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
+        ubicacion.weightx = 1;
+        panel.add(tarjeta, ubicacion);
     }
 
     /** Agrega el signo (+, −, =) entre dos recuadros, sin ocupar ancho. */
     private static void agregarOperador(JPanel panel, String signo) {
-        JLabel op = new JLabel(signo);
-        op.setForeground(Theme.TEXT_SECONDARY);
-        op.setFont(op.getFont().deriveFont(18f));
-        op.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
-        GridBagConstraints c = new GridBagConstraints();
-        c.weightx = 0;
-        panel.add(op, c);
+        JLabel etiqueta = new JLabel(signo);
+        etiqueta.setForeground(Theme.TEXT_SECONDARY);
+        etiqueta.setFont(etiqueta.getFont().deriveFont(18f));
+        etiqueta.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.weightx = 0;
+        panel.add(etiqueta, ubicacion);
     }
 
     /** Crea un recuadro del panel superior ya centrado, con su título y su valor inicial. */
     private JLabel crearLabelInfo(String titulo, String valor, Color colorValor) {
-        JLabel l = new JLabel(recuadro(titulo, valor, colorValor));
-        l.setHorizontalAlignment(SwingConstants.CENTER);
-        return l;
+        JLabel etiqueta = new JLabel(recuadro(titulo, valor, colorValor));
+        etiqueta.setHorizontalAlignment(SwingConstants.CENTER);
+        return etiqueta;
     }
 
     /**
@@ -226,13 +224,11 @@ public class ControlCajaPanel extends JPanel {
     /**
      * Vuelve a leer la caja y redibuja todo el panel; se llama al abrir la pantalla y después de
      * cada acción que pudo cambiar el turno.
-     * <ul>
-     *   <li>1) Busca el turno activo. Si hay uno, la caja está abierta: se habilitan cerrar,
-     *       ingreso y retiro, y se deshabilita abrir. Si no hay, ocurre lo contrario.</li>
-     *   <li>2) Con caja abierta, carga la tabla de movimientos con su saldo acumulado y arma el
-     *       resumen: inicio, entradas (ventas + ingresos), salidas (egresos) y el efectivo esperado.</li>
-     *   <li>3) Con caja cerrada, los recuadros muestran un guion.</li>
-     * </ul>
+     * - 1) Busca el turno activo. Si hay uno, la caja está abierta: se habilitan cerrar,
+     *   ingreso y retiro, y se deshabilita abrir. Si no hay, ocurre lo contrario.
+     * - 2) Con caja abierta, carga la tabla de movimientos con su saldo acumulado y arma el
+     *   resumen: inicio, entradas (ventas + ingresos), salidas (egresos) y el efectivo esperado.
+     * - 3) Con caja cerrada, los recuadros muestran un guion.
      * Solo lee: no modifica la base. Si la lectura falla, muestra el aviso estándar de error de carga.
      */
     public void refrescarDatos() {
@@ -258,17 +254,17 @@ public class ControlCajaPanel extends JPanel {
                 // esperado paso a paso), para tener una sola manera de contar la plata.
                 // Con la fecha: un turno puede cruzar la medianoche (una venta a las 23:58 y la
                 // siguiente a las 00:00 del otro día), y solo con la hora no se entendería el orden.
-                DateTimeFormatter df = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
+                DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
-                for (CajaService.MovimientoConSaldo ms : cajaService.movimientosConSaldo(turno)) {
-                    CajaMovimiento m = ms.movimiento;
+                for (CajaService.MovimientoConSaldo movimiento : cajaService.movimientosConSaldo(turno)) {
+                    CajaMovimiento cajaMovimiento = movimiento.movimiento;
                     modeloTabla.addRow(new Object[]{
-                        m.getFechaMovimiento().format(df),
-                        m.getTipoMovimiento(),
-                        m.getMonto(),
-                        ms.saldo,
-                        m.getDescripcion(),
-                        m.getUsuario().getNombreCompleto()
+                        cajaMovimiento.getFechaMovimiento().format(formato),
+                        cajaMovimiento.getTipoMovimiento(),
+                        cajaMovimiento.getMonto(),
+                        movimiento.saldo,
+                        cajaMovimiento.getDescripcion(),
+                        cajaMovimiento.getUsuario().getNombreCompleto()
                     });
                 }
 
@@ -309,12 +305,12 @@ public class ControlCajaPanel extends JPanel {
 
     /**
      * Abre el diálogo de apertura de caja y, al volver, refresca el panel.
-     * El turno lo crea el propio diálogo mediante {@code CajaService.abrirCaja} (que exige
-     * {@code CAJA_APERTURA_CIERRE}); se refresca siempre porque el panel no sabe si el usuario aceptó o canceló.
+     * El turno lo crea el propio diálogo mediante CajaService.abrirCaja (que exige
+     * CAJA_APERTURA_CIERRE); se refresca siempre porque el panel no sabe si el usuario aceptó o canceló.
      */
     private void abrirCajaUI() {
-        AperturaCajaDialog d = new AperturaCajaDialog((Frame) SwingUtilities.getWindowAncestor(this), usuarioActual);
-        d.setVisible(true); // modal: el diálogo abre el turno por sí mismo mediante CajaService
+        AperturaCajaDialog dialogo = new AperturaCajaDialog((Frame) SwingUtilities.getWindowAncestor(this), usuarioActual);
+        dialogo.setVisible(true); // modal: el diálogo abre el turno por sí mismo mediante CajaService
         refrescarDatos();
     }
 
@@ -335,9 +331,9 @@ public class ControlCajaPanel extends JPanel {
             // El monto esperado lo calcula el propio diálogo contra el turno activo al
             // abrirlo: entre que se dibujó este panel y se apretó "Cerrar Caja" puede
             // haber entrado una venta.
-            CierreCajaDialog d = new CierreCajaDialog((Frame)SwingUtilities.getWindowAncestor(this), usuarioActual);
-            d.setVisible(true);
-            if (d.isTurnoCerrado()) {
+            CierreCajaDialog dialogo = new CierreCajaDialog((Frame)SwingUtilities.getWindowAncestor(this), usuarioActual);
+            dialogo.setVisible(true);
+            if (dialogo.isTurnoCerrado()) {
                 refrescarDatos();
             }
         } catch (Exception e) {
@@ -350,13 +346,13 @@ public class ControlCajaPanel extends JPanel {
      * Abre el diálogo para registrar un movimiento manual de efectivo en el turno abierto
      * (plata que entra o sale del cajón sin ser una venta, por ejemplo el dueño que deja cambio).
      *
-     * @param esIngreso {@code true} para un ingreso (entra plata al cajón), {@code false} para un retiro (sale plata)
+     * @param esIngreso true para un ingreso (entra plata al cajón), false para un retiro (sale plata)
      */
     private void nuevoMovimientoUI(boolean esIngreso) {
-        MovimientoManualDialog d = new MovimientoManualDialog((Frame)SwingUtilities.getWindowAncestor(this), 
+        MovimientoManualDialog dialogo = new MovimientoManualDialog((Frame)SwingUtilities.getWindowAncestor(this), 
             esIngreso ? "Registrar Ingreso" : "Registrar Retiro", esIngreso, usuarioActual);
-        d.setVisible(true);
-        if(d.isAceptado()) refrescarDatos();
+        dialogo.setVisible(true);
+        if(dialogo.isAceptado()) refrescarDatos();
     }
     
     /**
@@ -366,11 +362,11 @@ public class ControlCajaPanel extends JPanel {
     class TipoRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
-            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            Component componente = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             String tipo = String.valueOf(value);
             setText(Theme.textoDeEstado(tipo.replace('_', ' ')));
             if (!isSelected) setForeground(Theme.colorDeMovimientoCaja(tipo));
-            return c;
+            return componente;
         }
     }
 
@@ -378,13 +374,13 @@ public class ControlCajaPanel extends JPanel {
     class DineroRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
-            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            Component componente = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             if(value instanceof BigDecimal) {
                 setText(Formato.moneda((BigDecimal)value));
                 setHorizontalAlignment(RIGHT);
                 setForeground(isSelected ? Theme.TEXTO_SOBRE_OSCURO : Theme.TEXT_PRIMARY);
             }
-            return c;
+            return componente;
         }
     }
 
@@ -395,7 +391,7 @@ public class ControlCajaPanel extends JPanel {
     class SaldoRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
-            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            Component componente = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             if (value instanceof BigDecimal) {
                 BigDecimal saldo = (BigDecimal) value;
                 setText(Formato.moneda(saldo));
@@ -405,7 +401,7 @@ public class ControlCajaPanel extends JPanel {
                                                      : Theme.TEXT_PRIMARY);
                 }
             }
-            return c;
+            return componente;
         }
     }
 }

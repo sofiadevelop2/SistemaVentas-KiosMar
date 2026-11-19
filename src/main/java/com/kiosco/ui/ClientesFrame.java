@@ -16,10 +16,10 @@ import javax.swing.SwingUtilities;
 
 /**
  * ABM de clientes (las personas a las que se les puede fiar). La pantalla la arma
- * {@link ListadoAbm}; acá va lo propio: columnas, búsqueda por nombre, apellido, DNI, email o
- * teléfono, y el diálogo {@link ClienteDialog}.
- * <p>
- * Reglas (las aplica {@link ClienteService}): DNI y un medio de contacto obligatorios, sin
+ * ListadoAbm; acá va lo propio: columnas, búsqueda por nombre, apellido, DNI, email o
+ * teléfono, y el diálogo ClienteDialog.
+ *
+ * Reglas (las aplica ClienteService): DNI y un medio de contacto obligatorios, sin
  * duplicar; al darlo de alta se le crea su cuenta de fiado; no se desactiva con deuda pendiente
  * ni se elimina con ventas o movimientos de fiado (para no perder el rastro de la plata).
  */
@@ -52,12 +52,12 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
         return lista;
     }
 
-    @Override protected Integer id(Cliente c) { return c.getId(); }
-    @Override protected String nombre(Cliente c) { return c.getNombreCompleto(); }
-    @Override protected boolean estaActivo(Cliente c) { return c.isActivo(); }
-    @Override protected Object[] fila(Cliente c) {
-        return new Object[]{c.getNombre(), c.getApellido(), c.getDocumento(), c.getTelefono(),
-            c.getEmail(), c.getDireccion(), c.isActivo()};
+    @Override protected Integer id(Cliente cliente) { return cliente.getId(); }
+    @Override protected String nombre(Cliente cliente) { return cliente.getNombreCompleto(); }
+    @Override protected boolean estaActivo(Cliente cliente) { return cliente.isActivo(); }
+    @Override protected Object[] fila(Cliente cliente) {
+        return new Object[]{cliente.getNombre(), cliente.getApellido(), cliente.getDocumento(), cliente.getTelefono(),
+            cliente.getEmail(), cliente.getDireccion(), cliente.isActivo()};
     }
 
     @Override
@@ -73,9 +73,9 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
     /** Edición: se relee por id para editar el dato vigente y no la copia de la tabla. */
     @Override
     protected void editar(Cliente fila) throws SQLException {
-        Cliente c = clienteService.findById(fila.getId());
-        if (c == null) throw new IllegalStateException("No se encontró el cliente.");
-        ClienteDialog dialog = new ClienteDialog(SwingUtilities.getWindowAncestor(this), "Editar Cliente", c);
+        Cliente cliente = clienteService.findById(fila.getId());
+        if (cliente == null) throw new IllegalStateException("No se encontró el cliente.");
+        ClienteDialog dialog = new ClienteDialog(SwingUtilities.getWindowAncestor(this), "Editar Cliente", cliente);
         dialog.setVisible(true);
         if (dialog.isConfirmed()) {
             clienteService.save(dialog.getCliente(), usuarioActual);
@@ -83,9 +83,9 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
         }
     }
 
-    @Override protected void desactivar(Cliente c) throws SQLException { clienteService.cambiarEstado(c.getId(), false, usuarioActual); }
-    @Override protected void reactivar(Cliente c) throws SQLException { clienteService.cambiarEstado(c.getId(), true, usuarioActual); }
-    @Override protected void eliminar(Cliente c) throws SQLException { clienteService.deleteFisico(c.getId(), usuarioActual); }
+    @Override protected void desactivar(Cliente cliente) throws SQLException { clienteService.cambiarEstado(cliente.getId(), false, usuarioActual); }
+    @Override protected void reactivar(Cliente cliente) throws SQLException { clienteService.cambiarEstado(cliente.getId(), true, usuarioActual); }
+    @Override protected void eliminar(Cliente cliente) throws SQLException { clienteService.deleteFisico(cliente.getId(), usuarioActual); }
     /** Ver la lista alcanza con CLIENTES_GESTION; dar de baja o reactivar pide CLIENTES_ELIMINAR. */
     @Override protected String permisoDeBaja() { return Permisos.CLIENTES_ELIMINAR; }
 }

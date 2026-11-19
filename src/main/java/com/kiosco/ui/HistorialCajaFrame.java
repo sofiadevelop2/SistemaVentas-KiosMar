@@ -55,19 +55,17 @@ import javax.swing.table.TableRowSorter;
  * la diferencia de arqueo y el estado, igual que Historial de Ventas (lo justo para encontrarlo).
  * El resto de la cuenta (apertura, ventas, ingresos, egresos, esperado y contado) se ve en el
  * detalle, para no repetir los mismos números en las dos pantallas.
- * <ul>
- *   <li>Arqueo: control de que el efectivo contado en el cajón coincida con el esperado
- *       (apertura + ventas en efectivo + ingresos - egresos). Diferencia = contado - esperado:
- *       positiva es sobrante y negativa es faltante.</li>
- *   <li>Se consulta por rango de fechas de apertura (por defecto, el último mes). "Limpiar"
- *       amplía el rango hasta el primer turno registrado.</li>
- *   <li>"Solo con diferencia" deja en la tabla solo los turnos cerrados con arqueo no exacto.</li>
- *   <li>Se puede ordenar por cualquier columna; en los importes el primer clic ordena de mayor a menor.</li>
- *   <li>"Ver Detalles" (en la fila de filtros, o doble clic) abre {@code DetalleTurnoDialog}: los
- *       movimientos del turno y su resumen.</li>
- * </ul>
- * Se abre desde el menú con el permiso {@code CAJA_REPORTES}, que también exige
- * {@code CajaService} al consultar. Es de solo lectura: no abre ni cierra turnos.
+ * - Arqueo: control de que el efectivo contado en el cajón coincida con el esperado
+ *   (apertura + ventas en efectivo + ingresos - egresos). Diferencia = contado - esperado:
+ *   positiva es sobrante y negativa es faltante.
+ * - Se consulta por rango de fechas de apertura (por defecto, el último mes). "Limpiar"
+ *   amplía el rango hasta el primer turno registrado.
+ * - "Solo con diferencia" deja en la tabla solo los turnos cerrados con arqueo no exacto.
+ * - Se puede ordenar por cualquier columna; en los importes el primer clic ordena de mayor a menor.
+ * - "Ver Detalles" (en la fila de filtros, o doble clic) abre DetalleTurnoDialog: los
+ *   movimientos del turno y su resumen.
+ * Se abre desde el menú con el permiso CAJA_REPORTES, que también exige
+ * CajaService al consultar. Es de solo lectura: no abre ni cierra turnos.
  */
 public class HistorialCajaFrame extends JInternalFrame {
 
@@ -91,7 +89,7 @@ public class HistorialCajaFrame extends JInternalFrame {
     /** Usuario logueado; el service valida sus permisos al consultar el historial. */
     private final Usuario usuarioActual;
 
-    /** Tabla visual de turnos; sus datos viven en {@code tableModel}. */
+    /** Tabla visual de turnos; sus datos viven en tableModel. */
     private JTable tblHistorial;
     /** Datos de la tabla: guarda valores (BigDecimal, LocalDateTime) y no texto ya formateado. */
     private DefaultTableModel tableModel;
@@ -227,17 +225,17 @@ public class HistorialCajaFrame extends JInternalFrame {
         // fondo, que es donde corresponde un turno abierto. Sin comparador propio,
         // el orden natural de Swing fallaría con NullPointerException en columnas
         // con turnos abiertos (cierre, monto de cierre, diferencia).
-        Comparator<BigDecimal> plataConNulos = (a, b) -> {
-            if (a == null && b == null) return 0;
-            if (a == null) return -1;
-            if (b == null) return 1;
-            return a.compareTo(b);
+        Comparator<BigDecimal> plataConNulos = (primero, segundo) -> {
+            if (primero == null && segundo == null) return 0;
+            if (primero == null) return -1;
+            if (segundo == null) return 1;
+            return primero.compareTo(segundo);
         };
-        Comparator<LocalDateTime> fechaConNulos = (a, b) -> {
-            if (a == null && b == null) return 0;
-            if (a == null) return -1;
-            if (b == null) return 1;
-            return a.compareTo(b);
+        Comparator<LocalDateTime> fechaConNulos = (primero, segundo) -> {
+            if (primero == null && segundo == null) return 0;
+            if (primero == null) return -1;
+            if (segundo == null) return 1;
+            return primero.compareTo(segundo);
         };
 
         for (int col : new int[]{COL_MONTO_AP, COL_VENTAS, COL_INGRESOS, COL_EGRESOS,
@@ -367,9 +365,10 @@ public class HistorialCajaFrame extends JInternalFrame {
     /**
      * Carga la tabla con los turnos del rango de fechas indicado. Todas las cargas pasan por acá con un rango explícito,
      * de modo que los spinners y la tabla nunca muestran rangos distintos.
-     * <p>Pasos: 1) pedir los turnos al service (valida permiso y que el rango no esté
+     *
+     * Pasos: 1) pedir los turnos al service (valida permiso y que el rango no esté
      * invertido), 2) por cada turno calcular ventas, retiros, esperado y diferencia,
-     * 3) agregar la fila. Un rango invertido se informa como advertencia.</p>
+     * 3) agregar la fila. Un rango invertido se informa como advertencia.
      */
     private void cargarHistorial(LocalDate desde, LocalDate hasta) {
         // Consulta y cálculo por turno en segundo plano (con un año son cientos de turnos y
@@ -490,17 +489,17 @@ public class HistorialCajaFrame extends JInternalFrame {
         sorter.setRowFilter(new RowFilter<DefaultTableModel, Integer>() {
             @Override
             public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
-                Object v = entry.getModel().getValueAt(entry.getIdentifier(), COL_DIFERENCIA);
+                Object valor = entry.getModel().getValueAt(entry.getIdentifier(), COL_DIFERENCIA);
                 // null = turno abierto, sin arqueo todavía: no es "sin diferencia",
                 // es que no hay diferencia que mostrar. Queda afuera del filtro.
-                return v instanceof BigDecimal && ((BigDecimal) v).signum() != 0;
+                return valor instanceof BigDecimal && ((BigDecimal) valor).signum() != 0;
             }
         });
     }
 
     /**
      * Abre el detalle del turno seleccionado (también se invoca con doble clic en la fila,
-     * caso en que recibe {@code null}). Busca el turno completo por id en la base y, si no
+     * caso en que recibe null). Busca el turno completo por id en la base y, si no
      * existe, avisa. El id se toma de la columna oculta convirtiendo la fila de la vista a la
      * del modelo, porque el usuario puede haber reordenado la tabla.
      */
@@ -527,9 +526,9 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     /**
-     * Abre el detalle del turno ({@link DetalleTurnoDialog}), armado igual que los detalles de
+     * Abre el detalle del turno (DetalleTurnoDialog), armado igual que los detalles de
      * venta, compra y proveedor: datos arriba, movimientos del turno y el resumen con la diferencia
-     * y el efectivo esperado. Las cifras salen de {@code CajaService}, las mismas que el cierre.
+     * y el efectivo esperado. Las cifras salen de CajaService, las mismas que el cierre.
      */
     private void mostrarDetallesTurno(CajaTurno turno) {
         new DetalleTurnoDialog(SwingUtilities.getWindowAncestor(this), turno, cajaService).setVisible(true);

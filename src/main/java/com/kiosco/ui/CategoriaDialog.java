@@ -27,15 +27,15 @@ import javax.swing.JTextField;
 /**
  * Diálogo modal de alta y edición de una categoría de productos (nombre, descripción y estado activa).
  * Una categoría agrupa productos (bebidas, golosinas, etc.) para ordenarlos y filtrarlos.
- * <p>
+ *
  * Qué ve el usuario: nombre (obligatorio), descripción (opcional) y la casilla "Activa". Con una
  * categoría nueva el formulario arranca vacío y activa; al editar se cargan los datos existentes.
  * "Guardar" (Alt+G) valida; "Limpiar Campos" (Alt+L) vacía el formulario. No hay "Cancelar": para
  * salir sin guardar se usa la X de la ventana.
- * <p>
- * Sólo valida y arma el objeto {@link Categoria}; no accede a la base. Quien lo abre (CategoriasFrame)
- * lo persiste con el service si {@link #isConfirmed()} es true. El permiso {@code CATEGORIAS_GESTION}
- * y la verificación de nombres repetidos las hace {@code CategoriaService.save}.
+ *
+ * Sólo valida y arma el objeto Categoria; no accede a la base. Quien lo abre (CategoriasFrame)
+ * lo persiste con el service si isConfirmed() es true. El permiso CATEGORIAS_GESTION
+ * y la verificación de nombres repetidos las hace CategoriaService.save.
  */
 public class CategoriaDialog extends JDialog {
     
@@ -50,8 +50,8 @@ public class CategoriaDialog extends JDialog {
     private boolean confirmado = false;
     
     /**
-     * @param parent    ventana sobre la que se centra
-     * @param title     título ("Nueva Categoría" o "Editar Categoría")
+     * @param parent ventana sobre la que se centra
+     * @param title título ("Nueva Categoría" o "Editar Categoría")
      * @param categoria categoría a editar, o null para crear una nueva
      */
     public CategoriaDialog(Window parent, String title, Categoria categoria) {
@@ -107,7 +107,7 @@ public class CategoriaDialog extends JDialog {
 
         // Teclado: Enter guarda, el cursor arranca en Nombre, y el nombre se revisa al salir del campo.
         Formularios.preparar(this, btnGuardar, txtNombre);
-        Formularios.validarAlSalir(txtNombre, v -> ValidationUtils.validarNombreDeCategoria(v, "Nombre"));
+        Formularios.validarAlSalir(txtNombre, texto -> ValidationUtils.validarNombreDeCategoria(texto, "Nombre"));
     }
     
     /** Deja el formulario en blanco, listo para cargar otra categoría. */
@@ -129,10 +129,10 @@ public class CategoriaDialog extends JDialog {
     
     /**
      * Acción de "Guardar".
-     * <p>
+     *
      * Pasos: 1) recortar espacios, 2) validar nombre (obligatorio, letras, números y signos habituales, hasta 100
      * caracteres) y descripción (opcional, hasta 500, que es el largo de la columna), 3) volcar los
-     * datos al objeto {@link Categoria} (se crea si era un alta), 4) marcar confirmado y cerrar.
+     * datos al objeto Categoria (se crea si era un alta), 4) marcar confirmado y cerrar.
      * Si algo no es válido muestra el motivo y deja el diálogo abierto. El nombre repetido no se
      * revisa acá sino en el service, que consulta la base.
      */
@@ -164,7 +164,7 @@ public class CategoriaDialog extends JDialog {
         }
     }
     
-    /** @return la categoría con los datos del formulario (válida solo si {@link #isConfirmed()} es true). */
+    /** @return la categoría con los datos del formulario (válida solo si isConfirmed() es true). */
     public Categoria getCategoria() { return categoria; }
     /** @return true si el usuario guardó; false si cerró la ventana sin confirmar. */
     public boolean isConfirmed() { return confirmado; }

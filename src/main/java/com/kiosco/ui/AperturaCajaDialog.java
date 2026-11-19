@@ -36,22 +36,20 @@ import javax.swing.Timer;
 /**
  * Diálogo modal para abrir el turno de caja. Un turno es el período en que la caja está operativa:
  * empieza con un efectivo inicial (el "fondo de caja" o cambio) y termina con el cierre y arqueo.
- * <p>
+ *
  * Qué ve el usuario: la fecha y hora actuales (solo lectura), un campo para el monto de apertura y
  * un aviso de estado. Acción: "Abrir Caja" (Alt+A o Enter en el monto); se cancela con la X.
- * <p>
- * Qué hace al abrirse: consulta a {@link CajaService} si ya hay un turno abierto.
- * <ul>
- *   <li>Abierto hoy: lo informa (quién y a qué hora), deshabilita el formulario y se cierra solo a
- *       los 3 segundos dando la caja por operativa.</li>
- *   <li>Abierto de un día anterior: avisa que debe cerrarse primero y no deja abrir otra.</li>
- *   <li>Sin turno abierto: pide el monto inicial.</li>
- * </ul>
+ *
+ * Qué hace al abrirse: consulta a CajaService si ya hay un turno abierto.
+ * - Abierto hoy: lo informa (quién y a qué hora), deshabilita el formulario y se cierra solo a
+ *   los 3 segundos dando la caja por operativa.
+ * - Abierto de un día anterior: avisa que debe cerrarse primero y no deja abrir otra.
+ * - Sin turno abierto: pide el monto inicial.
  * Reglas: el monto no puede estar vacío ni ser negativo, y si supera $999.999 pide confirmar
- * (evita un cero de más al tipear). El permiso {@code CAJA_APERTURA_CIERRE}, los decimales y el
- * máximo los verifica {@code CajaService.abrirCaja}, que además guarda el turno y su movimiento
+ * (evita un cero de más al tipear). El permiso CAJA_APERTURA_CIERRE, los decimales y el
+ * máximo los verifica CajaService.abrirCaja, que además guarda el turno y su movimiento
  * de apertura en una sola transacción. Quien lo invoca (ControlCajaPanel) consulta
- * {@link #isCajaAbierta()} para saber si quedó una caja operativa.
+ * isCajaAbierta() para saber si quedó una caja operativa.
  */
 public class AperturaCajaDialog extends JDialog {
 
@@ -82,7 +80,7 @@ public class AperturaCajaDialog extends JDialog {
     /**
      * Arma el diálogo y consulta de inmediato el estado de la caja.
      *
-     * @param parent  ventana sobre la que se centra y a la que bloquea mientras está abierto
+     * @param parent ventana sobre la que se centra y a la que bloquea mientras está abierto
      * @param usuario quien abre el turno; sus permisos los verifica el service al confirmar
      */
     public AperturaCajaDialog(Frame parent, Usuario usuario) {
@@ -171,7 +169,7 @@ public class AperturaCajaDialog extends JDialog {
     
     /**
      * Consulta el estado de la caja y deja el formulario acorde (tres casos posibles).
-     * <p>
+     *
      * Se distingue "abierta hoy" de "abierta de días anteriores" porque en el segundo caso el turno
      * viejo nunca se cerró: abrir otro mezclaría dos jornadas en un mismo arqueo, por eso el
      * sistema admite un único turno abierto y obliga a cerrar el anterior.
@@ -215,16 +213,14 @@ public class AperturaCajaDialog extends JDialog {
     
     /**
      * Acción de "Abrir Caja": valida el monto en pantalla y le pide al service que abra el turno.
-     * <p>
+     *
      * Pasos: 1) validar el formato del monto, 2) convertirlo a BigDecimal (tipo exacto para dinero,
-     * sin los errores de redondeo de double), 3) {@code CajaService.abrirCaja}, que verifica el
+     * sin los errores de redondeo de double), 3) CajaService.abrirCaja, que verifica el
      * permiso, crea el turno y registra la auditoría, 4) avisar y cerrar con la caja operativa.
-     * <ul>
-     *   <li>{@code SinPermisoException}: el usuario no puede abrir caja; se informa sin tratarlo como falla.</li>
-     *   <li>{@code IllegalArgumentException}: monto inválido; se muestra el motivo y se vuelve al campo.</li>
-     *   <li>{@code SQLException}: falló la base; el service ya deshizo la operación (rollback).</li>
-     *   <li>{@code IllegalStateException}: el service detectó que ya existe una caja abierta.</li>
-     * </ul>
+     * - SinPermisoException: el usuario no puede abrir caja; se informa sin tratarlo como falla.
+     * - IllegalArgumentException: monto inválido; se muestra el motivo y se vuelve al campo.
+     * - SQLException: falló la base; el service ya deshizo la operación (rollback).
+     * - IllegalStateException: el service detectó que ya existe una caja abierta.
      */
     private void confirmarApertura(ActionEvent e) {
     try {
@@ -252,7 +248,7 @@ public class AperturaCajaDialog extends JDialog {
     /**
      * Validación de pantalla del monto de apertura (el service vuelve a validar, esta es solo la
      * primera barrera para dar un mensaje rápido).
-     * <p>
+     *
      * Rechaza vacío, texto no numérico y negativos. Un monto mayor a $999.999 no se rechaza: se pide
      * confirmación, porque puede ser real pero casi siempre es un error de tipeo.
      *

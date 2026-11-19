@@ -34,18 +34,16 @@ import javax.swing.table.DefaultTableModel;
 /**
  * Pantalla de exportación / backup de datos. Sirve para sacar información del sistema
  * a un archivo CSV (texto con valores separados por comas) que se abre en Excel.
- * <ul>
- *   <li>Tiene tres pestañas: Productos (todos), Ventas (por rango de fechas) y
- *       Fiados / Cuentas (cuentas corrientes con deuda; "fiado" es vender y cobrar después).</li>
- *   <li>Cada pestaña tiene su botón de carga: la tabla se llena recién al apretarlo.</li>
- *   <li>El botón "Exportar Tabla Actual" guarda lo que se ve en la pestaña activa.
- *       Exporta lo que hay en pantalla, no vuelve a consultar la base.</li>
- * </ul>
- * Colabora con {@code ProductoService}, {@code VentaService} y
- * {@code CuentaCorrienteService} para leer los datos, y con {@code CsvUtil} para armar
+ * - Tiene tres pestañas: Productos (todos), Ventas (por rango de fechas) y
+ *   Fiados / Cuentas (cuentas corrientes con deuda; "fiado" es vender y cobrar después).
+ * - Cada pestaña tiene su botón de carga: la tabla se llena recién al apretarlo.
+ * - El botón "Exportar Tabla Actual" guarda lo que se ve en la pestaña activa.
+ *   Exporta lo que hay en pantalla, no vuelve a consultar la base.
+ * Colabora con ProductoService, VentaService y
+ * CuentaCorrienteService para leer los datos, y con CsvUtil para armar
  * el archivo. Las ventas se piden con el usuario logueado porque el service exige el
  * permiso de historial de ventas. No es una ventana del menú: se embebe como pestaña
- * "Exportación" dentro de {@code ReportesFrame}, que se abre con el permiso de reportes.
+ * "Exportación" dentro de ReportesFrame, que se abre con el permiso de reportes.
  */
 public class ExportacionFrame extends JInternalFrame {
 
@@ -155,30 +153,30 @@ public class ExportacionFrame extends JInternalFrame {
 
     /** Arma una pestaña genérica: barra con el botón de carga arriba y la tabla debajo. */
     private JPanel armarPanel(JButton btn, JTable table, ActionListener loader) {
-        JPanel p = new JPanel(new BorderLayout());
+        JPanel panel = new JPanel(new BorderLayout());
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
         if (loader != null) btn.addActionListener(loader);
         bar.add(btn);
-        p.add(bar, BorderLayout.NORTH);
-        p.add(new JScrollPane(table), BorderLayout.CENTER);
-        return p;
+        panel.add(bar, BorderLayout.NORTH);
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        return panel;
     }
 
     /** Arma la pestaña de ventas, con los campos de fecha Desde/Hasta y el botón de carga. */
     private JPanel armarPanelVentas() {
-        JPanel p = new JPanel(new BorderLayout());
+        JPanel panel = new JPanel(new BorderLayout());
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
         bar.add(new JLabel("Desde:")); bar.add(txtVentasDesde);
         bar.add(new JLabel("Hasta:")); bar.add(txtVentasHasta);
         bar.add(btnVentasCargar);
-        p.add(bar, BorderLayout.NORTH);
-        p.add(new JScrollPane(tblVentas), BorderLayout.CENTER);
-        return p;
+        panel.add(bar, BorderLayout.NORTH);
+        panel.add(new JScrollPane(tblVentas), BorderLayout.CENTER);
+        return panel;
     }
 
     /**
      * Conecta los botones de carga de Ventas y Fiados y el de exportar. La pestaña
-     * Productos conecta su botón en {@code armarPanel}, al armarse.
+     * Productos conecta su botón en armarPanel, al armarse.
      */
     private void conectarEventos() {
         btnVentasCargar.addActionListener(e -> cargarVentas());
@@ -195,11 +193,11 @@ public class ExportacionFrame extends JInternalFrame {
         try {
             List<Producto> lista = productoService.findAll();
             modelProductos.setRowCount(0);
-            for (Producto p : lista) {
+            for (Producto producto : lista) {
                 modelProductos.addRow(new Object[]{
-                    p.getId(), p.getCodigoBarras(), p.getNombre(),
-                    p.getNombreCategoria(), p.getNombreProveedor(),
-                    p.getPrecioVenta(), p.getStockActual(), p.isActivo() ? "SÍ" : "NO"
+                    producto.getId(), producto.getCodigoBarras(), producto.getNombre(),
+                    producto.getNombreCategoria(), producto.getNombreProveedor(),
+                    producto.getPrecioVenta(), producto.getStockActual(), producto.isActivo() ? "SÍ" : "NO"
                 });
             }
         } catch (SQLException ex) { error("cargar los productos", ex); }
@@ -214,15 +212,15 @@ public class ExportacionFrame extends JInternalFrame {
     private void cargarVentas() {
         try {
             // Fechas.leerFecha: no corrige días que no existen (31/02) y acepta "1/3/2027" (R2-13).
-            LocalDate d = Fechas.leerFecha(txtVentasDesde.getText());
+            LocalDate desde = Fechas.leerFecha(txtVentasDesde.getText());
             LocalDate h = Fechas.leerFecha(txtVentasHasta.getText());
-            List<Venta> lista = ventaService.findByFecha(d, h, usuarioActual);
+            List<Venta> lista = ventaService.findByFecha(desde, h, usuarioActual);
             modelVentas.setRowCount(0);
-            for (Venta v : lista) {
+            for (Venta venta : lista) {
                 modelVentas.addRow(new Object[]{
-                    v.getId(), v.getNumeroVenta(), v.getFechaVenta(), v.getClienteNombre(),
-                    v.getTotalVenta(), v.getEstadoVenta(), v.getTipoVenta(),
-                    v.getUsuario().getUsername()
+                    venta.getId(), venta.getNumeroVenta(), venta.getFechaVenta(), venta.getClienteNombre(),
+                    venta.getTotalVenta(), venta.getEstadoVenta(), venta.getTipoVenta(),
+                    venta.getUsuario().getUsername()
                 });
             }
         } catch (IllegalArgumentException ex) {
@@ -240,16 +238,16 @@ public class ExportacionFrame extends JInternalFrame {
         try {
             List<CuentaCorriente> lista = cuentaCorrienteService.findConDeuda();
             modelFiados.setRowCount(0);
-            for (CuentaCorriente cc : lista) {
-                Cliente cli = cc.getCliente();
+            for (CuentaCorriente cuenta : lista) {
+                Cliente cli = cuenta.getCliente();
                 modelFiados.addRow(new Object[]{
-                    cc.getId(),
+                    cuenta.getId(),
                     cli != null ? cli.getNombreCompleto() : "S/N",
                     cli != null ? cli.getTelefono() : "",
-                    cc.getLimiteCredito(),
-                    cc.getSaldoDeuda(),
-                    cc.getFechaVencimiento() != null ? cc.getFechaVencimiento().format(DF) : "S/V",
-                    cc.isActiva() ? "ACTIVA" : "INACTIVA"
+                    cuenta.getLimiteCredito(),
+                    cuenta.getSaldoDeuda(),
+                    cuenta.getFechaVencimiento() != null ? cuenta.getFechaVencimiento().format(DF) : "S/V",
+                    cuenta.isActiva() ? "ACTIVA" : "INACTIVA"
                 });
             }
         } catch (SQLException ex) { error("cargar los fiados", ex); }
@@ -258,10 +256,10 @@ public class ExportacionFrame extends JInternalFrame {
     /**
      * Exporta a CSV la tabla de la pestaña activa, con lo que se ve en pantalla.
      * Pasos: 1) elegir la tabla según la pestaña, 2) avisar si está vacía (primero hay
-     * que cargarla), 3) pedir el destino, agregando {@code .csv} si falta, 4) armar el
+     * que cargarla), 3) pedir el destino, agregando .csv si falta, 4) armar el
      * texto con una fila de títulos y una línea por registro, 5) escribir el archivo.
      * El escapado de cada celda (comillas, comas y protección contra fórmulas de Excel)
-     * lo resuelve {@code CsvUtil}, para que todas las exportaciones del sistema sean iguales.
+     * lo resuelve CsvUtil, para que todas las exportaciones del sistema sean iguales.
      */
     private void exportarTablaActual() {
         // Exportar saca datos del sistema: exige REPORTES_EXPORTAR. Se pregunta antes del
@@ -295,10 +293,10 @@ public class ExportacionFrame extends JInternalFrame {
                     sb.append(CsvUtil.celda(table.getColumnName(i))).append(i == table.getColumnCount()-1 ? "" : String.valueOf(CsvUtil.SEPARADOR));
                 }
                 sb.append("\n");
-                for (int r = 0; r < table.getRowCount(); r++) {
-                    for (int c = 0; c < table.getColumnCount(); c++) {
-                        Object val = table.getValueAt(r, c);
-                        sb.append(CsvUtil.celda(val)).append(c == table.getColumnCount()-1 ? "" : String.valueOf(CsvUtil.SEPARADOR));
+                for (int fila = 0; fila < table.getRowCount(); fila++) {
+                    for (int columna = 0; columna < table.getColumnCount(); columna++) {
+                        Object val = table.getValueAt(fila, columna);
+                        sb.append(CsvUtil.celda(val)).append(columna == table.getColumnCount()-1 ? "" : String.valueOf(CsvUtil.SEPARADOR));
                     }
                     sb.append("\n");
                 }
@@ -313,7 +311,7 @@ public class ExportacionFrame extends JInternalFrame {
     }
 
     /** Informa un error de operación delegando en UiErrores, para que mensaje y registro (log) sean iguales en todo el sistema. */
-    private void error(String m, Exception e) {
-        UiErrores.operacion(this, m, e);
+    private void error(String mensaje, Exception e) {
+        UiErrores.operacion(this, mensaje, e);
     }
 }

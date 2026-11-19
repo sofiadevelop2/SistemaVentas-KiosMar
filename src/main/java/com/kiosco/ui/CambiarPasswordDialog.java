@@ -16,13 +16,13 @@ import javax.swing.*;
 
 /**
  * Cambio obligatorio de contraseña tras un reseteo administrativo.
- * <p>
+ *
  * Cuando un administrador resetea la contraseña de un usuario, el sistema genera una temporal y
- * marca la cuenta con {@code debe_cambiar_password}. Este diálogo es el paso que obliga a elegir una
+ * marca la cuenta con debe_cambiar_password. Este diálogo es el paso que obliga a elegir una
  * contraseña propia. Pide la actual (precargada con la temporal que se acaba de usar), la nueva y su
- * repetición; la nueva se guarda con {@link UsuarioService#cambiarPasswordPropia}, que no exige
+ * repetición; la nueva se guarda con UsuarioService.cambiarPasswordPropia, que no exige
  * permisos de administración porque la operación autoriza a quien conoce la contraseña vigente.
- * <p>
+ *
  * Se abre desde LoginFrame cuando el usuario autentica con debe_cambiar_password
  * en true, ANTES de abrir MainWindow: la idea es que nadie entre al sistema con la
  * contraseña temporal todavía activa.
@@ -55,11 +55,11 @@ public class CambiarPasswordDialog extends JDialog {
     private Usuario usuarioActualizado = null;
 
     /**
-     * @param parent               ventana de login sobre la que se centra
-     * @param usuario              quien debe cambiar su contraseña
-     * @param usuarioService       service que realiza el cambio
+     * @param parent ventana de login sobre la que se centra
+     * @param usuario quien debe cambiar su contraseña
+     * @param usuarioService service que realiza el cambio
      * @param passwordUsadaEnLogin la contraseña temporal que acaba de tipear; si no es null se
-     *                             precarga en "actual" para no pedirla dos veces
+     * precarga en "actual" para no pedirla dos veces
      */
     public CambiarPasswordDialog(Window parent, Usuario usuario, UsuarioService usuarioService,
                                  String passwordUsadaEnLogin) {
@@ -131,19 +131,19 @@ public class CambiarPasswordDialog extends JDialog {
 
     /** Etiqueta asociada a su campo (lector de pantalla + Alt+tecla). */
     private static JLabel etiqueta(String texto, JPasswordField campo, int mnemonico) {
-        JLabel l = new JLabel(texto);
-        l.setLabelFor(campo);
-        l.setDisplayedMnemonic(mnemonico);
+        JLabel etiqueta = new JLabel(texto);
+        etiqueta.setLabelFor(campo);
+        etiqueta.setDisplayedMnemonic(mnemonico);
         campo.getAccessibleContext().setAccessibleName(texto.replace(":", ""));
-        return l;
+        return etiqueta;
     }
 
     /**
      * Acción de "Cambiar y entrar".
-     * <p>
+     *
      * Pasos: 1) comprobar en pantalla que la nueva y su repetición coincidan (evita guardar una
      * contraseña mal tipeada, ya que los caracteres no se ven), 2) delegar en
-     * {@code cambiarPasswordPropia}, 3) si sale bien, guardar el usuario releído, avisar y cerrar.
+     * cambiarPasswordPropia, 3) si sale bien, guardar el usuario releído, avisar y cerrar.
      * Los errores de validación (largo, igual a la actual, actual incorrecta) se muestran en la
      * línea roja del propio diálogo y la ventana queda abierta para corregir.
      */

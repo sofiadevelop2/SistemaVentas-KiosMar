@@ -16,12 +16,12 @@ import javax.swing.SwingUtilities;
 
 /**
  * ABM de categorías de productos. La pantalla (filtros, botonera, tabla, baja, errores) la arma
- * {@link ListadoAbm}; acá solo va lo propio de las categorías: sus columnas, cómo se buscan y qué
+ * ListadoAbm; acá solo va lo propio de las categorías: sus columnas, cómo se buscan y qué
  * service se llama en cada acción.
- * <p>
- * Reglas (las aplica {@link CategoriaService}): se exige el permiso {@code CATEGORIAS_GESTION};
+ *
+ * Reglas (las aplica CategoriaService): se exige el permiso CATEGORIAS_GESTION;
  * no se desactiva una categoría con productos activos ni se elimina una con productos asociados
- * (activos o no). Alta y edición se hacen en {@link CategoriaDialog}.
+ * (activos o no). Alta y edición se hacen en CategoriaDialog.
  */
 public class CategoriasFrame extends ListadoAbm<Categoria> {
 
@@ -51,14 +51,14 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
         List<Categoria> lista = texto.isEmpty() ? categoriaService.findAll() : categoriaService.findByNombre(texto);
         // Una sola consulta trae los conteos de todas las categorías (evita una consulta por fila).
         conteos = categoriaService.contarProductosPorCategoria();
-        return lista.stream().filter(c -> mostrarInactivos || c.isActiva()).collect(Collectors.toList());
+        return lista.stream().filter(categoria -> mostrarInactivos || categoria.isActiva()).collect(Collectors.toList());
     }
 
-    @Override protected Integer id(Categoria c) { return c.getId(); }
-    @Override protected String nombre(Categoria c) { return c.getNombre(); }
-    @Override protected boolean estaActivo(Categoria c) { return c.isActiva(); }
-    @Override protected Object[] fila(Categoria c) {
-        return new Object[]{c.getNombre(), c.getDescripcion(), c.isActiva(), textoProductos(conteos.get(c.getId()))};
+    @Override protected Integer id(Categoria categoria) { return categoria.getId(); }
+    @Override protected String nombre(Categoria categoria) { return categoria.getNombre(); }
+    @Override protected boolean estaActivo(Categoria categoria) { return categoria.isActiva(); }
+    @Override protected Object[] fila(Categoria categoria) {
+        return new Object[]{categoria.getNombre(), categoria.getDescripcion(), categoria.isActiva(), textoProductos(conteos.get(categoria.getId()))};
     }
 
     @Override
@@ -88,9 +88,9 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
         if (dialog.isConfirmed()) categoriaService.save(dialog.getCategoria(), usuarioActual);
     }
 
-    @Override protected void desactivar(Categoria c) throws SQLException { categoriaService.cambiarEstado(c.getId(), false, usuarioActual); }
-    @Override protected void reactivar(Categoria c) throws SQLException { categoriaService.cambiarEstado(c.getId(), true, usuarioActual); }
-    @Override protected void eliminar(Categoria c) throws SQLException { categoriaService.delete(c.getId(), usuarioActual); }
+    @Override protected void desactivar(Categoria categoria) throws SQLException { categoriaService.cambiarEstado(categoria.getId(), false, usuarioActual); }
+    @Override protected void reactivar(Categoria categoria) throws SQLException { categoriaService.cambiarEstado(categoria.getId(), true, usuarioActual); }
+    @Override protected void eliminar(Categoria categoria) throws SQLException { categoriaService.delete(categoria.getId(), usuarioActual); }
 
     /**
      * Texto de la columna "Productos": activos y, si los hay, inactivos. Se muestran ambos porque

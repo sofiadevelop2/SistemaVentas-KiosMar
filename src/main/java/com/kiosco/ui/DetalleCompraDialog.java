@@ -31,18 +31,16 @@ import javax.swing.table.DefaultTableModel;
 /**
  * Ventana emergente (diálogo) que muestra el detalle de una compra hecha a un
  * proveedor. Es de solo lectura: no permite modificar nada.
- * <ul>
- *   <li>Cabecera: proveedor, número de factura, fecha y el estado como badge de color.</li>
- *   <li>Productos: un renglón por producto comprado, con cantidad, costo unitario y subtotal.</li>
- *   <li>Pagos: cada pago con fecha, forma, monto y referencia (el inicial y los que se
- *       registraron después en Cuentas a Pagar), y debajo, en el mismo recuadro, el saldo
- *       pendiente y el total, igual que en el Detalle de Venta.
- *       Así se entiende una compra "Mixto" o una que quedó en parte "A cuenta".</li>
- *   <li>Se cierra con la X de la ventana.</li>
- * </ul>
- * Se abre desde {@code HistorialComprasFrame} y {@code MovimientosStockFrame}. Es "modal":
+ * - Cabecera: proveedor, número de factura, fecha y el estado como badge de color.
+ * - Productos: un renglón por producto comprado, con cantidad, costo unitario y subtotal.
+ * - Pagos: cada pago con fecha, forma, monto y referencia (el inicial y los que se
+ *   registraron después en Cuentas a Pagar), y debajo, en el mismo recuadro, el saldo
+ *   pendiente y el total, igual que en el Detalle de Venta.
+ *   Así se entiende una compra "Mixto" o una que quedó en parte "A cuenta".
+ * - Se cierra con la X de la ventana.
+ * Se abre desde HistorialComprasFrame y MovimientosStockFrame. Es "modal":
  * mientras está abierta bloquea la ventana de atrás. Los ítems se piden a
- * {@code CompraService} y los pagos a {@code CuentaPagarService}; si una lectura falla, se
+ * CompraService y los pagos a CuentaPagarService; si una lectura falla, se
  * avisa con un mensaje y esa tabla queda vacía. No exige un permiso propio: lo controla la
  * pantalla que la abre.
  */
@@ -57,7 +55,7 @@ public class DetalleCompraDialog extends JDialog {
     private final Compra compra;
     private final CompraService compraService = new CompraService();
     private final CuentaPagarService cuentaPagarService = new CuentaPagarService();
-    /** Tabla de productos; sus datos viven en {@code model}. */
+    /** Tabla de productos; sus datos viven en model. */
     private JTable table;
     private DefaultTableModel model;
     /** Tabla de pagos de la compra. */
@@ -66,7 +64,7 @@ public class DetalleCompraDialog extends JDialog {
 
     /**
      * Arma y deja lista la ventana (todavía no la muestra: quien la crea llama a
-     * {@code setVisible(true)}).
+     * setVisible(true)).
      *
      * @param parent ventana sobre la que se centra y a la que bloquea mientras está abierta
      * @param compra compra a mostrar; se usan sus datos de cabecera y su id para buscar ítems y pagos
@@ -107,7 +105,7 @@ public class DetalleCompraDialog extends JDialog {
 
         // --- PRODUCTOS ---
         model = new DefaultTableModel(new String[]{"Producto", "Cantidad", "Costo Unit.", "Subtotal"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
         table = new JTable(model);
         table.getTableHeader().setBackground(Theme.COOL_CREAM); // títulos de columna en crema, como el carrito
@@ -120,7 +118,7 @@ public class DetalleCompraDialog extends JDialog {
 
         // --- PAGOS ---
         modelPagos = new DefaultTableModel(new String[]{"Fecha", "Forma", "Monto", "Referencia"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
         tablePagos = new JTable(modelPagos);
         tablePagos.getColumnModel().getColumn(2).setCellRenderer(moneda());
@@ -138,10 +136,10 @@ public class DetalleCompraDialog extends JDialog {
         add(centro, BorderLayout.CENTER);
     }
 
-    /** "<b>Rótulo:</b> valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
+    /** "Rótulo: valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
     private static String dato(String rotulo, String valor) {
-        String v = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-        return "<b>" + rotulo + ":</b> " + v;
+        String valorSeguro = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return "<b>" + rotulo + ":</b> " + valorSeguro;
     }
 
     /** Dato de la cabecera; "-" si viene nulo o vacío (p. ej. una compra sin número de factura). */
@@ -164,10 +162,10 @@ public class DetalleCompraDialog extends JDialog {
         try {
             List<CompraDetalle> detalles = compraService.getDetallesDeCompra(compra.getId());
             model.setRowCount(0);
-            for (CompraDetalle d : detalles) {
+            for (CompraDetalle detalle : detalles) {
                 // Nombre a mostrar: el del producto; si no está cargado, su id.
-                String nombreProducto = d.getProducto() != null ? d.getProducto().getNombre() : "ID: " + d.getProductoId();
-                model.addRow(new Object[]{nombreProducto, d.getCantidad(), d.getPrecioUnitario(), d.getSubtotal()});
+                String nombreProducto = detalle.getProducto() != null ? detalle.getProducto().getNombre() : "ID: " + detalle.getProductoId();
+                model.addRow(new Object[]{nombreProducto, detalle.getCantidad(), detalle.getPrecioUnitario(), detalle.getSubtotal()});
             }
         } catch (Exception e) {
             UiErrores.carga(this, "el detalle de la compra", e);
@@ -181,12 +179,12 @@ public class DetalleCompraDialog extends JDialog {
         try {
             List<CompraPago> pagos = cuentaPagarService.getPagosDeCompra(compra.getId());
             modelPagos.setRowCount(0);
-            for (CompraPago p : pagos) {
+            for (CompraPago pago : pagos) {
                 modelPagos.addRow(new Object[]{
-                    p.getFechaPago() != null ? p.getFechaPago().format(DTF) : "-",
-                    FormaPago.etiqueta(p.getFormaPago()),
-                    p.getMonto(),
-                    p.getReferencia() != null ? p.getReferencia() : ""
+                    pago.getFechaPago() != null ? pago.getFechaPago().format(DTF) : "-",
+                    FormaPago.etiqueta(pago.getFormaPago()),
+                    pago.getMonto(),
+                    pago.getReferencia() != null ? pago.getReferencia() : ""
                 });
             }
         } catch (Exception e) {
@@ -195,8 +193,8 @@ public class DetalleCompraDialog extends JDialog {
         // "Referencia" (dato opcional del pago) se oculta si ningún pago la tiene: vacía confunde.
         boolean hayReferencia = false;
         for (int i = 0; i < modelPagos.getRowCount(); i++) {
-            Object r = modelPagos.getValueAt(i, 3);
-            if (r != null && !r.toString().isBlank()) hayReferencia = true;
+            Object referencia = modelPagos.getValueAt(i, 3);
+            if (referencia != null && !referencia.toString().isBlank()) hayReferencia = true;
         }
         if (!hayReferencia && tablePagos.getColumnCount() == 4) {
             tablePagos.removeColumn(tablePagos.getColumnModel().getColumn(3));

@@ -51,15 +51,13 @@ import javax.swing.table.TableColumn;
 /**
  * Pantalla de historial de compras a proveedores (las compras de mercadería que hace
  * el kiosco). Es una ventana interna del escritorio de la aplicación.
- * <ul>
- *   <li>Lista las compras de un rango de fechas (por defecto, el último mes).</li>
- *   <li>Permite filtrar por texto (ID, proveedor, factura o estado) y por estado
- *       (Pagada / Pago parcial / Sin pagos / Cancelada).</li>
- *   <li>"Ver Detalle" (o doble clic en una fila) abre {@code DetalleCompraDialog}.</li>
- *   <li>"Anular Compra" cancela la compra y descuenta del stock lo que había ingresado.</li>
- * </ul>
- * Colabora con {@code CompraService}, que valida los permisos: el menú muestra esta
- * pantalla con {@code COMPRAS_HISTORIAL}, y anular exige además {@code COMPRAS_ANULAR}.
+ * - Lista las compras de un rango de fechas (por defecto, el último mes).
+ * - Permite filtrar por texto (ID, proveedor, factura o estado) y por estado
+ *   (Pagada / Pago parcial / Sin pagos / Cancelada).
+ * - "Ver Detalle" (o doble clic en una fila) abre DetalleCompraDialog.
+ * - "Anular Compra" cancela la compra y descuenta del stock lo que había ingresado.
+ * Colabora con CompraService, que valida los permisos: el menú muestra esta
+ * pantalla con COMPRAS_HISTORIAL, y anular exige además COMPRAS_ANULAR.
  * Cada compra tiene un solo Estado, con su color: Pagada (verde), Pago parcial (ámbar), Sin pagos
  * (rojo) y Cancelada (gris). Pago parcial y Sin pagos son las que aparecen en Cuentas a Pagar.
  */
@@ -85,7 +83,7 @@ public class HistorialComprasFrame extends JInternalFrame {
     // Columnas del modelo que pinta el renderer (la 0 es el id oculto).
     private static final int COL_SALDO = 6;
     private static final int COL_ESTADO = 7;
-    /** Tabla visual de compras; sus datos viven en {@code tableModel}. */
+    /** Tabla visual de compras; sus datos viven en tableModel. */
     private JTable tbl;
     /** Datos de la tabla, uno por compra mostrada. La columna ID (0) está oculta pero se usa para identificar la selección. */
     private DefaultTableModel tableModel;
@@ -146,7 +144,7 @@ public class HistorialComprasFrame extends JInternalFrame {
             "Todos", Compra.PAGO_PAGADA, Compra.PAGO_PARCIAL, Compra.PAGO_SIN_PAGOS, Compra.PAGO_CANCELADA});
     }
 
-    /** Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por {@link FilaCompraRenderer}. */
+    /** Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por FilaCompraRenderer. */
     private void crearTabla() {
         // Configuración de la tabla.
         tableModel = new DefaultTableModel() {
@@ -193,7 +191,7 @@ public class HistorialComprasFrame extends JInternalFrame {
     private class FilaCompraRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasF, int row, int col) {
-            Component c = super.getTableCellRendererComponent(table, value, isSel, hasF, row, col);
+            Component componente = super.getTableCellRendererComponent(table, value, isSel, hasF, row, col);
             // Importes como moneda y a la derecha ("$236.257,00", no "236257.00").
             if (value instanceof BigDecimal) {
                 setText(Formato.moneda((BigDecimal) value));
@@ -201,23 +199,23 @@ public class HistorialComprasFrame extends JInternalFrame {
             } else {
                 setHorizontalAlignment(SwingConstants.LEFT);
             }
-            int m = table.convertRowIndexToModel(row);
-            String estado = String.valueOf(tableModel.getValueAt(m, COL_ESTADO));
+            int filaModelo = table.convertRowIndexToModel(row);
+            String estado = String.valueOf(tableModel.getValueAt(filaModelo, COL_ESTADO));
             int colModelo = table.convertColumnIndexToModel(col);
             if (!isSel) {
-                c.setBackground(Theme.ROW_BACKGROUND);
+                componente.setBackground(Theme.ROW_BACKGROUND);
                 if (Compra.PAGO_CANCELADA.equals(estado)) {
-                    c.setForeground(Theme.TEXT_INACTIVE);
+                    componente.setForeground(Theme.TEXT_INACTIVE);
                 } else if (colModelo == COL_ESTADO) {
-                    c.setForeground(colorDeEstado(estado));
+                    componente.setForeground(colorDeEstado(estado));
                 } else if (colModelo == COL_SALDO && value instanceof BigDecimal
                         && ((BigDecimal) value).signum() > 0) {
-                    c.setForeground(Theme.TEXT_DANGER);
+                    componente.setForeground(Theme.TEXT_DANGER);
                 } else {
-                    c.setForeground(Theme.TEXT_PRIMARY);
+                    componente.setForeground(Theme.TEXT_PRIMARY);
                 }
             }
-            return c;
+            return componente;
         }
     }
 
@@ -298,14 +296,12 @@ private void cargarDatos() {
     /**
      * Consulta las compras del rango de fechas (en SQL) y luego filtra en memoria
      * por texto (ID, proveedor, factura o estado) y por el estado elegido en el combo.
-     * <ul>
-     *   <li>El rango va desde las 00:00 de la fecha inicial hasta las 23:59:59 de la final,
-     *       para incluir todo el último día.</li>
-     *   <li>El texto no distingue mayúsculas de minúsculas.</li>
-     *   <li>El estado elegido coincide si es el estado logístico o el de pago de la compra.</li>
-     *   <li>Sin permiso de historial, el service rechaza la consulta y se avisa al usuario.</li>
-     * </ul>
-     * El resultado queda en {@code compras} y se vuelca a la tabla con {@code mostrarEnTabla}.
+     * - El rango va desde las 00:00 de la fecha inicial hasta las 23:59:59 de la final,
+     *   para incluir todo el último día.
+     * - El texto no distingue mayúsculas de minúsculas.
+     * - El estado elegido coincide si es el estado logístico o el de pago de la compra.
+     * - Sin permiso de historial, el service rechaza la consulta y se avisa al usuario.
+     * El resultado queda en compras y se vuelca a la tabla con mostrarEnTabla.
      */
     private void buscarCompras(ActionEvent e) {
         try {
@@ -318,21 +314,21 @@ private void cargarDatos() {
 
             String texto = txtBusquedaGeneral.getText().trim().toLowerCase();
 
-            for (Compra c : todas) {
+            for (Compra compra : todas) {
                 // Filtro por texto.
                 boolean coincideTexto = texto.isEmpty() ||
-                    String.valueOf(c.getId()).contains(texto) ||
-                    (c.getProveedor() != null && c.getProveedor().getNombre().toLowerCase().contains(texto)) ||
-                    (c.getNumeroFactura() != null && c.getNumeroFactura().toLowerCase().contains(texto)) ||
-                    c.getEstadoPago().toLowerCase().contains(texto);
+                    String.valueOf(compra.getId()).contains(texto) ||
+                    (compra.getProveedor() != null && compra.getProveedor().getNombre().toLowerCase().contains(texto)) ||
+                    (compra.getNumeroFactura() != null && compra.getNumeroFactura().toLowerCase().contains(texto)) ||
+                    compra.getEstadoPago().toLowerCase().contains(texto);
 
                 // Filtro por estado (combo).
                 String estadoSel = (String) cmbEstadoFiltro.getSelectedItem();
                 boolean coincideEstado = estadoSel == null || "Todos".equals(estadoSel)
-                    || estadoSel.equalsIgnoreCase(c.getEstadoPago());
+                    || estadoSel.equalsIgnoreCase(compra.getEstadoPago());
 
                 if (coincideTexto && coincideEstado) {
-                    filtradas.add(c);
+                    filtradas.add(compra);
                 }
             }
             compras = filtradas; // "Ver Detalle" y "Anular" buscan sobre lo mostrado
@@ -360,11 +356,11 @@ private void cargarDatos() {
      * Permite deshacer una compra mal cargada. El service revierte el stock, exige
      * el permiso COMPRAS_ANULAR y deja constancia en la auditoría. La compra no se
      * borra: queda con estado CANCELADA para conservar el rastro.
-     * <p>
+     *
      * Pasos: 1) tomar la compra elegida en la tabla, 2) pedir confirmación explicando
-     * el efecto sobre el stock, 3) llamar a {@code CompraService.cancelarCompra},
+     * el efecto sobre el stock, 3) llamar a CompraService.cancelarCompra,
      * 4) recargar la lista. El service rechaza anular una compra ya cancelada o ya pagada;
-     * esos casos se muestran como advertencia, no como falla del sistema.</p>
+     * esos casos se muestran como advertencia, no como falla del sistema.
      */
     private void anularSeleccionada(ActionEvent e) {
         int row = tbl.getSelectedRow();
@@ -376,7 +372,7 @@ private void cargarDatos() {
         // El id sale de la columna oculta; con él se busca la compra completa en la lista cargada.
         Integer id = (Integer) tbl.getValueAt(row, 0);
         Compra compra = compras.stream()
-                .filter(c -> c.getId().equals(id))
+                .filter(cadaCompra -> cadaCompra.getId().equals(id))
                 .findFirst().orElse(null);
         if (compra == null) return;
 
@@ -402,10 +398,10 @@ private void cargarDatos() {
           + "</body></html>";
 
         Object[] opciones = { "Volver", "Anular compra" };
-        int r = JOptionPane.showOptionDialog(this, mensaje, "Anular compra",
+        int respuesta = JOptionPane.showOptionDialog(this, mensaje, "Anular compra",
             JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
             null, opciones, opciones[0]);
-        if (r != 1) return;   // cerrar con X o Escape (-1) también cae acá
+        if (respuesta != 1) return;   // cerrar con X o Escape (-1) también cae acá
 
         try {
             BigDecimal pagado = compraService.cancelarCompra(id, usuarioActual);
@@ -426,7 +422,7 @@ private void cargarDatos() {
 
     /**
      * Abre el diálogo de detalle de la compra seleccionada (botón Ver Detalle o doble
-     * clic). Si no hay fila elegida, avisa. Recibe {@code null} cuando lo invoca el doble clic.
+     * clic). Si no hay fila elegida, avisa. Recibe null cuando lo invoca el doble clic.
      */
     private void verDetalleSeleccionado(ActionEvent e) {
         int row = tbl.getSelectedRow();
@@ -438,7 +434,7 @@ private void cargarDatos() {
         Integer id = (Integer) tbl.getValueAt(row, 0);
         // Se busca la compra completa en la lista cargada.
         Compra compraSeleccionada = compras.stream()
-                .filter(c -> c.getId().equals(id))
+                .filter(compra -> compra.getId().equals(id))
                 .findFirst()
                 .orElse(null);
         
@@ -456,17 +452,17 @@ private void cargarDatos() {
     private void mostrarEnTabla(List<Compra> list) {
         tableModel.setRowCount(0);
 
-        for (Compra c : list) {
+        for (Compra compra : list) {
             tableModel.addRow(new Object[]{
-                c.getId(),
-                c.getFechaCompra() != null ? c.getFechaCompra().format(DF) : "",
-                c.getNombreProveedor(),
-                c.getNumeroFactura(),
+                compra.getId(),
+                compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "",
+                compra.getNombreProveedor(),
+                compra.getNumeroFactura(),
                 // Texto para el usuario ("Transferencia / QR"), no el código guardado.
-                c.getFormaPago() != null ? FormaPago.etiqueta(c.getFormaPago()) : "",
-                c.getTotalCompra(),
-                c.getSaldoPendienteOCero(),
-                c.getEstadoPago()
+                compra.getFormaPago() != null ? FormaPago.etiqueta(compra.getFormaPago()) : "",
+                compra.getTotalCompra(),
+                compra.getSaldoPendienteOCero(),
+                compra.getEstadoPago()
             });
         }
     }

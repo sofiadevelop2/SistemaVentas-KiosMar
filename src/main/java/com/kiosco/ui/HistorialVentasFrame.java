@@ -52,18 +52,16 @@ import javax.swing.table.TableColumn;
 
 /**
  * Pantalla de historial de ventas. Es una ventana interna del escritorio de la aplicación
- * que se abre desde el menú con el permiso {@code VENTAS_HISTORIAL}.
- * <ul>
- *   <li>Lista las ventas de un rango de fechas (por defecto, el último mes) y
- *       permite buscar por texto en varias columnas.</li>
- *   <li>"Anular" (permiso {@code VENTAS_ANULAR}): pide motivo y confirmación, anula la
- *       venta y deja constancia en la auditoría.</li>
- *   <li>"Ver Detalle / Devolver" (permiso {@code DEVOLVER_VENTAS}): abre
- *       {@code DetalleVentaDialog}, donde se devuelven ítems.</li>
- *   <li>"Ver Ticket": muestra el comprobante de la venta en texto.</li>
- * </ul>
- * Colabora con {@code VentaService} (consulta, anulación con su registro en la auditoría, y
- * ticket) y {@code UsuarioService} (permisos). Los botones sobre una
+ * que se abre desde el menú con el permiso VENTAS_HISTORIAL.
+ * - Lista las ventas de un rango de fechas (por defecto, el último mes) y
+ *   permite buscar por texto en varias columnas.
+ * - "Anular" (permiso VENTAS_ANULAR): pide motivo y confirmación, anula la
+ *   venta y deja constancia en la auditoría.
+ * - "Ver Detalle / Devolver" (permiso DEVOLVER_VENTAS): abre
+ *   DetalleVentaDialog, donde se devuelven ítems.
+ * - "Ver Ticket": muestra el comprobante de la venta en texto.
+ * Colabora con VentaService (consulta, anulación con su registro en la auditoría, y
+ * ticket) y UsuarioService (permisos). Los botones sobre una
  * fila se habilitan solo cuando hay una venta seleccionada; el permiso se vuelve a
  * verificar al apretar el botón y también lo exige el service.
  */
@@ -90,7 +88,7 @@ public class HistorialVentasFrame extends JInternalFrame {
     private JButton btnAnular;
     private JButton btnDetalle;
     private JButton btnTicket;
-    /** Tabla visual de ventas; sus datos viven en {@code modelVentas}. */
+    /** Tabla visual de ventas; sus datos viven en modelVentas. */
     private JTable tblVentas;
     /** Datos de la tabla; la columna ID (0) está oculta pero se usa para identificar la venta elegida. */
     private DefaultTableModel modelVentas;
@@ -226,7 +224,7 @@ public class HistorialVentasFrame extends JInternalFrame {
 
     /**
      * Muestra el ticket (comprobante en texto) de la venta seleccionada en una vista previa.
-     * El texto lo arma {@code VentaService} leyendo la venta, sus ítems y sus pagos de la
+     * El texto lo arma VentaService leyendo la venta, sus ítems y sus pagos de la
      * base; esta pantalla solo lo muestra. Si falla la lectura, informa el error.
      */
     private void verTicketSeleccionado() {
@@ -252,7 +250,7 @@ public class HistorialVentasFrame extends JInternalFrame {
 
     /**
      * Abre el diálogo de detalle y devolución de la venta seleccionada (requiere el
-     * permiso {@code DEVOLVER_VENTAS}). Al cerrarse el diálogo recarga la lista, porque
+     * permiso DEVOLVER_VENTAS). Al cerrarse el diálogo recarga la lista, porque
      * una devolución cambia el total de la venta.
      */
     private void verDetalleSeleccionado() {
@@ -268,12 +266,12 @@ public class HistorialVentasFrame extends JInternalFrame {
         int modelRow = tblVentas.convertRowIndexToModel(row);
 
         // La venta elegida, de las que ya trajo la búsqueda (el detalle lo carga el service).
-        Venta v = ventaConId((Integer) modelVentas.getValueAt(modelRow, 0));
-        if (v == null) return;
+        Venta venta = ventaConId((Integer) modelVentas.getValueAt(modelRow, 0));
+        if (venta == null) return;
 
         Window w = SwingUtilities.getWindowAncestor(this);
         Frame owner = (w instanceof Frame) ? (Frame) w : null;
-        DetalleVentaDialog dialog = new DetalleVentaDialog(owner, v, usuarioActual, ventaService);
+        DetalleVentaDialog dialog = new DetalleVentaDialog(owner, venta, usuarioActual, ventaService);
         dialog.setVisible(true);
 
         // Se refresca por si hubo devoluciones (cambian el total de la venta).
@@ -306,7 +304,7 @@ public class HistorialVentasFrame extends JInternalFrame {
     static String formaPagoParaMostrar(List<VentaPago> pagos) {
         if (pagos == null || pagos.isEmpty()) return "-";
         Set<String> formas = new LinkedHashSet<>();
-        for (VentaPago vp : pagos) if (vp.getFormaPago() != null) formas.add(vp.getFormaPago());
+        for (VentaPago pago : pagos) if (pago.getFormaPago() != null) formas.add(pago.getFormaPago());
         if (formas.isEmpty()) return "-";
         // Texto para el usuario ("Fiado", no el código CUENTA_CORRIENTE que se guarda).
         return formas.size() > 1 ? FormaPago.etiqueta(FormaPago.MIXTO) : FormaPago.etiqueta(formas.iterator().next());
@@ -314,8 +312,8 @@ public class HistorialVentasFrame extends JInternalFrame {
 
     /** Oculta una columna del JTable manteniéndola accesible en el modelo. */
     private void ocultarColumna(JTable tabla, int col) {
-        TableColumn c = tabla.getColumnModel().getColumn(col);
-        c.setMinWidth(0); c.setMaxWidth(0); c.setPreferredWidth(0); c.setWidth(0);
+        TableColumn columna = tabla.getColumnModel().getColumn(col);
+        columna.setMinWidth(0); columna.setMaxWidth(0); columna.setPreferredWidth(0); columna.setWidth(0);
     }
 
     /** La venta mostrada con ese id, o null si ya no está en la tabla. */
@@ -344,35 +342,35 @@ public class HistorialVentasFrame extends JInternalFrame {
 
 
         // Cada dato se valida contra nulos para mostrar un valor por defecto en vez de fallar.
-        for (Venta v : ventas) {
-            if (v == null) continue; // se omiten ventas nulas
+        for (Venta venta : ventas) {
+            if (venta == null) continue; // se omiten ventas nulas
 
             // Fecha
-            String fechaStr = (v.getFechaVenta() != null) ? v.getFechaVenta().format(fmt) : "Sin Fecha";
+            String fechaStr = (venta.getFechaVenta() != null) ? venta.getFechaVenta().format(fmt) : "Sin Fecha";
             
             // Usuario (puede ser null si se borró el usuario)
             String usuarioStr = "Desconocido";
-            if (v.getUsuario() != null && v.getUsuario().getNombreCompleto() != null) {
-                usuarioStr = v.getUsuario().getNombreCompleto();
+            if (venta.getUsuario() != null && venta.getUsuario().getNombreCompleto() != null) {
+                usuarioStr = venta.getUsuario().getNombreCompleto();
             }
 
             // Cliente (sin nombre se muestra como Consumidor Final)
             String clienteStr = "Consumidor Final";
-            if (v.getClienteNombre() != null) {
-                clienteStr = v.getClienteNombre();
+            if (venta.getClienteNombre() != null) {
+                clienteStr = venta.getClienteNombre();
             }
 
             // Total
-            String totalStr = Formato.moneda(v.getTotalVenta());
+            String totalStr = Formato.moneda(venta.getTotalVenta());
 
             modelVentas.addRow(new Object[]{
-                v.getId(),
-                v.getNumeroVenta() != null ? v.getNumeroVenta() : "-",
+                venta.getId(),
+                venta.getNumeroVenta() != null ? venta.getNumeroVenta() : "-",
                 fechaStr,
                 clienteStr,
                 totalStr,
-                EstadoVenta.etiqueta(v.getEstadoVenta()), // "Vigente" / "Anulada"
-                formaPagoParaMostrar(pagosPorVenta.get(v.getId())),
+                EstadoVenta.etiqueta(venta.getEstadoVenta()), // "Vigente" / "Anulada"
+                formaPagoParaMostrar(pagosPorVenta.get(venta.getId())),
                 usuarioStr
             });
         }
@@ -393,9 +391,9 @@ public class HistorialVentasFrame extends JInternalFrame {
      * el texto de búsqueda general (número, cliente, total, estado, forma de pago o usuario).
      * El texto no distingue mayúsculas de minúsculas. Si el usuario no tiene permiso de
      * historial, el service rechaza la consulta y se muestra el aviso correspondiente.
-     * <p>
+     *
      * La consulta, el filtrado y la lectura de pagos corren en segundo plano
-     * ({@link com.kiosco.ui.soporte.TareaEnSegundoPlano}): con un año de ventas la ventana sigue
+     * (com.kiosco.ui.soporte.TareaEnSegundoPlano): con un año de ventas la ventana sigue
      * respondiendo. Los filtros se leen antes, en la pantalla.
      */
     private void buscarVentas() {
@@ -416,9 +414,9 @@ public class HistorialVentasFrame extends JInternalFrame {
                 }
                 return new ResultadoBusqueda(delRango, pagos); // sin filtrar: el texto se aplica en memoria
             },
-            r -> {
-                ventasDelRango = r.ventas;
-                pagosDelRango = r.pagos;
+            resultado -> {
+                ventasDelRango = resultado.ventas;
+                pagosDelRango = resultado.pagos;
                 filtrarEnMemoria(); // aplica el texto actual sobre lo traído
             });
     }
@@ -431,15 +429,15 @@ public class HistorialVentasFrame extends JInternalFrame {
     static List<Venta> filtrar(List<Venta> todas, Map<Integer, List<VentaPago>> pagos, String busquedaLower) {
         if (busquedaLower.isEmpty()) return todas;
         List<Venta> filtradas = new ArrayList<>();
-        for (Venta v : todas) {
-            String pago = formaPagoParaMostrar(pagos.get(v.getId())).toLowerCase();
-            if ((v.getNumeroVenta() != null && v.getNumeroVenta().toLowerCase().contains(busquedaLower)) ||
-                (v.getClienteNombre() != null && v.getClienteNombre().toLowerCase().contains(busquedaLower)) ||
-                (v.getTotalVenta() != null && Formato.moneda(v.getTotalVenta()).contains(busquedaLower)) ||
-                EstadoVenta.etiqueta(v.getEstadoVenta()).toLowerCase().contains(busquedaLower) ||
+        for (Venta venta : todas) {
+            String pago = formaPagoParaMostrar(pagos.get(venta.getId())).toLowerCase();
+            if ((venta.getNumeroVenta() != null && venta.getNumeroVenta().toLowerCase().contains(busquedaLower)) ||
+                (venta.getClienteNombre() != null && venta.getClienteNombre().toLowerCase().contains(busquedaLower)) ||
+                (venta.getTotalVenta() != null && Formato.moneda(venta.getTotalVenta()).contains(busquedaLower)) ||
+                EstadoVenta.etiqueta(venta.getEstadoVenta()).toLowerCase().contains(busquedaLower) ||
                 pago.contains(busquedaLower) ||
-                (v.getUsuario() != null && v.getUsuario().getNombreCompleto().toLowerCase().contains(busquedaLower))) {
-                filtradas.add(v);
+                (venta.getUsuario() != null && venta.getUsuario().getNombreCompleto().toLowerCase().contains(busquedaLower))) {
+                filtradas.add(venta);
             }
         }
         return filtradas;
@@ -455,11 +453,12 @@ public class HistorialVentasFrame extends JInternalFrame {
     }
 
     /**
-     * Anula la venta seleccionada (requiere el permiso {@code VENTAS_ANULAR}).
-     * <p>Pasos: 1) verificar permiso y selección, 2) rechazar si ya está anulada,
-     * 3) pedir el motivo, 4) pedir confirmación, 5) llamar a {@code VentaService.anularVenta},
+     * Anula la venta seleccionada (requiere el permiso VENTAS_ANULAR).
+     *
+     * Pasos: 1) verificar permiso y selección, 2) rechazar si ya está anulada,
+     * 3) pedir el motivo, 4) pedir confirmación, 5) llamar a VentaService.anularVenta,
      * que también deja la anulación en la auditoría (en la misma transacción), y 6) recargar
-     * la lista.</p>
+     * la lista.
      * El service es quien aplica las reglas de fondo: repone el stock, revierte el dinero
      * (caja o deuda del cliente) y solo permite anular ventas de un turno de caja abierto
      * y sin ítems devueltos. Si alguna regla falla, se muestra el motivo y la venta queda igual.

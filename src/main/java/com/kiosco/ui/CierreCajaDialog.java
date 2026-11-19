@@ -25,22 +25,20 @@ import javax.swing.event.DocumentListener;
  * Diálogo modal de cierre de caja con arqueo. El arqueo es el control de fin de turno: se cuenta
  * el efectivo que hay físicamente en el cajón y se compara con el efectivo que el sistema espera
  * (apertura + ventas en efectivo + ingresos manuales - egresos).
- * <p>
+ *
  * Qué ve el usuario: el resumen del turno activo (el mismo panel que "Ver Detalles" del historial de
  * caja), un campo para el monto físico contado, la diferencia calculada en vivo (verde si sobra,
  * rojo si falta) y un campo de observaciones. Acciones: "Cerrar Turno" (Alt+T o Enter en el monto)
  * y "Cancelar" (Alt+C).
- * <p>
+ *
  * Reglas:
- * <ul>
- *   <li>El monto contado es obligatorio y no puede ser negativo (puede ser $0).</li>
- *   <li>Cerrar con sobrante o faltante está permitido: antes de cerrar se muestra el importe y se
- *       pide confirmación; la diferencia queda registrada en el turno.</li>
- *   <li>El permiso {@code CAJA_APERTURA_CIERRE}, los decimales y el máximo los verifica
- *       {@code CajaService.cerrarCaja}, que cierra el turno y guarda el movimiento de cierre en una
- *       sola transacción.</li>
- * </ul>
- * Quien lo invoca (ControlCajaPanel) consulta {@link #isTurnoCerrado()} para saber si se concretó
+ * - El monto contado es obligatorio y no puede ser negativo (puede ser $0).
+ * - Cerrar con sobrante o faltante está permitido: antes de cerrar se muestra el importe y se
+ *   pide confirmación; la diferencia queda registrada en el turno.
+ * - El permiso CAJA_APERTURA_CIERRE, los decimales y el máximo los verifica
+ *   CajaService.cerrarCaja, que cierra el turno y guarda el movimiento de cierre en una
+ *   sola transacción.
+ * Quien lo invoca (ControlCajaPanel) consulta isTurnoCerrado() para saber si se concretó
  * el cierre y refrescar la pantalla.
  */
 public class CierreCajaDialog extends JDialog {
@@ -72,7 +70,7 @@ public class CierreCajaDialog extends JDialog {
      * panel de caja y se aprieta "Cerrar Caja" puede haber entrado una venta).
      * Si no hay turno activo o la consulta falla, el esperado queda en cero.
      *
-     * @param parent  ventana sobre la que se centra
+     * @param parent ventana sobre la que se centra
      * @param usuario quien cierra el turno; sus permisos los verifica el service al confirmar
      */
     public CierreCajaDialog(Frame parent, Usuario usuario) {
@@ -218,7 +216,7 @@ public class CierreCajaDialog extends JDialog {
 
     /**
      * Calcula y muestra la diferencia entre lo contado y lo esperado.
-     * <p>
+     *
      * Diferencia = contado - esperado: positiva es sobrante (hay más plata de la esperada), negativa
      * es faltante. Usa BigDecimal, el tipo exacto para dinero. Con el campo vacío o con un número
      * incompleto deja el recuadro en blanco.
@@ -280,12 +278,12 @@ public class CierreCajaDialog extends JDialog {
     
     /**
      * Acción de "Cerrar Turno".
-     * <p>
+     *
      * Pasos: 1) validar que haya un monto y que no sea negativo, 2) calcular la diferencia contra el
      * esperado, 3) pedir confirmación indicando si hay sobrante, faltante o si cuadra exacto,
-     * 4) si confirma, {@code CajaService.cerrarCaja} verifica el permiso, cierra el turno y audita,
+     * 4) si confirma, CajaService.cerrarCaja verifica el permiso, cierra el turno y audita,
      * 5) avisar el resultado y cerrar el diálogo.
-     * <p>
+     *
      * Sin permiso se informa como tal (no como falla del sistema); si falla la base, el service ya
      * deshizo todo (rollback) y se muestra el error.
      */
