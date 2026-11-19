@@ -244,6 +244,9 @@ corren desde la raiz del proyecto, con el `.jar` ya compilado:
 java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.CargarDatosDemo
 ```
 
+Con `--hasta-ayer` carga el mes hasta ayer, con todas las cajas cerradas y nada de hoy: es la
+base para la demo en vivo de `docs/GUION-DEMO.md`.
+
 ## Pruebas
 
 `mvn test` corre 410 tests en 66 clases contra una base H2 en memoria

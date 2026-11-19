@@ -63,6 +63,8 @@ import java.util.Random;
  * Cómo correrla (desde la raíz del proyecto, con el .jar ya compilado):
  *   java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar ^
  *        com.kiosco.herramientas.CargarDatosDemo
+ * Con --hasta-ayer carga la historia hasta ayer, con todas las cajas cerradas y nada de hoy:
+ * es la base para la demo en vivo (docs/GUION-DEMO.md), que abre la caja de hoy desde cero.
  * Los usuarios que crea (una encargada y nueve vendedores) entran con la contraseña
  * PASSWORD_VENDEDORES; como todo usuario nuevo, en su primer ingreso deben cambiarla.
  */
@@ -74,6 +76,9 @@ public final class CargarDatosDemo {
     private static final int DIAS = 30;
     static final String PASSWORD_VENDEDORES = "Kiosco.Demo26";
     private static final BigDecimal APERTURA = new BigDecimal("20000.00");
+
+    /** Si es false (opción --hasta-ayer), hoy no se abre la caja ni se vende: queda para la demo. */
+    private boolean conVentasDeHoy = true;
 
     /** Semilla fija: dos corridas sobre bases vacías dan los mismos datos. */
     private final Random rnd = new Random(2026);
@@ -111,7 +116,9 @@ public final class CargarDatosDemo {
         System.setOut(new PrintStream(System.out, true, StandardCharsets.UTF_8));
         System.setErr(new PrintStream(System.err, true, StandardCharsets.UTF_8));
         try {
-            new CargarDatosDemo().cargar();
+            CargarDatosDemo cargador = new CargarDatosDemo();
+            cargador.conVentasDeHoy = !java.util.Arrays.asList(args).contains("--hasta-ayer");
+            cargador.cargar();
             System.exit(0);
         } catch (Exception e) {
             System.err.println("No se cargaron los datos: " + e.getMessage());
@@ -151,9 +158,12 @@ public final class CargarDatosDemo {
             simularDia(dia, dia.equals(primerDia));
         }
 
-        // Hoy: caja abierta con las primeras ventas de la mañana (con la hora real).
-        caja.abrirCaja(admin, APERTURA);
-        for (int i = 0; i < 6; i++) venderAlgo(i % 2 == 0 ? lucia : admin);
+        // Hoy: caja abierta con las primeras ventas de la mañana (con la hora real),
+        // salvo con --hasta-ayer, que deja el día de hoy limpio para la demo en vivo.
+        if (conVentasDeHoy) {
+            caja.abrirCaja(admin, APERTURA);
+            for (int i = 0; i < 6; i++) venderAlgo(i % 2 == 0 ? lucia : admin);
+        }
 
         imprimirResumen();
     }
@@ -655,14 +665,18 @@ public final class CargarDatosDemo {
         CajaTurno turno = caja.getTurnoActivo();
         System.out.println();
         System.out.println("==================================================================");
-        System.out.println(" Datos de demostración cargados (" + DIAS + " días + hoy):");
+        System.out.println(" Datos de demostración cargados (" + DIAS + (conVentasDeHoy ? " días + hoy):" : " días, hasta ayer):"));
         System.out.println("   " + catalogo.size() + " productos, " + proveedores.size() + " proveedores, "
             + clientes.size() + " clientes (" + clientesConFiado.size() + " con fiado)");
         System.out.println("   " + ventasHechas + " ventas, " + anuladas + " anuladas, " + devueltas
             + " con devolución, " + cobros + " cobros de deuda");
         System.out.println("   " + comprasHechas + " compras, " + pagosProveedor + " pagos a proveedores");
-        System.out.println("   Caja de hoy ABIERTA, efectivo esperado: "
-            + Formato.moneda(caja.calcularEfectivoEsperado(turno)));
+        if (turno != null) {
+            System.out.println("   Caja de hoy ABIERTA, efectivo esperado: "
+                + Formato.moneda(caja.calcularEfectivoEsperado(turno)));
+        } else {
+            System.out.println("   Todas las cajas cerradas; hoy no tiene movimientos (lista para la demo).");
+        }
         System.out.println("   Usuarios: carla (encargada), lucia, martin y 7 vendedores más,");
         System.out.println("   todos con la contraseña " + PASSWORD_VENDEDORES + " (al entrar, el sistema pide cambiarla)");
         System.out.println("==================================================================");
