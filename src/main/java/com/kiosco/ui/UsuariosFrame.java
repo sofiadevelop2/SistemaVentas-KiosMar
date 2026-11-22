@@ -36,14 +36,16 @@ import javax.swing.*;
  * - id: El id del registro.
  * - nombre: El nombre que se muestra en los mensajes.
  * - estaActivo: Si el registro está activo.
- * - accionesEnLaFilaDeFiltros: "Reset Pass": contraseña temporal para el usuario elegido.
- * - accionesExtra: Botones propios de esta pantalla.
- * - nuevo: Botón Nuevo: abre el formulario vacío y guarda con el service.
- * - editar: Edición: se relee por id.
+ * - accionesEnLaFilaDeFiltros: Los botones propios de esta pantalla van arriba, en la fila de
+ *   filtros.
+ * - accionesExtra: Botón propio: "Reset Pass", que genera una contraseña temporal para el usuario
+ *   elegido.
+ * - nuevo: Botón Nuevo.
+ * - editar: Botón Editar.
  * - desactivar: Baja lógica: lo marca inactivo con el service.
  * - reactivar: Lo vuelve a activar con el service.
  * - eliminar: Lo borra de la base con el service, si las reglas lo permiten.
- * - resetearPassword: Pide confirmación, genera la contraseña temporal y la muestra una sola vez.
+ * - resetearPassword: Botón "Reset Pass".
  * - mostrarPasswordTemporal: Muestra la contraseña temporal una sola vez, para copiarla.
  * - ventana: La ventana que contiene esta pantalla, para centrar los diálogos.
  * DISEÑO (cómo se ve):
@@ -56,9 +58,15 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
 
     private final UsuarioService usuarioService = new UsuarioService();
 
-    /** Arma la pantalla con el molde ListadoAbm. */
+    /**
+     * Arma la pantalla con el molde ListadoAbm.
+     * 1) El molde recibe el título y quién usa la pantalla (para los permisos).
+     * 2) construir() arma todo: filtros, botones y tabla, llamando a los métodos de abajo.
+     */
     public UsuariosFrame(Usuario usuarioActual) {
+        // 1) Título y usuario.
         super("Gestión de Usuarios", usuarioActual);
+        // 2) Armar la pantalla.
         construir();
     }
 
@@ -75,10 +83,16 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
         return "Solo se puede eliminar si no registró ninguna operación (ventas, compras, caja, stock, fiado o auditoría).";
     }
 
-    /** Lo que se lista según lo buscado y si se muestran los inactivos. */
+    /**
+     * Lo que se lista según lo buscado y si se muestran los inactivos.
+     * 1) Sin texto: todos los usuarios; con texto: los que coinciden.
+     * 2) Quedarse con los activos, salvo que esté tildado "Mostrar Inactivos".
+     */
     @Override
     protected List<Usuario> buscar(String texto, boolean mostrarInactivos) throws SQLException {
+        // 1) Todos o los que coinciden con lo buscado.
         List<Usuario> lista = texto.isEmpty() ? usuarioService.findAll() : usuarioService.findByFiltro(texto);
+        // 2) Solo activos, salvo que se pidan también los inactivos.
         return lista.stream().filter(usuario -> mostrarInactivos || usuario.isActivo()).collect(Collectors.toList());
     }
 
@@ -89,21 +103,28 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     /** Si el registro está activo. */
     @Override protected boolean estaActivo(Usuario usuario) { return usuario.isActivo(); }
 
-    /** "Reset Pass": contraseña temporal para el usuario elegido. */
+    /** Los botones propios de esta pantalla van arriba, en la fila de filtros. */
     @Override
-    protected boolean accionesEnLaFilaDeFiltros() { return true; } // sus botones van arriba, en los filtros
+    protected boolean accionesEnLaFilaDeFiltros() { return true; }
 
-    /** Botones propios de esta pantalla. */
+    /** Botón propio: "Reset Pass", que genera una contraseña temporal para el usuario elegido. */
     @Override
     protected void accionesExtra() {
         accionDeFila("Reset Pass", this::resetearPassword);
     }
 
-    /** Botón Nuevo: abre el formulario vacío y guarda con el service. */
+    /**
+     * Botón Nuevo.
+     * 1) Abrir el formulario vacío (UsuarioDialog con null = alta).
+     * 2) Si se confirmó, guardar con UsuarioService (controla permiso, datos repetidos y la
+     *    contraseña) y avisar.
+     */
     @Override
     protected void nuevo() throws SQLException {
+        // 1) Formulario vacío.
         UsuarioDialog dialog = new UsuarioDialog(ventana(), "Nuevo Usuario", null);
         dialog.setVisible(true);
+        // 2) Guardar y avisar.
         if (dialog.isConfirmed()) {
             usuarioService.save(dialog.getUsuario(), dialog.getPasswordIngresado(), usuarioActual);
             Avisos.exito(this, "Usuario creado exitosamente.");
@@ -111,15 +132,21 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     }
 
     /**
-     * Edición: se relee por id. En edición el diálogo no pide contraseña, así que viene vacía y
-     * el service mantiene el hash existente.
+     * Botón Editar.
+     * 1) Volver a leer el usuario de la base por su id (la fila de la tabla puede estar vieja).
+     * 2) Abrir el formulario con sus datos. En edición no se pide contraseña: viene vacía y el
+     *    service mantiene la que tenía.
+     * 3) Si se confirmó, guardar con UsuarioService.
      */
     @Override
     protected void editar(Usuario fila) throws SQLException {
+        // 1) Releer de la base.
         Usuario usuario = usuarioService.findById(fila.getId());
         if (usuario == null) throw new IllegalStateException("No se encontró el usuario.");
+        // 2) Formulario con los datos.
         UsuarioDialog dialog = new UsuarioDialog(ventana(), "Editar Usuario", usuario);
         dialog.setVisible(true);
+        // 3) Guardar.
         if (dialog.isConfirmed())
             usuarioService.save(dialog.getUsuario(), dialog.getPasswordIngresado(), usuarioActual);
     }
@@ -131,26 +158,41 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     /** Lo borra de la base con el service, si las reglas lo permiten. */
     @Override protected void eliminar(Usuario usuario) throws SQLException { usuarioService.delete(usuario.getId(), usuarioActual); }
 
-    /** Pide confirmación, genera la contraseña temporal y la muestra una sola vez. */
+    /**
+     * Botón "Reset Pass".
+     * 1) Pedir confirmación: la contraseña actual deja de funcionar.
+     * 2) Generar la contraseña temporal con UsuarioService (controla el permiso y queda en Logs).
+     * 3) Mostrarla una sola vez y recargar la lista.
+     */
     private void resetearPassword(Usuario usuario) throws SQLException {
+        // 1) Confirmación.
         int confirma = JOptionPane.showConfirmDialog(this,
             "Se va a generar una contraseña temporal para \"" + usuario.getUsername() + "\".\n\n" +
             "La contraseña actual dejará de funcionar y el usuario tendrá que\n" +
             "elegir una nueva la próxima vez que entre.\n\n¿Continuar?",
             "Resetear contraseña", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (confirma != JOptionPane.YES_OPTION) return;
+        // 2) Generar la temporal.
         String temporal = usuarioService.resetearPassword(usuario.getId(), usuarioActual);
+        // 3) Mostrarla y recargar.
         mostrarPasswordTemporal(usuario.getUsername(), temporal);
         recargar();
     }
 
-    /** Muestra la contraseña temporal una sola vez, para copiarla. */
+    /**
+     * Muestra la contraseña temporal una sola vez, para copiarla.
+     * 1) Un campo de solo lectura, con letra grande, que tiene la contraseña.
+     * 2) Un panel con el aviso arriba, el campo al medio y la aclaración abajo.
+     * 3) Mostrarlo y, al cerrar, borrar el texto del campo para que no quede en memoria.
+     */
     private void mostrarPasswordTemporal(String username, String temporal) {
+        // 1) Campo con la contraseña.
         JTextField campo = new JTextField(temporal);
         campo.setEditable(false);
         campo.setFont(Theme.FONT_MONO_GRANDE);
         campo.setHorizontalAlignment(JTextField.CENTER);
 
+        // 2) Panel: aviso, campo y aclaración.
         JPanel panel = new JPanel(new BorderLayout(0, 8));
         panel.add(new JLabel("<html>Contraseña temporal para <b>"
                 + Formato.htmlSeguro(username) + "</b>:</html>"),
@@ -159,9 +201,10 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
         panel.add(new JLabel("<html><i>Anotala o copiala ahora: no se vuelve a mostrar.<br>"
                 + "El usuario deberá cambiarla al entrar.</i></html>"), BorderLayout.SOUTH);
 
+        // 3) Mostrar y, al cerrar, borrar.
         JOptionPane.showMessageDialog(this, panel, "Contraseña temporal generada",
             JOptionPane.INFORMATION_MESSAGE);
-        campo.setText("");   // no queda en memoria del componente tras cerrar
+        campo.setText("");
     }
 
     /** La ventana que contiene esta pantalla, para centrar los diálogos. */

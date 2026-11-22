@@ -29,12 +29,12 @@ import javax.swing.SwingUtilities;
  * - entidadConArticulo: Cómo se nombra un registro en la pregunta de baja.
  * - entidadPlural: Plural del registro, para los mensajes.
  * - aclaracionAlEliminar: Qué implica eliminar, para la pregunta de baja.
- * - buscar: Activos y, si se pide, también los dados de baja (igual que en las demás pantallas).
+ * - buscar: Lo que se lista según lo buscado.
  * - id: El id del registro.
  * - nombre: El nombre que se muestra en los mensajes.
  * - estaActivo: Si el registro está activo.
- * - nuevo: Botón Nuevo: abre el formulario vacío y guarda con el service.
- * - editar: Edición: se relee por id para editar el dato vigente y no la copia de la tabla.
+ * - nuevo: Botón Nuevo.
+ * - editar: Botón Editar.
  * - desactivar: Baja lógica: lo marca inactivo con el service.
  * - reactivar: Lo vuelve a activar con el service.
  * - eliminar: Lo borra de la base con el service, si las reglas lo permiten.
@@ -49,9 +49,15 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
 
     private final ClienteService clienteService = new ClienteService();
 
-    /** Arma la pantalla con el molde ListadoAbm. */
+    /**
+     * Arma la pantalla con el molde ListadoAbm.
+     * 1) El molde recibe el título y quién usa la pantalla (para los permisos).
+     * 2) construir() arma todo: filtros, botones y tabla, llamando a los métodos de abajo.
+     */
     public ClientesFrame(Usuario usuarioActual) {
+        // 1) Título y usuario.
         super("Gestión de Clientes", usuarioActual);
+        // 2) Armar la pantalla.
         construir();
     }
 
@@ -68,10 +74,16 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
         return "Solo se puede eliminar si no tiene ventas ni movimientos de cuenta corriente.";
     }
 
-    /** Activos y, si se pide, también los dados de baja (igual que en las demás pantallas). */
+    /**
+     * Lo que se lista según lo buscado.
+     * 1) Los clientes activos que coinciden con el texto (nombre, apellido, DNI, email o teléfono).
+     * 2) Si está tildado "Mostrar Inactivos", también los dados de baja que coinciden.
+     */
     @Override
     protected List<Cliente> buscar(String texto, boolean mostrarInactivos) throws SQLException {
+        // 1) Activos.
         List<Cliente> lista = new ArrayList<>(clienteService.findByFiltroGlobal(texto, false));
+        // 2) Más los inactivos, si se pidieron.
         if (mostrarInactivos) lista.addAll(clienteService.findByFiltroGlobal(texto, true));
         return lista;
     }
@@ -83,24 +95,39 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
     /** Si el registro está activo. */
     @Override protected boolean estaActivo(Cliente cliente) { return cliente.isActivo(); }
 
-    /** Botón Nuevo: abre el formulario vacío y guarda con el service. */
+    /**
+     * Botón Nuevo.
+     * 1) Abrir el formulario vacío (ClienteDialog con un cliente nuevo).
+     * 2) Si se confirmó, guardar con ClienteService (controla permiso, DNI repetido y le crea
+     *    la cuenta de fiado) y avisar.
+     */
     @Override
     protected void nuevo() throws SQLException {
+        // 1) Formulario vacío.
         ClienteDialog dialog = new ClienteDialog(SwingUtilities.getWindowAncestor(this), "Nuevo Cliente", new Cliente());
         dialog.setVisible(true);
+        // 2) Guardar y avisar.
         if (dialog.isConfirmed()) {
             clienteService.save(dialog.getCliente(), usuarioActual);
             Avisos.exito(this, "Cliente guardado.");
         }
     }
 
-    /** Edición: se relee por id para editar el dato vigente y no la copia de la tabla. */
+    /**
+     * Botón Editar.
+     * 1) Volver a leer el cliente de la base por su id (la fila de la tabla puede estar vieja).
+     * 2) Abrir el formulario con sus datos.
+     * 3) Si se confirmó, guardar con ClienteService y avisar.
+     */
     @Override
     protected void editar(Cliente fila) throws SQLException {
+        // 1) Releer de la base.
         Cliente cliente = clienteService.findById(fila.getId());
         if (cliente == null) throw new IllegalStateException("No se encontró el cliente.");
+        // 2) Formulario con los datos.
         ClienteDialog dialog = new ClienteDialog(SwingUtilities.getWindowAncestor(this), "Editar Cliente", cliente);
         dialog.setVisible(true);
+        // 3) Guardar y avisar.
         if (dialog.isConfirmed()) {
             clienteService.save(dialog.getCliente(), usuarioActual);
             Avisos.exito(this, "Cambios guardados.");

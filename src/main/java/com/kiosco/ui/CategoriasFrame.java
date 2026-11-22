@@ -34,9 +34,8 @@ import javax.swing.SwingUtilities;
  * - id: El id del registro.
  * - nombre: El nombre que se muestra en los mensajes.
  * - estaActivo: Si el registro está activo.
- * - nuevo: Alta: diálogo vacío; si se confirma, el service valida y guarda.
- * - editar: Edición: se relee la categoría por id para editar el dato vigente y no la copia de la
- *   tabla.
+ * - nuevo: Botón Nuevo.
+ * - editar: Botón Editar.
  * - desactivar: Baja lógica: lo marca inactivo con el service.
  * - reactivar: Lo vuelve a activar con el service.
  * - eliminar: Lo borra de la base con el service, si las reglas lo permiten.
@@ -55,9 +54,15 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
     /** Cantidad de productos por categoría ({activos, total}), leída junto con la lista. */
     private Map<Integer, int[]> conteos = Map.of();
 
-    /** Arma la pantalla con el molde ListadoAbm. */
+    /**
+     * Arma la pantalla con el molde ListadoAbm.
+     * 1) El molde recibe el título y quién usa la pantalla (para los permisos).
+     * 2) construir() arma todo: filtros, botones y tabla, llamando a los métodos de abajo.
+     */
     public CategoriasFrame(Usuario usuarioActual) {
+        // 1) Título y usuario.
         super("Gestión de Categorias", usuarioActual);
+        // 2) Armar la pantalla.
         construir();
     }
 
@@ -72,12 +77,19 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
     /** Qué implica eliminar, para la pregunta de baja. */
     @Override protected String aclaracionAlEliminar() { return "Solo se puede eliminar si no tiene productos asociados."; }
 
-    /** Lo que se lista según lo buscado y si se muestran los inactivos. */
+    /**
+     * Lo que se lista según lo buscado y si se muestran los inactivos.
+     * 1) Sin texto: todas las categorías; con texto: las que coinciden por nombre.
+     * 2) Cuántos productos tiene cada una (para la columna "Productos").
+     * 3) Quedarse con las activas, salvo que esté tildado "Mostrar Inactivos".
+     */
     @Override
     protected List<Categoria> buscar(String texto, boolean mostrarInactivos) throws SQLException {
+        // 1) Todas o las que coinciden.
         List<Categoria> lista = texto.isEmpty() ? categoriaService.findAll() : categoriaService.findByNombre(texto);
-        // Una sola consulta trae los conteos de todas las categorías (evita una consulta por fila).
+        // 2) Conteo de productos: una sola consulta para todas (evita una consulta por fila).
         conteos = categoriaService.contarProductosPorCategoria();
+        // 3) Solo activas, salvo que se pidan también las inactivas.
         return lista.stream().filter(categoria -> mostrarInactivos || categoria.isActiva()).collect(Collectors.toList());
     }
 
@@ -88,21 +100,35 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
     /** Si el registro está activo. */
     @Override protected boolean estaActivo(Categoria categoria) { return categoria.isActiva(); }
 
-    /** Alta: diálogo vacío; si se confirma, el service valida y guarda. */
+    /**
+     * Botón Nuevo.
+     * 1) Abrir el formulario vacío (CategoriaDialog con null = alta).
+     * 2) Si se confirmó, guardar con CategoriaService (controla permiso y nombre repetido).
+     */
     @Override
     protected void nuevo() throws SQLException {
+        // 1) Formulario vacío.
         CategoriaDialog dialog = new CategoriaDialog(ventana(), "Nueva Categoría", null);
         dialog.setVisible(true);
+        // 2) Guardar.
         if (dialog.isConfirmed()) categoriaService.save(dialog.getCategoria(), usuarioActual);
     }
 
-    /** Edición: se relee la categoría por id para editar el dato vigente y no la copia de la tabla. */
+    /**
+     * Botón Editar.
+     * 1) Volver a leer la categoría de la base por su id (la fila de la tabla puede estar vieja).
+     * 2) Abrir el formulario con sus datos.
+     * 3) Si se confirmó, guardar con CategoriaService.
+     */
     @Override
     protected void editar(Categoria fila) throws SQLException {
+        // 1) Releer de la base.
         Categoria cat = categoriaService.findById(fila.getId());
         if (cat == null) throw new IllegalStateException("No se encontró la categoría.");
+        // 2) Formulario con los datos.
         CategoriaDialog dialog = new CategoriaDialog(ventana(), "Editar Categoría", cat);
         dialog.setVisible(true);
+        // 3) Guardar.
         if (dialog.isConfirmed()) categoriaService.save(dialog.getCategoria(), usuarioActual);
     }
 
@@ -117,12 +143,19 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
      * Texto de la columna "Productos": activos y, si los hay, inactivos. Se muestran ambos porque
      * una categoría con 0 activos y 3 inactivos parece vacía pero no se puede eliminar.
      *
+     * 1) Sin productos: un guion.
+     * 2) Calcular activos e inactivos.
+     * 3) Solo activos: el número; si hay inactivos: "5  (+3 inactivos)".
+     *
      * @param conteo {activos, total} de la categoría, o null si no tiene productos
      */
     private String textoProductos(int[] conteo) {
+        // 1) Sin productos.
         if (conteo == null) return "—";
+        // 2) Activos e inactivos.
         int activos = conteo[0];
         int inactivos = conteo[1] - activos;
+        // 3) El texto.
         if (inactivos == 0) return String.valueOf(activos);
         return activos + "  (+" + inactivos + " inactivo" + (inactivos == 1 ? "" : "s") + ")";
     }

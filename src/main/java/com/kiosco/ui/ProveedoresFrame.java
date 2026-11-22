@@ -34,10 +34,12 @@ import javax.swing.SwingUtilities;
  * - id: El id del registro.
  * - nombre: El nombre que se muestra en los mensajes.
  * - estaActivo: Si el registro está activo.
- * - accionesEnLaFilaDeFiltros: "Ver Historial": compras, pagos y deuda del proveedor elegido.
- * - accionesExtra: Botones propios de esta pantalla.
- * - nuevo: Botón Nuevo: abre el formulario vacío y guarda con el service.
- * - editar: Edición: se relee por id para editar el dato vigente y no la copia de la tabla.
+ * - accionesEnLaFilaDeFiltros: Los botones propios de esta pantalla van arriba, en la fila de
+ *   filtros.
+ * - accionesExtra: Botón propio: "Ver Historial", con las compras, pagos y deuda del proveedor
+ *   elegido.
+ * - nuevo: Botón Nuevo.
+ * - editar: Botón Editar.
  * - desactivar: Baja lógica: lo marca inactivo con el service.
  * - reactivar: Lo vuelve a activar con el service.
  * - eliminar: Lo borra de la base con el service, si las reglas lo permiten.
@@ -53,9 +55,15 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
 
     private final ProveedorService proveedorService = new ProveedorService();
 
-    /** Arma la pantalla con el molde ListadoAbm. */
+    /**
+     * Arma la pantalla con el molde ListadoAbm.
+     * 1) El molde recibe el título y quién usa la pantalla (para los permisos).
+     * 2) construir() arma todo: filtros, botones y tabla, llamando a los métodos de abajo.
+     */
     public ProveedoresFrame(Usuario usuarioActual) {
+        // 1) Título y usuario.
         super("Gestión de Proveedores", usuarioActual);
+        // 2) Armar la pantalla.
         construir();
     }
 
@@ -72,10 +80,17 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
         return "Solo se puede eliminar si no tiene compras registradas ni productos asignados.";
     }
 
-    /** Lo que se lista según lo buscado y si se muestran los inactivos. */
+    /**
+     * Lo que se lista según lo buscado y si se muestran los inactivos.
+     * 1) Sin texto: todos los proveedores; con texto: los que coinciden (nombre, CUIT, teléfono,
+     *    email o dirección).
+     * 2) Quedarse con los activos, salvo que esté tildado "Mostrar Inactivos".
+     */
     @Override
     protected List<Proveedor> buscar(String texto, boolean mostrarInactivos) throws SQLException {
+        // 1) Todos o los que coinciden.
         List<Proveedor> lista = texto.isEmpty() ? proveedorService.findAll() : proveedorService.findByFiltro(texto);
+        // 2) Solo activos, salvo que se pidan también los inactivos.
         return lista.stream().filter(proveedor -> mostrarInactivos || proveedor.isActivo()).collect(Collectors.toList());
     }
 
@@ -86,35 +101,52 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
     /** Si el registro está activo. */
     @Override protected boolean estaActivo(Proveedor proveedor) { return proveedor.isActivo(); }
 
-    /** "Ver Historial": compras, pagos y deuda del proveedor elegido. */
+    /** Los botones propios de esta pantalla van arriba, en la fila de filtros. */
     @Override
-    protected boolean accionesEnLaFilaDeFiltros() { return true; } // sus botones van arriba, en los filtros
+    protected boolean accionesEnLaFilaDeFiltros() { return true; }
 
-    /** Botones propios de esta pantalla. */
+    /**
+     * Botón propio: "Ver Historial", con las compras, pagos y deuda del proveedor elegido.
+     * 1) Volver a leer el proveedor de la base.
+     * 2) Abrir su historial (ProveedorHistorialDialog).
+     */
     @Override
     protected void accionesExtra() {
         accionDeFila("Ver Historial", proveedor -> {
+            // 1) Releer y 2) abrir el historial.
             Proveedor actual = leer(proveedor);
             new ProveedorHistorialDialog(ventana(), actual).setVisible(true);
         });
     }
 
-    /** Botón Nuevo: abre el formulario vacío y guarda con el service. */
+    /**
+     * Botón Nuevo.
+     * 1) Abrir el formulario vacío (ProveedorDialog con null = alta).
+     * 2) Si se confirmó, guardar con ProveedorService (controla permiso y CUIT repetido) y avisar.
+     */
     @Override
     protected void nuevo() throws SQLException {
+        // 1) Formulario vacío.
         ProveedorDialog dialog = new ProveedorDialog(ventana(), "Nuevo Proveedor", null);
         dialog.setVisible(true);
+        // 2) Guardar y avisar.
         if (dialog.isConfirmed()) {
             proveedorService.save(dialog.getProveedor(), usuarioActual);
             Avisos.exito(this, "Proveedor guardado.");
         }
     }
 
-    /** Edición: se relee por id para editar el dato vigente y no la copia de la tabla. */
+    /**
+     * Botón Editar.
+     * 1) Releer el proveedor de la base (leer) y abrir el formulario con sus datos.
+     * 2) Si se confirmó, guardar con ProveedorService.
+     */
     @Override
     protected void editar(Proveedor fila) throws SQLException {
+        // 1) Releer y abrir el formulario con los datos.
         ProveedorDialog dialog = new ProveedorDialog(ventana(), "Editar Proveedor", leer(fila));
         dialog.setVisible(true);
+        // 2) Guardar.
         if (dialog.isConfirmed()) proveedorService.save(dialog.getProveedor(), usuarioActual);
     }
 
