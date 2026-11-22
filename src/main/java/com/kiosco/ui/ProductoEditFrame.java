@@ -57,6 +57,40 @@ import javax.swing.JTextField;
  * rápida). Avisa a la pantalla que lo abrió mediante ProductoEditCallback. No tiene botón
  * "Cancelar": se cierra con la X de la ventana. Atajos: Alt + la letra subrayada de cada etiqueta
  * y de los botones.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ProductoEditFrame: Arma el formulario y lo centra respecto de la ventana madre.
+ * LÓGICA (lo que hace la pantalla):
+ * - agregarFila: Agrega en la fila indicada la etiqueta (columna 0) y su campo (columna 1).
+ * - conectarEventos: Conecta los botones y la casilla "Controla Vencimiento": solo tildada se
+ *   habilita el campo de fecha.
+ * - cargarDatos: Carga los combos y, si se está editando, vuelca los datos del producto en los
+ *   campos.
+ * - confirmaVentaAPerdida: Si el precio de venta es menor que el de costo, pregunta antes de
+ *   guardar.
+ * - preciosMayoresACero: Marca en rojo el precio de venta o de costo que valga 0 o menos (el
+ *   service exige los dos mayores a cero) y avisa.
+ * - guardarProducto: Botón Guardar: marca en rojo lo que falta, arma el producto y lo guarda con
+ *   ProductoService.
+ * - enteroOCero: Convierte el texto de un campo de stock a entero.
+ * - armarProductoDelFormulario: Construye el Producto a guardar con lo escrito en el formulario.
+ * - limpiarCampos: Deja el formulario con los mismos valores iniciales de un alta (incluido Activo
+ *   tildado).
+ * - refrescarCombos: Vuelve a leer categorías y proveedores desde la base y recarga los dos
+ *   combos.
+ * - seleccionarOAgregar: Deja seleccionada la categoría o proveedor que ya tiene el producto.
+ * - setCallback: Registra quién será avisado cuando se guarde el producto.
+ * - crearCategoria: Abre el diálogo de categoría, la guarda con CategoriaService.save y recarga
+ *   los combos para que aparezca.
+ * - crearProveedor: Igual que la categoría, pero con el diálogo de proveedor y
+ *   ProveedorService.save, que exige el permiso PROVEEDORES_GESTION.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea los campos y botones, con sus atajos de teclado (mnemónicos) y nombres
+ *   para lectores de pantalla.
+ * - ubicarComponentes: Distribuye los campos en una grilla de dos columnas (etiqueta y campo) y
+ *   los botones abajo.
+ * - conBotonAlLado: Combo que ocupa el ancho, con el botón "+" para dar de alta uno nuevo a su
+ *   derecha.
  */
 public class ProductoEditFrame extends JDialog {
     
@@ -238,6 +272,7 @@ public class ProductoEditFrame extends JDialog {
         return ok;
     }
 
+    /** Botón Guardar: marca en rojo lo que falta, arma el producto y lo guarda con ProductoService. */
     private void guardarProducto(ActionEvent e) {
         // Todos los obligatorios vacíos en rojo de una vez (el detalle de cada regla lo da el service).
         if (!Formularios.completos(this, txtCodigoBarras, txtNombre, cmbCategoria, txtPrecioVenta, txtPrecioCompra)) return;

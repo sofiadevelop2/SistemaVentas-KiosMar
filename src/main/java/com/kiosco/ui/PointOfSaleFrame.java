@@ -70,6 +70,86 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
  * El presenter conduce la venta en curso y VentaService aplica las reglas (permiso
  * VENTAS_NUEVA, caja abierta, stock, tope de descuento) y guarda todo en una transacción.
  * Los pagos se arman en la pantalla y se cargan en la venta recién al COBRAR.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - PointOfSaleFrame: Crea la pantalla: arma el presenter con los services que necesita, lee los
+ *   datos bancarios de la configuración, dibuja la interfaz y deja lista una venta nueva.
+ * LÓGICA (lo que hace la pantalla):
+ * - sincronizarBotonFiado: Fiado sigue al cliente: sin cliente no hay cuenta corriente (CC) donde
+ *   anotar la deuda.
+ * - buscarClienteMientrasEscribe: Se ejecuta con cada cambio del texto de cliente.
+ * - seleccionarClienteDelPopup: Cliente elegido de la lista: se escribe su nombre en el campo (sin
+ *   disparar otra búsqueda) y se asigna a la venta.
+ * - abrirNuevoCliente: Alta rápida de cliente en un diálogo; si se confirma, el presenter lo
+ *   guarda y lo asigna a la venta.
+ * - buscarProductoEscrito: Busca productos con lo escrito y muestra la lista de coincidencias.
+ * - abrirNuevoProducto: Alta rápida de producto desde el mostrador, con el mismo diálogo corto que
+ *   usa Compras (ProductoRapidoDialog).
+ * - recalcularTotales: Refresca los totales a través del presenter (el descuento por porcentaje se
+ *   recalcula ahí).
+ * - vaciarCarrito: Quita todos los renglones del carrito, uno por uno a través del presenter.
+ * - pedirDescuento: Aplica el descuento escrito en porcentaje.
+ * - quitarDescuento: Elimina el descuento y limpia el campo.
+ * - activarMedioDePago: Activa o desactiva una forma de pago.
+ * - alCambiarMonto: Cambio en el monto de una forma.
+ * - actualizarMontosAutomaticos: Re-sugiere el monto de cada método de pago que el usuario todavía
+ *   no tocó a mano, cada vez que cambia el total del carrito.
+ * - restanteSugerido: Lo que falta cobrar según los montos cargados (nunca negativo), redondeado a
+ *   2 decimales.
+ * - sumaMetodos: Suma de los montos escritos en todas las formas activas; un campo vacío o
+ *   inválido cuenta como cero.
+ * - actualizarEstadoDelCobro: Recalcula lo abonado y el vuelto (o lo que falta), y habilita o no
+ *   COBRAR.
+ * - cobrar: Confirma la venta (botón COBRAR).
+ * - construirPago: Construye el Pago de una forma no efectiva.
+ * - resetearVista: Deja la pantalla como al comenzar una venta: carrito, cliente (Consumidor
+ *   Final), importes, descuento y formas de pago en blanco, y el cursor en el buscador de
+ *   producto.
+ * - mostrarMensaje: Con invokeLater, igual que el ticket: la venta ya terminó y el aviso no frena
+ *   el botón Cobrar.
+ * - mostrarError: Pedido del presenter (VentaView): muestra un error.
+ * - mostrarAdvertencia: Pedido del presenter (VentaView): muestra una advertencia.
+ * - confirmarAccion: Pedido del presenter (VentaView): pregunta Sí / No y devuelve la respuesta.
+ * - mostrarTicket: El preview del ticket se abre con invokeLater (se ejecuta en el hilo de eventos
+ *   de Swing, EDT): la venta ya está confirmada y no conviene bloquear el hilo que la terminó.
+ * - actualizarCarrito: Redibuja el carrito con los renglones indicados, actualiza el contador de
+ *   unidades y re-evalúa el cobro.
+ * - enfocarBusquedaProducto: Pedido del presenter (VentaView): deja el cursor en el buscador de
+ *   productos.
+ * - mostrarInfoCliente: Muestra el cliente de la venta.
+ * - preguntarPagarDeudaAnterior: Pregunta si se suma al total la deuda anterior del cliente
+ *   (vencida o no) para cobrarla junto con esta venta.
+ * - actualizarTotales: Refresca el resumen (subtotal, descuento, deuda anterior y total) y re-
+ *   sugiere los montos de las formas de pago que el usuario no editó.
+ * - actualizarListaPagos: Guarda cuántos pagos tiene la venta, para poder descartarlos antes de un
+ *   nuevo intento de cobro.
+ * - limpiarCampoMontoPago: No hay un campo único de monto en esta pantalla; solo se recalcula el
+ *   estado del pago.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Divide la ventana en dos zonas: izquierda (cliente, producto, carrito) y
+ *   derecha (resumen y cobro).
+ * - armarPanelIzquierdo: Zona izquierda: cliente con autocompletado, buscador de producto con
+ *   autocompletado y carrito.
+ * - armarPanelCliente: Cliente (opcional): buscador con autocompletado, quitar, nuevo y sus datos.
+ * - armarProductos: Tarjeta PRODUCTOS, igual que en Nueva Compra (ver CarritoDeProductos):
+ *   buscador por nombre o código con autocompletado, alta rápida, "Limpiar carrito", encabezado de
+ *   columnas y un renglón por producto.
+ * - armarPieIzquierdo: Pie: cantidad de unidades.
+ * - armarPanelDerecho: Zona derecha: la columna de cobro, con el mismo diseño que Nueva Compra.
+ * - armarDescuento: Descuento en porcentaje: campo, Aplicar y Quitar en una sola fila.
+ * - armarBotonesDePago: Un botón por medio de pago que se ofrece al vender (ver MedioPago), chicos
+ *   y en una fila.
+ * - armarBotonCobrar: COBRAR: el mismo botón que "Registrar compra"; deshabilitado hasta que el
+ *   pago cubra el total.
+ * - agregarBotonDePago: Botón de un medio de pago, con su etiqueta.
+ * - construirMedioDePago: Arma la fila de una forma de pago: nombre, monto y X (igual que en Nueva
+ *   Compra).
+ * - datoChico: Dato de ayuda en letra chica y gris, debajo de una forma de pago.
+ * - filaExtra: Fila con una etiqueta y un campo, para los datos extra de cada forma de pago.
+ * - etiqueta: Texto visible de una forma de pago (fuente única: FormaPago.etiqueta).
+ * - armarPagos: Pagos que se guardarían con lo tipeado ahora (ver ArmadoPagos).
+ * - filaCarrito: Dibuja un renglón del carrito: nombre, controles de cantidad, precio unitario,
+ *   subtotal y X (ver CarritoDeProductos).
  */
 public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
@@ -519,13 +599,16 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     // Cuadros de diálogo estándar: información, error, advertencia y confirmación sí/no.
     /** Con invokeLater, igual que el ticket: la venta ya terminó y el aviso no frena el botón Cobrar. */
     @Override public void mostrarMensaje(String mensaje) { SwingUtilities.invokeLater(() -> Avisos.exito(this, mensaje)); }
+    /** Pedido del presenter (VentaView): muestra un error. */
     @Override public void mostrarError(String e) {
         // Si el error llega mientras se cobra, el cursor de espera no tiene que quedar puesto
         // mientras el aviso está abierto.
         setCursor(Cursor.getDefaultCursor());
         Avisos.error(this, e);
     }
+    /** Pedido del presenter (VentaView): muestra una advertencia. */
     @Override public void mostrarAdvertencia(String mensaje) { Avisos.advertencia(this, mensaje); }
+    /** Pedido del presenter (VentaView): pregunta Sí / No y devuelve la respuesta. */
     @Override public boolean confirmarAccion(String mensaje) {
         return JOptionPane.showConfirmDialog(this, mensaje, "Confirmar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
     }
@@ -558,6 +641,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     // Deja el buscador de producto vacío y con el cursor, listo para el próximo artículo o lectura de código.
+    /** Pedido del presenter (VentaView): deja el cursor en el buscador de productos. */
     @Override public void enfocarBusquedaProducto() { txtBuscarProd.setText(""); txtBuscarProd.requestFocus(); }
 
     /**

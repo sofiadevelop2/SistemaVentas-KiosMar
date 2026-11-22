@@ -21,11 +21,35 @@ import javax.swing.SwingUtilities;
  * Reglas (las aplica ClienteService): DNI y un medio de contacto obligatorios, sin
  * duplicar; al darlo de alta se le crea su cuenta de fiado; no se desactiva con deuda pendiente
  * ni se elimina con ventas o movimientos de fiado (para no perder el rastro de la plata).
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ClientesFrame: Arma la pantalla con el molde ListadoAbm.
+ * LÓGICA (lo que hace la pantalla):
+ * - textoNuevo: Texto del botón de alta.
+ * - entidadConArticulo: Cómo se nombra un registro en la pregunta de baja.
+ * - entidadPlural: Plural del registro, para los mensajes.
+ * - aclaracionAlEliminar: Qué implica eliminar, para la pregunta de baja.
+ * - buscar: Activos y, si se pide, también los dados de baja (igual que en las demás pantallas).
+ * - id: El id del registro.
+ * - nombre: El nombre que se muestra en los mensajes.
+ * - estaActivo: Si el registro está activo.
+ * - nuevo: Botón Nuevo: abre el formulario vacío y guarda con el service.
+ * - editar: Edición: se relee por id para editar el dato vigente y no la copia de la tabla.
+ * - desactivar: Baja lógica: lo marca inactivo con el service.
+ * - reactivar: Lo vuelve a activar con el service.
+ * - eliminar: Lo borra de la base con el service, si las reglas lo permiten.
+ * - permisoDeBaja: Ver la lista alcanza con CLIENTES_GESTION; dar de baja o reactivar pide
+ *   CLIENTES_ELIMINAR.
+ * DISEÑO (cómo se ve):
+ * - columnas: Títulos de las columnas de la tabla.
+ * - columnaEstado: En qué columna está el Estado.
+ * - fila: Los valores de una fila de la tabla.
  */
 public class ClientesFrame extends ListadoAbm<Cliente> {
 
     private final ClienteService clienteService = new ClienteService();
 
+    /** Arma la pantalla con el molde ListadoAbm. */
     public ClientesFrame(Usuario usuarioActual) {
         super("Gestión de Clientes", usuarioActual);
         construir();
@@ -33,9 +57,13 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
+    /** Texto del botón de alta. */
     @Override protected String textoNuevo() { return "Nuevo Cliente"; }
+    /** Cómo se nombra un registro en la pregunta de baja. */
     @Override protected String entidadConArticulo() { return "el cliente"; }
+    /** Plural del registro, para los mensajes. */
     @Override protected String entidadPlural() { return "clientes"; }
+    /** Qué implica eliminar, para la pregunta de baja. */
     @Override protected String aclaracionAlEliminar() {
         return "Solo se puede eliminar si no tiene ventas ni movimientos de cuenta corriente.";
     }
@@ -48,10 +76,14 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
         return lista;
     }
 
+    /** El id del registro. */
     @Override protected Integer id(Cliente cliente) { return cliente.getId(); }
+    /** El nombre que se muestra en los mensajes. */
     @Override protected String nombre(Cliente cliente) { return cliente.getNombreCompleto(); }
+    /** Si el registro está activo. */
     @Override protected boolean estaActivo(Cliente cliente) { return cliente.isActivo(); }
 
+    /** Botón Nuevo: abre el formulario vacío y guarda con el service. */
     @Override
     protected void nuevo() throws SQLException {
         ClienteDialog dialog = new ClienteDialog(SwingUtilities.getWindowAncestor(this), "Nuevo Cliente", new Cliente());
@@ -75,18 +107,24 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
         }
     }
 
+    /** Baja lógica: lo marca inactivo con el service. */
     @Override protected void desactivar(Cliente cliente) throws SQLException { clienteService.cambiarEstado(cliente.getId(), false, usuarioActual); }
+    /** Lo vuelve a activar con el service. */
     @Override protected void reactivar(Cliente cliente) throws SQLException { clienteService.cambiarEstado(cliente.getId(), true, usuarioActual); }
+    /** Lo borra de la base con el service, si las reglas lo permiten. */
     @Override protected void eliminar(Cliente cliente) throws SQLException { clienteService.deleteFisico(cliente.getId(), usuarioActual); }
     /** Ver la lista alcanza con CLIENTES_GESTION; dar de baja o reactivar pide CLIENTES_ELIMINAR. */
     @Override protected String permisoDeBaja() { return Permisos.CLIENTES_ELIMINAR; }
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
+    /** Títulos de las columnas de la tabla. */
     @Override protected String[] columnas() {
         return new String[]{"Nombre", "Apellido", "Documento", "Teléfono", "Email", "Dirección", "Estado"};
     }
+    /** En qué columna está el Estado. */
     @Override protected int columnaEstado() { return 6; }
+    /** Los valores de una fila de la tabla. */
     @Override protected Object[] fila(Cliente cliente) {
         return new Object[]{cliente.getNombre(), cliente.getApellido(), cliente.getDocumento(), cliente.getTelefono(),
             cliente.getEmail(), cliente.getDireccion(), cliente.isActivo()};

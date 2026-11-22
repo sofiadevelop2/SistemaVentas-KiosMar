@@ -67,6 +67,44 @@ import javax.swing.table.TableColumn;
  *   (CUENTAS_CORRIENTES_GESTION); si falta, se muestra el aviso de falta de permiso.
  * - Los importes son BigDecimal (decimal exacto): con double se acumularían
  *   errores de redondeo en una cuenta de dinero.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - CuentasCorrientesFrame: Crea la ventana y carga la lista de cuentas.
+ * LÓGICA (lo que hace la pantalla):
+ * - valorFila: Devuelve el valor de una celda, siempre resuelto contra el MODELO.
+ * - cargarDatos: Carga la tabla de cuentas (la más nueva arriba) aplicando el filtro de búsqueda
+ *   por nombre y limpia el historial.
+ * - mostrarResumen: "Saldo · Límite · Disponible": las palabras en negrita y los montos en letra
+ *   normal.
+ * - buscar: Buscar: filtra los clientes por el texto.
+ * - limpiar: Limpiar: sin texto, Tipo en "Todos" y la lista completa; las fechas vuelven al elegir
+ *   un cliente.
+ * - mostrarSinCuentaElegida: Sin cuenta elegida, el resumen queda fijo en su lugar con los tres
+ *   valores en cero.
+ * - alSeleccionarCuenta: Al elegir una cuenta: habilita los botones de la cuenta (Configurar,
+ *   Registrar Pago de Deuda, Editar datos del cliente), carga sus movimientos y muestra el resumen
+ *   de saldo, límite y disponible.
+ * - filtrarMovimientos: Muestra los movimientos ya cargados aplicando los filtros de tipo y rango
+ *   de fechas (ambos extremos inclusivos).
+ * - ajustarRangoFechas: Pone el rango de fechas del historial desde el primer movimiento de la
+ *   cuenta elegida hasta hoy, así se ve todo de entrada (sin cuenta elegida, hoy a hoy).
+ * - abrirDialogoPago: Registra el cobro (total o parcial) de la deuda de la cuenta elegida.
+ * - editarCliente: Abre la ficha del cliente de la cuenta elegida, con ClienteDialog, y guarda los
+ *   cambios con ClienteService.save, que verifica el permiso correspondiente.
+ * - volverASeleccionar: Vuelve a seleccionar al cliente recién editado.
+ * - abrirConfiguracion: Cambia el límite de crédito de la cuenta elegida.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Arma la pantalla: barra de búsqueda y botones arriba, tabla de cuentas, y
+ *   un panel inferior con filtros y, debajo, la línea de resumen (saldo, límite y disponible)
+ *   sobre la tabla de movimientos.
+ * - armarBusquedaYAcciones: Arriba, la búsqueda del cliente (filtra solo al escribir); debajo, los
+ *   botones que actúan sobre la cuenta elegida.
+ * - armarTablaDeCuentas: Tabla de cuentas: un renglón por cliente con su límite, deuda y
+ *   disponible.
+ * - armarHistorial: Abajo: filtros, resumen de la cuenta y la tabla de movimientos del cliente
+ *   elegido.
+ * - ocultarColumna: Deja la columna en el modelo pero fuera de la vista: el usuario no la ve, pero
+ *   el código puede leer su valor (ids internos).
  */
 public class CuentasCorrientesFrame extends JInternalFrame {
 

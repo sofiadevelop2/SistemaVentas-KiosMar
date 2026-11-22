@@ -60,6 +60,26 @@ import javax.swing.table.DefaultTableModel;
  * CategoriaService y ProveedorService solo alimentan los combos de filtro.
  * Quien abre el diálogo puede consultar isUpdated() para saber si hubo cambios y
  * refrescar su listado.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - PriceUpdateFrame: Arma el diálogo completo y lo deja listo para mostrar.
+ * LÓGICA (lo que hace la pantalla):
+ * - conectarEventos: Conecta los listeners.
+ * - cargarDatos: Llena los combos de filtro con las categorías y los proveedores existentes.
+ * - updateButtonStates: Habilita el botón "Actualizar Precios" solo si el porcentaje es un número
+ *   interpretable.
+ * - aplicarAjuste: Pide confirmación mostrando el resultado exacto, y recién ahí escribe.
+ * - confirmarConVistaPrevia: La vista previa: cuántos productos y, uno por uno, de cuánto a
+ *   cuánto.
+ * - cancelar: Cierra el diálogo sin modificar nada.
+ * - isUpdated: true si se actualizaron precios; permite a la pantalla que abrió el diálogo
+ *   refrescar su listado.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea los componentes.
+ * - ubicarComponentes: Ubica los componentes: aviso arriba, formulario (grilla) al centro y
+ *   botones abajo a la derecha.
+ * - alineadoDerecha: Dibujante de celdas que alinea el texto a la derecha (para las columnas de
+ *   importes).
  */
 public class PriceUpdateFrame extends JDialog {
     

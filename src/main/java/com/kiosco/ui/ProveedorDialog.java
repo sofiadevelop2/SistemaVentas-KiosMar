@@ -38,6 +38,26 @@ import javax.swing.JTextField;
  * 200 caracteres.
  * CUIT significa Clave Única de Identificación Tributaria: es el número fiscal de 11 dígitos que
  * identifica a la empresa ante la AFIP.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ProveedorDialog: Crea el diálogo y, si se recibe un proveedor, carga sus datos para editarlos.
+ * LÓGICA (lo que hace la pantalla):
+ * - conectarEventos: Conecta los botones Guardar y Limpiar Campos.
+ * - cargarDatos: En una edición, vuelca los datos actuales del proveedor en los campos; en un alta
+ *   no hace nada.
+ * - guardarProveedor: Valida los campos y, si son correctos, los copia al objeto Proveedor y
+ *   cierra el diálogo marcándolo como confirmado.
+ * - validarCampos: Aplica las reglas de formato a lo escrito en el formulario.
+ * - limpiarCampos: Vacía todos los campos y vuelve a tildar "Activo".
+ * - getProveedor: Proveedor con los datos del formulario (sin guardar en la base); válido solo si
+ *   isConfirmed().
+ * - isConfirmed: Indica si el usuario confirmó con datos válidos; si es false, no hay que guardar
+ *   nada.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea los campos y botones, con atajos de teclado (mnemónicos) y una ayuda
+ *   sobre el formato del CUIT.
+ * - ubicarComponentes: Distribuye etiquetas y campos en una grilla de dos columnas, con los
+ *   botones abajo.
  */
 public class ProveedorDialog extends JDialog {
     

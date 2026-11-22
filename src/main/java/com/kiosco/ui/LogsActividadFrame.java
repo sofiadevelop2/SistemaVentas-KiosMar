@@ -65,6 +65,33 @@ import javax.swing.table.TableRowSorter;
  * Colabora con AuditoriaService (consulta de logs) y UsuarioService (lista de
  * usuarios para el filtro). Es un JInternalFrame: una ventana interna que vive dentro del
  * escritorio de MainWindow.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - LogsActividadFrame: Construye la pantalla y carga los registros del rango por defecto (último
+ *   mes).
+ * LÓGICA (lo que hace la pantalla):
+ * - conectarEventos: Buscar, limpiar y cambiar un filtro recargan los datos; Enter en el texto
+ *   también busca.
+ * - cargarDatos (2 versiones): Recarga la tabla con el texto actual del campo de búsqueda y los
+ *   filtros vigentes.
+ * - contiene: Indica si campo contiene textoLower, sin distinguir mayúsculas.
+ * - actualizarBotones: Deja habilitados los botones Buscar y Limpiar (no dependen de ninguna
+ *   selección).
+ * - buscarRegistros: Evento del botón Buscar (y de Enter en el campo de texto): recarga los datos.
+ * - limpiarFiltros: Evento del botón Limpiar: borra texto y filtros, vuelve al rango por defecto y
+ *   recarga.
+ * - alCambiarFiltroDeAccion: Evento del combo de acción: recarga con el nuevo filtro.
+ * - alCambiarFiltroDeUsuario: Evento del combo de usuario: recarga con el nuevo filtro.
+ * - accionAmigable: Traduce los códigos genéricos INSERT/UPDATE/DELETE a Alta/Modificación/Baja
+ *   para mostrarlos en el combo y en la columna Acción; cualquier otra acción se muestra tal cual.
+ * - descripcionLegible: Arma una frase legible de lo ocurrido (por ejemplo, "Juan editó al
+ *   cliente"), a partir del usuario y del código de la acción.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Arma toda la interfaz: búsqueda, filtros, tabla con orden y renderer,
+ *   totales y eventos.
+ * - configurarVentana: Título, tamaño y posición fija dentro de la ventana principal.
+ * - armarFiltros: Arriba: búsqueda por texto y filtros de acción, usuario y rango de fechas.
+ * - armarTabla: La tabla de registros, con columnas ocultas, colores por fila y orden por fecha.
  */
 public class LogsActividadFrame extends JInternalFrame {
 

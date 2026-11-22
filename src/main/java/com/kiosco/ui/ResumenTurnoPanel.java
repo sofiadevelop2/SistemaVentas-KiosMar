@@ -31,6 +31,17 @@ import javax.swing.SwingConstants;
  *
  * El panel no calcula nada: los datos vienen de CajaService.resumirTurno,
  * de modo que ambas pantallas muestran siempre las mismas cifras para un turno.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ResumenTurnoPanel: Arma el panel completo con las cifras recibidas.
+ * DISEÑO (cómo se ve):
+ * - construir: Agrega los renglones del arqueo en orden de lectura: - Operador y monto de apertura
+ *   (el efectivo con el que arrancó el turno).
+ * - filaDiferencia: La diferencia del arqueo, rotulada como faltante o sobrante y coloreada según
+ *   el signo.
+ * - filaResumen: Una fila: concepto a la izquierda, importe a la derecha.
+ * - separador: Agrega una línea horizontal que ocupa las dos columnas, para separar los bloques
+ *   del arqueo.
  */
 public class ResumenTurnoPanel extends JPanel {
 

@@ -33,6 +33,18 @@ import javax.swing.*;
  * o se sentó en la terminal equivocada, sin más salida que matar el proceso. La
  * contraseña temporal sigue vigente hasta que se cambie, así que cancelar no gana
  * nada: la próxima vez vuelve a pedirlo.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - CambiarPasswordDialog: ventana de login sobre la que se centra.
+ * LÓGICA (lo que hace la pantalla):
+ * - cambiarContrasena: Acción de "Cambiar y entrar".
+ * - isCambiada: true si el usuario completó el cambio; false si canceló o cerró.
+ * - getUsuarioActualizado: El usuario releído tras el cambio (con debe_cambiar_password ya en
+ *   false).
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Arma el formulario: aviso, tres campos de contraseña, línea de error y
+ *   botones.
+ * - etiqueta: Etiqueta asociada a su campo (lector de pantalla + Alt+tecla).
  */
 public class CambiarPasswordDialog extends JDialog {
 

@@ -40,6 +40,31 @@ import javax.swing.*;
  * Esta pantalla no exige permisos: los permisos se aplican después, en la ventana principal
  * y en cada pantalla. Los errores de autenticación se muestran en un cuadro de diálogo; la
  * contraseña nunca se escribe en el registro de eventos.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - LoginFrame: Construye la ventana de login recibiendo el service de usuarios que usará para
+ *   autenticar.
+ * LÓGICA (lo que hace la pantalla):
+ * - main: Punto de entrada de la aplicación: instala el aspecto visual (Look & Feel y paleta de
+ *   colores) y muestra el login.
+ * - cargarLogo: Carga el logo del negocio desde un archivo de imagen y lo escala para que entre en
+ *   180x100 píxeles conservando la proporción (nunca lo agranda).
+ * - conectarEventos: Conecta el botón y la tecla Enter (en cualquiera de los dos campos) con
+ *   ingresar(), y deja el foco inicial en el campo de usuario cuando la ventana se abre.
+ * - ingresar: Valida los campos, autentica al usuario y abre la ventana principal.
+ * - entrar: Ingreso correcto: si la contraseña es temporal pide cambiarla antes de entrar; después
+ *   inicia la sesión y abre la ventana principal.
+ * - mostrarFalloDeIngreso: Muestra por qué no se pudo entrar: contraseña incorrecta (error),
+ *   cuenta bloqueada o contraseña a restablecer (aviso), o una falla técnica (error, y queda en el
+ *   log).
+ * - setLoading: Bloquea o libera la pantalla de login: deshabilita campos y botón mientras se
+ *   autentica (evita doble envío) y cambia el texto del botón entre "AUTENTICANDO..." e
+ *   "INGRESAR".
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Arma la interfaz con un GridBagLayout (distribución en grilla): logo y
+ *   nombre del negocio, los dos campos con su etiqueta y el botón Ingresar.
+ * - agregarCampo: Agrega una fila etiqueta + campo con borde redondeado y fondo claro.
+ * - crearBotonIngresar: Botón de ingreso redondeado.
  */
 public class LoginFrame extends JFrame {
 

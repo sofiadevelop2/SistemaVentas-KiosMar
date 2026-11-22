@@ -35,6 +35,19 @@ import javax.swing.JTextField;
  * Sólo valida y arma el objeto Categoria; no accede a la base. Quien lo abre (CategoriasFrame)
  * lo persiste con el service si isConfirmed() es true. El permiso CATEGORIAS_GESTION
  * y la verificación de nombres repetidos las hace CategoriaService.save.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - CategoriaDialog: ventana sobre la que se centra.
+ * LÓGICA (lo que hace la pantalla):
+ * - limpiarCampos: Deja el formulario en blanco, listo para cargar otra categoría.
+ * - cargarDatos: En una edición vuelca los datos de la categoría en el formulario; en un alta no
+ *   hace nada.
+ * - guardarCategoria: Acción de "Guardar".
+ * - getCategoria: la categoría con los datos del formulario (válida solo si isConfirmed() es
+ *   true).
+ * - isConfirmed: true si el usuario guardó; false si cerró la ventana sin confirmar.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea el formulario (nombre, descripción, activa) y los botones.
  */
 public class CategoriaDialog extends JDialog {
     

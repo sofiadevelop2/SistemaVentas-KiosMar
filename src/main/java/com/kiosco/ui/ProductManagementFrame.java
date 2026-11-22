@@ -36,6 +36,46 @@ import javax.swing.table.TableRowSorter;
  *   "Actualización Masiva" de precios (PriceUpdateFrame).
  * Alta y edición en ProductoEditFrame. Las reglas (permiso PRODUCTOS_GESTION, no
  * desactivar con stock, no eliminar con ventas o compras) las aplica ProductoService.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ProductManagementFrame: Arma la pantalla con el molde ListadoAbm.
+ * LÓGICA (lo que hace la pantalla):
+ * - textoNuevo: Texto del botón de alta.
+ * - entidadConArticulo: Cómo se nombra un registro en la pregunta de baja.
+ * - entidadPlural: Plural del registro, para los mensajes.
+ * - aclaracionAlEliminar: Qué implica eliminar, para la pregunta de baja.
+ * - filtrosExtra: Filtros propios de esta pantalla, después de Buscar.
+ * - limpiarFiltrosExtra: Vuelve los filtros propios a su valor inicial.
+ * - accionesEnLaFilaDeFiltros: Si los botones propios van en la fila de filtros.
+ * - accionesExtra: Botones propios de esta pantalla.
+ * - buscar: Lo que se lista según lo buscado y si se muestran los inactivos.
+ * - id: El id del registro.
+ * - nombre: El nombre que se muestra en los mensajes.
+ * - estaActivo: Si el registro está activo.
+ * - nuevo: Botón Nuevo: abre el formulario vacío y guarda con el service.
+ * - editar: Botón Editar: abre el formulario con los datos y guarda con el service.
+ * - desactivar: cambiarEstado aplica la regla "no se desactiva con stock" y lo audita como baja.
+ * - reactivar: Lo vuelve a activar con el service.
+ * - eliminar: Lo borra de la base con el service, si las reglas lo permiten.
+ * - alternarFiltro: Enciende el filtro elegido (apagando el otro) o lo apaga si ya estaba
+ *   encendido.
+ * - apagarFiltrosRapidos: Apaga los filtros rápidos Stock bajo y Por vencer.
+ * - actualizarContadorStockBajo: "Stock bajo (N)": cuántos productos activos hay para reponer (no
+ *   solo los de la pantalla).
+ * - cargarCategorias: Llena el combo de categorías (una sola vez), con "Todas" primero.
+ * - seleccionadoEnFila: El producto de una fila de la vista (para los renderers).
+ * DISEÑO (cómo se ve):
+ * - columnas: Títulos de las columnas de la tabla.
+ * - columnaEstado: En qué columna está el Estado.
+ * - claseDeColumna: El sorter elige el comparador según este tipo: tiene que ser el tipo REAL de
+ *   cada valor.
+ * - fila: El modelo guarda VALORES (BigDecimal, LocalDate); el formato lo ponen los renderers.
+ * - fondoDeFila: Fila de un producto activo: rojo si venció, amarillo si vence en menos de 7 días,
+ *   amarillo claro si el stock está en o bajo el mínimo.
+ * - configurarTabla: Ajustes de la tabla (anchos, cómo se dibujan las columnas).
+ * - pintarFiltros: En reposo, color de etiqueta; encendido, el mismo tono más oscuro con texto
+ *   blanco.
+ * - estiloFiltro: Pinta un botón de filtro rápido, encendido o apagado.
  */
 public class ProductManagementFrame extends ListadoAbm<Producto> {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ProductManagementFrame.class);
@@ -53,6 +93,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     /** Mientras se llena el combo de categorías, sus eventos no recargan la tabla. */
     private boolean llenandoCombo = false;
 
+    /** Arma la pantalla con el molde ListadoAbm. */
     public ProductManagementFrame(Usuario usuarioActual) {
         super("Gestión de Productos", usuarioActual);
         construir();
@@ -60,11 +101,16 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
+    /** Texto del botón de alta. */
     @Override protected String textoNuevo() { return "Nuevo Producto"; }
+    /** Cómo se nombra un registro en la pregunta de baja. */
     @Override protected String entidadConArticulo() { return "el producto"; }
+    /** Plural del registro, para los mensajes. */
     @Override protected String entidadPlural() { return "productos"; }
+    /** Qué implica eliminar, para la pregunta de baja. */
     @Override protected String aclaracionAlEliminar() { return "Solo se puede eliminar si nunca se vendió ni se compró."; }
 
+    /** Filtros propios de esta pantalla, después de Buscar. */
     @Override
     protected void filtrosExtra(JPanel filtros) {
         filtros.add(new JLabel("Categoría:"));
@@ -73,15 +119,18 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         cmbCategoria.addActionListener(e -> { if (!llenandoCombo && isShowing()) recargar(); });
     }
 
+    /** Vuelve los filtros propios a su valor inicial. */
     @Override
     protected void limpiarFiltrosExtra() {
         if (cmbCategoria.getItemCount() > 0) cmbCategoria.setSelectedIndex(0);
         apagarFiltrosRapidos();
     }
 
+    /** Si los botones propios van en la fila de filtros. */
     @Override
     protected boolean accionesEnLaFilaDeFiltros() { return true; } // sus botones van arriba, en los filtros
 
+    /** Botones propios de esta pantalla. */
     @Override
     protected void accionesExtra() {
         // Filtros rápidos: se pintan como etiquetas de estado (no como acciones graves).
@@ -98,6 +147,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
             .tienePermiso(usuarioActual, Permisos.PRODUCTOS_PRECIOS));
     }
 
+    /** Lo que se lista según lo buscado y si se muestran los inactivos. */
     @Override
     protected List<Producto> buscar(String texto, boolean mostrarInactivos) throws SQLException {
         cargarCategorias();
@@ -116,10 +166,14 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
             .collect(Collectors.toList());
     }
 
+    /** El id del registro. */
     @Override protected Integer id(Producto producto) { return producto.getId(); }
+    /** El nombre que se muestra en los mensajes. */
     @Override protected String nombre(Producto producto) { return producto.getNombre(); }
+    /** Si el registro está activo. */
     @Override protected boolean estaActivo(Producto producto) { return producto.isActivo(); }
 
+    /** Botón Nuevo: abre el formulario vacío y guarda con el service. */
     @Override
     protected void nuevo() {
         ProductoEditFrame ventana = new ProductoEditFrame(SwingUtilities.getWindowAncestor(this), null, usuarioActual);
@@ -136,6 +190,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         ventana.setVisible(true);
     }
 
+    /** Botón Editar: abre el formulario con los datos y guarda con el service. */
     @Override
     protected void editar(Producto fila) throws SQLException {
         Producto producto = productoService.findById(fila.getId());
@@ -151,7 +206,9 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
 
     /** cambiarEstado aplica la regla "no se desactiva con stock" y lo audita como baja. */
     @Override protected void desactivar(Producto producto) throws SQLException { productoService.cambiarEstado(producto.getId(), false, usuarioActual); }
+    /** Lo vuelve a activar con el service. */
     @Override protected void reactivar(Producto producto) throws SQLException { productoService.cambiarEstado(producto.getId(), true, usuarioActual); }
+    /** Lo borra de la base con el service, si las reglas lo permiten. */
     @Override protected void eliminar(Producto producto) throws SQLException { productoService.delete(producto.getId(), usuarioActual); }
 
     // ── Filtros rápidos y combo ──────────────────────────────────────────────
@@ -171,6 +228,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         }
     }
 
+    /** Apaga los filtros rápidos Stock bajo y Por vencer. */
     private void apagarFiltrosRapidos() {
         filtroStockBajo = false;
         filtroPorVencer = false;
@@ -187,6 +245,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         }
     }
 
+    /** Llena el combo de categorías (una sola vez), con "Todas" primero. */
     private void cargarCategorias() throws SQLException {
         if (cmbCategoria.getItemCount() > 0) return;
         llenandoCombo = true;
@@ -206,9 +265,11 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
+    /** Títulos de las columnas de la tabla. */
     @Override protected String[] columnas() {
         return new String[]{"Código", "Nombre", "Categoría", "Proveedor", "Precio", "Stock", "Mín", "Vencimiento", "Estado"};
     }
+    /** En qué columna está el Estado. */
     @Override protected int columnaEstado() { return 8; }
 
     /** El sorter elige el comparador según este tipo: tiene que ser el tipo REAL de cada valor. */
@@ -239,6 +300,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         return Theme.ROW_BACKGROUND;
     }
 
+    /** Ajustes de la tabla (anchos, cómo se dibujan las columnas). */
     @Override
     protected void configurarTabla(JTable tabla) {
         int[] anchos = {0, 100, 200, 100, 100, 70, 50, 40, 80, 80}; // 0 = id oculto
@@ -264,6 +326,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
             Theme.BADGE_DANGER_BG, Theme.BADGE_DANGER_TEXT, Theme.BADGE_DANGER_TEXT, Theme.TEXTO_SOBRE_OSCURO);
     }
 
+    /** Pinta un botón de filtro rápido, encendido o apagado. */
     private static void estiloFiltro(JButton boton, boolean encendido,
             Color fondoReposo, Color textoReposo, Color fondoEncendido, Color textoEncendido) {
         boton.setOpaque(true);

@@ -48,6 +48,66 @@ import javax.swing.plaf.basic.BasicInternalFrameUI;
  * Colabora con CajaService (estado de la caja), UsuarioService (verificar la
  * contraseña en el bloqueo y volver al login) y SesionActual (usuario logueado, que es
  * la fuente de verdad de la sesión). Los permisos se consultan con UsuarioService.tienePermiso.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - MainWindow: Arma la ventana para el usuario que acaba de ingresar: interfaz, menú lateral,
+ *   Punto de Venta como primera pantalla y bloqueo por inactividad.
+ * LÓGICA (lo que hace la pantalla):
+ * - iniciarBloqueoPorInactividad: Activa el bloqueo de pantalla tras N minutos sin usar
+ *   (Configuración → SEGURIDAD; 0 = nunca).
+ * - volverAlLogin: Cambio de usuario desde la pantalla bloqueada.
+ * - mostrarMenuLateral: Muestra u oculta el menú lateral.
+ * - menuLateralVisible: true si el menú lateral completo está a la vista.
+ * - alternarMenuLateral: Alterna el menú lateral (botón de tres rayas o Ctrl+B).
+ * - nombreDelNegocio: Nombre del local guardado en Configuración ("KiosMar" si todavía no se
+ *   cargó).
+ * - mostrarNombreYLogo: Lee el nombre y el logo de Configuración y los pone en la cabecera del
+ *   sidebar.
+ * - refrescarNombreYLogo: Vuelve a leer el nombre y el logo del local y actualiza el título de la
+ *   ventana y la cabecera del sidebar.
+ * - rolLegible: El nombre del rol con mayúscula inicial: "ADMINISTRADOR" → "Administrador".
+ * - marcarActivo: Resalta el ítem del sidebar correspondiente a la pantalla que se acaba de abrir.
+ * - tienePermiso: Atajo interno para no repetir usuarioActual en cada llamada.
+ * - abrir: Abre la pantalla del módulo con su encabezado.
+ * - cajaListaParaVender: Si la caja está cerrada, ofrece abrirla (lleva a Control de Caja) y
+ *   devuelve false.
+ * - abrirCuentasAPagar: Lo usa Movimiento manual de caja para ir a pagarle a un proveedor.
+ * - abrirInternalFrame: Muestra una pantalla en el escritorio, reemplazando a la que estaba
+ *   abierta.
+ * - ajustarFrameAlContenedor: Ubica la pantalla en la esquina del escritorio y la estira al tamaño
+ *   completo del escritorio.
+ * - ajustarFrameActivoAlContenedor: Reajusta la pantalla abierta al nuevo tamaño del escritorio
+ *   (cuando se redimensiona la ventana).
+ * - cerrarAplicacion: Cerrar la VENTANA (la X, Alt+F4) no es lo mismo que cerrar sesión.
+ * - cerrarSesion: Cierra la sesión del usuario (botón "Cerrar Sesión" o Ctrl+Shift+L) y vuelve al
+ *   login.
+ * - cerrarFramesHijos: Cierra todas las demás ventanas visibles de la aplicación (diálogos y
+ *   ventanas sueltas) salvo esta; se usa antes de cerrar sesión, cambiar de usuario o salir.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Configura la ventana: título con el nombre del usuario, tamaño inicial,
+ *   cierre controlado y el escritorio.
+ * - construirSidebar: Construye el sidebar de navegación, filtrando cada ítem según los permisos
+ *   del usuario: un ítem se agrega solo si el usuario tiene el permiso, y un grupo se agrega solo
+ *   si quedó con al menos un ítem.
+ * - armarCabecera: Usuario a la izquierda y, a la derecha, el botón que oculta el menú.
+ * - armarListaDeModulos: Los grupos del menú con los módulos que el rol puede usar; un grupo sin
+ *   ítems no se muestra.
+ * - armarTiraMenu: Con el menú oculto queda solo esta tira angosta, con el botón para volver a
+ *   mostrarlo.
+ * - crearBotonMenu: Botón de tres rayas que alterna el menú.
+ * - crearMarcaDelNegocio: Arma la línea con el logo (chico) y el nombre del local que se cargaron
+ *   en Configuración.
+ * - crearTarjetaUsuario: La tarjeta del menú: el rol arriba y el nombre completo abajo.
+ * - crearGrupo: Encabezado de grupo (ej.
+ * - crearItem: Un ítem de navegación del sidebar.
+ * - lineaSeparadora: Línea fina entre zonas del menú.
+ * - crearItemCerrarSesion: Botón "Cerrar Sesión", fijo abajo del todo: siempre visible, no se
+ *   desplaza con el resto del menú.
+ * - construirAtajosTeclado: Registra F1 / F2 / Ctrl+Shift+L sobre el InputMap/ActionMap del root
+ *   pane (el contenedor raíz de la ventana).
+ * - configurarComoVistaPrincipal: Hace que una ventana interna se vea como una pantalla completa:
+ *   le agrega un encabezado con el nombre del módulo y le quita botones de cerrar, minimizar y
+ *   maximizar, borde y barra de título.
  */
 public class MainWindow extends JFrame {
 
@@ -580,6 +640,7 @@ public class MainWindow extends JFrame {
         return marca;
     }
 
+    /** La tarjeta del menú: el rol arriba y el nombre completo abajo. */
     private JPanel crearTarjetaUsuario() {
         JPanel tarjeta = new JPanel();
         tarjeta.setLayout(new BoxLayout(tarjeta, BoxLayout.Y_AXIS));

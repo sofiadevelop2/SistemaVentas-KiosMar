@@ -67,6 +67,41 @@ import javax.swing.table.DefaultTableModel;
  * CSV (valores separados por comas o punto y coma) es el formato de texto que abren las
  * planillas de cálculo. Esta pantalla solo habla con los services; no accede a la base
  * directamente.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ReporteStockFrame: Arma la pantalla, carga la tabla con todos los productos y calcula las
+ *   estadísticas.
+ * LÓGICA (lo que hace la pantalla):
+ * - conectarEventos: Buscar, limpiar, exportar; Enter y cualquier cambio de filtro vuelven a
+ *   buscar.
+ * - cargarDatos: Vuelve a llenar la tabla con los productos que cumplen los filtros actuales.
+ * - cumpleFiltros: Decide si un producto se muestra, según los filtros de la pantalla.
+ * - mostrarEstadisticas: Guarda el texto de las cifras para la exportación TXT (en pantalla no se
+ *   muestran).
+ * - actualizarEstadisticas: Recalcula las tres cifras del resumen a partir de las filas que hoy
+ *   muestra la tabla (no de toda la base): cantidad de productos, suma de la columna Valor Total y
+ *   cantidad de filas cuyo estado no es NORMAL.
+ * - buscarProductos: Aplica los filtros: recarga la tabla y las estadísticas.
+ * - limpiarFiltros: Deja todos los filtros en su valor inicial y recarga la tabla con todos los
+ *   productos.
+ * - alExportarCsv: Botón Exportar CSV: si tiene permiso, exporta.
+ * - alExportarTxt: Botón Exportar TXT: si tiene permiso, exporta.
+ * - puedeExportar: Pregunta el permiso REPORTES_EXPORTAR antes de abrir el selector de archivo,
+ *   para no hacer elegir un destino en vano.
+ * - exportarCSV: Exporta a CSV las filas que se ven en la tabla.
+ * - exportarTXT: Exporta a un archivo de texto (TXT) legible: encabezado con la fecha, los filtros
+ *   aplicados y las estadísticas, y luego una línea por fila con columnas alineadas por ancho
+ *   fijo.
+ * - describirFiltros: Resume en una línea los filtros activos, para el encabezado del TXT.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Construye todos los componentes: filtros arriba y, debajo, la barra con los
+ *   botones de exportación y las estadísticas a la derecha; la tabla ocupa el resto.
+ * - configurarVentana: Título, tamaño y posición fija dentro de la ventana principal.
+ * - armarFiltros: Arriba: búsqueda, categoría, filtros de estado y botones de buscar y exportar.
+ * - armarTabla: La tabla de productos con su estado como etiqueta de color y los importes como
+ *   moneda.
+ * - rendererDeMoneda: Las columnas de dinero se muestran con Formato.moneda, el mismo formato del
+ *   resto del sistema.
  */
 public class ReporteStockFrame extends JInternalFrame {
     private static final org.slf4j.Logger log =
@@ -286,10 +321,12 @@ public class ReporteStockFrame extends JInternalFrame {
         actualizarEstadisticas();
     }
     
+    /** Botón Exportar CSV: si tiene permiso, exporta. */
     private void alExportarCsv(ActionEvent e) {
         if (puedeExportar()) exportarCSV();
     }
     
+    /** Botón Exportar TXT: si tiene permiso, exporta. */
     private void alExportarTxt(ActionEvent e) {
         if (puedeExportar()) exportarTXT();
     }

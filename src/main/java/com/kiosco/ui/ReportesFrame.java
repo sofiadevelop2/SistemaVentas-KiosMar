@@ -84,6 +84,56 @@ import javax.swing.table.DefaultTableModel;
  *
  * Los botones superiores Exportar (CSV) e Imprimir actúan sobre la tabla elegida por
  * getTablaActual().
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ReportesFrame: Abre la pantalla en la pestaña Ventas.
+ * LÓGICA (lo que hace la pantalla):
+ * - elegirPestania: Cambia a la pestaña con ese índice; ignora índices fuera de rango.
+ * - conectarEventos: Conecta cada botón con su acción.
+ * - generarVentas: Genera los cinco reportes de Ventas para el rango de fechas elegido.
+ * - enSegundoPlano: Corre una consulta de reporte fuera de la pantalla
+ *   (com.kiosco.ui.soporte.TareaEnSegundoPlano) con el manejo de errores de esta ventana: falta de
+ *   permiso con su aviso, un rango inválido (IllegalArgumentException del service) con su mensaje
+ *   tal cual, y cualquier otra falla (incluida la base caída) como operación no realizada.
+ * - mostrarVentas (2 versiones): Reemplaza el contenido de la tabla por el reporte recibido.
+ * - generarRentabilidad: Muestra el margen de todos los productos del catálogo y el promedio por
+ *   categoría.
+ * - promedio: Promedio de una lista de importes.
+ * - textoPorcentaje: Un porcentaje con un decimal (por ejemplo 12,5%).
+ * - ceroSiFalta: Cero si el importe viene vacío (null).
+ * - generarCaja: Genera el reporte de caja: un renglón por turno cuya apertura cae dentro del
+ *   rango de fecha y hora (Fechas.leerFechaHora: 1/10/2026 8:30).
+ * - refrescarFiado: Carga las dos tablas de Fiado: los clientes más morosos (hasta el "Top"
+ *   indicado, 20 si el campo está vacío o no es un número) con su saldo, vencimiento y días
+ *   vencidos, y el aging de la deuda.
+ * - importeConMoneda: Importe como texto: símbolo de moneda configurado + número formateado; null
+ *   se toma como cero.
+ * - getTablaActual: Elige la tabla sobre la que actúan Exportar e Imprimir, según la pestaña
+ *   visible: en Ventas, según la subpestaña (día, forma de pago, vendedor, categoría o producto);
+ *   en Caja, la tabla de caja; en Fiado, morosos o antigüedad de deuda; en Rentabilidad, por
+ *   producto o por categoría.
+ * - avisarPestaniaSinExportar: Avisa que las pestañas Stock y Exportación se exportan con sus
+ *   propios botones.
+ * - exportarTablaActual: Exporta a CSV la tabla activa tal como se ve (con sus importes ya
+ *   formateados).
+ * - tituloDeLaTablaActual: Nombre del reporte que se ve, para el encabezado al imprimir y para la
+ *   auditoría.
+ * - toCsv: Arma el texto CSV: primero los nombres de columna y luego una línea por fila visible.
+ * - imprimirTablaActual: Imprime la tabla activa con el diálogo de impresión del sistema.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea los controles y los modelos de tabla.
+ * - ubicarComponentes: Ubica la barra superior (Exportar, Imprimir) y las pestañas.
+ * - armarPanelVentas: Pestaña Ventas: filtros de fecha y Top productos, y cinco subpestañas con
+ *   una tabla cada una.
+ * - armarPanelCaja: Pestaña Caja: filtros de fecha y hora, y la tabla con un renglón por turno.
+ * - armarPanelFiado: Pestaña Fiado: arriba el campo "Top morosos"; en el centro, dividida en dos,
+ *   la tabla de clientes más morosos y la tabla de aging de la deuda.
+ * - configurarVentana: Título y tamaño inicial de la ventana interna, que se puede cerrar,
+ *   maximizar, minimizar y redimensionar.
+ * - armarPanelRentabilidad: Pestaña Rentabilidad: botón "Calcular" y dos subpestañas (por producto
+ *   y por categoría).
+ * - conMensajeVacio: Envuelve una tabla en su scroll y le dibuja un mensaje encima cuando no tiene
+ *   filas.
  */
 public class ReportesFrame extends JInternalFrame {
 
@@ -332,6 +382,7 @@ public class ReportesFrame extends JInternalFrame {
         }
     }
 
+    /** Promedio de una lista de importes. */
     private static double promedio(List<BigDecimal> valores) {
         double suma = 0;
         for (BigDecimal valor : valores) {
@@ -340,10 +391,12 @@ public class ReportesFrame extends JInternalFrame {
         return suma / valores.size();
     }
 
+    /** Un porcentaje con un decimal (por ejemplo 12,5%). */
     private static String textoPorcentaje(double porcentaje) {
         return String.format("%.1f%%", porcentaje);
     }
 
+    /** Cero si el importe viene vacío (null). */
     private static BigDecimal ceroSiFalta(BigDecimal valor) {
         return valor != null ? valor : BigDecimal.ZERO;
     }

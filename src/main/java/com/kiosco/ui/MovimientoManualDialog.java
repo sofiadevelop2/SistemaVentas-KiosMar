@@ -57,6 +57,24 @@ import javax.swing.SwingUtilities;
  *
  * Después de cerrarse, quien lo abrió consulta isAceptado() para saber si se registró
  * algo y así refrescar sus totales.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - MovimientoManualDialog: Arma el diálogo modal.
+ * LÓGICA (lo que hace la pantalla):
+ * - conectarEventos: Conecta los eventos: aceptar, cancelar, ir a Cuentas a Pagar (solo en
+ *   egreso), Enter en los campos de texto, autocompletado de la descripción con el motivo y
+ *   selección automática del monto.
+ * - aceptarMovimiento: Valida el formulario, pide confirmación y registra el movimiento.
+ * - cancelarMovimiento: Cierra el diálogo sin registrar nada.
+ * - isAceptado: true si el movimiento se registró; false si se canceló o se cerró la ventana.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea los campos y botones.
+ * - ubicarComponentes: Acomoda los componentes en una grilla (GridBagLayout); el egreso suma el
+ *   aviso hacia Cuentas a Pagar.
+ * - armarFormulario: Título, operador, monto, motivo, descripción y la instrucción de abajo.
+ * - armarBotones: Aceptar y Cancelar; en un retiro, además, el atajo a Cuentas a Pagar.
+ * - configurarVentana: Ajustes finales de la ventana: tamaño, posición, cierre y color del botón
+ *   de aceptar.
  */
 public class MovimientoManualDialog extends JDialog {
     

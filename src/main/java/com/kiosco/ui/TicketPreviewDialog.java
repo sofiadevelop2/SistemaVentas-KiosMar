@@ -24,6 +24,12 @@ import javax.swing.*;
  *   el diálogo sigue abierto. "Cerrar" libera la ventana.
  * - No es modal: no bloquea el resto de la aplicación, de modo que se puede seguir
  *   operando mientras el ticket está a la vista.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - TicketPreviewDialog: Arma la ventana: el área de texto con el ticket y los botones Imprimir y
+ *   Cerrar.
+ * LÓGICA (lo que hace la pantalla):
+ * - mostrar: Abre la vista previa con el texto del ticket.
  */
 public class TicketPreviewDialog extends JDialog {
 

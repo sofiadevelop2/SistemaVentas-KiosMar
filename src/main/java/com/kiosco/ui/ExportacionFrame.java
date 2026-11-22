@@ -43,6 +43,28 @@ import javax.swing.table.DefaultTableModel;
  * el archivo. Las ventas se piden con el usuario logueado porque el service exige el
  * permiso de historial de ventas. No es una ventana del menú: se embebe como pestaña
  * "Exportación" dentro de ReportesFrame, que se abre con el permiso de reportes.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ExportacionFrame: Crea la pantalla y sus services.
+ * LÓGICA (lo que hace la pantalla):
+ * - moneda: Muestra un BigDecimal como plata ("$1.400,00"), a la derecha.
+ * - conectarEventos: Conecta los botones de carga de Ventas y Fiados y el de exportar.
+ * - cargarProductos: Carga todos los productos (activos e inactivos) en la tabla de la primera
+ *   pestaña.
+ * - cargarVentas: Carga las ventas del rango de fechas ingresado (formato dd/MM/yyyy).
+ * - cargarFiados: Carga las cuentas corrientes con deuda pendiente.
+ * - exportarTablaActual: Exporta a CSV la tabla de la pestaña activa, con lo que se ve en
+ *   pantalla.
+ * - error: Informa un error de operación delegando en UiErrores, para que mensaje y registro (log)
+ *   sean iguales en todo el sistema.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea las tablas, los campos de fecha y los botones de cada pestaña (sin
+ *   ubicarlos todavía).
+ * - crearModelo: Crea un modelo de tabla de solo lectura con las columnas indicadas.
+ * - ubicarComponentes: Ubica el botón Exportar arriba y las tres pestañas en el centro.
+ * - armarPanel: Arma una pestaña genérica: barra con el botón de carga arriba y la tabla debajo.
+ * - armarPanelVentas: Arma la pestaña de ventas, con los campos de fecha Desde/Hasta y el botón de
+ *   carga.
  */
 public class ExportacionFrame extends JInternalFrame {
 

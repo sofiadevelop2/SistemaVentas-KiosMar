@@ -39,6 +39,24 @@ import javax.swing.event.DocumentListener;
  *   sola transacción.
  * Quien lo invoca (ControlCajaPanel) consulta isTurnoCerrado() para saber si se concretó
  * el cierre y refrescar la pantalla.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - CierreCajaDialog: El monto esperado en caja se calcula acá, a partir del turno activo, y no lo
+ *   recibe quien abre el diálogo: así siempre es el vigente (entre que se abre el panel de caja y
+ *   se aprieta "Cerrar Caja" puede haber entrado una venta).
+ * LÓGICA (lo que hace la pantalla):
+ * - conectarEventos: Conecta el cálculo en vivo de la diferencia y las acciones de los botones.
+ * - diferenciaCon: Contado menos esperado: positiva es sobrante y negativa es faltante.
+ * - calcularDiferencia: Calcula y muestra la diferencia entre lo contado y lo esperado.
+ * - actualizarResumen: Rearma el panel de resumen con el turno activo y sus totales.
+ * - cerrarTurno: Acción de "Cerrar Turno".
+ * - isTurnoCerrado: true si el turno quedó cerrado desde este diálogo; false si se canceló o
+ *   falló.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea los campos, botones y el panel de resumen.
+ * - ubicarComponentes: Ubica los componentes con GridBagLayout: resumen, monto físico, diferencia,
+ *   observaciones y botones.
+ * - configurarVentana: Define tamaño fijo, posición y comportamiento de cierre de la ventana.
  */
 public class CierreCajaDialog extends JDialog {
 

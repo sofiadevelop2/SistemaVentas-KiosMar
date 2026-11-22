@@ -49,6 +49,24 @@ import javax.swing.JTextField;
  * - Atajos: Alt+G guarda, Alt+L limpia los campos, Alt+V tilda "Activo" y cada campo
  *   tiene su letra subrayada (U usuario, C contraseña, R repetir, N nombre,
  *   A apellido, E email, O rol).
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - UsuarioDialog: ventana sobre la que se centra el diálogo.
+ * LÓGICA (lo que hace la pantalla):
+ * - limpiarCampos: Alta: deja el formulario en blanco.
+ * - cargarDatos: En modo edición vuelca al formulario los datos del usuario y selecciona en el
+ *   combo su rol actual (se busca por id porque son objetos distintos de la base).
+ * - guardarUsuario: Acción del botón Guardar.
+ * - validar: Comprueba el formulario en este orden y se detiene en el primer error.
+ * - getUsuario: El usuario con los datos del formulario; solo es confiable si isConfirmed() es
+ *   true.
+ * - getPasswordIngresado: Contraseña en texto plano tipeada por el admin, para que el Service la
+ *   hashee.
+ * - isConfirmed: true si el usuario apretó Guardar con datos válidos; false si cerró el diálogo
+ *   sin guardar.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea los campos y botones, y carga los roles disponibles en el combo.
+ * - ubicarComponentes: Acomoda el formulario en una grilla de dos columnas (etiqueta y campo).
  */
 public class UsuarioDialog extends JDialog {
     

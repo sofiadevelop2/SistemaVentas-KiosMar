@@ -32,6 +32,16 @@ import javax.swing.*;
  *
  * Lo crea MainWindow al iniciar sesión, con los minutos leídos de Configuración
  * (0 significa que no se usa). Todo se maneja en el EDT (el hilo de la interfaz de Swing).
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - BloqueoInactividad: Prepara el vigilante, sin activarlo (falta llamar a iniciar()).
+ * LÓGICA (lo que hace la pantalla):
+ * - iniciar: Empieza a vigilar: registra la escucha de actividad y arranca la cuenta regresiva.
+ * - detener: Deja de vigilar: quita la escucha global y frena el temporizador (MainWindow lo hace
+ *   al cerrarse).
+ * - bloquear: Muestra la pantalla de bloqueo (modal: no vuelve hasta que se destapa o se cambia de
+ *   usuario).
+ * - verificar: Comprueba la contraseña de quien tiene la sesión.
  */
 public class BloqueoInactividad {
 

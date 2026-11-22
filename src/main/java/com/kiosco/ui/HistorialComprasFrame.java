@@ -59,6 +59,34 @@ import javax.swing.table.TableColumn;
  * pantalla con COMPRAS_HISTORIAL, y anular exige además COMPRAS_ANULAR.
  * Cada compra tiene un solo Estado, con su color: Pagada (verde), Pago parcial (ámbar), Sin pagos
  * (rojo) y Cancelada (gris). Pago parcial y Sin pagos son las que aparecen en Cuentas a Pagar.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - HistorialComprasFrame: Construye la pantalla y carga las compras del período por defecto
+ *   (último mes).
+ * LÓGICA (lo que hace la pantalla):
+ * - conectarEventos: Conecta botones, el combo de estado y el doble clic en una fila (abre el
+ *   detalle).
+ * - actualizarBotones: Los botones que actúan sobre una fila solo se habilitan con una fila
+ *   elegida.
+ * - cargarDatos: Pide la carga de datos para más tarde, en el hilo de eventos de Swing (EDT, el
+ *   hilo que dibuja la interfaz).
+ * - buscarCompras: Consulta las compras del rango de fechas (en SQL) y luego filtra en memoria por
+ *   texto (ID, proveedor, factura o estado) y por el estado elegido en el combo.
+ * - limpiarFiltros: Restablece los filtros (texto vacío, último mes, estado "Todos") y recarga.
+ * - anularSeleccionada: Anula la compra seleccionada y devuelve el stock que había ingresado.
+ * - verDetalleSeleccionado: Abre el diálogo de detalle de la compra seleccionada (botón Ver
+ *   Detalle o doble clic).
+ * - mostrarEnTabla: Vuelca las compras en la tabla.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea los filtros, los botones y la tabla (con colores según el estado de
+ *   cada fila).
+ * - crearControles: Búsqueda, rango de fechas, filtro de estado y botones.
+ * - crearTabla: Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por
+ *   FilaCompraRenderer.
+ * - colorDeEstado: Color del estado de pago de una compra (único lugar): lo usan esta tabla y el
+ *   historial de un proveedor.
+ * - ubicarComponentes: Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones
+ *   sobre la compra elegida; el resto es la tabla.
  */
 public class HistorialComprasFrame extends JInternalFrame {
 

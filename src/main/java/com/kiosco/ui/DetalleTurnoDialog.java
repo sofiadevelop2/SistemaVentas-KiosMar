@@ -38,6 +38,23 @@ import javax.swing.table.DefaultTableModel;
  *   la nota del cajero en el medio y el efectivo esperado a la derecha.
  * Es de solo lectura y se cierra con la X. Las cifras salen de CajaService (las mismas
  * del cierre de caja); si la lectura falla, se avisa y la ventana queda vacía.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - DetalleTurnoDialog: Arma la ventana y carga los datos del turno (todavía no la muestra).
+ * LÓGICA (lo que hace la pantalla):
+ * - cargar: Lee los movimientos y el resumen del turno y llena la tabla y el recuadro de abajo.
+ * - seg: Un dato de la cuenta: rótulo en negrita (con dos puntos) y el importe sin negrita; todo
+ *   en negro.
+ * - moneda: Muestra un BigDecimal como plata ("$1.400,00"), a la derecha; el modelo guarda el
+ *   número.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Datos y cuenta arriba, tabla de movimientos en el medio y la línea de
+ *   totales al pie.
+ * - armarResumen: Llena la cuenta de arriba (en un renglón) y la línea del pie: la diferencia a la
+ *   izquierda (sobrante en verde, faltante en rojo), la nota del cajero en el medio y el efectivo
+ *   esperado a la derecha.
+ * - sinMarcaDeFoco: Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un
+ *   borde oscuro la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
  */
 public class DetalleTurnoDialog extends JDialog {
 

@@ -37,6 +37,26 @@ import javax.swing.table.DefaultTableModel;
  * que repite esas validaciones, repone el stock y reembolsa (cuenta corriente o caja)
  * en una única transacción; esta pantalla solo pide los datos y muestra el resultado.
  * Tiene la misma estructura que DetalleCompraDialog.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - DetalleVentaDialog: Arma y deja lista la ventana (quien la crea llama luego a
+ *   setVisible(true)).
+ * LÓGICA (lo que hace la pantalla):
+ * - cargarPagos: Lee los pagos de la venta (forma, monto, fecha, referencia) y los vuelca en la
+ *   tabla Pagos.
+ * - cargarDetalles: Consulta los ítems de la venta (con cantidad devuelta y disponible) y los
+ *   vuelca en la tabla, reemplazando lo que hubiera.
+ * - actualizarBotonDevolver: "Devolver ítem seleccionado" se habilita con un producto elegido (y
+ *   si se puede devolver).
+ * - devolverSeleccionado: Botón Devolver ítem: controla permiso y fila elegida, pide la cantidad y
+ *   llama a VentaService.devolverItem.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Arma la interfaz, igual que el Detalle de Compra: cabecera con los datos de
+ *   la venta y "Devolver ítem", los productos, los pagos (cómo pagó el cliente) y, dentro de ese
+ *   mismo recuadro, el total a la derecha (una venta se cobra completa: no tiene saldo pendiente).
+ * - dato: "Rótulo: valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal.
+ * - sinMarcaDeFoco: Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un
+ *   borde oscuro la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
  */
 public class DetalleVentaDialog extends JDialog {
 
@@ -186,6 +206,7 @@ public class DetalleVentaDialog extends JDialog {
         btnDevolver.setEnabled(puedeDevolver && table.getSelectedRow() >= 0);
     }
 
+    /** Botón Devolver ítem: controla permiso y fila elegida, pide la cantidad y llama a VentaService.devolverItem. */
     private void devolverSeleccionado() {
         if (!puedeDevolver) {
             Avisos.advertencia(this, "No tenés permiso para devolver ítems.");

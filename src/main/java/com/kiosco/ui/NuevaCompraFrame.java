@@ -71,6 +71,62 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
  * COMPRAS_NUEVA y guarda compra, detalles, stock, pagos y egresos de caja en una única
  * transacción (si algo falla se deshace todo). ProveedorService y ProductoService
  * proveen el listado de proveedores, la búsqueda y las altas rápidas.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - NuevaCompraFrame: Crea la ventana (redimensionable, cerrable, maximizable e iconificable) y
+ *   carga los proveedores.
+ * LÓGICA (lo que hace la pantalla):
+ * - activarMedioDePago: Activa o desactiva una forma de pago.
+ * - abonado: Lo que se paga de verdad ahora: la suma de las formas activas, sin "A cuenta".
+ * - sumaMetodos: Suma de los montos escritos en las formas activas; un monto vacío o inválido
+ *   cuenta como cero.
+ * - alCambiarMonto: Cambio en el monto de una forma.
+ * - actualizarMontosAutomaticos: Vuelve a sugerir el monto de cada forma que el usuario no tocó a
+ *   mano: el total menos lo cargado en las otras.
+ * - restanteSugerido: Lo que falta pagar según lo ya cargado (nunca negativo); es el monto que se
+ *   propone al activar otra forma.
+ * - actualizarEstadoDelPago: Recalcula lo abonado y el saldo (deuda), y habilita o no Registrar
+ *   con la misma regla que COBRAR en el Punto de Venta: hace falta tener productos y formas de
+ *   pago que sumen exactamente el total (lo que se deba va en "A cuenta").
+ * - cargarProveedores: Llena el combo con los proveedores activos (a uno desactivado no se le
+ *   compra); si falla la lectura, informa el error.
+ * - crearProveedor: Alta rápida de proveedor desde la compra.
+ * - seleccionarProveedor: Deja seleccionado en el combo el proveedor recién creado, por id.
+ * - crearProducto: Alta rápida de producto desde la compra: se crea con lo mínimo y se agrega
+ *   directo a la lista de la compra.
+ * - buscarProductoIncremental: Se ejecuta con cada cambio del texto de búsqueda.
+ * - ocultarSugerenciasDeProducto: Oculta la lista de sugerencias, si existe.
+ * - costoSugerido: Costo que se propone al agregar un producto: su último costo de compra, o null
+ *   si no tiene.
+ * - agregarProducto: Agrega un producto a la compra.
+ * - limpiarProductos: "Limpiar carrito": quita todos los productos de la compra (para quitar uno
+ *   solo está su X).
+ * - redibujarRenglones: Vuelve a dibujar los renglones desde detallesList y recalcula el total.
+ * - prepararNuevaCompra: Deja la pantalla lista para la próxima compra, sin cerrarla: sin
+ *   productos ni formas de pago, con la factura vacía.
+ * - calcularTotal: Suma los subtotales de los renglones, actualiza los rótulos de subtotal y
+ *   total, y recalcula el pago.
+ * - guardarCompra: Registra la compra.
+ * - alCambiar: Ejecuta la acción cada vez que cambia el texto de un campo.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Construye la ventana: datos de la compra arriba y, al centro, las columnas
+ *   de productos y de resumen/pago.
+ * - armarPanelIzquierdo: Columna izquierda: buscador de productos y los renglones de la compra,
+ *   igual que el carrito del Punto de Venta: cada uno con − cantidad + y X para quitarlo, y
+ *   "Limpiar carrito" para vaciar todo.
+ * - armarPanelDerecho: Columna derecha: subtotal, total, botones de forma de pago, una fila de
+ *   monto por cada forma elegida y, fijos al pie, lo abonado, el saldo (deuda) y el botón
+ *   Registrar.
+ * - armarBotonesDePago: Un botón de selección múltiple por cada medio con el que se le paga a un
+ *   proveedor (MedioPago.paraCompras()) y "A cuenta" (lo que queda a deber).
+ * - construirMedioDePago: Arma la fila de una forma de pago: nombre, campo de monto (recalcula al
+ *   tipear) y botón para quitarla.
+ * - etiquetaForma: Texto visible de una forma: "A cuenta" o la etiqueta del medio de pago.
+ * - configurarAutocompleteProducto: Prepara el buscador de productos con sugerencias.
+ * - renglon: Un renglón de la compra, como en el carrito del Punto de Venta: nombre, − cantidad +,
+ *   costo unitario, subtotal y X.
+ * - campo (2 versiones): Igual que campo(String, JComponent), con la etiqueta asociada al control
+ *   y Alt+tecla.
  */
 public class NuevaCompraFrame extends JInternalFrame {
 
@@ -549,6 +605,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
     }
 
+    /** Ejecuta la acción cada vez que cambia el texto de un campo. */
     private DocumentListener alCambiar(Runnable accion) {
         return new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { accion.run(); }
@@ -837,6 +894,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         return panel;
     }
 
+    /** Un campo con su título arriba. */
     private JPanel campo(String label, JComponent comp) {
         JPanel panel = new JPanel(new BorderLayout(0, 4));
         panel.setOpaque(false);

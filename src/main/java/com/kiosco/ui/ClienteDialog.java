@@ -39,6 +39,23 @@ import javax.swing.JTextField;
  * - Dirección: opcional, hasta 200 caracteres.
  * No accede a la base: el permiso CLIENTES_GESTION y la detección de duplicados (mismo
  * documento o mismo nombre y apellido) los resuelve ClienteService.save, que vuelve a validar.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ClienteDialog: ventana sobre la que se centra.
+ * LÓGICA (lo que hace la pantalla):
+ * - limpiarCampos: Deja el formulario en blanco, listo para cargar otro cliente.
+ * - cargarDatos: Carga el formulario: si el cliente ya existe (tiene id) muestra sus datos; si es
+ *   nuevo deja los campos vacíos y la casilla "Activo" marcada.
+ * - guardarCliente: Acción de "Guardar": valida y, si todo está bien, vuelca los campos (sin
+ *   espacios sobrantes) al objeto Cliente, marca el diálogo como confirmado y lo cierra.
+ * - validarCampos: Valida el formulario en orden y se detiene en el primer error.
+ * - isConfirmed: true si el usuario guardó; false si cerró la ventana sin confirmar.
+ * - getCliente: el cliente con los datos del formulario (válidos solo si isConfirmed() es true).
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Arma el formulario con sus campos, la nota sobre teléfono o email, y los
+ *   botones.
+ * - addField: Etiqueta asociada al campo (lector de pantalla + Alt+tecla) y nombre accesible sin
+ *   el "(*):".
  */
 public class ClienteDialog extends JDialog {
     

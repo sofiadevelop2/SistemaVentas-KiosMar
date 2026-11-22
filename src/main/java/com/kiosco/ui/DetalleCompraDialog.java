@@ -42,6 +42,22 @@ import javax.swing.table.DefaultTableModel;
  * CompraService y los pagos a CuentaPagarService; si una lectura falla, se
  * avisa con un mensaje y esa tabla queda vacía. No exige un permiso propio: lo controla la
  * pantalla que la abre.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - DetalleCompraDialog: Arma y deja lista la ventana (todavía no la muestra: quien la crea llama
+ *   a setVisible(true)).
+ * LÓGICA (lo que hace la pantalla):
+ * - valor: Dato de la cabecera; "-" si viene nulo o vacío (p.
+ * - moneda: Muestra un BigDecimal como plata ("$992,00"), a la derecha; el modelo guarda el
+ *   número.
+ * - cargarDetalles: Lee los ítems de la compra y los vuelca en la tabla de productos.
+ * - cargarPagos: Lee los pagos de la compra; si ninguno tiene referencia, oculta esa columna.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Arma la interfaz: cabecera en una línea, productos y pagos (con saldo y
+ *   total).
+ * - dato: "Rótulo: valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal.
+ * - sinMarcaDeFoco: Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un
+ *   borde oscuro la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
  */
 public class DetalleCompraDialog extends JDialog {
 

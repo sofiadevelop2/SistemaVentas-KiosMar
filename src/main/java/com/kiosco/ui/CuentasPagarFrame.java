@@ -45,6 +45,39 @@ import javax.swing.table.TableRowSorter;
  *   pago o anulación en una sola transacción y, si el pago es en efectivo, asienta el egreso
  *   en la caja abierta. La pantalla no verifica permisos: muestra el aviso si el service los rechaza.
  * - Los importes son BigDecimal: decimal exacto, sin errores de redondeo.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - CuentasPagarFrame: Crea la ventana; la carga de datos se difiere con invokeLater para que
+ *   primero se termine de construir y mostrar la pantalla.
+ * LÓGICA (lo que hace la pantalla):
+ * - mostrarTotales: Rearma el saldo pendiente y el total que se ven al pie de los pagos.
+ * - conectarEventos: Conecta los eventos: filtros, botones de pago y selección en las dos tablas.
+ * - cargarDatos: Consulta las compras (todas, o solo las que tienen deuda si se tilda "Solo con
+ *   deuda"), rearma la tabla y selecciona la primera fila para mostrar sus pagos.
+ * - aplicarFiltros: Aplica los filtros de la vista y recalcula el total con lo que queda.
+ * - limpiarSeleccion: Deja la tabla sin fila elegida: pagos en blanco, con el aviso, y Registrar
+ *   Pago gris.
+ * - getCompraSeleccionada: Devuelve la compra de la fila seleccionada (convirtiendo de vista a
+ *   modelo) o null si no hay selección.
+ * - cargarPagosSeleccionado: Carga en la tabla inferior los pagos de la factura seleccionada; si
+ *   el pago no tiene usuario, se muestra "Sistema".
+ * - pagarAlProveedor: Registra un pago a proveedor sobre la factura seleccionada.
+ * - anularPagoSeleccionado: Anula el pago seleccionado de la tabla inferior; al anularlo, el saldo
+ *   de la deuda aumenta nuevamente.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea las dos tablas (con sus modelos de solo lectura), los botones y los
+ *   controles de filtro.
+ * - crearTablaDeCompras: Arriba: las compras con su saldo, vencimiento y estado (id oculto,
+ *   columnas tipadas para ordenar).
+ * - crearTablaDePagos: Abajo: los pagos de la compra elegida.
+ * - crearControles: Botones de pago, búsqueda y filtros.
+ * - ubicarComponentes: Ubica los componentes: arriba los filtros y, debajo, la barra con los
+ *   botones de pago; abajo, un divisor entre facturas y pagos.
+ * - configurarVentana: Fija el tamaño inicial y habilita cerrar, maximizar, minimizar y
+ *   redimensionar la ventana interna.
+ * - configurarOrdenamiento: Configura el orden por columna, tolerando valores nulos.
+ * - aplicarColoresTabla: Instala en todas las columnas de la tabla de compras un renderer que da
+ *   formato a los valores (moneda, fecha).
  */
 public class CuentasPagarFrame extends JInternalFrame {
 

@@ -39,6 +39,23 @@ import javax.swing.table.DefaultTableModel;
  * CuentaPagarService (cuentas a pagar: lo que el kiosco le debe a sus proveedores). Los pagos
  * se registran y anulan en otra pantalla, no acá. El diálogo no pide permiso propio; el acceso lo
  * controla quien lo abre.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ProveedorHistorialDialog: Arma el diálogo y carga los datos del proveedor desde la base.
+ * LÓGICA (lo que hace la pantalla):
+ * - cargar: Lee las compras del proveedor y llena la tabla.
+ * - cargarPagos: Llena la tabla de pagos con los de la compra seleccionada.
+ * - mostrarTotalesDelProveedor: Sin compra elegida, abajo se ve el total del proveedor: todo lo
+ *   que se le debe y todo lo comprado.
+ * - mostrarTotales: Rearma el saldo pendiente y el total que se ven debajo de los pagos.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Construye la interfaz: encabezado, tabla de compras y tabla de pagos (se
+ *   cierra con la X).
+ * - crearTablaCompras: Tabla de compras: un solo Estado en letras de color (igual que en los
+ *   detalles), el saldo en rojo si queda algo por pagar, montos como plata y la fila de una compra
+ *   cancelada en gris.
+ * - sinMarcaDeFoco: Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un
+ *   borde oscuro la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
  */
 public class ProveedorHistorialDialog extends JDialog {
 

@@ -55,6 +55,29 @@ import javax.swing.JTextField;
  *
  * Lo que falte (stock mínimo, vencimiento) se completa después desde Productos, con el formulario
  * largo. Mientras tanto el producto se crea con mínimo 0 y activo.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ProductoRapidoDialog: Constructor privado: se usa a través de paraCompra o suelto, que fijan
+ *   el modo.
+ * LÓGICA (lo que hace la pantalla):
+ * - paraCompra: Crea el diálogo en modo "desde una compra": el proveedor viene dado (el de la
+ *   compra en curso) y el stock arranca en 0, porque la mercadería la suma esa misma compra.
+ * - suelto: Alta suelta (por ejemplo desde el punto de venta): se puede elegir el proveedor
+ *   (opcional, como en el resto del sistema) y hay que indicar con cuánto stock entra, porque no
+ *   hay ninguna compra que lo cargue.
+ * - agregarFila: Agrega una fila etiqueta + campo en la fila y y devuelve la fila siguiente.
+ * - limpiarCampos: Vacía los campos y deja los valores iniciales (stock inicial en 0, primera
+ *   categoría, sin proveedor).
+ * - guardarProducto: Valida los datos y arma el Producto en memoria.
+ * - isConfirmado: Indica si el usuario confirmó el alta; si es false, el producto no debe
+ *   guardarse.
+ * - getProducto: Devuelve el producto armado (todavía sin guardar en la base), o null si no se
+ *   confirmó.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Arma el formulario.
+ * - crearComboProveedor: Combo de proveedores.
+ * - armarBotones: Barra inferior: Limpiar a la izquierda y Guardar (botón por defecto, con Enter)
+ *   a la derecha.
  */
 public class ProductoRapidoDialog extends JDialog {
 

@@ -65,6 +65,41 @@ import javax.swing.table.TableRowSorter;
  *   movimientos del turno y su resumen.
  * Se abre desde el menú con el permiso CAJA_REPORTES, que también exige
  * CajaService al consultar. Es de solo lectura: no abre ni cierra turnos.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - HistorialCajaFrame: Construye la pantalla y carga el rango por defecto (último mes).
+ * LÓGICA (lo que hace la pantalla):
+ * - esColumnaDePlata: Indica si la columna es un importe (monto) y no un dato de texto o fecha;
+ *   define cuáles ordenan primero de mayor a menor.
+ * - conectarEventos: Conecta botones, el filtro de diferencia y el doble clic en una fila (abre el
+ *   detalle del turno).
+ * - actualizarBotones: Los botones que actúan sobre una fila solo se habilitan con una fila
+ *   elegida.
+ * - cargarHistorial: Carga la tabla con los turnos del rango de fechas indicado.
+ * - mostrarHistorial: Vuelca el historial en la tabla.
+ * - buscarTurnos: Busca los turnos con el rango de fechas que muestran los selectores de fecha.
+ * - limpiarFiltros: "Limpiar": muestra todo el historial y deja los spinners acordes al rango.
+ * - ponerFecha: Asigna una fecha (LocalDate) a un selector de fecha (spinner), usando la zona
+ *   horaria del sistema.
+ * - aplicarFiltroDiferencia: "Solo con diferencia" filtra en memoria, sin volver a consultar la
+ *   base: es un tilde que se prende y apaga sobre la misma tabla.
+ * - verDetalleSeleccionado: Abre el detalle del turno seleccionado (también se invoca con doble
+ *   clic en la fila, caso en que recibe null).
+ * - mostrarDetallesTurno: Abre el detalle del turno (DetalleTurnoDialog), armado igual que los
+ *   detalles de venta, compra y proveedor: datos arriba, movimientos del turno y el resumen con la
+ *   diferencia y el efectivo esperado.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea el modelo de la tabla (de solo lectura y con el tipo de dato de cada
+ *   columna), la tabla con su ordenamiento, los selectores de fecha, el filtro y los botones.
+ * - configurarOrdenamiento: Habilita ordenar por cualquier columna, con la Diferencia como caso
+ *   principal: ordenar por ella permite encontrar enseguida el turno con el peor arqueo.
+ * - configurarTabla: Define anchos de columna, asigna renderers por tipo de dato y oculta la
+ *   columna ID.
+ * - ubicarComponentes: Dos renglones: filtros (fechas, Buscar, Limpiar) arriba y acciones ("Solo
+ *   con diferencia", "Ver Detalles") abajo, como Historial de Ventas; el resto es la tabla.
+ * - configurarVentana: Configura el tamaño y las opciones de la ventana interna.
+ * - armarHistorial: Lee los turnos del rango y arma cada fila (sin tocar componentes: corre en
+ *   segundo plano).
  */
 public class HistorialCajaFrame extends JInternalFrame {
 

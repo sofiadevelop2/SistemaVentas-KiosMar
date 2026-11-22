@@ -50,6 +50,27 @@ import javax.swing.table.DefaultTableModel;
  *   retiros. Si faltan, el diálogo muestra el aviso de falta de permiso.
  * - Todo importe se maneja como BigDecimal (decimal exacto, sin errores de redondeo
  *   de double) y se muestra con Formato.moneda.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ControlCajaPanel: Arma el panel y lo llena con el estado actual de la caja.
+ * LÓGICA (lo que hace la pantalla):
+ * - refrescarDatos: Vuelve a leer la caja y redibuja todo el panel; se llama al abrir la pantalla
+ *   y después de cada acción que pudo cambiar el turno.
+ * - abrirCajaUI: Abre el diálogo de apertura de caja y, al volver, refresca el panel.
+ * - cerrarCajaUI: Inicia el cierre de caja: comprueba que haya un turno abierto y abre el diálogo
+ *   de cierre, donde se ingresa el efectivo contado (arqueo).
+ * - nuevoMovimientoUI: Abre el diálogo para registrar un movimiento manual de efectivo en el turno
+ *   abierto (plata que entra o sale del cajón sin ser una venta, por ejemplo el dueño que deja
+ *   cambio).
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Construye los cuatro recuadros de estado, la tabla de movimientos y los
+ *   cuatro botones, y conecta cada botón con su acción.
+ * - agregarTarjeta: Agrega un recuadro al resumen, ocupando por igual el ancho que sobra.
+ * - agregarOperador: Agrega el signo (+, −, =) entre dos recuadros, sin ocupar ancho.
+ * - crearLabelInfo: Crea un recuadro del panel superior ya centrado, con su título y su valor
+ *   inicial.
+ * - recuadro (2 versiones): Arma el HTML de un recuadro del panel superior: título chico y valor
+ *   grande debajo.
  */
 public class ControlCajaPanel extends JPanel {
 

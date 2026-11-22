@@ -62,6 +62,35 @@ import javax.swing.filechooser.FileNameExtensionFilter;
  * SinPermisoException y la pantalla solo muestra el aviso.
  * - Los números se validan antes de escribir nada (ver
  * leerEntero).
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - ConfiguracionFrame: Arma la ventana y la llena con los valores guardados.
+ * LÓGICA (lo que hace la pantalla):
+ * - elegirLogo: Abre el selector de archivos limitado a imágenes y deja la ruta elegida en el
+ *   campo del logo (todavía no se copia ni se guarda).
+ * - elegirCarpetaBackup: Abre el selector de carpetas (parte de la carpeta ya escrita, si hay) y
+ *   deja la elegida en el campo de destino del respaldo.
+ * - respaldarAhora: Genera un respaldo inmediato de la base en la carpeta elegida.
+ * - generarScriptProgramado: Genera en la carpeta elegida el script .bat de respaldo diario y su
+ *   archivo de credenciales, y explica al usuario cómo registrarlo en el Programador de Tareas de
+ *   Windows.
+ * - cargar: Llena cada campo con el valor guardado.
+ * - leerEntero: Lee un campo numérico, o devuelve null habiendo avisado ya al usuario.
+ * - guardar: Valida y guarda todas las opciones del formulario.
+ * - guardarLogoLocal: Valida el logo elegido (archivo existente, PNG/JPG/JPEG/GIF e imagen
+ *   legible) y lo copia a la carpeta de configuración de la aplicación como "logo.ext".
+ * - extension: Devuelve la extensión en minúsculas, sin el punto, o cadena vacía si el nombre no
+ *   tiene (o termina en punto).
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Construye el formulario: una columna de etiquetas y otra de campos,
+ *   agrupados por secciones, más la botonera de respaldo y el botón Guardar.
+ * - agregarDatosGenerales: Local, transferencia, fiado, stock, ventas, seguridad y pie del ticket.
+ * - agregarLogo: Logo del login: la ruta del archivo y un botón para elegirlo en disco.
+ * - agregarRespaldo: Respaldo: carpeta de destino y dos acciones (respaldar ahora / generar script
+ *   diario).
+ * - armarBotonGuardar: El botón Guardar, abajo a la derecha.
+ * - seccion: Agrega un título de sección (texto en negrita ocupando las dos columnas).
+ * - campo: Agrega una fila "etiqueta + campo de texto" en la fila y.
  */
 public class ConfiguracionFrame extends JInternalFrame {
 
@@ -565,6 +594,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         return y;
     }
 
+    /** El botón Guardar, abajo a la derecha. */
     private JPanel armarBotonGuardar() {
         JButton btnGuardar = new JButton("Guardar");
         btnGuardar.addActionListener(e -> guardar());

@@ -59,6 +59,26 @@ import javax.swing.table.DefaultTableModel;
  *
  * Colabora con ProductoService (movimientos) y CompraService (compra de origen).
  * Es un JInternalFrame: una ventana interna dentro del escritorio de MainWindow.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - MovimientosStockFrame: Construye la pantalla y carga los movimientos del rango por defecto
+ *   (último mes).
+ * LÓGICA (lo que hace la pantalla):
+ * - cargarDatos: Consulta los movimientos del rango de fechas elegido y refresca la tabla.
+ * - actualizarBotonComprobante: Habilita el botón solo si la fila seleccionada vino de un
+ *   comprobante.
+ * - movimientoConReferencia: El movimiento de la fila elegida, o null si no hay ninguna.
+ * - movimientoSeleccionado: El movimiento elegido solo si tiene un comprobante que abrir, o null.
+ * - abrirComprobante: Abre la compra que originó el movimiento, con DetalleCompraDialog: el mismo
+ *   cuadro que abre "Ver Detalle" en el Historial de Compras.
+ * - sinAcentos: El texto en minúsculas y sin acentos, para que "cafe" encuentre "Café" (igual que
+ *   la búsqueda de Productos, que lo resuelve la base de datos).
+ * - filtrar: Aplica los filtros de texto, tipo y fechas sobre los movimientos ya traídos y llena
+ *   la tabla.
+ * - origen: Texto de la columna Origen: "COMPRA #40" en vez de "COMPRA" a secas.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Arma los filtros y la barra de acciones arriba, la tabla (con renderers de
+ *   color y tooltip) y los eventos.
  */
 public class MovimientosStockFrame extends JInternalFrame {
 
@@ -205,6 +225,7 @@ public class MovimientosStockFrame extends JInternalFrame {
             .replaceAll("\\p{M}", "").toLowerCase();
     }
 
+    /** Aplica los filtros de texto, tipo y fechas sobre los movimientos ya traídos y llena la tabla. */
     private void filtrar() {
         model.setRowCount(0);
         filasVisibles.clear();

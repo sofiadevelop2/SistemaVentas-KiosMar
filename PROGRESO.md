@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 326: mapa del archivo (LÓGICA y DISEÑO) en las 38 pantallas de ui que faltaban, y una línea de comentario en los 115 métodos que no tenían (casi todos los que completan el molde ListadoAbm). Solo comentarios.
 - 325: pantallas de ui ordenadas: campos y constructor, después LÓGICA (lo que hace) y abajo DISEÑO (cómo se ve), con separadores; mismas líneas, solo movidas.
 - 324: VentaService con mapa del archivo y pasos numerados enlazados al código (cobrar, anular, devolver); comentario de validarQueSePuedaAnular puesto en su lugar. Solo comentarios.
 - 323: AperturaCajaDialog como modelo de comentarios: mapa del archivo arriba y, en cada método, pasos numerados que se repiten como // 1), // 2) en las líneas que los hacen.

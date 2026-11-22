@@ -63,6 +63,39 @@ import javax.swing.table.TableColumn;
  * ticket) y UsuarioService (permisos). Los botones sobre una
  * fila se habilitan solo cuando hay una venta seleccionada; el permiso se vuelve a
  * verificar al apretar el botón y también lo exige el service.
+ *
+ * Mapa del archivo, en el orden en que aparece:
+ * - HistorialVentasFrame: Construye la pantalla y carga las ventas del período por defecto (último
+ *   mes).
+ * LÓGICA (lo que hace la pantalla):
+ * - conectarEventos: Conecta los botones y habilita Anular y Ver Ticket solo cuando hay una venta
+ *   seleccionada.
+ * - verTicketSeleccionado: Muestra el ticket (comprobante en texto) de la venta seleccionada en
+ *   una vista previa.
+ * - verDetalleSeleccionado: Abre el diálogo de detalle y devolución de la venta seleccionada
+ *   (requiere el permiso DEVOLVER_VENTAS).
+ * - cargarDatos: Carga las ventas del rango de fechas que muestran los selectores de fecha, sin
+ *   filtro de texto previo.
+ * - formaPagoParaMostrar: Texto de la columna "Pago": la forma de pago si es una sola; "Mixto" si
+ *   la venta se pagó con más de una (por ejemplo efectivo y transferencia), igual que en Historial
+ *   de Compras; "-" si no hay pagos.
+ * - ventaConId: La venta mostrada con ese id, o null si ya no está en la tabla.
+ * - filtrarEnMemoria: Aplica el texto de búsqueda sobre lo ya traído por fecha, sin tocar la base
+ *   (búsqueda instantánea).
+ * - mostrarEnTabla: Vuelca en la tabla las ventas, con sus pagos.
+ * - buscarVentas: Consulta las ventas del rango de fechas (en SQL) y luego filtra en memoria por
+ *   el texto de búsqueda general (número, cliente, total, estado, forma de pago o usuario).
+ * - filtrar: Filtra por texto (sin distinguir mayúsculas) en lo que se ve en la tabla: número,
+ *   cliente, total, estado, forma de pago (incluido "Mixto") y usuario.
+ * - limpiarFiltros: Borra el texto de búsqueda, restablece el rango (último mes) y recarga.
+ * - anularSeleccionada: Anula la venta seleccionada (requiere el permiso VENTAS_ANULAR).
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: Crea filtros, botones y la tabla.
+ * - ubicarComponentes: Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones
+ *   sobre la venta elegida seguidas del resumen; el resto es la tabla.
+ * - configurarVentana: Configura título, tamaño y opciones de la ventana interna, y dispara la
+ *   carga inicial.
+ * - ocultarColumna: Oculta una columna del JTable manteniéndola accesible en el modelo.
  */
 public class HistorialVentasFrame extends JInternalFrame {
 
@@ -235,6 +268,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         mostrarEnTabla(filtrar(ventasDelRango, pagosDelRango, busqueda), pagosDelRango);
     }
 
+    /** Vuelca en la tabla las ventas, con sus pagos. */
     private void mostrarEnTabla(List<Venta> ventas,
                              Map<Integer, List<VentaPago>> pagosPorVenta) {
         ventasMostradas = ventas;
