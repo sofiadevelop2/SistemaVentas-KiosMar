@@ -38,7 +38,6 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-
 /**
  * Ventana interna (JInternalFrame: una ventana hija dentro de la ventana
  * principal) donde se

@@ -21,7 +21,6 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-
 /**
  * Diálogo modal de solo lectura con el historial de cuenta de un proveedor. Se abre desde la pantalla
  * de proveedores (ProveedoresFrame) para responder "qué le compré y cuánto le debo".

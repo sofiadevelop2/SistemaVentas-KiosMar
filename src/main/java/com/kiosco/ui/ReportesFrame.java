@@ -57,7 +57,6 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
-
 /**
  * Pantalla interna de reportes con pestañas: Ventas, Rentabilidad, Caja y Fiado
  * (cuentas corrientes), más Stock y Exportación embebidos. Permite exportar o imprimir

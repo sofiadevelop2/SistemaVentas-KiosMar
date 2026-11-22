@@ -13,7 +13,6 @@ import javax.swing.JInternalFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 
-
 /**
  * Corre una consulta fuera del hilo de la pantalla y muestra el resultado al terminar.
  *

@@ -21,7 +21,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-
 /**
  * Diálogo modal de alta y edición de un cliente (la persona a la que se le vende y, eventualmente,
  * se le fía en cuenta corriente). Valida los datos y completa el objeto Cliente; quien lo
@@ -75,28 +74,28 @@ public class ClienteDialog extends JDialog {
     private void construirPantalla() {
         setLayout(new BorderLayout());
         JPanel pForm = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.anchor = GridBagConstraints.WEST;
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.anchor = GridBagConstraints.WEST;
         
         // Campos
-        addField(pForm, "Nombre (*):", txtNombre = new JTextField(20), 0, 'N', gbc);
-        addField(pForm, "Apellido (*):", txtApellido = new JTextField(20), 1, 'A', gbc);
-        addField(pForm, "Documento (*):", txtDocumento = new JTextField(15), 2, 'D', gbc);
-        addField(pForm, "Teléfono (*):", txtTelefono = new JTextField(15), 3, 'T', gbc);
-        addField(pForm, "Email (*):", txtEmail = new JTextField(20), 4, 'E', gbc);
-        addField(pForm, "Dirección:", txtDireccion = new JTextField(20), 5, 'I', gbc);
+        addField(pForm, "Nombre (*):", txtNombre = new JTextField(20), 0, 'N', ubicacion);
+        addField(pForm, "Apellido (*):", txtApellido = new JTextField(20), 1, 'A', ubicacion);
+        addField(pForm, "Documento (*):", txtDocumento = new JTextField(15), 2, 'D', ubicacion);
+        addField(pForm, "Teléfono (*):", txtTelefono = new JTextField(15), 3, 'T', ubicacion);
+        addField(pForm, "Email (*):", txtEmail = new JTextField(20), 4, 'E', ubicacion);
+        addField(pForm, "Dirección:", txtDireccion = new JTextField(20), 5, 'I', ubicacion);
 
         JLabel nota = new JLabel("(*) Teléfono o Email: al menos uno es obligatorio");
         nota.setForeground(Theme.TEXT_INACTIVE);
-        gbc.gridx = 0; gbc.gridy = 6; gbc.gridwidth = 2;
-        pForm.add(nota, gbc);
-        gbc.gridwidth = 1;
+        ubicacion.gridx = 0; ubicacion.gridy = 6; ubicacion.gridwidth = 2;
+        pForm.add(nota, ubicacion);
+        ubicacion.gridwidth = 1;
 
         chkActivo = new JCheckBox("Activo");
         chkActivo.setMnemonic(KeyEvent.VK_V);
-        gbc.gridx = 1; gbc.gridy = 7;
-        pForm.add(chkActivo, gbc);
+        ubicacion.gridx = 1; ubicacion.gridy = 7;
+        pForm.add(chkActivo, ubicacion);
         
         add(pForm, BorderLayout.CENTER);
         
@@ -139,15 +138,15 @@ public class ClienteDialog extends JDialog {
     }
 
     /** Etiqueta asociada al campo (lector de pantalla + Alt+tecla) y nombre accesible sin el "(*):". */
-    private void addField(JPanel panel, String label, JTextField field, int y, char mnemonico, GridBagConstraints gbc) {
+    private void addField(JPanel panel, String label, JTextField field, int y, char mnemonico, GridBagConstraints ubicacion) {
         JLabel lbl = new JLabel(label);
         lbl.setLabelFor(field);
         lbl.setDisplayedMnemonic(mnemonico);
         field.getAccessibleContext().setAccessibleName(label.replace("(*)", "").replace(":", "").trim());
-        gbc.gridx = 0; gbc.gridy = y;
-        panel.add(lbl, gbc);
-        gbc.gridx = 1;
-        panel.add(field, gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = y;
+        panel.add(lbl, ubicacion);
+        ubicacion.gridx = 1;
+        panel.add(field, ubicacion);
     }
     
     /**

@@ -124,7 +124,6 @@ public class NuevaCompraFrame extends JInternalFrame {
     // Total de la compra (suma de subtotales). Es la base para calcular lo abonado y el saldo.
     private BigDecimal totalActual = BigDecimal.ZERO;
 
-
     // Renglones de la compra (producto, cantidad, costo unitario) que se envían al service al guardar.
     private List<CompraDetalle> detallesList;
 

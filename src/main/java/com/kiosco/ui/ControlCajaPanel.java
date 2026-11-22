@@ -32,7 +32,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-
 /**
  * Panel de control de caja: es la pantalla desde donde se maneja el turno de caja, es decir, el
  * período entre que se abre el cajón con un efectivo inicial y se cierra contando la plata.

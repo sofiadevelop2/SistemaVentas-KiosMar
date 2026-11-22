@@ -27,7 +27,6 @@ import javax.swing.JTable;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-
 /**
  * Ventana emergente (diálogo) que muestra el detalle de una compra hecha a un
  * proveedor. Es de solo lectura: no permite modificar nada.

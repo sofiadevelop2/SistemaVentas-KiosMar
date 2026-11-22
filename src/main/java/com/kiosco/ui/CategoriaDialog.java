@@ -23,7 +23,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
-
 /**
  * Diálogo modal de alta y edición de una categoría de productos (nombre, descripción y estado activa).
  * Una categoría agrupa productos (bebidas, golosinas, etc.) para ordenarlos y filtrarlos.
@@ -69,9 +68,9 @@ public class CategoriaDialog extends JDialog {
         
         JPanel pForm = new JPanel(new GridBagLayout());
         pForm.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
         
         txtNombre = new JTextField(20);
         txtDescripcion = new JTextArea(3, 20);
@@ -80,13 +79,13 @@ public class CategoriaDialog extends JDialog {
         chkActiva.setMnemonic(KeyEvent.VK_V);
         chkActiva.setSelected(true);
 
-        gbc.gridx=0; gbc.gridy=0; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), gbc);
-        gbc.gridx=1; pForm.add(txtNombre, gbc);
+        ubicacion.gridx=0; ubicacion.gridy=0; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtNombre, ubicacion);
 
-        gbc.gridx=0; gbc.gridy=1; pForm.add(Accesibilidad.etiqueta("Descripción:", txtDescripcion, KeyEvent.VK_D), gbc);
-        gbc.gridx=1; pForm.add(new JScrollPane(txtDescripcion), gbc);
+        ubicacion.gridx=0; ubicacion.gridy=1; pForm.add(Accesibilidad.etiqueta("Descripción:", txtDescripcion, KeyEvent.VK_D), ubicacion);
+        ubicacion.gridx=1; pForm.add(new JScrollPane(txtDescripcion), ubicacion);
 
-        gbc.gridx=1; gbc.gridy=2; pForm.add(chkActiva, gbc);
+        ubicacion.gridx=1; ubicacion.gridy=2; pForm.add(chkActiva, ubicacion);
         
         JPanel pBtns = new JPanel(new BorderLayout());
         pBtns.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));

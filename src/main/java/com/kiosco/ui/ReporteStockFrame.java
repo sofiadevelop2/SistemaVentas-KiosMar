@@ -41,7 +41,6 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-
 /**
  * Reporte de stock: tabla filtrable por texto, categoría y estado de stock
  * (agotado, bajo, normal, etc.), con exportación a CSV y TXT (el TXT incluye las estadísticas).

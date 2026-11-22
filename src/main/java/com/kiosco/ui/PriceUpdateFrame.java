@@ -43,7 +43,6 @@ import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-
 /**
  * Diálogo modal (bloquea la ventana de atrás hasta cerrarse) para actualizar de forma masiva los
  * precios de venta. Sirve cuando sube o baja el costo de una línea completa y no conviene editar
@@ -146,43 +145,43 @@ public class PriceUpdateFrame extends JDialog {
         // Panel principal
         JPanel mainPanel = new JPanel(new GridBagLayout());
         mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.anchor = GridBagConstraints.WEST;
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.anchor = GridBagConstraints.WEST;
         
         // Título
-        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
-        mainPanel.add(new JLabel("Actualización Masiva de Precios"), gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = 0; ubicacion.gridwidth = 2;
+        mainPanel.add(new JLabel("Actualización Masiva de Precios"), ubicacion);
         
         // Fila 1: Categoría
-        gbc.gridy = 1; gbc.gridwidth = 1;
-        mainPanel.add(new JLabel("Categoría:"), gbc);
-        gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL;
-        mainPanel.add(cmbCategoria, gbc);
+        ubicacion.gridy = 1; ubicacion.gridwidth = 1;
+        mainPanel.add(new JLabel("Categoría:"), ubicacion);
+        ubicacion.gridx = 1; ubicacion.fill = GridBagConstraints.HORIZONTAL;
+        mainPanel.add(cmbCategoria, ubicacion);
         
         // Fila 2: Proveedor
-        gbc.gridx = 0; gbc.gridy = 2; gbc.fill = GridBagConstraints.NONE;
-        mainPanel.add(new JLabel("Proveedor:"), gbc);
-        gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL;
-        mainPanel.add(cmbProveedor, gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = 2; ubicacion.fill = GridBagConstraints.NONE;
+        mainPanel.add(new JLabel("Proveedor:"), ubicacion);
+        ubicacion.gridx = 1; ubicacion.fill = GridBagConstraints.HORIZONTAL;
+        mainPanel.add(cmbProveedor, ubicacion);
         
         // Fila 3: Porcentaje
-        gbc.gridx = 0; gbc.gridy = 3; gbc.fill = GridBagConstraints.NONE;
-        mainPanel.add(new JLabel("Porcentaje:"), gbc);
-        gbc.gridx = 1;
+        ubicacion.gridx = 0; ubicacion.gridy = 3; ubicacion.fill = GridBagConstraints.NONE;
+        mainPanel.add(new JLabel("Porcentaje:"), ubicacion);
+        ubicacion.gridx = 1;
         JPanel porcentajePanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         porcentajePanel.add(txtPorcentaje);
         porcentajePanel.add(new JLabel("%"));
-        mainPanel.add(porcentajePanel, gbc);
+        mainPanel.add(porcentajePanel, ubicacion);
         
         // Fila 4: Tipo de ajuste
-        gbc.gridx = 0; gbc.gridy = 4;
-        mainPanel.add(new JLabel("Tipo:"), gbc);
-        gbc.gridx = 1;
+        ubicacion.gridx = 0; ubicacion.gridy = 4;
+        mainPanel.add(new JLabel("Tipo:"), ubicacion);
+        ubicacion.gridx = 1;
         JPanel tipoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         tipoPanel.add(rbtnAumentar);
         tipoPanel.add(rbtnDisminuir);
-        mainPanel.add(tipoPanel, gbc);
+        mainPanel.add(tipoPanel, ubicacion);
         
         // Panel de botones
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));

@@ -38,7 +38,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-
 /**
  * Consulta del historial de movimientos de stock (entradas/salidas) por producto,
  * con filtros por texto de producto, tipo y rango de fechas.
@@ -173,7 +172,6 @@ public class MovimientosStockFrame extends JInternalFrame {
         add(Theme.tablaConEstadoVacio(tabla,
             "No hay movimientos de stock en este período",
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
-
 
         btnVerComprobante = new JButton("Ver Comprobante");
         btnVerComprobante.setToolTipText("Abre la compra que originó este movimiento");
@@ -318,7 +316,6 @@ public class MovimientosStockFrame extends JInternalFrame {
             if (!texto.isEmpty() && !sinAcentos(prodNom).contains(texto)) continue;
 
             if (tipoSel != null && !"Todos".equals(tipoSel) && !tipoSel.equals(movimiento.getTipoMovimiento())) continue;
-
 
             String usuario = (movimiento.getUsuario() != null && movimiento.getUsuario().getNombreCompleto() != null)
                 ? movimiento.getUsuario().getNombreCompleto() : "-";

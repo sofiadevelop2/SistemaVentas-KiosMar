@@ -28,7 +28,6 @@ import java.util.prefs.Preferences;
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicInternalFrameUI;
 
-
 /**
  * Ventana principal de KiosMar (JFrame, la ventana de nivel superior de Swing). Es el "marco" del
  * sistema: una vez que el usuario ingresó por LoginFrame, todo el trabajo diario ocurre acá.

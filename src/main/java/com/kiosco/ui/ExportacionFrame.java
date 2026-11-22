@@ -30,7 +30,6 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-
 /**
  * Pantalla de exportación / backup de datos. Sirve para sacar información del sistema
  * a un archivo CSV (texto con valores separados por comas) que se abre en Excel.

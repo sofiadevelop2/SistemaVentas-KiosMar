@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 322: ui más legible: gbc pasa a ubicacion (la ficha de la grilla), sangría corregida en AperturaCajaDialog y sin renglones vacíos dobles.
 - 321: se borra database/limpiar_datos.sql, duplicado de limpiar_datos_de_prueba.sql (el que usan el guion y el README).
 - 320: datos para la defensa: CargarDatosDemo --hasta-ayer carga un mes de historia sin tocar el día de hoy, y el guion de la demo se adaptó (producto, proveedor, clienta y vendedora nuevos; 30 comprobaciones OK sobre esa base).
 - 319: repaso final: enlaces a métodos con varios parámetros corregidos en los comentarios, últimos nombres cortos, y la GUIA y CONVENCIONES explican la regla de nombres y los comentarios en texto plano.

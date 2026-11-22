@@ -51,7 +51,6 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
-
 /**
  * Pantalla de cuentas corrientes (CC) y fiados. El fiado es la venta a crédito: el cliente se
  * lleva la mercadería, queda debiendo y paga después. La CC es la cuenta donde el sistema anota
@@ -205,7 +204,6 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         btnEditarCliente.setEnabled(false); // hasta que haya una cuenta elegida
         btnEditarCliente.addActionListener(e -> editarCliente());
         pAcc.add(btnEditarCliente);
-
 
         JPanel pNorth = new JPanel(new BorderLayout());
         pNorth.add(pTop, BorderLayout.NORTH);

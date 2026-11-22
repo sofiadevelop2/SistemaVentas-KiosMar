@@ -33,7 +33,6 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-
 /**
  * Diálogo modal de alta mínima de producto, pensado para usarse en medio de otra tarea: cargar una
  * compra (NuevaCompraFrame) o atender una venta en el mostrador (PointOfSaleFrame).

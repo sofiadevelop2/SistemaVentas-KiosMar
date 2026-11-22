@@ -20,7 +20,6 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-
 /**
  * Diálogo modal de cierre de caja con arqueo. El arqueo es el control de fin de turno: se cuenta
  * el efectivo que hay físicamente en el cajón y se compara con el efectivo que el sistema espera
@@ -130,52 +129,52 @@ public class CierreCajaDialog extends JDialog {
         
         // Panel principal
         JPanel mainPanel = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.anchor = GridBagConstraints.WEST;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.anchor = GridBagConstraints.WEST;
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
         
         // Título del resumen
-        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
-        gbc.anchor = GridBagConstraints.CENTER;
-        mainPanel.add(panelResumen, gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = 0; ubicacion.gridwidth = 2;
+        ubicacion.anchor = GridBagConstraints.CENTER;
+        mainPanel.add(panelResumen, ubicacion);
         
-        gbc.anchor = GridBagConstraints.WEST;
-        gbc.gridwidth = 1;
+        ubicacion.anchor = GridBagConstraints.WEST;
+        ubicacion.gridwidth = 1;
         
         // Monto físico
-        gbc.gridx = 0; gbc.gridy = 1;
-        mainPanel.add(Accesibilidad.etiqueta("Monto físico en caja:", txtMontoFisico, KeyEvent.VK_M), gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = 1;
+        mainPanel.add(Accesibilidad.etiqueta("Monto físico en caja:", txtMontoFisico, KeyEvent.VK_M), ubicacion);
         
-        gbc.gridx = 1; gbc.gridy = 1;
-        mainPanel.add(txtMontoFisico, gbc);
+        ubicacion.gridx = 1; ubicacion.gridy = 1;
+        mainPanel.add(txtMontoFisico, ubicacion);
         
         // Diferencia
-        gbc.gridx = 0; gbc.gridy = 2;
-        mainPanel.add(Accesibilidad.etiqueta("Diferencia:", txtDiferencia, 0), gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = 2;
+        mainPanel.add(Accesibilidad.etiqueta("Diferencia:", txtDiferencia, 0), ubicacion);
         
-        gbc.gridx = 1; gbc.gridy = 2;
-        mainPanel.add(txtDiferencia, gbc);
+        ubicacion.gridx = 1; ubicacion.gridy = 2;
+        mainPanel.add(txtDiferencia, ubicacion);
         
         // Observaciones
-        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2; gbc.fill = GridBagConstraints.BOTH;
-        gbc.weightx = 1.0; gbc.weighty = 1.0;
-        mainPanel.add(Accesibilidad.etiqueta("Observaciones:", txtObservaciones, KeyEvent.VK_O), gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = 3; ubicacion.gridwidth = 2; ubicacion.fill = GridBagConstraints.BOTH;
+        ubicacion.weightx = 1.0; ubicacion.weighty = 1.0;
+        mainPanel.add(Accesibilidad.etiqueta("Observaciones:", txtObservaciones, KeyEvent.VK_O), ubicacion);
         
-        gbc.gridy = 4;
+        ubicacion.gridy = 4;
         JScrollPane scrollObservaciones = new JScrollPane(txtObservaciones);
-        mainPanel.add(scrollObservaciones, gbc);
+        mainPanel.add(scrollObservaciones, ubicacion);
         
         // Botones
-        gbc.gridy = 5; gbc.gridwidth = 1; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0; gbc.weighty = 0;
-        gbc.anchor = GridBagConstraints.CENTER;
+        ubicacion.gridy = 5; ubicacion.gridwidth = 1; ubicacion.fill = GridBagConstraints.NONE; ubicacion.weightx = 0; ubicacion.weighty = 0;
+        ubicacion.anchor = GridBagConstraints.CENTER;
         
         JPanel panelBotones = new JPanel(new FlowLayout());
         panelBotones.add(btnCerrarTurno);
         panelBotones.add(btnCancelar);
         
-        gbc.gridx = 0; gbc.gridwidth = 2;
-        mainPanel.add(panelBotones, gbc);
+        ubicacion.gridx = 0; ubicacion.gridwidth = 2;
+        mainPanel.add(panelBotones, ubicacion);
         
         add(mainPanel, BorderLayout.CENTER);
     }

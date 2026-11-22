@@ -49,7 +49,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
-
 /**
  * Pantalla de historial de ventas. Es una ventana interna del escritorio de la aplicación
  * que se abre desde el menú con el permiso VENTAS_HISTORIAL.
@@ -339,7 +338,6 @@ public class HistorialVentasFrame extends JInternalFrame {
         ventasMostradas = ventas;
         modelVentas.setRowCount(0);
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
 
         // Cada dato se valida contra nulos para mostrar un valor por defecto en vez de fallar.
         for (Venta venta : ventas) {

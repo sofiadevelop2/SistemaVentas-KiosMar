@@ -38,7 +38,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-
 /**
  * Formulario completo para crear o editar un producto. Es un diálogo modal: mientras está abierto no
  * se puede usar el resto de la aplicación. Si recibe un producto lo edita; si recibe null
@@ -177,35 +176,35 @@ public class ProductoEditFrame extends JDialog {
         
         JPanel panelForm = new JPanel(new GridBagLayout());
         panelForm.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.anchor = GridBagConstraints.WEST;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.anchor = GridBagConstraints.WEST;
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
         
         // Filas del formulario (GridBagLayout)
-        agregarFila(panelForm, gbc, 0, Accesibilidad.etiqueta("Código Barras (*):", txtCodigoBarras, KeyEvent.VK_C), txtCodigoBarras);
-        agregarFila(panelForm, gbc, 1, Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), txtNombre);
-        agregarFila(panelForm, gbc, 2, Accesibilidad.etiqueta("Categoría (*):", cmbCategoria, KeyEvent.VK_A),
+        agregarFila(panelForm, ubicacion, 0, Accesibilidad.etiqueta("Código Barras (*):", txtCodigoBarras, KeyEvent.VK_C), txtCodigoBarras);
+        agregarFila(panelForm, ubicacion, 1, Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), txtNombre);
+        agregarFila(panelForm, ubicacion, 2, Accesibilidad.etiqueta("Categoría (*):", cmbCategoria, KeyEvent.VK_A),
             conBotonAlLado(cmbCategoria, btnNuevaCategoria));
-        agregarFila(panelForm, gbc, 3, Accesibilidad.etiqueta("Proveedor:", cmbProveedor, KeyEvent.VK_P),
+        agregarFila(panelForm, ubicacion, 3, Accesibilidad.etiqueta("Proveedor:", cmbProveedor, KeyEvent.VK_P),
             conBotonAlLado(cmbProveedor, btnNuevoProveedor));
-        agregarFila(panelForm, gbc, 4, Accesibilidad.etiqueta("Precio Venta (*):", txtPrecioVenta, KeyEvent.VK_V), txtPrecioVenta);
-        agregarFila(panelForm, gbc, 5, Accesibilidad.etiqueta("Precio Costo (*):", txtPrecioCompra, KeyEvent.VK_O), txtPrecioCompra);
+        agregarFila(panelForm, ubicacion, 4, Accesibilidad.etiqueta("Precio Venta (*):", txtPrecioVenta, KeyEvent.VK_V), txtPrecioVenta);
+        agregarFila(panelForm, ubicacion, 5, Accesibilidad.etiqueta("Precio Costo (*):", txtPrecioCompra, KeyEvent.VK_O), txtPrecioCompra);
 
         JPanel pnlStock = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         pnlStock.add(txtStockActual);
         pnlStock.add(new JLabel(" / "));
         pnlStock.add(txtStockMinimo);
-        agregarFila(panelForm, gbc, 6, Accesibilidad.etiqueta("Stock Actual / Mín:", txtStockActual, KeyEvent.VK_S), pnlStock);
+        agregarFila(panelForm, ubicacion, 6, Accesibilidad.etiqueta("Stock Actual / Mín:", txtStockActual, KeyEvent.VK_S), pnlStock);
 
         JPanel pnlVenc = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         pnlVenc.add(txtFechaVencimiento);
         pnlVenc.add(chkControlaVencimiento);
-        agregarFila(panelForm, gbc, 7, Accesibilidad.etiqueta("Vencimiento (dd/MM/yyyy):", txtFechaVencimiento, KeyEvent.VK_E), pnlVenc);
+        agregarFila(panelForm, ubicacion, 7, Accesibilidad.etiqueta("Vencimiento (dd/MM/yyyy):", txtFechaVencimiento, KeyEvent.VK_E), pnlVenc);
 
         // 8: Activo, debajo de los campos
-        gbc.gridx = 1; gbc.gridy = 8;
-        panelForm.add(chkActivo, gbc);
+        ubicacion.gridx = 1; ubicacion.gridy = 8;
+        panelForm.add(chkActivo, ubicacion);
 
         // Panel de botones
         JPanel panelBtn = new JPanel(new BorderLayout());
@@ -219,11 +218,11 @@ public class ProductoEditFrame extends JDialog {
     }
 
     /** Agrega en la fila indicada la etiqueta (columna 0) y su campo (columna 1). */
-    private static void agregarFila(JPanel form, GridBagConstraints gbc, int fila, JComponent etiqueta, JComponent campo) {
-        gbc.gridx = 0; gbc.gridy = fila;
-        form.add(etiqueta, gbc);
-        gbc.gridx = 1;
-        form.add(campo, gbc);
+    private static void agregarFila(JPanel form, GridBagConstraints ubicacion, int fila, JComponent etiqueta, JComponent campo) {
+        ubicacion.gridx = 0; ubicacion.gridy = fila;
+        form.add(etiqueta, ubicacion);
+        ubicacion.gridx = 1;
+        form.add(campo, ubicacion);
     }
 
     /** Combo que ocupa el ancho, con el botón "+" para dar de alta uno nuevo a su derecha. */

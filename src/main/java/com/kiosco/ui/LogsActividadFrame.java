@@ -45,7 +45,6 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableRowSorter;
 
-
 /**
  * Pantalla de logs de actividad (auditoría): la bitácora de quién hizo qué y cuándo en el
  * sistema. Sirve para revisar altas, bajas, cambios de contraseña, aperturas de caja, ventas, etc.,
@@ -219,8 +218,7 @@ public class LogsActividadFrame extends JInternalFrame {
         panelFiltros.add(spnDesde);
         panelFiltros.add(new JLabel("Hasta:"));
         panelFiltros.add(spnHasta);
-        
-        
+
         panelSuperior.add(panelBusqueda, BorderLayout.NORTH);
         panelSuperior.add(panelFiltros, BorderLayout.CENTER);
         return panelSuperior;
@@ -375,7 +373,6 @@ public class LogsActividadFrame extends JInternalFrame {
                         contiene(auditoria.getIpAddress(), texto);
                     if (!match) continue;
                 }
-
 
                 Object[] row = {
                     auditoria.getId(),

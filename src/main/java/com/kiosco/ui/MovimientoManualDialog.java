@@ -34,7 +34,6 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
-
 /**
  * Diálogo para registrar un movimiento manual de caja: ingreso (entra efectivo al cajón) o egreso
  * (retiro). Cubre el efectivo que entra o sale del cajón sin que haya una venta de por medio, por
@@ -149,65 +148,65 @@ public class MovimientoManualDialog extends JDialog {
         JPanel panelPrincipal = new JPanel(new GridBagLayout());
         panelPrincipal.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8, 8, 8, 8);
-        gbc.anchor = GridBagConstraints.WEST;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(8, 8, 8, 8);
+        ubicacion.anchor = GridBagConstraints.WEST;
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
         
         // Título
-        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
+        ubicacion.gridx = 0; ubicacion.gridy = 0; ubicacion.gridwidth = 2;
         JLabel lblTitulo = new JLabel(esIngreso ? "Ingreso de Efectivo" : "Egreso de Efectivo");
         lblTitulo.setFont(Theme.FONT_TITULO);
-        panelPrincipal.add(lblTitulo, gbc);
+        panelPrincipal.add(lblTitulo, ubicacion);
         
         // Espacio
-        gbc.gridy = 1;
-        panelPrincipal.add(new JLabel(" "), gbc);
+        ubicacion.gridy = 1;
+        panelPrincipal.add(new JLabel(" "), ubicacion);
         
         // Usuario
-        gbc.gridy = 2; gbc.gridwidth = 1;
-        gbc.gridx = 0;
+        ubicacion.gridy = 2; ubicacion.gridwidth = 1;
+        ubicacion.gridx = 0;
         JLabel lblUsuario = new JLabel("Operador:");
         lblUsuario.setFont(Theme.FONT_BASE);
-        panelPrincipal.add(lblUsuario, gbc);
-        gbc.gridx = 1;
+        panelPrincipal.add(lblUsuario, ubicacion);
+        ubicacion.gridx = 1;
         JLabel lblUsuarioValor = new JLabel(usuarioActual.getNombreCompleto());
         lblUsuarioValor.setFont(Theme.FONT_HEADER);
-        panelPrincipal.add(lblUsuarioValor, gbc);
+        panelPrincipal.add(lblUsuarioValor, ubicacion);
         
         // Monto
-        gbc.gridx = 0; gbc.gridy = 3;
+        ubicacion.gridx = 0; ubicacion.gridy = 3;
         JLabel lblMonto = Accesibilidad.etiqueta("Monto ($):", txtMonto, KeyEvent.VK_M);
         lblMonto.setFont(Theme.FONT_BASE);
-        panelPrincipal.add(lblMonto, gbc);
-        gbc.gridx = 1;
-        panelPrincipal.add(txtMonto, gbc);
+        panelPrincipal.add(lblMonto, ubicacion);
+        ubicacion.gridx = 1;
+        panelPrincipal.add(txtMonto, ubicacion);
         
         // Motivo
-        gbc.gridx = 0; gbc.gridy = 4;
+        ubicacion.gridx = 0; ubicacion.gridy = 4;
         JLabel lblMotivo = Accesibilidad.etiqueta("Motivo:", cmbMotivo, KeyEvent.VK_O);
         lblMotivo.setFont(Theme.FONT_BASE);
-        panelPrincipal.add(lblMotivo, gbc);
-        gbc.gridx = 1;
-        panelPrincipal.add(cmbMotivo, gbc);
+        panelPrincipal.add(lblMotivo, ubicacion);
+        ubicacion.gridx = 1;
+        panelPrincipal.add(cmbMotivo, ubicacion);
         
         // Descripción
-        gbc.gridx = 0; gbc.gridy = 5;
+        ubicacion.gridx = 0; ubicacion.gridy = 5;
         JLabel lblDescripcion = Accesibilidad.etiqueta("Descripción:", txtDescripcion, KeyEvent.VK_D);
         lblDescripcion.setFont(Theme.FONT_BASE);
-        panelPrincipal.add(lblDescripcion, gbc);
-        gbc.gridx = 1;
-        panelPrincipal.add(txtDescripcion, gbc);
+        panelPrincipal.add(lblDescripcion, ubicacion);
+        ubicacion.gridx = 1;
+        panelPrincipal.add(txtDescripcion, ubicacion);
         
         // Instrucciones
-        gbc.gridx = 0; gbc.gridy = 6; gbc.gridwidth = 2;
+        ubicacion.gridx = 0; ubicacion.gridy = 6; ubicacion.gridwidth = 2;
         String instruccion = esIngreso 
             ? "<html><i>Registre el ingreso de efectivo a la caja.</i></html>"
             : "<html><i>Registre el retiro de efectivo de la caja.</i></html>";
         JLabel lblInstrucciones = new JLabel(instruccion);
         lblInstrucciones.setForeground(Theme.TEXT_SECONDARY);
         lblInstrucciones.setFont(Theme.FONT_AYUDA);
-        panelPrincipal.add(lblInstrucciones, gbc);
+        panelPrincipal.add(lblInstrucciones, ubicacion);
         return panelPrincipal;
     }
 

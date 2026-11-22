@@ -21,7 +21,6 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.text.JTextComponent;
 
-
 /**
  * Utilidades de accesibilidad para que los formularios Swing sean usables con teclado y
  * lector de pantalla: la etiqueta queda asociada a su campo (setLabelFor), el

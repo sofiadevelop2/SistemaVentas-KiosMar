@@ -21,7 +21,6 @@ import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-
 /**
  * Diálogo modal para dar de alta o editar un proveedor: nombre, CUIT, teléfono, email, dirección y
  * estado activo. Un proveedor es la empresa o persona a la que el kiosco le compra mercadería.
@@ -103,33 +102,33 @@ public class ProveedorDialog extends JDialog {
         
         JPanel pForm = new JPanel(new GridBagLayout());
         pForm.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.anchor = GridBagConstraints.WEST;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.anchor = GridBagConstraints.WEST;
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
         
         // Fila 0: Nombre (*)
-        gbc.gridx=0; gbc.gridy=0; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), gbc);
-        gbc.gridx=1; pForm.add(txtNombre, gbc);
+        ubicacion.gridx=0; ubicacion.gridy=0; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtNombre, ubicacion);
         
         // Fila 1: CUIT (*)
-        gbc.gridx=0; gbc.gridy=1; pForm.add(Accesibilidad.etiqueta("CUIT (*):", txtCuit, KeyEvent.VK_U), gbc);
-        gbc.gridx=1; pForm.add(txtCuit, gbc);
+        ubicacion.gridx=0; ubicacion.gridy=1; pForm.add(Accesibilidad.etiqueta("CUIT (*):", txtCuit, KeyEvent.VK_U), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtCuit, ubicacion);
         
         // Fila 2: Telefono (*)
-        gbc.gridx=0; gbc.gridy=2; pForm.add(Accesibilidad.etiqueta("Teléfono (*):", txtTelefono, KeyEvent.VK_T), gbc);
-        gbc.gridx=1; pForm.add(txtTelefono, gbc);
+        ubicacion.gridx=0; ubicacion.gridy=2; pForm.add(Accesibilidad.etiqueta("Teléfono (*):", txtTelefono, KeyEvent.VK_T), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtTelefono, ubicacion);
         
         // Fila 3: Email (opcional)
-        gbc.gridx=0; gbc.gridy=3; pForm.add(Accesibilidad.etiqueta("Email:", txtEmail, KeyEvent.VK_E), gbc);
-        gbc.gridx=1; pForm.add(txtEmail, gbc);
+        ubicacion.gridx=0; ubicacion.gridy=3; pForm.add(Accesibilidad.etiqueta("Email:", txtEmail, KeyEvent.VK_E), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtEmail, ubicacion);
         
         // Fila 4: Dirección (Opcional)
-        gbc.gridx=0; gbc.gridy=4; pForm.add(Accesibilidad.etiqueta("Dirección:", txtDireccion, KeyEvent.VK_I), gbc);
-        gbc.gridx=1; pForm.add(txtDireccion, gbc);
+        ubicacion.gridx=0; ubicacion.gridy=4; pForm.add(Accesibilidad.etiqueta("Dirección:", txtDireccion, KeyEvent.VK_I), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtDireccion, ubicacion);
         
         // Fila 5: Activo
-        gbc.gridx=1; gbc.gridy=5; pForm.add(chkActivo, gbc);
+        ubicacion.gridx=1; ubicacion.gridy=5; pForm.add(chkActivo, ubicacion);
         
         JPanel pBtns = new JPanel(new BorderLayout());
         pBtns.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));

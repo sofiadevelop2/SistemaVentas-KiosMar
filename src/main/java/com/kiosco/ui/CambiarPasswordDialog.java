@@ -13,7 +13,6 @@ import java.awt.event.KeyEvent;
 
 import javax.swing.*;
 
-
 /**
  * Cambio obligatorio de contraseña tras un reseteo administrativo.
  *

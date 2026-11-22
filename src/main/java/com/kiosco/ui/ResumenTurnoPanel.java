@@ -19,7 +19,6 @@ import javax.swing.JPanel;
 import javax.swing.JSeparator;
 import javax.swing.SwingConstants;
 
-
 /**
  * Panel con el arqueo (resumen de caja) de un turno, en dos columnas: concepto a
  * la izquierda e importe a la derecha. Lo comparten CierreCajaDialog

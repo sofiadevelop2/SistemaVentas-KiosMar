@@ -16,7 +16,6 @@ import javax.swing.table.TableCellRenderer;
 
 import com.formdev.flatlaf.FlatLightLaf;
 
-
 /**
  * Sistema visual central de KiosMar: paleta de colores, fuentes, estilos de botones y
  * de badges (etiquetas de estado coloreadas) para toda la interfaz Swing, más algunos

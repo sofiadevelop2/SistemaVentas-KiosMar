@@ -13,7 +13,6 @@ import java.awt.event.WindowEvent;
 
 import javax.swing.*;
 
-
 /**
  * Bloqueo de pantalla por inactividad. En un mostrador compartido evita que la sesión quede abierta,
  * con los permisos de su dueño, cuando éste se aleja del puesto.

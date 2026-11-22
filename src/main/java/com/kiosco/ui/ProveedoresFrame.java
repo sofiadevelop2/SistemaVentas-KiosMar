@@ -14,7 +14,6 @@ import java.util.stream.Collectors;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 
-
 /**
  * ABM de proveedores (a quienes el kiosco le compra mercadería). La pantalla la arma
  * ListadoAbm; acá va lo propio: columnas, búsqueda por texto libre (nombre, CUIT,

@@ -31,7 +31,6 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
-
 /**
  * Pantalla de cuentas a pagar: lo que el kiosco le debe a sus proveedores por facturas de compra
  * hechas a crédito. Es la contracara de las cuentas corrientes de clientes (esas son deudas que
@@ -409,7 +408,6 @@ public class CuentasPagarFrame extends JInternalFrame {
                 }
             });
         }
-
 
         limpiarSeleccion();
     }

@@ -9,7 +9,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-
 /**
  * Distribución de las barras de arriba de los listados (filtros y acciones): los controles van
  * de izquierda a derecha como en un FlowLayout, pero con dos diferencias.

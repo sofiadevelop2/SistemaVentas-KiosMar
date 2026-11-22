@@ -47,7 +47,6 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.separador;
 import static com.kiosco.ui.soporte.ColumnaDeCobro.tarjeta;
 import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
 
-
 /**
  * POS (siglas de "Point Of Sale", punto de venta): la pantalla de mostrador donde se cobra. Es una
  * ventana interna del escritorio principal.

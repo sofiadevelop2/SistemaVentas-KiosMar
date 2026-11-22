@@ -18,7 +18,6 @@ import java.util.concurrent.ExecutionException;
 
 import javax.swing.*;
 
-
 /**
  * Ventana de inicio de sesión: es lo primero que ve quien abre KiosMar (tiene el main
  * de la aplicación) y la puerta de entrada al sistema. También reaparece al cerrar sesión o al
@@ -101,9 +100,9 @@ public class LoginFrame extends JFrame {
         panel.setLayout(new GridBagLayout());
         panel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30)); // Más padding para aire moderno
         
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(15, 15, 15, 15); // Espaciado más amplio
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(15, 15, 15, 15); // Espaciado más amplio
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
 
         // Nombre y logo del local desde la configuración
         ConfiguracionService cfg = new ConfiguracionService();
@@ -116,8 +115,8 @@ public class LoginFrame extends JFrame {
         // Logo (si está configurado y el archivo existe)
         JLabel lblLogo = cargarLogo(logoPath);
         if (lblLogo != null) {
-            gbc.gridx = 0; gbc.gridy = y++; gbc.gridwidth = 2; gbc.weightx = 0;
-            panel.add(lblLogo, gbc);
+            ubicacion.gridx = 0; ubicacion.gridy = y++; ubicacion.gridwidth = 2; ubicacion.weightx = 0;
+            panel.add(lblLogo, ubicacion);
         }
 
         // Título = nombre del local
@@ -125,21 +124,21 @@ public class LoginFrame extends JFrame {
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 32)); // Fuente más grande
         lblTitulo.setForeground(Theme.TEXT_PRIMARY);
         lblTitulo.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridx = 0; gbc.gridy = y++; gbc.gridwidth = 2; gbc.weightx = 0;
-        panel.add(lblTitulo, gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = y++; ubicacion.gridwidth = 2; ubicacion.weightx = 0;
+        panel.add(lblTitulo, ubicacion);
 
         // Campos de entrada con bordes redondeados y fondo claro.
-        gbc.gridwidth = 1;
+        ubicacion.gridwidth = 1;
 
         txtUser = new JTextField(16);
-        agregarCampo(panel, gbc, y++, "Usuario:", KeyEvent.VK_U, txtUser, "Usuario");
+        agregarCampo(panel, ubicacion, y++, "Usuario:", KeyEvent.VK_U, txtUser, "Usuario");
         txtPass = new JPasswordField(16);
-        agregarCampo(panel, gbc, y++, "Contraseña:", KeyEvent.VK_C, txtPass, "Contraseña");
+        agregarCampo(panel, ubicacion, y++, "Contraseña:", KeyEvent.VK_C, txtPass, "Contraseña");
 
         btnLogin = crearBotonIngresar();
-        gbc.gridx = 0; gbc.gridy = y; gbc.gridwidth = 2; gbc.weightx = 0;
-        gbc.ipady = 15; // Más alto para look moderno
-        panel.add(btnLogin, gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = y; ubicacion.gridwidth = 2; ubicacion.weightx = 0;
+        ubicacion.ipady = 15; // Más alto para look moderno
+        panel.add(btnLogin, ubicacion);
 
         add(panel);
         pack();                       // tamaño según contenido (incluye logo si hay)
@@ -150,12 +149,12 @@ public class LoginFrame extends JFrame {
      * Agrega una fila etiqueta + campo con borde redondeado y fondo claro. La etiqueta queda
      * asociada al campo (atajo Alt+letra) y el campo lleva nombre accesible.
      */
-    private static void agregarCampo(JPanel panel, GridBagConstraints gbc, int fila, String etiqueta,
+    private static void agregarCampo(JPanel panel, GridBagConstraints ubicacion, int fila, String etiqueta,
                                      int atajo, JTextField campo, String nombreAccesible) {
-        gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+        ubicacion.gridx = 0; ubicacion.gridy = fila; ubicacion.weightx = 0;
         JLabel lbl = new JLabel(etiqueta);
         lbl.setForeground(Theme.TEXT_PRIMARY);
-        panel.add(lbl, gbc);
+        panel.add(lbl, ubicacion);
 
         campo.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(Theme.BORDER_INPUT, 1, true), // Borde redondeado
@@ -165,8 +164,8 @@ public class LoginFrame extends JFrame {
         lbl.setLabelFor(campo);
         lbl.setDisplayedMnemonic(atajo);
         campo.getAccessibleContext().setAccessibleName(nombreAccesible);
-        gbc.gridx = 1; gbc.gridy = fila; gbc.weightx = 1.0; // Permitir que el campo se expanda horizontalmente
-        panel.add(campo, gbc);
+        ubicacion.gridx = 1; ubicacion.gridy = fila; ubicacion.weightx = 1.0; // Permitir que el campo se expanda horizontalmente
+        panel.add(campo, ubicacion);
     }
 
     /**

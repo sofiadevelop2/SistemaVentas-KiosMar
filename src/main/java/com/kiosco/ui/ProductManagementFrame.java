@@ -26,7 +26,6 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
-
 /**
  * ABM del catálogo de productos. La pantalla común la arma ListadoAbm; acá va lo propio:
  * - Filtro por categoría, además de buscar por nombre o código de barras.

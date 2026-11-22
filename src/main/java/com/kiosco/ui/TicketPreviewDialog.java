@@ -8,7 +8,6 @@ import java.awt.*;
 
 import javax.swing.*;
 
-
 /**
  * Vista previa del ticket de venta en pantalla. Funciona sin impresora:
  * muestra el texto del ticket y un botón "Imprimir" que manda a la tickera

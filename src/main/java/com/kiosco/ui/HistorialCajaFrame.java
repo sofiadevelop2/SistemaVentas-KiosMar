@@ -48,7 +48,6 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
-
 /**
  * Pantalla de historial de caja. Un "turno" es el período entre que se abre la caja y se
  * cierra. Cada fila de la tabla es un turno, con: operador, fechas de apertura y cierre,

@@ -13,7 +13,6 @@ import java.util.List;
 
 import javax.swing.SwingUtilities;
 
-
 /**
  * ABM de clientes (las personas a las que se les puede fiar). La pantalla la arma
  * ListadoAbm; acá va lo propio: columnas, búsqueda por nombre, apellido, DNI, email o

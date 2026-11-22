@@ -47,7 +47,6 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
-
 /**
  * Pantalla de historial de compras a proveedores (las compras de mercadería que hace
  * el kiosco). Es una ventana interna del escritorio de la aplicación.

@@ -28,7 +28,6 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
-
 /**
  * Diálogo para dar de alta o editar un usuario del sistema (usuario, rol, datos
  * personales y, sólo en el alta, la contraseña), con validación de los campos.

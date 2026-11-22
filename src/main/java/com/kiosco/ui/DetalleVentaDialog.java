@@ -25,7 +25,6 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-
 /**
  * Ventana emergente (diálogo modal: bloquea la ventana de atrás mientras está abierta)
  * con el detalle de una venta. Se abre desde el historial de ventas.

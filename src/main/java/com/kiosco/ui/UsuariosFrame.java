@@ -15,7 +15,6 @@ import java.util.stream.Collectors;
 
 import javax.swing.*;
 
-
 /**
  * ABM de usuarios del sistema. La pantalla la arma ListadoAbm; acá va lo propio: columnas
  * (usuario, rol, nombre, email, estado), el diálogo UsuarioDialog y "Reset Pass", que

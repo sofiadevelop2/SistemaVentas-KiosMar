@@ -32,7 +32,6 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.Timer;
 
-
 /**
  * Diálogo modal para abrir el turno de caja. Un turno es el período en que la caja está operativa:
  * empieza con un efectivo inicial (el "fondo de caja" o cambio) y termina con el cierre y arqueo.
@@ -88,7 +87,6 @@ public class AperturaCajaDialog extends JDialog {
         this.usuarioActual = usuario;
         this.cajaService = new CajaService();
 
-        
         construirPantalla();
         ubicarComponentes();
         conectarEventos();
@@ -102,7 +100,6 @@ public class AperturaCajaDialog extends JDialog {
         txtFechaHora = new JTextField(20);
         txtFechaHora.setEditable(false);
         txtFechaHora.setText(LocalDateTime.now().format(DF));
-        
 
         btnAbrirCaja = new JButton("Abrir Caja");
         btnAbrirCaja.setMnemonic(KeyEvent.VK_A);
@@ -118,32 +115,32 @@ public class AperturaCajaDialog extends JDialog {
         
         // Panel principal
         JPanel mainPanel = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.anchor = GridBagConstraints.WEST;
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.anchor = GridBagConstraints.WEST;
         
         // Fecha y hora
-        gbc.gridx = 0; gbc.gridy = 0;
-        mainPanel.add(Accesibilidad.etiqueta("Fecha y Hora:", txtFechaHora, KeyEvent.VK_F), gbc);
-        gbc.gridx = 1; gbc.gridwidth = 2;
-        mainPanel.add(txtFechaHora, gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = 0;
+        mainPanel.add(Accesibilidad.etiqueta("Fecha y Hora:", txtFechaHora, KeyEvent.VK_F), ubicacion);
+        ubicacion.gridx = 1; ubicacion.gridwidth = 2;
+        mainPanel.add(txtFechaHora, ubicacion);
         
         // Monto de apertura
-        gbc.gridx = 0; gbc.gridy = 1; gbc.gridwidth = 1;
-        mainPanel.add(Accesibilidad.etiqueta("Monto Apertura $:", txtMontoApertura, KeyEvent.VK_M), gbc);
-        gbc.gridx = 1;
-        mainPanel.add(txtMontoApertura, gbc);
-        gbc.gridx = 2;
-        mainPanel.add(new JLabel("(Efectivo en caja al iniciar)"), gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = 1; ubicacion.gridwidth = 1;
+        mainPanel.add(Accesibilidad.etiqueta("Monto Apertura $:", txtMontoApertura, KeyEvent.VK_M), ubicacion);
+        ubicacion.gridx = 1;
+        mainPanel.add(txtMontoApertura, ubicacion);
+        ubicacion.gridx = 2;
+        mainPanel.add(new JLabel("(Efectivo en caja al iniciar)"), ubicacion);
         
         // Estado
-        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 3;
-        mainPanel.add(lblEstado, gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = 2; ubicacion.gridwidth = 3;
+        mainPanel.add(lblEstado, ubicacion);
         
         // Botón: solo "Abrir Caja"; se cancela con la X de la ventana. Centrado (ocupa las 3 columnas).
-        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 3;
-        gbc.anchor = GridBagConstraints.CENTER;
-        mainPanel.add(btnAbrirCaja, gbc);
+        ubicacion.gridx = 0; ubicacion.gridy = 3; ubicacion.gridwidth = 3;
+        ubicacion.anchor = GridBagConstraints.CENTER;
+        mainPanel.add(btnAbrirCaja, ubicacion);
         
         add(mainPanel, BorderLayout.CENTER);
     }
@@ -223,27 +220,27 @@ public class AperturaCajaDialog extends JDialog {
      * - IllegalStateException: el service detectó que ya existe una caja abierta.
      */
     private void confirmarApertura(ActionEvent e) {
-    try {
-        // Valida el monto antes de pedirle al service que abra el turno.
-        validarCampos();
-        
-        BigDecimal montoApertura = Formato.parsearImporte(txtMontoApertura.getText());
-        cajaService.abrirCaja(usuarioActual, montoApertura);
-        
-        Avisos.exito(this, "Caja abierta exitosamente");
-        dispose();
-        
-    } catch (SinPermisoException ex) {
-        UiErrores.sinPermiso(this, ex);
-    } catch (IllegalArgumentException ex) {
-        Avisos.advertencia(this, ex.getMessage());
-        txtMontoApertura.requestFocus();
-    } catch (IllegalStateException ex) {
-        // Por ejemplo "Ya existe una caja abierta" (otra PC la abrió recién).
-        Avisos.advertencia(this, ex.getMessage());
-    } catch (SQLException ex) {
-        UiErrores.operacion(this, "abrir la caja", ex);
-    }
+        try {
+            // Valida el monto antes de pedirle al service que abra el turno.
+            validarCampos();
+
+            BigDecimal montoApertura = Formato.parsearImporte(txtMontoApertura.getText());
+            cajaService.abrirCaja(usuarioActual, montoApertura);
+
+            Avisos.exito(this, "Caja abierta exitosamente");
+            dispose();
+
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
+        } catch (IllegalArgumentException ex) {
+            Avisos.advertencia(this, ex.getMessage());
+            txtMontoApertura.requestFocus();
+        } catch (IllegalStateException ex) {
+            // Por ejemplo "Ya existe una caja abierta" (otra PC la abrió recién).
+            Avisos.advertencia(this, ex.getMessage());
+        } catch (SQLException ex) {
+            UiErrores.operacion(this, "abrir la caja", ex);
+        }
     }
     /**
      * Validación de pantalla del monto de apertura (el service vuelve a validar, esta es solo la
@@ -255,36 +252,36 @@ public class AperturaCajaDialog extends JDialog {
      * @throws IllegalArgumentException con el mensaje para el usuario; también si no confirma el monto alto
      */
     private void validarCampos() {
-    String montoStr = txtMontoApertura.getText().trim();
-    
-    if (montoStr.isEmpty()) {
-        throw new IllegalArgumentException("Debe ingresar el monto de apertura.");
-    }
-    
-    try {
-        BigDecimal monto = Formato.parsearImporte(montoStr);
-        if (monto.compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("El monto de apertura no puede ser negativo.");
+        String montoStr = txtMontoApertura.getText().trim();
+
+        if (montoStr.isEmpty()) {
+            throw new IllegalArgumentException("Debe ingresar el monto de apertura.");
         }
 
-        // Techo razonable de $999.999: por encima se pide confirmación explícita
-        // para evitar errores de tipeo (por ejemplo, un cero de más).
-        BigDecimal TECHO = new BigDecimal("999999");
-        if (monto.compareTo(TECHO) > 0) {
-            int confirmacion = JOptionPane.showConfirmDialog(
-                this,
-                "El monto de apertura es " + Formato.moneda(monto) + ".\n¿Está seguro que es correcto?",
-                "Monto inusualmente alto",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE
-            );
-            if (confirmacion != JOptionPane.YES_OPTION) {
-                throw new IllegalArgumentException("Apertura cancelada. Revisá el monto.");
+        try {
+            BigDecimal monto = Formato.parsearImporte(montoStr);
+            if (monto.compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("El monto de apertura no puede ser negativo.");
             }
+
+            // Techo razonable de $999.999: por encima se pide confirmación explícita
+            // para evitar errores de tipeo (por ejemplo, un cero de más).
+            BigDecimal TECHO = new BigDecimal("999999");
+            if (monto.compareTo(TECHO) > 0) {
+                int confirmacion = JOptionPane.showConfirmDialog(
+                    this,
+                    "El monto de apertura es " + Formato.moneda(monto) + ".\n¿Está seguro que es correcto?",
+                    "Monto inusualmente alto",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE
+                );
+                if (confirmacion != JOptionPane.YES_OPTION) {
+                    throw new IllegalArgumentException("Apertura cancelada. Revisá el monto.");
+                }
+            }
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("El monto ingresado no es un formato numérico válido.");
         }
-    } catch (NumberFormatException ex) {
-        throw new IllegalArgumentException("El monto ingresado no es un formato numérico válido.");
-    }
     }
 
     /** Cierra el diálogo y cancela el temporizador de cierre automático, si estaba corriendo. */
