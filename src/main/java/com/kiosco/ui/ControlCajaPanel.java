@@ -116,15 +116,17 @@ public class ControlCajaPanel extends JPanel {
     /**
      * Vuelve a leer la caja y redibuja todo el panel; se llama al abrir la pantalla y después de
      * cada acción que pudo cambiar el turno.
-     * - 1) Busca el turno activo. Si hay uno, la caja está abierta: se habilitan cerrar,
-     *   ingreso y retiro, y se deshabilita abrir. Si no hay, ocurre lo contrario.
-     * - 2) Con caja abierta, carga la tabla de movimientos con su saldo acumulado y arma el
-     *   resumen: inicio, entradas (ventas + ingresos), salidas (egresos) y el efectivo esperado.
-     * - 3) Con caja cerrada, los recuadros muestran un guion.
-     * Solo lee: no modifica la base. Si la lectura falla, muestra el aviso estándar de error de carga.
+     * 1) Busca el turno activo. Si hay uno, la caja está abierta: se habilitan cerrar,
+     *    ingreso y retiro, y se deshabilita abrir. Si no hay, ocurre lo contrario.
+     * 2) Con caja abierta: carga la tabla de movimientos con su saldo acumulado y arma el
+     *    resumen: inicio, entradas (ventas + ingresos), salidas (egresos) y el efectivo esperado.
+     * 3) Con caja cerrada: los recuadros muestran un guion.
+     * Si la lectura falla: muestra el aviso estándar de error de carga.
+     * Solo lee: no modifica la base.
      */
     public void refrescarDatos() {
         try {
+            // 1) ¿Hay turno abierto? Según eso, qué botones se pueden usar.
             CajaTurno turno = cajaService.getTurnoActivo();
             boolean abierta = (turno != null);
 
@@ -136,6 +138,7 @@ public class ControlCajaPanel extends JPanel {
             modeloTabla.setRowCount(0);
 
             if (abierta) {
+                // 2) Caja abierta: estado, inicio, tabla de movimientos y la cuenta de la caja.
                 lblEstado.setText(recuadro("Estado", "Abierto", Theme.TEXT_OK));
                 lblInicio.setText(recuadro("Inicio",
                     Formato.moneda(turno.getMontoApertura()), null));
@@ -184,6 +187,7 @@ public class ControlCajaPanel extends JPanel {
                     saldo.signum() < 0 ? Theme.TEXT_DANGER : Theme.TEXT_INFO));
 
             } else {
+                // 3) Caja cerrada: un guion en cada recuadro.
                 lblEstado.setText(recuadro("Estado", "Cerrado", Theme.TEXT_DANGER));
                 lblInicio.setText(recuadro("Inicio", "-", null));
                 lblEntradas.setText(recuadro("Entradas", "-", null));
@@ -191,6 +195,7 @@ public class ControlCajaPanel extends JPanel {
                 lblEnCaja.setText(recuadro("En Caja", "-", null));
             }
         } catch (Exception e) {
+            // Si la lectura falla: aviso de error de carga.
             UiErrores.carga(this, "los datos de caja", e);
         }
     }
@@ -207,29 +212,32 @@ public class ControlCajaPanel extends JPanel {
     }
 
     /**
-     * Inicia el cierre de caja: comprueba que haya un turno abierto y abre el diálogo de cierre,
-     * donde se ingresa el efectivo contado (arqueo). Solo si el turno quedó cerrado se refresca el panel.
-     * Cualquier error inesperado se informa como error de operación, porque cerrar la caja involucra dinero.
+     * Inicia el cierre de caja.
+     * 1) Comprobar que haya un turno abierto; si no, avisar.
+     * 2) Abrir el diálogo de cierre, donde se ingresa el efectivo contado (arqueo).
+     * 3) Si el turno quedó cerrado, refrescar el panel.
+     * Si algo falla: se informa como error de operación, porque cerrar la caja mueve dinero.
      */
     private void cerrarCajaUI() {
         try {
-            // Se verifica que haya un turno abierto antes de mostrar el cierre
+            // 1) ¿Hay turno abierto?
             CajaTurno turno = cajaService.getTurnoActivo();
             if (turno == null) {
                 Avisos.advertencia(this, "No hay caja abierta");
                 return;
             }
             
-            // El monto esperado lo calcula el propio diálogo contra el turno activo al
+            // 2) Diálogo de cierre. El monto esperado lo calcula el propio diálogo contra el turno activo al
             // abrirlo: entre que se dibujó este panel y se apretó "Cerrar Caja" puede
             // haber entrado una venta.
             CierreCajaDialog dialogo = new CierreCajaDialog((Frame)SwingUtilities.getWindowAncestor(this), usuarioActual);
             dialogo.setVisible(true);
+            // 3) Si se cerró, refrescar.
             if (dialogo.isTurnoCerrado()) {
                 refrescarDatos();
             }
         } catch (Exception e) {
-             // Se informa como error de operación (UiErrores.operacion): el cierre de caja mueve dinero.
+             // Si algo falla: error de operación (UiErrores.operacion), porque el cierre mueve dinero.
              UiErrores.operacion(this, "cerrar la caja", e);
         }
     }

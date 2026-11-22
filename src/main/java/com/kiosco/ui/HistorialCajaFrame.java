@@ -141,21 +141,25 @@ public class HistorialCajaFrame extends JInternalFrame {
 
     /**
      * Construye la pantalla y carga el rango por defecto (último mes).
+     * 1) Ventana interna (con cerrar, agrandar y minimizar), service y usuario.
+     * 2) Armar la pantalla en cuatro pasos.
+     * 3) Cargar los turnos del rango que muestran los selectores de fecha.
      *
      * @param usuarioActual usuario logueado; el service valida con él el permiso de caja
      */
     public HistorialCajaFrame(Usuario usuarioActual) {
+        // 1) Ventana, service y usuario.
         super("Historial de Caja", true, true, true, true);
         this.cajaService = new CajaService();
         this.usuarioActual = usuarioActual;
 
-        // Se arma en pasos: componentes, distribución, eventos y ventana.
+        // 2) Armar: componentes, distribución, eventos y ventana.
         construirPantalla();
         ubicarComponentes();
         conectarEventos();
         configurarVentana();
 
-        // La carga inicial usa el rango que muestran los spinners, para que el
+        // 3) Carga inicial. Usa el rango que muestran los spinners, para que el
         // filtro visible siempre coincida con lo que lista la tabla.
         buscarTurnos();
     }
@@ -168,13 +172,20 @@ public class HistorialCajaFrame extends JInternalFrame {
             || col == COL_ESPERADO || col == COL_MONTO_CIE || col == COL_DIFERENCIA;
     }
 
-    /** Conecta botones, el filtro de diferencia y el doble clic en una fila (abre el detalle del turno). */
+    /**
+     * Conecta los eventos.
+     * 1) Botones: Ver Detalles, Buscar, Limpiar y el tilde "Solo con diferencia".
+     * 2) Doble clic en una fila: abre el detalle del turno.
+     * 3) Ver Detalles se habilita solo con una fila elegida.
+     */
     private void conectarEventos() {
+        // 1) Botones y tilde.
         btnVerDetalles.addActionListener(this::verDetalleSeleccionado);
         btnBuscar.addActionListener(e -> buscarTurnos());
         btnLimpiar.addActionListener(e -> limpiarFiltros());
         chkSoloConDiferencia.addActionListener(e -> aplicarFiltroDiferencia());
 
+        // 2) Doble clic: detalle.
         tblHistorial.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent evt) {
@@ -184,7 +195,7 @@ public class HistorialCajaFrame extends JInternalFrame {
             }
         });
 
-        // Ver Detalles actúa sobre el turno elegido: gris hasta que haya uno.
+        // 3) Ver Detalles actúa sobre el turno elegido: gris hasta que haya uno.
         tblHistorial.getSelectionModel().addListSelectionListener(e -> actualizarBotones());
         actualizarBotones();
     }
@@ -198,17 +209,21 @@ public class HistorialCajaFrame extends JInternalFrame {
      * Carga la tabla con los turnos del rango de fechas indicado. Todas las cargas pasan por acá con un rango explícito,
      * de modo que los spinners y la tabla nunca muestran rangos distintos.
      *
-     * Pasos: 1) pedir los turnos al service (valida permiso y que el rango no esté
-     * invertido), 2) por cada turno calcular ventas, retiros, esperado y diferencia,
-     * 3) agregar la fila. Un rango invertido se informa como advertencia.
+     * Todo corre en segundo plano (TareaEnSegundoPlano), para que la ventana no se congele:
+     * 1) armarHistorial pide los turnos al service (valida permiso y que el rango no esté
+     *    invertido) y calcula por turno ventas, retiros, esperado y diferencia.
+     * 2) mostrarHistorial vuelca las filas en la tabla.
+     * Si falla: un rango invertido se avisa como advertencia, la falta de permiso como tal y
+     * cualquier otra cosa como error de carga.
      */
     private void cargarHistorial(LocalDate desde, LocalDate hasta) {
-        // Consulta y cálculo por turno en segundo plano (con un año son cientos de turnos y
+        // 1) Consulta y cálculo (armarHistorial) y 2) volcado en la tabla (mostrarHistorial), en segundo plano (con un año son cientos de turnos y
         // cada uno se resume con varias consultas): la ventana sigue respondiendo.
         TareaEnSegundoPlano.ejecutar(this,
             () -> armarHistorial(desde, hasta),
             this::mostrarHistorial,
             ex -> {
+                // Si falla: según el error.
                 if (ex instanceof IllegalArgumentException)
                     // Rango invertido: es una corrección del usuario, no una falla.
                     Avisos.advertencia(this, ex.getMessage());
@@ -236,8 +251,12 @@ public class HistorialCajaFrame extends JInternalFrame {
      *
      * El "Desde" se fija en la fecha del turno más viejo, para que el rango
      * visible coincida siempre con lo que trae la tabla.
+     * 1) "Desde" = fecha del primer turno; "Hasta" = hoy.
+     * 2) Apagar "Solo con diferencia" y volver al orden de la consulta.
+     * 3) Buscar con ese rango.
      */
     private void limpiarFiltros() {
+        // 1) Rango completo.
         try {
             ponerFecha(spnDesde, cajaService.fechaPrimerTurno());
         } catch (SQLException ex) {
@@ -245,10 +264,12 @@ public class HistorialCajaFrame extends JInternalFrame {
             return;
         }
         ponerFecha(spnHasta, LocalDate.now());
+        // 2) Sin filtro de diferencia y con el orden original.
         chkSoloConDiferencia.setSelected(false);
         aplicarFiltroDiferencia();
         tblHistorial.getRowSorter().setSortKeys(null);   // vuelve al orden de la consulta
-        buscarTurnos();                                  // el rango que quedó a la vista
+        // 3) Buscar con el rango que quedó a la vista.
+        buscarTurnos();
     }
 
     /** Asigna una fecha (LocalDate) a un selector de fecha (spinner), usando la zona horaria del sistema. */
@@ -261,12 +282,16 @@ public class HistorialCajaFrame extends JInternalFrame {
      * "Solo con diferencia" filtra en memoria, sin volver a consultar la base:
      * es un tilde que se prende y apaga sobre la misma tabla. El rango de fechas
      * sí consulta, porque cambia qué filas existen.
+     * 1) Tilde apagado: sin filtro, se ven todos.
+     * 2) Tilde prendido: solo los turnos cerrados con diferencia distinta de cero.
      */
     private void aplicarFiltroDiferencia() {
+        // 1) Apagado: todos.
         if (!chkSoloConDiferencia.isSelected()) {
             sorter.setRowFilter(null);
             return;
         }
+        // 2) Prendido: solo con diferencia.
         sorter.setRowFilter(new RowFilter<DefaultTableModel, Integer>() {
             @Override
             public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
@@ -280,20 +305,25 @@ public class HistorialCajaFrame extends JInternalFrame {
 
     /**
      * Abre el detalle del turno seleccionado (también se invoca con doble clic en la fila,
-     * caso en que recibe null). Busca el turno completo por id en la base y, si no
-     * existe, avisa. El id se toma de la columna oculta convirtiendo la fila de la vista a la
-     * del modelo, porque el usuario puede haber reordenado la tabla.
+     * caso en que recibe null).
+     * 1) Que haya una fila elegida; si no, avisar.
+     * 2) Tomar el id de la columna oculta, pasando la fila de la vista a la del modelo (el
+     *    usuario puede haber reordenado la tabla).
+     * 3) Leer el turno completo de la base y abrir su detalle; si no existe, avisar.
      */
     private void verDetalleSeleccionado(ActionEvent e) {
+        // 1) Fila elegida.
         int selectedRow = tblHistorial.getSelectedRow();
         if (selectedRow < 0) {
             Avisos.advertencia(this, "Seleccione un turno para ver detalles");
             return;
         }
 
+        // 2) Id de la columna oculta (fila de la vista → fila del modelo).
         int modelRow = tblHistorial.convertRowIndexToModel(selectedRow);
         Integer turnoId = (Integer) tableModel.getValueAt(modelRow, 0);
 
+        // 3) Leer el turno y abrir el detalle.
         try {
             CajaTurno turno = cajaService.findById(turnoId);
             if (turno != null) {

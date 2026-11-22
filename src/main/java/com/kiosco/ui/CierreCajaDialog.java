@@ -86,15 +86,20 @@ public class CierreCajaDialog extends JDialog {
      * recibe quien abre el diálogo: así siempre es el vigente (entre que se abre el
      * panel de caja y se aprieta "Cerrar Caja" puede haber entrado una venta).
      * Si no hay turno activo o la consulta falla, el esperado queda en cero.
+     * 1) Ventana modal, quién cierra y el service.
+     * 2) Calcular el efectivo esperado del turno activo.
+     * 3) Armar la pantalla y mostrar la diferencia inicial (vacía).
      *
      * @param parent ventana sobre la que se centra
      * @param usuario quien cierra el turno; sus permisos los verifica el service al confirmar
      */
     public CierreCajaDialog(Frame parent, Usuario usuario) {
+        // 1) Ventana modal, usuario y service.
         super(parent, "Cierre de Caja - Arqueo", true);
         this.usuarioActual = usuario;
         this.cajaService = new CajaService();
 
+        // 2) Efectivo esperado del turno activo (cero si no hay o si falla la lectura).
         BigDecimal esperado = BigDecimal.ZERO;
         try {
             CajaTurno activo = cajaService.getTurnoActivo();
@@ -104,6 +109,7 @@ public class CierreCajaDialog extends JDialog {
         }
         this.montoEsperado = esperado;
 
+        // 3) Armar la pantalla.
         construirPantalla();
         ubicarComponentes();
         conectarEventos();
@@ -113,11 +119,17 @@ public class CierreCajaDialog extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
-    /** Conecta el cálculo en vivo de la diferencia y las acciones de los botones. */
+    /**
+     * Conecta el cálculo en vivo de la diferencia y las acciones de los botones.
+     * 1) La diferencia se recalcula con Enter y con cada tecla en el monto contado.
+     * 2) "Cerrar Turno" cierra; "Cancelar" cierra la ventana sin hacer nada.
+     * 3) Enter en el monto también intenta cerrar el turno.
+     */
     private void conectarEventos() {
+        // 1) Diferencia en vivo: con Enter...
         txtMontoFisico.addActionListener(e -> calcularDiferencia());
 
-        // La diferencia se recalcula con cada tecla (no sólo al apretar Enter), para ver
+        // ...y con cada tecla (no sólo al apretar Enter), para ver
         // el faltante o sobrante mientras se cuenta la plata. Los tres métodos del
         // listener hacen lo mismo: insert al tipear, remove al borrar y changed, que en
         // un campo de texto simple no se dispara pero la interfaz obliga a implementarlo.
@@ -127,10 +139,11 @@ public class CierreCajaDialog extends JDialog {
             @Override public void changedUpdate(DocumentEvent e) { calcularDiferencia(); }
         });
         
+        // 2) Botones.
         btnCerrarTurno.addActionListener(this::cerrarTurno);
         btnCancelar.addActionListener(e -> dispose());
         
-        // Enter en el monto físico intenta cerrar el turno
+        // 3) Enter en el monto físico intenta cerrar el turno.
         txtMontoFisico.addActionListener(e -> cerrarTurno(null));
     }
     
@@ -143,11 +156,15 @@ public class CierreCajaDialog extends JDialog {
      * Calcula y muestra la diferencia entre lo contado y lo esperado.
      *
      * Diferencia = contado - esperado: positiva es sobrante (hay más plata de la esperada), negativa
-     * es faltante. Usa BigDecimal, el tipo exacto para dinero. Con el campo vacío o con un número
-     * incompleto deja el recuadro en blanco.
+     * es faltante. Usa BigDecimal, el tipo exacto para dinero.
+     * 1) Campo vacío: recuadro en blanco.
+     * 2) Calcular y mostrar la diferencia.
+     * 3) Pintarla: verde si sobra, rojo si falta, neutro si cuadra.
+     * Si el número está a medio escribir: recuadro en blanco, sin avisar.
      */
     private void calcularDiferencia() {
         try {
+            // 1) Campo vacío.
             String montoStr = txtMontoFisico.getText().trim();
             if (montoStr.isEmpty()) {
                 txtDiferencia.setText("");
@@ -155,12 +172,13 @@ public class CierreCajaDialog extends JDialog {
                 return;
             }
             
+            // 2) Calcular y mostrar.
             BigDecimal montoFisico = Formato.parsearImporte(montoStr);
             BigDecimal diferencia = diferenciaCon(montoFisico);
             
             txtDiferencia.setText(Formato.moneda(diferencia));
             
-            // Se colorea según el signo de la diferencia: verde si sobra, rojo si falta, neutro si cuadra
+            // 3) Color según el signo: verde si sobra, rojo si falta, neutro si cuadra.
             if (diferencia.compareTo(BigDecimal.ZERO) > 0) {
                 txtDiferencia.setBackground(Theme.BADGE_ACTIVE_BG); // sobrante
                 txtDiferencia.setForeground(Theme.BADGE_ACTIVE_TEXT);
@@ -173,7 +191,7 @@ public class CierreCajaDialog extends JDialog {
             }
             
         } catch (NumberFormatException ex) {
-            // Número a medio escribir ("1.", "-"): con el listener de texto ocurre en casi
+            // Si el número está a medio escribir ("1.", "-"): con el listener de texto ocurre en casi
             // cada tecla, por lo que no se informa como error; se deja el recuadro neutro.
             // Cerrar el turno con un monto inválido se avisa en cerrarTurno().
             txtDiferencia.setText("");
@@ -183,11 +201,15 @@ public class CierreCajaDialog extends JDialog {
     }
     
     /**
-     * Rearma el panel de resumen con el turno activo y sus totales. Si no hay turno o la consulta
-     * falla, el panel se muestra sin datos.
+     * Rearma el panel de resumen con el turno activo y sus totales.
+     * 1) Vaciar el panel.
+     * 2) Poner el resumen del turno activo (si falla la lectura, el resumen va sin datos).
+     * 3) Redibujar.
      */
     private void actualizarResumen() {
+        // 1) Vaciar.
         panelResumen.removeAll();
+        // 2) Resumen del turno activo.
         try {
             CajaTurno turnoActivo = cajaService.getTurnoActivo();
             panelResumen.add(new ResumenTurnoPanel(turnoActivo,
@@ -197,6 +219,7 @@ public class CierreCajaDialog extends JDialog {
             panelResumen.add(new ResumenTurnoPanel(null, null, "Resumen del Turno"),
                 BorderLayout.CENTER);
         }
+        // 3) Redibujar.
         panelResumen.revalidate();
         panelResumen.repaint();
     }
@@ -204,15 +227,20 @@ public class CierreCajaDialog extends JDialog {
     /**
      * Acción de "Cerrar Turno".
      *
-     * Pasos: 1) validar que haya un monto y que no sea negativo, 2) calcular la diferencia contra el
-     * esperado, 3) pedir confirmación indicando si hay sobrante, faltante o si cuadra exacto,
-     * 4) si confirma, CajaService.cerrarCaja verifica el permiso, cierra el turno y audita,
-     * 5) avisar el resultado y cerrar el diálogo.
-     *
-     * Sin permiso se informa como tal (no como falla del sistema); si falla la base, el service ya
-     * deshizo todo (rollback) y se muestra el error.
+     * 1) Validar que haya un monto y que no sea negativo.
+     * 2) Calcular la diferencia contra el esperado.
+     * 3) Pedir confirmación, diciendo si hay sobrante, faltante o si cuadra exacto.
+     * 4) Si confirma: CajaService.cerrarCaja verifica el permiso, cierra el turno y queda en Logs.
+     * 5) Avisar el resultado y cerrar el diálogo.
+     * Si falla, según el error:
+     * - SinPermisoException: se avisa que no tiene permiso.
+     * - NumberFormatException: el monto no es un número.
+     * - IllegalArgumentException / IllegalStateException: una regla del service (por ejemplo, ya
+     *   no hay caja abierta).
+     * - SQLException: falló la base; el service ya deshizo todo (rollback).
      */
     private void cerrarTurno(ActionEvent e) {
+        // 1) Que haya monto y que no sea negativo.
         String montoStr = txtMontoFisico.getText().trim();
         
         if (montoStr.isEmpty()) {
@@ -230,8 +258,10 @@ public class CierreCajaDialog extends JDialog {
             }
             String observaciones = txtObservaciones.getText().trim();
 
-            // Confirmación: se avisa el sobrante o faltante antes de cerrar definitivamente el turno
+            // 2) Diferencia contra el esperado.
             BigDecimal diferencia = diferenciaCon(montoFisico);
+
+            // 3) Confirmación: se avisa el sobrante o faltante antes de cerrar definitivamente el turno.
             String mensajeConfirmacion;
             if (diferencia.compareTo(BigDecimal.ZERO) > 0) {
                 mensajeConfirmacion = "Hay un SOBRANTE de "
@@ -254,8 +284,10 @@ public class CierreCajaDialog extends JDialog {
             );
             
             if (opcion == JOptionPane.YES_OPTION) {
+                // 4) El service cierra el turno (permiso, guardado y Logs).
                 cajaService.cerrarCaja(montoFisico, observaciones, usuarioActual);
                 
+                // 5) Avisar y cerrar.
                 turnoCerrado = true;
                 
                 Avisos.info(this, "Turno cerrado exitosamente\n" +
@@ -265,13 +297,16 @@ public class CierreCajaDialog extends JDialog {
             }
             
         } catch (SinPermisoException ex) {
+            // Si falla por permiso: avisar.
             UiErrores.sinPermiso(this, ex);
         } catch (NumberFormatException ex) {
+            // Si el monto no es un número: avisar.
             Avisos.error(this, "Monto inválido");
         } catch (IllegalArgumentException | IllegalStateException ex) {
-            // Reglas de negocio de cerrarCaja (más de 2 decimales, monto excesivo, no hay caja abierta).
+            // Si falla una regla de cerrarCaja (más de 2 decimales, monto excesivo, no hay caja abierta).
             Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
+            // Si falla la base: avisar (el service ya deshizo todo).
             UiErrores.operacion(this, "cerrar la caja", ex);
         }
     }

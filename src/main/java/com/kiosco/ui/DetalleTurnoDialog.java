@@ -72,19 +72,24 @@ public class DetalleTurnoDialog extends JDialog {
 
     /**
      * Arma la ventana y carga los datos del turno (todavía no la muestra).
+     * 1) Ventana modal con la fecha de apertura en el título.
+     * 2) Guardar el turno y el service.
+     * 3) Armar la pantalla, cargar los datos, y fijar tamaño y posición.
      *
      * @param parent ventana sobre la que se centra y a la que bloquea mientras está abierta
      * @param turno turno a mostrar
      * @param cajaService service de caja (movimientos y resumen)
      */
     public DetalleTurnoDialog(Window parent, CajaTurno turno, CajaService cajaService) {
-        // En el título va la fecha de apertura, no el id del turno: así se sabe cuál es sin tener
+        // 1) Título con la fecha de apertura, no el id del turno: así se sabe cuál es sin tener
         // que recordar números ("Detalle de Caja #22" no le dice nada a quien lo abre).
         super(parent, turno.getFechaApertura() != null
             ? "Detalle de Caja - " + turno.getFechaApertura().format(DF)
             : "Detalle de Caja #" + turno.getId(), ModalityType.APPLICATION_MODAL);
+        // 2) Turno y service.
         this.turno = turno;
         this.cajaService = cajaService;
+        // 3) Armar, cargar, tamaño y posición.
         construirPantalla();
         cargar();
         setSize(900, 640); // mismo tamaño que los otros detalles
@@ -93,9 +98,15 @@ public class DetalleTurnoDialog extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Lee los movimientos y el resumen del turno y llena la tabla y el recuadro de abajo. */
+    /**
+     * Lee los datos del turno y llena la pantalla.
+     * 1) Vaciar la tabla y cargar los movimientos con el saldo después de cada uno.
+     * 2) Armar el resumen del efectivo y el pie (diferencia, nota y esperado).
+     * Si falla la lectura: aviso de error de carga.
+     */
     private void cargar() {
         try {
+            // 1) Movimientos con su saldo.
             model.setRowCount(0);
             for (CajaService.MovimientoConSaldo movimiento : cajaService.movimientosConSaldo(turno)) {
                 CajaMovimiento cajaMovimiento = movimiento.movimiento;
@@ -107,8 +118,10 @@ public class DetalleTurnoDialog extends JDialog {
                     movimiento.saldo
                 });
             }
+            // 2) Resumen y pie.
             armarResumen(cajaService.resumirTurno(turno));
         } catch (Exception e) {
+            // Si falla la lectura: aviso.
             UiErrores.carga(this, "el detalle del turno", e);
         }
     }
