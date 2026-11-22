@@ -100,51 +100,8 @@ public class UsuarioDialog extends JDialog {
         pack();
         setLocationRelativeTo(parent);
     }
-    
-    /**
-     * Crea los campos y botones, y carga los roles disponibles en el combo. Si no se
-     * pueden leer los roles se muestra un aviso y el combo queda vacío; en ese caso
-     * la validación impide guardar porque exige elegir un rol.
-     */
-    private void construirPantalla() {
-        txtUsername = new JTextField(20);
-        txtNombre = new JTextField(20);
-        txtApellido = new JTextField(20);
-        txtEmail = new JTextField(25);
-        
-        txtPassword = new JPasswordField(20);
-        txtConfirmPassword = new JPasswordField(20);
-        
-        cmbRol = new JComboBox<>();
-        chkActivo = new JCheckBox("Activo");
-        chkActivo.setMnemonic(KeyEvent.VK_V);
-        chkActivo.setSelected(true);
-        
-        btnGuardar = new JButton("Guardar");
-        btnGuardar.setMnemonic(KeyEvent.VK_G);
-        // El botón es "Limpiar Campos" y no "Cancelar", igual que en Productos y
-        // Proveedores: para salir se usa la X de la ventana.
-        btnLimpiar = new JButton("Limpiar Campos");
-        btnLimpiar.setMnemonic(KeyEvent.VK_L);
-        
-        // Carga los roles disponibles en el combo
-        try {
-            List<Rol> roles = usuarioService.findAllRoles();
-            for(Rol rol : roles) cmbRol.addItem(rol);
-        } catch (Exception e) {
-            UiErrores.carga(this, "los roles", e);
-        }
 
-        btnGuardar.addActionListener(this::guardarUsuario);
-        btnLimpiar.addActionListener(e -> limpiarCampos());
-
-        // Teclado: Enter guarda, el cursor arranca en Usuario, y los campos se revisan al salir de ellos.
-        Formularios.preparar(this, btnGuardar, txtUsername);
-        Formularios.validarAlSalir(txtUsername, texto -> ValidationUtils.validarUsername(texto, "Usuario"));
-        Formularios.validarAlSalir(txtNombre, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Nombre"));
-        Formularios.validarAlSalir(txtApellido, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Apellido"));
-        Formularios.validarAlSalir(txtEmail, texto -> { if (!texto.isEmpty()) ValidationUtils.validarEmail(texto, "Email"); });
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /**
      * Alta: deja el formulario en blanco. Edición: descarta lo tipeado y vuelve a mostrar los
@@ -166,58 +123,6 @@ public class UsuarioDialog extends JDialog {
         if (cmbRol.getItemCount() > 0) cmbRol.setSelectedIndex(0);
         chkActivo.setSelected(true);
         txtUsername.requestFocus();
-    }
-    
-    /**
-     * Acomoda el formulario en una grilla de dos columnas (etiqueta y campo). Las
-     * etiquetas con "(*)" son obligatorias. Los campos de contraseña solo se agregan
-     * en el alta.
-     */
-    private void ubicarComponentes() {
-        setLayout(new BorderLayout());
-        JPanel pForm = new JPanel(new GridBagLayout());
-        pForm.setBorder(BorderFactory.createEmptyBorder(10,10,10,10));
-        GridBagConstraints g = new GridBagConstraints();
-        g.insets = new Insets(5,5,5,5);
-        g.anchor = GridBagConstraints.WEST;
-        g.fill = GridBagConstraints.HORIZONTAL;
-        
-        int y=0;
-        // Username
-        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Usuario (*):", txtUsername, KeyEvent.VK_U), g);
-        g.gridx=1; pForm.add(txtUsername, g); y++;
-        
-        // Passwords (Solo si es nuevo)
-        if(!isEditMode) {
-            g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Contraseña (*):", txtPassword, KeyEvent.VK_C), g);
-            g.gridx=1; pForm.add(txtPassword, g); y++;
-            
-            g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Repetir (*):", txtConfirmPassword, KeyEvent.VK_R), g);
-            g.gridx=1; pForm.add(txtConfirmPassword, g); y++;
-        }
-        
-        // Datos personales
-        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), g);
-        g.gridx=1; pForm.add(txtNombre, g); y++;
-        
-        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Apellido (*):", txtApellido, KeyEvent.VK_A), g);
-        g.gridx=1; pForm.add(txtApellido, g); y++;
-        
-        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Email:", txtEmail, KeyEvent.VK_E), g);
-        g.gridx=1; pForm.add(txtEmail, g); y++;
-        
-        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Rol (*):", cmbRol, KeyEvent.VK_O), g);
-        g.gridx=1; pForm.add(cmbRol, g); y++;
-        
-        g.gridx=1; g.gridy=y; pForm.add(chkActivo, g);
-        
-        JPanel pBtns = new JPanel(new BorderLayout());
-        pBtns.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        pBtns.add(btnLimpiar, BorderLayout.WEST);
-        pBtns.add(btnGuardar, BorderLayout.EAST);
-        
-        add(pForm, BorderLayout.CENTER);
-        add(pBtns, BorderLayout.SOUTH);
     }
     
     /**
@@ -341,4 +246,103 @@ public class UsuarioDialog extends JDialog {
 
     /** true si el usuario apretó Guardar con datos válidos; false si cerró el diálogo sin guardar. */
     public boolean isConfirmed() { return confirmed; }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    
+    /**
+     * Crea los campos y botones, y carga los roles disponibles en el combo. Si no se
+     * pueden leer los roles se muestra un aviso y el combo queda vacío; en ese caso
+     * la validación impide guardar porque exige elegir un rol.
+     */
+    private void construirPantalla() {
+        txtUsername = new JTextField(20);
+        txtNombre = new JTextField(20);
+        txtApellido = new JTextField(20);
+        txtEmail = new JTextField(25);
+        
+        txtPassword = new JPasswordField(20);
+        txtConfirmPassword = new JPasswordField(20);
+        
+        cmbRol = new JComboBox<>();
+        chkActivo = new JCheckBox("Activo");
+        chkActivo.setMnemonic(KeyEvent.VK_V);
+        chkActivo.setSelected(true);
+        
+        btnGuardar = new JButton("Guardar");
+        btnGuardar.setMnemonic(KeyEvent.VK_G);
+        // El botón es "Limpiar Campos" y no "Cancelar", igual que en Productos y
+        // Proveedores: para salir se usa la X de la ventana.
+        btnLimpiar = new JButton("Limpiar Campos");
+        btnLimpiar.setMnemonic(KeyEvent.VK_L);
+        
+        // Carga los roles disponibles en el combo
+        try {
+            List<Rol> roles = usuarioService.findAllRoles();
+            for(Rol rol : roles) cmbRol.addItem(rol);
+        } catch (Exception e) {
+            UiErrores.carga(this, "los roles", e);
+        }
+
+        btnGuardar.addActionListener(this::guardarUsuario);
+        btnLimpiar.addActionListener(e -> limpiarCampos());
+
+        // Teclado: Enter guarda, el cursor arranca en Usuario, y los campos se revisan al salir de ellos.
+        Formularios.preparar(this, btnGuardar, txtUsername);
+        Formularios.validarAlSalir(txtUsername, texto -> ValidationUtils.validarUsername(texto, "Usuario"));
+        Formularios.validarAlSalir(txtNombre, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Nombre"));
+        Formularios.validarAlSalir(txtApellido, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Apellido"));
+        Formularios.validarAlSalir(txtEmail, texto -> { if (!texto.isEmpty()) ValidationUtils.validarEmail(texto, "Email"); });
+    }
+    
+    /**
+     * Acomoda el formulario en una grilla de dos columnas (etiqueta y campo). Las
+     * etiquetas con "(*)" son obligatorias. Los campos de contraseña solo se agregan
+     * en el alta.
+     */
+    private void ubicarComponentes() {
+        setLayout(new BorderLayout());
+        JPanel pForm = new JPanel(new GridBagLayout());
+        pForm.setBorder(BorderFactory.createEmptyBorder(10,10,10,10));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(5,5,5,5);
+        g.anchor = GridBagConstraints.WEST;
+        g.fill = GridBagConstraints.HORIZONTAL;
+        
+        int y=0;
+        // Username
+        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Usuario (*):", txtUsername, KeyEvent.VK_U), g);
+        g.gridx=1; pForm.add(txtUsername, g); y++;
+        
+        // Passwords (Solo si es nuevo)
+        if(!isEditMode) {
+            g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Contraseña (*):", txtPassword, KeyEvent.VK_C), g);
+            g.gridx=1; pForm.add(txtPassword, g); y++;
+            
+            g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Repetir (*):", txtConfirmPassword, KeyEvent.VK_R), g);
+            g.gridx=1; pForm.add(txtConfirmPassword, g); y++;
+        }
+        
+        // Datos personales
+        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), g);
+        g.gridx=1; pForm.add(txtNombre, g); y++;
+        
+        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Apellido (*):", txtApellido, KeyEvent.VK_A), g);
+        g.gridx=1; pForm.add(txtApellido, g); y++;
+        
+        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Email:", txtEmail, KeyEvent.VK_E), g);
+        g.gridx=1; pForm.add(txtEmail, g); y++;
+        
+        g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Rol (*):", cmbRol, KeyEvent.VK_O), g);
+        g.gridx=1; pForm.add(cmbRol, g); y++;
+        
+        g.gridx=1; g.gridy=y; pForm.add(chkActivo, g);
+        
+        JPanel pBtns = new JPanel(new BorderLayout());
+        pBtns.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        pBtns.add(btnLimpiar, BorderLayout.WEST);
+        pBtns.add(btnGuardar, BorderLayout.EAST);
+        
+        add(pForm, BorderLayout.CENTER);
+        add(pBtns, BorderLayout.SOUTH);
+    }
 }

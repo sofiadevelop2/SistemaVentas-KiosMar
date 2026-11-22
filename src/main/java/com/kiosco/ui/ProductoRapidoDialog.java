@@ -81,6 +81,18 @@ public class ProductoRapidoDialog extends JDialog {
     // true solo si el usuario completó la validación y apretó Guardar (no si cerró la ventana).
     private boolean confirmado = false;
 
+    /** Constructor privado: se usa a través de paraCompra o suelto, que fijan el modo. */
+    private ProductoRapidoDialog(Window parent, Proveedor proveedor, boolean desdeCompra) {
+        super(parent, "Nuevo producto (alta rápida)", ModalityType.APPLICATION_MODAL);
+        this.proveedorFijo = proveedor;
+        this.desdeCompra = desdeCompra;
+        construirPantalla();
+        pack();
+        setLocationRelativeTo(parent);
+    }
+
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
     /**
      * Crea el diálogo en modo "desde una compra": el proveedor viene dado (el de la compra en curso) y
      * el stock arranca en 0, porque la mercadería la suma esa misma compra.
@@ -106,129 +118,11 @@ public class ProductoRapidoDialog extends JDialog {
         return new ProductoRapidoDialog(parent, null, false);
     }
 
-    /** Constructor privado: se usa a través de paraCompra o suelto, que fijan el modo. */
-    private ProductoRapidoDialog(Window parent, Proveedor proveedor, boolean desdeCompra) {
-        super(parent, "Nuevo producto (alta rápida)", ModalityType.APPLICATION_MODAL);
-        this.proveedorFijo = proveedor;
-        this.desdeCompra = desdeCompra;
-        construirPantalla();
-        pack();
-        setLocationRelativeTo(parent);
-    }
-
-    /**
-     * Arma el formulario. Los campos fijos son nombre, código, precio de venta y categoría. Según el
-     * modo se agrega, para la compra, el proveedor como texto fijo; para el alta suelta, el combo de
-     * proveedor (con "(ninguno)" como primera opción) y el campo de stock inicial. Enter equivale a
-     * Guardar (botón por defecto).
-     */
-    private void construirPantalla() {
-        setLayout(new BorderLayout());
-
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createEmptyBorder(14, 14, 8, 14));
-        GridBagConstraints g = new GridBagConstraints();
-        g.insets = new Insets(5, 5, 5, 5);
-        g.anchor = GridBagConstraints.WEST;
-        g.fill = GridBagConstraints.HORIZONTAL;
-
-        txtNombre = new JTextField(22);
-        txtCodigo = new JTextField(22);
-        txtPrecioVenta = new JTextField(22);
-        txtCosto = new JTextField(22);
-        cmbCategoria = new JComboBox<>();
-        try {
-            for (Categoria categoria : categoriaService.findActivas()) cmbCategoria.addItem(categoria);
-        } catch (Exception e) {
-            UiErrores.carga(this, "las categorías", e);
-        }
-
-        int y = 0;
-        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), txtNombre);
-        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Código de barras:", txtCodigo, KeyEvent.VK_C), txtCodigo);
-        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Precio de venta (*):", txtPrecioVenta, KeyEvent.VK_P), txtPrecioVenta);
-        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Precio de costo (*):", txtCosto, KeyEvent.VK_O), txtCosto);
-        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Categoría (*):", cmbCategoria, KeyEvent.VK_A), cmbCategoria);
-
-        JLabel lblProveedor = new JLabel("Proveedor:");
-        lblProveedor.setDisplayedMnemonic(KeyEvent.VK_R);
-        g.gridx = 0; g.gridy = y; form.add(lblProveedor, g);
-        if (desdeCompra) {
-            // No se elige: es el de la compra que se está cargando.
-            JLabel lblProv = new JLabel(proveedorFijo != null
-                ? proveedorFijo.getNombre() : "(sin proveedor)");
-            lblProv.setFont(lblProv.getFont().deriveFont(Font.BOLD));
-            lblProveedor.setLabelFor(lblProv);
-            g.gridx = 1; form.add(lblProv, g); y++;
-        } else {
-            cmbProveedor = crearComboProveedor();
-            lblProveedor.setLabelFor(cmbProveedor);
-            Accesibilidad.nombre(cmbProveedor, "Proveedor");
-            g.gridx = 1; form.add(cmbProveedor, g); y++;
-
-            // Sin este campo el producto entraría en 0 y no se podría vender:
-            // VentaService rechaza el stock negativo salvo para el administrador.
-            txtStockInicial = new JTextField("0", 22);
-            y = agregarFila(form, g, y, Accesibilidad.etiqueta("Stock inicial:", txtStockInicial, KeyEvent.VK_S), txtStockInicial);
-        }
-
-        g.gridx = 0; g.gridy = y; g.gridwidth = 2;
-        JLabel nota = new JLabel(desdeCompra
-            ? "<html><i>Entra con stock 0: la mercadería la suma esta compra."
-              + "<br>El resto de los datos se completa después desde Productos.</i></html>"
-            : "<html><i>El resto de los datos se completa después desde Productos.</i></html>");
-        nota.setForeground(Theme.TEXT_INACTIVE);   // color con contraste de al menos 4,6:1 (accesibilidad)
-        form.add(nota, g);
-
-        add(form, BorderLayout.CENTER);
-        add(armarBotones(), BorderLayout.SOUTH);
-    }
-
     /** Agrega una fila etiqueta + campo en la fila y y devuelve la fila siguiente. */
     private static int agregarFila(JPanel form, GridBagConstraints g, int y, JComponent etiqueta, JComponent campo) {
         g.gridx = 0; g.gridy = y; form.add(etiqueta, g);
         g.gridx = 1; form.add(campo, g);
         return y + 1;
-    }
-
-    /**
-     * Combo de proveedores. Es opcional, como en el resto del sistema: ni ProductoService ni la
-     * columna proveedor_id lo exigen. La primera opción es "(ninguno)".
-     */
-    private JComboBox<Proveedor> crearComboProveedor() {
-        JComboBox<Proveedor> combo = new JComboBox<>();
-        combo.addItem(null);
-        try {
-            for (Proveedor proveedor : proveedorService.findActivos()) combo.addItem(proveedor);
-        } catch (Exception e) {
-            UiErrores.carga(this, "los proveedores", e);
-        }
-        combo.setRenderer(new DefaultListCellRenderer() {
-            @Override public Component getListCellRendererComponent(
-                    JList<?> lista, Object valor, int i, boolean seleccionado, boolean conFoco) {
-                super.getListCellRendererComponent(lista, valor, i, seleccionado, conFoco);
-                setText(valor == null ? "(ninguno)" : ((Proveedor) valor).getNombre());
-                return this;
-            }
-        });
-        return combo;
-    }
-
-    /** Barra inferior: Limpiar a la izquierda y Guardar (botón por defecto, con Enter) a la derecha. */
-    private JPanel armarBotones() {
-        JButton btnGuardar = new JButton("Guardar");
-        JButton btnLimpiar = new JButton("Limpiar Campos");
-        btnGuardar.setMnemonic(KeyEvent.VK_G);
-        btnLimpiar.setMnemonic(KeyEvent.VK_L);
-        btnGuardar.addActionListener(e -> guardarProducto());
-        btnLimpiar.addActionListener(e -> limpiarCampos());
-
-        JPanel pBot = new JPanel(new BorderLayout());
-        pBot.setBorder(BorderFactory.createEmptyBorder(8, 14, 12, 14));
-        pBot.add(btnLimpiar, BorderLayout.WEST);
-        pBot.add(btnGuardar, BorderLayout.EAST);
-        getRootPane().setDefaultButton(btnGuardar);
-        return pBot;
     }
 
     /** Vacía los campos y deja los valores iniciales (stock inicial en 0, primera categoría, sin proveedor). */
@@ -346,4 +240,114 @@ public class ProductoRapidoDialog extends JDialog {
 
     /** Devuelve el producto armado (todavía sin guardar en la base), o null si no se confirmó. */
     public Producto getProducto() { return producto; }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /**
+     * Arma el formulario. Los campos fijos son nombre, código, precio de venta y categoría. Según el
+     * modo se agrega, para la compra, el proveedor como texto fijo; para el alta suelta, el combo de
+     * proveedor (con "(ninguno)" como primera opción) y el campo de stock inicial. Enter equivale a
+     * Guardar (botón por defecto).
+     */
+    private void construirPantalla() {
+        setLayout(new BorderLayout());
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setBorder(BorderFactory.createEmptyBorder(14, 14, 8, 14));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(5, 5, 5, 5);
+        g.anchor = GridBagConstraints.WEST;
+        g.fill = GridBagConstraints.HORIZONTAL;
+
+        txtNombre = new JTextField(22);
+        txtCodigo = new JTextField(22);
+        txtPrecioVenta = new JTextField(22);
+        txtCosto = new JTextField(22);
+        cmbCategoria = new JComboBox<>();
+        try {
+            for (Categoria categoria : categoriaService.findActivas()) cmbCategoria.addItem(categoria);
+        } catch (Exception e) {
+            UiErrores.carga(this, "las categorías", e);
+        }
+
+        int y = 0;
+        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), txtNombre);
+        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Código de barras:", txtCodigo, KeyEvent.VK_C), txtCodigo);
+        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Precio de venta (*):", txtPrecioVenta, KeyEvent.VK_P), txtPrecioVenta);
+        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Precio de costo (*):", txtCosto, KeyEvent.VK_O), txtCosto);
+        y = agregarFila(form, g, y, Accesibilidad.etiqueta("Categoría (*):", cmbCategoria, KeyEvent.VK_A), cmbCategoria);
+
+        JLabel lblProveedor = new JLabel("Proveedor:");
+        lblProveedor.setDisplayedMnemonic(KeyEvent.VK_R);
+        g.gridx = 0; g.gridy = y; form.add(lblProveedor, g);
+        if (desdeCompra) {
+            // No se elige: es el de la compra que se está cargando.
+            JLabel lblProv = new JLabel(proveedorFijo != null
+                ? proveedorFijo.getNombre() : "(sin proveedor)");
+            lblProv.setFont(lblProv.getFont().deriveFont(Font.BOLD));
+            lblProveedor.setLabelFor(lblProv);
+            g.gridx = 1; form.add(lblProv, g); y++;
+        } else {
+            cmbProveedor = crearComboProveedor();
+            lblProveedor.setLabelFor(cmbProveedor);
+            Accesibilidad.nombre(cmbProveedor, "Proveedor");
+            g.gridx = 1; form.add(cmbProveedor, g); y++;
+
+            // Sin este campo el producto entraría en 0 y no se podría vender:
+            // VentaService rechaza el stock negativo salvo para el administrador.
+            txtStockInicial = new JTextField("0", 22);
+            y = agregarFila(form, g, y, Accesibilidad.etiqueta("Stock inicial:", txtStockInicial, KeyEvent.VK_S), txtStockInicial);
+        }
+
+        g.gridx = 0; g.gridy = y; g.gridwidth = 2;
+        JLabel nota = new JLabel(desdeCompra
+            ? "<html><i>Entra con stock 0: la mercadería la suma esta compra."
+              + "<br>El resto de los datos se completa después desde Productos.</i></html>"
+            : "<html><i>El resto de los datos se completa después desde Productos.</i></html>");
+        nota.setForeground(Theme.TEXT_INACTIVE);   // color con contraste de al menos 4,6:1 (accesibilidad)
+        form.add(nota, g);
+
+        add(form, BorderLayout.CENTER);
+        add(armarBotones(), BorderLayout.SOUTH);
+    }
+
+    /**
+     * Combo de proveedores. Es opcional, como en el resto del sistema: ni ProductoService ni la
+     * columna proveedor_id lo exigen. La primera opción es "(ninguno)".
+     */
+    private JComboBox<Proveedor> crearComboProveedor() {
+        JComboBox<Proveedor> combo = new JComboBox<>();
+        combo.addItem(null);
+        try {
+            for (Proveedor proveedor : proveedorService.findActivos()) combo.addItem(proveedor);
+        } catch (Exception e) {
+            UiErrores.carga(this, "los proveedores", e);
+        }
+        combo.setRenderer(new DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(
+                    JList<?> lista, Object valor, int i, boolean seleccionado, boolean conFoco) {
+                super.getListCellRendererComponent(lista, valor, i, seleccionado, conFoco);
+                setText(valor == null ? "(ninguno)" : ((Proveedor) valor).getNombre());
+                return this;
+            }
+        });
+        return combo;
+    }
+
+    /** Barra inferior: Limpiar a la izquierda y Guardar (botón por defecto, con Enter) a la derecha. */
+    private JPanel armarBotones() {
+        JButton btnGuardar = new JButton("Guardar");
+        JButton btnLimpiar = new JButton("Limpiar Campos");
+        btnGuardar.setMnemonic(KeyEvent.VK_G);
+        btnLimpiar.setMnemonic(KeyEvent.VK_L);
+        btnGuardar.addActionListener(e -> guardarProducto());
+        btnLimpiar.addActionListener(e -> limpiarCampos());
+
+        JPanel pBot = new JPanel(new BorderLayout());
+        pBot.setBorder(BorderFactory.createEmptyBorder(8, 14, 12, 14));
+        pBot.add(btnLimpiar, BorderLayout.WEST);
+        pBot.add(btnGuardar, BorderLayout.EAST);
+        getRootPane().setDefaultButton(btnGuardar);
+        return pBot;
+    }
 }

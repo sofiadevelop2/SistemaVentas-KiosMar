@@ -112,91 +112,8 @@ public class PriceUpdateFrame extends JDialog {
         setSize(450, 350);
         setLocationRelativeTo(parent);
     }
-    
-    /** Crea los componentes. "Aumentar" arranca marcado y el botón de actualizar, deshabilitado. */
-    private void construirPantalla() {
-        // Combobox
-        cmbCategoria = new JComboBox<>();
-        cmbProveedor = new JComboBox<>();
-        
-        // Campo de porcentaje
-        txtPorcentaje = new JTextField(10);
-        
-        // Radio buttons
-        rbtnAumentar = new JRadioButton("Aumentar");
-        rbtnDisminuir = new JRadioButton("Disminuir");
-        grupoPorcentaje = new ButtonGroup();
-        grupoPorcentaje.add(rbtnAumentar);
-        grupoPorcentaje.add(rbtnDisminuir);
-        rbtnAumentar.setSelected(true);
-        
-        // Botones
-        btnActualizar = new JButton("Actualizar Precios");
-        btnCancelar = new JButton("Cancelar");
-        
-        // Configurar componentes
-        btnActualizar.setEnabled(false);
-    }
-    
-    /** Ubica los componentes: aviso arriba, formulario (grilla) al centro y botones abajo a la derecha. */
-    private void ubicarComponentes() {
-        setLayout(new BorderLayout());
-        
-        // Panel principal
-        JPanel mainPanel = new JPanel(new GridBagLayout());
-        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        GridBagConstraints ubicacion = new GridBagConstraints();
-        ubicacion.insets = new Insets(5, 5, 5, 5);
-        ubicacion.anchor = GridBagConstraints.WEST;
-        
-        // Título
-        ubicacion.gridx = 0; ubicacion.gridy = 0; ubicacion.gridwidth = 2;
-        mainPanel.add(new JLabel("Actualización Masiva de Precios"), ubicacion);
-        
-        // Fila 1: Categoría
-        ubicacion.gridy = 1; ubicacion.gridwidth = 1;
-        mainPanel.add(new JLabel("Categoría:"), ubicacion);
-        ubicacion.gridx = 1; ubicacion.fill = GridBagConstraints.HORIZONTAL;
-        mainPanel.add(cmbCategoria, ubicacion);
-        
-        // Fila 2: Proveedor
-        ubicacion.gridx = 0; ubicacion.gridy = 2; ubicacion.fill = GridBagConstraints.NONE;
-        mainPanel.add(new JLabel("Proveedor:"), ubicacion);
-        ubicacion.gridx = 1; ubicacion.fill = GridBagConstraints.HORIZONTAL;
-        mainPanel.add(cmbProveedor, ubicacion);
-        
-        // Fila 3: Porcentaje
-        ubicacion.gridx = 0; ubicacion.gridy = 3; ubicacion.fill = GridBagConstraints.NONE;
-        mainPanel.add(new JLabel("Porcentaje:"), ubicacion);
-        ubicacion.gridx = 1;
-        JPanel porcentajePanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        porcentajePanel.add(txtPorcentaje);
-        porcentajePanel.add(new JLabel("%"));
-        mainPanel.add(porcentajePanel, ubicacion);
-        
-        // Fila 4: Tipo de ajuste
-        ubicacion.gridx = 0; ubicacion.gridy = 4;
-        mainPanel.add(new JLabel("Tipo:"), ubicacion);
-        ubicacion.gridx = 1;
-        JPanel tipoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        tipoPanel.add(rbtnAumentar);
-        tipoPanel.add(rbtnDisminuir);
-        mainPanel.add(tipoPanel, ubicacion);
-        
-        // Panel de botones
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttonPanel.add(btnActualizar);
-        buttonPanel.add(btnCancelar);
-        
-        add(mainPanel, BorderLayout.CENTER);
-        add(buttonPanel, BorderLayout.SOUTH);
-        
-        // Panel de información
-        JPanel infoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        infoPanel.setBorder(BorderFactory.createEtchedBorder());
-        infoPanel.add(new JLabel("Seleccione categoría o proveedor para filtrar (o ambos)"));
-        add(infoPanel, BorderLayout.NORTH);
-    }
+
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
     /** Conecta los listeners. Todo cambio en los filtros o el porcentaje re-evalúa si se puede actualizar. */
     private void conectarEventos() {
@@ -404,13 +321,6 @@ public class PriceUpdateFrame extends JDialog {
             JOptionPane.YES_NO_OPTION, JOptionPane.PLAIN_MESSAGE);
         return respuesta == JOptionPane.YES_OPTION;
     }
-
-    /** Dibujante de celdas que alinea el texto a la derecha (para las columnas de importes). */
-    private DefaultTableCellRenderer alineadoDerecha() {
-        DefaultTableCellRenderer dibujante = new DefaultTableCellRenderer();
-        dibujante.setHorizontalAlignment(SwingConstants.RIGHT);
-        return dibujante;
-    }
     
     /** Cierra el diálogo sin modificar nada. */
     private void cancelar(ActionEvent e) {
@@ -420,5 +330,99 @@ public class PriceUpdateFrame extends JDialog {
     /** @return true si se actualizaron precios; permite a la pantalla que abrió el diálogo refrescar su listado. */
     public boolean isUpdated() {
         return updated;
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    
+    /** Crea los componentes. "Aumentar" arranca marcado y el botón de actualizar, deshabilitado. */
+    private void construirPantalla() {
+        // Combobox
+        cmbCategoria = new JComboBox<>();
+        cmbProveedor = new JComboBox<>();
+        
+        // Campo de porcentaje
+        txtPorcentaje = new JTextField(10);
+        
+        // Radio buttons
+        rbtnAumentar = new JRadioButton("Aumentar");
+        rbtnDisminuir = new JRadioButton("Disminuir");
+        grupoPorcentaje = new ButtonGroup();
+        grupoPorcentaje.add(rbtnAumentar);
+        grupoPorcentaje.add(rbtnDisminuir);
+        rbtnAumentar.setSelected(true);
+        
+        // Botones
+        btnActualizar = new JButton("Actualizar Precios");
+        btnCancelar = new JButton("Cancelar");
+        
+        // Configurar componentes
+        btnActualizar.setEnabled(false);
+    }
+    
+    /** Ubica los componentes: aviso arriba, formulario (grilla) al centro y botones abajo a la derecha. */
+    private void ubicarComponentes() {
+        setLayout(new BorderLayout());
+        
+        // Panel principal
+        JPanel mainPanel = new JPanel(new GridBagLayout());
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.anchor = GridBagConstraints.WEST;
+        
+        // Título
+        ubicacion.gridx = 0; ubicacion.gridy = 0; ubicacion.gridwidth = 2;
+        mainPanel.add(new JLabel("Actualización Masiva de Precios"), ubicacion);
+        
+        // Fila 1: Categoría
+        ubicacion.gridy = 1; ubicacion.gridwidth = 1;
+        mainPanel.add(new JLabel("Categoría:"), ubicacion);
+        ubicacion.gridx = 1; ubicacion.fill = GridBagConstraints.HORIZONTAL;
+        mainPanel.add(cmbCategoria, ubicacion);
+        
+        // Fila 2: Proveedor
+        ubicacion.gridx = 0; ubicacion.gridy = 2; ubicacion.fill = GridBagConstraints.NONE;
+        mainPanel.add(new JLabel("Proveedor:"), ubicacion);
+        ubicacion.gridx = 1; ubicacion.fill = GridBagConstraints.HORIZONTAL;
+        mainPanel.add(cmbProveedor, ubicacion);
+        
+        // Fila 3: Porcentaje
+        ubicacion.gridx = 0; ubicacion.gridy = 3; ubicacion.fill = GridBagConstraints.NONE;
+        mainPanel.add(new JLabel("Porcentaje:"), ubicacion);
+        ubicacion.gridx = 1;
+        JPanel porcentajePanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        porcentajePanel.add(txtPorcentaje);
+        porcentajePanel.add(new JLabel("%"));
+        mainPanel.add(porcentajePanel, ubicacion);
+        
+        // Fila 4: Tipo de ajuste
+        ubicacion.gridx = 0; ubicacion.gridy = 4;
+        mainPanel.add(new JLabel("Tipo:"), ubicacion);
+        ubicacion.gridx = 1;
+        JPanel tipoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        tipoPanel.add(rbtnAumentar);
+        tipoPanel.add(rbtnDisminuir);
+        mainPanel.add(tipoPanel, ubicacion);
+        
+        // Panel de botones
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        buttonPanel.add(btnActualizar);
+        buttonPanel.add(btnCancelar);
+        
+        add(mainPanel, BorderLayout.CENTER);
+        add(buttonPanel, BorderLayout.SOUTH);
+        
+        // Panel de información
+        JPanel infoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        infoPanel.setBorder(BorderFactory.createEtchedBorder());
+        infoPanel.add(new JLabel("Seleccione categoría o proveedor para filtrar (o ambos)"));
+        add(infoPanel, BorderLayout.NORTH);
+    }
+
+    /** Dibujante de celdas que alinea el texto a la derecha (para las columnas de importes). */
+    private DefaultTableCellRenderer alineadoDerecha() {
+        DefaultTableCellRenderer dibujante = new DefaultTableCellRenderer();
+        dibujante.setHorizontalAlignment(SwingConstants.RIGHT);
+        return dibujante;
     }
 }

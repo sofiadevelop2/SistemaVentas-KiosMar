@@ -80,6 +80,104 @@ public class ProveedorHistorialDialog extends JDialog {
         setLocationRelativeTo(parent);
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
+    /**
+     * Lee las compras del proveedor y llena la tabla.
+     *
+     * - 1) Pide al service las compras del proveedor (más recientes primero).
+     * - 2) Por cada una agrega una fila con su saldo pendiente (un saldo nulo cuenta como cero).
+     * - 3) Muestra abajo lo que se le debe y lo comprado en total.
+     * - 4) Deja la tabla sin compra elegida; si no hay ninguna compra, muestra el aviso.
+     * Si la consulta falla, se informa el error y el diálogo queda vacío.
+     */
+    private void cargar() {
+        try {
+            compras = compraService.findByProveedor(proveedor.getId());
+            comprasModel.setRowCount(0);
+
+            for (Compra compra : compras) {
+                BigDecimal saldo = compra.getSaldoPendienteOCero();
+                comprasModel.addRow(new Object[]{
+                    compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "",
+                    compra.getNumeroFactura(),
+                    compra.getTotalCompra(),
+                    saldo,
+                    compra.getFechaVencimiento() != null ? compra.getFechaVencimiento().format(DF) : "-",
+                    compra.getEstadoPago()   // un solo estado, igual que en Historial de Compras
+                });
+            }
+
+            // Al abrir ya se ve lo que se le debe al proveedor, sin tener que elegir una compra.
+            mostrarTotalesDelProveedor();
+
+            // Sin compra elegida: los pagos aparecen al elegir una, como en Cuentas a Pagar.
+            lblSinCompras.setVisible(comprasModel.getRowCount() == 0);
+        } catch (Exception ex) {
+            UiErrores.carga(this, "el historial del proveedor", ex);
+        }
+    }
+
+    /**
+     * Llena la tabla de pagos con los de la compra seleccionada. Primero la vacía; si no hay fila
+     * seleccionada no muestra pagos y el saldo y el total son los del proveedor completo; si hay, muestra el saldo
+     * pendiente (cero si está cancelada) y el total de esa compra. Si el pago no tiene fecha se muestra "-", y si no tiene usuario
+     * asociado se muestra "Sistema". Si la consulta falla, se informa el error.
+     */
+    private void cargarPagos() {
+        int row = tblCompras.getSelectedRow();
+        pagosModel.setRowCount(0);
+        if (row < 0 || compras == null || row >= compras.size()) {
+            mostrarTotalesDelProveedor();
+            return;
+        }
+        Compra compra = compras.get(row);
+        // Una compra cancelada ya no se debe, aunque conserve un saldo viejo.
+        mostrarTotales(EstadoCompra.CANCELADA.equals(compra.getEstadoCompra()) ? BigDecimal.ZERO : compra.getSaldoPendienteOCero(),
+            compra.getTotalCompra());
+        try {
+            List<CompraPago> pagos = cuentaPagarService.getPagosDeCompra(compra.getId());
+            for (CompraPago pago : pagos) {
+                pagosModel.addRow(new Object[]{
+                    pago.getFechaPago() != null ? pago.getFechaPago().format(DFH) : "-",
+                    FormaPago.etiqueta(pago.getFormaPago()),   // "Transferencia / QR", no el código
+                    pago.getMonto(),
+                    pago.getReferencia(),
+                    pago.getUsuario().getNombreCompleto()
+                });
+            }
+        } catch (Exception ex) {
+            UiErrores.carga(this, "los pagos del proveedor", ex);
+        }
+    }
+
+    /**
+     * Sin compra elegida, abajo se ve el total del proveedor: todo lo que se le debe y todo lo
+     * comprado. Las compras canceladas no suman: ya no se deben, aunque conserven un saldo viejo.
+     */
+    private void mostrarTotalesDelProveedor() {
+        BigDecimal saldoTotal = BigDecimal.ZERO;
+        BigDecimal totalComprado = BigDecimal.ZERO;
+        if (compras != null) {
+            for (Compra compra : compras) {
+                if (EstadoCompra.CANCELADA.equals(compra.getEstadoCompra())) continue;
+                saldoTotal = saldoTotal.add(compra.getSaldoPendienteOCero());
+                if (compra.getTotalCompra() != null) totalComprado = totalComprado.add(compra.getTotalCompra());
+            }
+        }
+        mostrarTotales(saldoTotal, totalComprado);
+    }
+
+    /** Rearma el saldo pendiente y el total que se ven debajo de los pagos. */
+    private void mostrarTotales(BigDecimal saldo, BigDecimal total) {
+        pie.removeAll();
+        pie.add(CuadroDeTotales.lineas(saldo, total), BorderLayout.CENTER);
+        pie.revalidate();
+        pie.repaint();
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
     /**
      * Construye la interfaz: encabezado, tabla de compras y tabla de pagos (se cierra con la X).
      * Las dos tablas son de solo lectura. Al cambiar la compra seleccionada se recargan sus pagos.
@@ -188,100 +286,6 @@ public class ProveedorHistorialDialog extends JDialog {
                 return componente;
             }
         });
-    }
-
-    /**
-     * Lee las compras del proveedor y llena la tabla.
-     *
-     * - 1) Pide al service las compras del proveedor (más recientes primero).
-     * - 2) Por cada una agrega una fila con su saldo pendiente (un saldo nulo cuenta como cero).
-     * - 3) Muestra abajo lo que se le debe y lo comprado en total.
-     * - 4) Deja la tabla sin compra elegida; si no hay ninguna compra, muestra el aviso.
-     * Si la consulta falla, se informa el error y el diálogo queda vacío.
-     */
-    private void cargar() {
-        try {
-            compras = compraService.findByProveedor(proveedor.getId());
-            comprasModel.setRowCount(0);
-
-            for (Compra compra : compras) {
-                BigDecimal saldo = compra.getSaldoPendienteOCero();
-                comprasModel.addRow(new Object[]{
-                    compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "",
-                    compra.getNumeroFactura(),
-                    compra.getTotalCompra(),
-                    saldo,
-                    compra.getFechaVencimiento() != null ? compra.getFechaVencimiento().format(DF) : "-",
-                    compra.getEstadoPago()   // un solo estado, igual que en Historial de Compras
-                });
-            }
-
-            // Al abrir ya se ve lo que se le debe al proveedor, sin tener que elegir una compra.
-            mostrarTotalesDelProveedor();
-
-            // Sin compra elegida: los pagos aparecen al elegir una, como en Cuentas a Pagar.
-            lblSinCompras.setVisible(comprasModel.getRowCount() == 0);
-        } catch (Exception ex) {
-            UiErrores.carga(this, "el historial del proveedor", ex);
-        }
-    }
-
-    /**
-     * Llena la tabla de pagos con los de la compra seleccionada. Primero la vacía; si no hay fila
-     * seleccionada no muestra pagos y el saldo y el total son los del proveedor completo; si hay, muestra el saldo
-     * pendiente (cero si está cancelada) y el total de esa compra. Si el pago no tiene fecha se muestra "-", y si no tiene usuario
-     * asociado se muestra "Sistema". Si la consulta falla, se informa el error.
-     */
-    private void cargarPagos() {
-        int row = tblCompras.getSelectedRow();
-        pagosModel.setRowCount(0);
-        if (row < 0 || compras == null || row >= compras.size()) {
-            mostrarTotalesDelProveedor();
-            return;
-        }
-        Compra compra = compras.get(row);
-        // Una compra cancelada ya no se debe, aunque conserve un saldo viejo.
-        mostrarTotales(EstadoCompra.CANCELADA.equals(compra.getEstadoCompra()) ? BigDecimal.ZERO : compra.getSaldoPendienteOCero(),
-            compra.getTotalCompra());
-        try {
-            List<CompraPago> pagos = cuentaPagarService.getPagosDeCompra(compra.getId());
-            for (CompraPago pago : pagos) {
-                pagosModel.addRow(new Object[]{
-                    pago.getFechaPago() != null ? pago.getFechaPago().format(DFH) : "-",
-                    FormaPago.etiqueta(pago.getFormaPago()),   // "Transferencia / QR", no el código
-                    pago.getMonto(),
-                    pago.getReferencia(),
-                    pago.getUsuario().getNombreCompleto()
-                });
-            }
-        } catch (Exception ex) {
-            UiErrores.carga(this, "los pagos del proveedor", ex);
-        }
-    }
-
-    /**
-     * Sin compra elegida, abajo se ve el total del proveedor: todo lo que se le debe y todo lo
-     * comprado. Las compras canceladas no suman: ya no se deben, aunque conserven un saldo viejo.
-     */
-    private void mostrarTotalesDelProveedor() {
-        BigDecimal saldoTotal = BigDecimal.ZERO;
-        BigDecimal totalComprado = BigDecimal.ZERO;
-        if (compras != null) {
-            for (Compra compra : compras) {
-                if (EstadoCompra.CANCELADA.equals(compra.getEstadoCompra())) continue;
-                saldoTotal = saldoTotal.add(compra.getSaldoPendienteOCero());
-                if (compra.getTotalCompra() != null) totalComprado = totalComprado.add(compra.getTotalCompra());
-            }
-        }
-        mostrarTotales(saldoTotal, totalComprado);
-    }
-
-    /** Rearma el saldo pendiente y el total que se ven debajo de los pagos. */
-    private void mostrarTotales(BigDecimal saldo, BigDecimal total) {
-        pie.removeAll();
-        pie.add(CuadroDeTotales.lineas(saldo, total), BorderLayout.CENTER);
-        pie.revalidate();
-        pie.repaint();
     }
 
     /**

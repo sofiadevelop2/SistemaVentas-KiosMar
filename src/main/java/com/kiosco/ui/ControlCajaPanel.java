@@ -90,135 +90,7 @@ public class ControlCajaPanel extends JPanel {
         refrescarDatos();
     }
 
-    /** Construye los cuatro recuadros de estado, la tabla de movimientos y los cuatro botones, y conecta cada botón con su acción. */
-    private void construirPantalla() {
-        // --- PANEL SUPERIOR: RESUMEN DE LA CAJA ---
-        // Se lee como una cuenta: Estado · Inicio + Entradas − Salidas = En Caja. Los importes
-        // cierran solos (inicio + entradas − salidas = en caja), así de un vistazo se ve con cuánto
-        // se abrió, cuánto entró, cuánto salió y cuánto queda.
-        JPanel pTop = new JPanel(new GridBagLayout());
-        pTop.setBorder(BorderFactory.createTitledBorder("Estado de Caja"));
-        pTop.setPreferredSize(new Dimension(0, 80));
-
-        lblEstado = crearLabelInfo("Estado", EstadoCaja.CERRADO, Theme.TEXT_INACTIVE);
-        lblInicio = crearLabelInfo("Inicio", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_PRIMARY);
-        lblEntradas = crearLabelInfo("Entradas", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_OK);
-        lblSalidas = crearLabelInfo("Salidas", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_DANGER);
-        lblEnCaja = crearLabelInfo("En Caja", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_INFO);
-
-        agregarTarjeta(pTop, lblEstado);
-        agregarTarjeta(pTop, lblInicio);
-        agregarOperador(pTop, "+");
-        agregarTarjeta(pTop, lblEntradas);
-        agregarOperador(pTop, "\u2212"); // signo menos
-        agregarTarjeta(pTop, lblSalidas);
-        agregarOperador(pTop, "=");
-        agregarTarjeta(pTop, lblEnCaja);
-
-        add(pTop, BorderLayout.NORTH);
-
-        // --- PANEL CENTRAL: TABLA MOVIMIENTOS ---
-        // "Saldo" = cuánta plata queda en el cajón DESPUÉS de esa fila; permite saber
-        // con cuánto se quedó tras un retiro sin sumar a mano.
-        modeloTabla = new DefaultTableModel(
-                new String[]{"Fecha y hora", "Tipo", "Monto", "Saldo", "Descripción", "Usuario"}, 0) {
-            @Override public boolean isCellEditable(int row, int col) { return false; }
-        };
-        tablaMovimientos = new JTable(modeloTabla);
-        tablaMovimientos.setRowHeight(25);
-        tablaMovimientos.getColumnModel().getColumn(1).setCellRenderer(new TipoRenderer());
-        tablaMovimientos.getColumnModel().getColumn(2).setCellRenderer(new DineroRenderer());
-        tablaMovimientos.getColumnModel().getColumn(3).setCellRenderer(new SaldoRenderer());
-        
-        add(Theme.tablaConEstadoVacio(tablaMovimientos,
-            "Sin movimientos en este turno",
-            "Van a aparecer acá a medida que vendas, cobres o registres retiros"), BorderLayout.CENTER);
-
-        // --- PANEL INFERIOR: BOTONES ---
-        JPanel pBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
-        
-        // Los colores no se asignan acá: el tema pinta los cuatro botones según su texto
-        // (Theme.variantForText), proceso que MainWindow ejecuta al abrir el frame
-        // (styleButtonsByText) y que pisaría cualquier color puesto en este panel.
-        //
-        //   ABRIR CAJA            → positive     (verde)
-        //   Registrar Ingreso (+) → primary      (oscuro)
-        //   Registrar Retiro (-)  → warning      (ámbar)
-        //   CERRAR CAJA           → destructive  (rojo, y con borde)
-        btnAbrir   = new JButton("ABRIR CAJA");
-        btnCerrar  = new JButton("CERRAR CAJA");
-        btnIngreso = new JButton("Registrar Ingreso (+)");
-        btnEgreso  = new JButton("Registrar Retiro (-)");
-
-        // Padding vertical uniforme para que el texto quede centrado y no se vea cortado abajo
-        Insets margenes = new Insets(12, 18, 12, 18);
-        for (JButton boton : new JButton[]{btnAbrir, btnIngreso, btnEgreso, btnCerrar}) {
-            boton.setMargin(margenes);
-            boton.setVerticalAlignment(SwingConstants.CENTER);
-        }
-
-        pBotones.add(btnAbrir);
-        pBotones.add(btnIngreso);
-        pBotones.add(btnEgreso);
-        pBotones.add(btnCerrar);
-
-        add(pBotones, BorderLayout.SOUTH);
-
-        // --- LISTENERS ---
-        btnAbrir.addActionListener(e -> abrirCajaUI());
-        btnCerrar.addActionListener(e -> cerrarCajaUI());
-        btnIngreso.addActionListener(e -> nuevoMovimientoUI(true));
-        btnEgreso.addActionListener(e -> nuevoMovimientoUI(false));
-    }
-
-    /** Agrega un recuadro al resumen, ocupando por igual el ancho que sobra. */
-    private static void agregarTarjeta(JPanel panel, JLabel tarjeta) {
-        GridBagConstraints ubicacion = new GridBagConstraints();
-        ubicacion.fill = GridBagConstraints.HORIZONTAL;
-        ubicacion.weightx = 1;
-        panel.add(tarjeta, ubicacion);
-    }
-
-    /** Agrega el signo (+, −, =) entre dos recuadros, sin ocupar ancho. */
-    private static void agregarOperador(JPanel panel, String signo) {
-        JLabel etiqueta = new JLabel(signo);
-        etiqueta.setForeground(Theme.TEXT_SECONDARY);
-        etiqueta.setFont(etiqueta.getFont().deriveFont(18f));
-        etiqueta.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
-        GridBagConstraints ubicacion = new GridBagConstraints();
-        ubicacion.weightx = 0;
-        panel.add(etiqueta, ubicacion);
-    }
-
-    /** Crea un recuadro del panel superior ya centrado, con su título y su valor inicial. */
-    private JLabel crearLabelInfo(String titulo, String valor, Color colorValor) {
-        JLabel etiqueta = new JLabel(recuadro(titulo, valor, colorValor));
-        etiqueta.setHorizontalAlignment(SwingConstants.CENTER);
-        return etiqueta;
-    }
-
-    /**
-     * Arma el HTML de un recuadro del panel superior: título chico y valor grande debajo.
-     *
-     * Centraliza el formato de los cuatro recuadros. Los importes deben llegar ya formateados
-     * con Formato.moneda ("$1.000,00"): el toString() de un BigDecimal ("1000.00") no tiene
-     * separador de miles y en la pantalla donde se cuenta el efectivo facilita leer mal un cero.
-     *
-     * @param color null para el color de texto por defecto
-     */
-    private String recuadro(String titulo, String valor, Color color) {
-        return recuadro(titulo, valor, color, null);
-    }
-
-    /** @param pie línea chica debajo del valor, o null */
-    private String recuadro(String titulo, String valor, Color color, String pie) {
-        String tag = color == null ? "" :
-            " color='" + String.format("#%06x", color.getRGB() & 0xFFFFFF) + "'";
-        return "<html><center>" + titulo
-             + "<br><font size='5'" + tag + ">" + valor + "</font>"
-             + (pie == null ? "" : "<br><font size='2' color='#5A6375'>" + pie + "</font>")
-             + "</center></html>";
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /**
      * Vuelve a leer la caja y redibuja todo el panel; se llama al abrir la pantalla y después de
@@ -352,6 +224,138 @@ public class ControlCajaPanel extends JPanel {
             esIngreso ? "Registrar Ingreso" : "Registrar Retiro", esIngreso, usuarioActual);
         dialogo.setVisible(true);
         if(dialogo.isAceptado()) refrescarDatos();
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /** Construye los cuatro recuadros de estado, la tabla de movimientos y los cuatro botones, y conecta cada botón con su acción. */
+    private void construirPantalla() {
+        // --- PANEL SUPERIOR: RESUMEN DE LA CAJA ---
+        // Se lee como una cuenta: Estado · Inicio + Entradas − Salidas = En Caja. Los importes
+        // cierran solos (inicio + entradas − salidas = en caja), así de un vistazo se ve con cuánto
+        // se abrió, cuánto entró, cuánto salió y cuánto queda.
+        JPanel pTop = new JPanel(new GridBagLayout());
+        pTop.setBorder(BorderFactory.createTitledBorder("Estado de Caja"));
+        pTop.setPreferredSize(new Dimension(0, 80));
+
+        lblEstado = crearLabelInfo("Estado", EstadoCaja.CERRADO, Theme.TEXT_INACTIVE);
+        lblInicio = crearLabelInfo("Inicio", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_PRIMARY);
+        lblEntradas = crearLabelInfo("Entradas", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_OK);
+        lblSalidas = crearLabelInfo("Salidas", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_DANGER);
+        lblEnCaja = crearLabelInfo("En Caja", Formato.moneda(BigDecimal.ZERO), Theme.TEXT_INFO);
+
+        agregarTarjeta(pTop, lblEstado);
+        agregarTarjeta(pTop, lblInicio);
+        agregarOperador(pTop, "+");
+        agregarTarjeta(pTop, lblEntradas);
+        agregarOperador(pTop, "\u2212"); // signo menos
+        agregarTarjeta(pTop, lblSalidas);
+        agregarOperador(pTop, "=");
+        agregarTarjeta(pTop, lblEnCaja);
+
+        add(pTop, BorderLayout.NORTH);
+
+        // --- PANEL CENTRAL: TABLA MOVIMIENTOS ---
+        // "Saldo" = cuánta plata queda en el cajón DESPUÉS de esa fila; permite saber
+        // con cuánto se quedó tras un retiro sin sumar a mano.
+        modeloTabla = new DefaultTableModel(
+                new String[]{"Fecha y hora", "Tipo", "Monto", "Saldo", "Descripción", "Usuario"}, 0) {
+            @Override public boolean isCellEditable(int row, int col) { return false; }
+        };
+        tablaMovimientos = new JTable(modeloTabla);
+        tablaMovimientos.setRowHeight(25);
+        tablaMovimientos.getColumnModel().getColumn(1).setCellRenderer(new TipoRenderer());
+        tablaMovimientos.getColumnModel().getColumn(2).setCellRenderer(new DineroRenderer());
+        tablaMovimientos.getColumnModel().getColumn(3).setCellRenderer(new SaldoRenderer());
+        
+        add(Theme.tablaConEstadoVacio(tablaMovimientos,
+            "Sin movimientos en este turno",
+            "Van a aparecer acá a medida que vendas, cobres o registres retiros"), BorderLayout.CENTER);
+
+        // --- PANEL INFERIOR: BOTONES ---
+        JPanel pBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
+        
+        // Los colores no se asignan acá: el tema pinta los cuatro botones según su texto
+        // (Theme.variantForText), proceso que MainWindow ejecuta al abrir el frame
+        // (styleButtonsByText) y que pisaría cualquier color puesto en este panel.
+        //
+        //   ABRIR CAJA            → positive     (verde)
+        //   Registrar Ingreso (+) → primary      (oscuro)
+        //   Registrar Retiro (-)  → warning      (ámbar)
+        //   CERRAR CAJA           → destructive  (rojo, y con borde)
+        btnAbrir   = new JButton("ABRIR CAJA");
+        btnCerrar  = new JButton("CERRAR CAJA");
+        btnIngreso = new JButton("Registrar Ingreso (+)");
+        btnEgreso  = new JButton("Registrar Retiro (-)");
+
+        // Padding vertical uniforme para que el texto quede centrado y no se vea cortado abajo
+        Insets margenes = new Insets(12, 18, 12, 18);
+        for (JButton boton : new JButton[]{btnAbrir, btnIngreso, btnEgreso, btnCerrar}) {
+            boton.setMargin(margenes);
+            boton.setVerticalAlignment(SwingConstants.CENTER);
+        }
+
+        pBotones.add(btnAbrir);
+        pBotones.add(btnIngreso);
+        pBotones.add(btnEgreso);
+        pBotones.add(btnCerrar);
+
+        add(pBotones, BorderLayout.SOUTH);
+
+        // --- LISTENERS ---
+        btnAbrir.addActionListener(e -> abrirCajaUI());
+        btnCerrar.addActionListener(e -> cerrarCajaUI());
+        btnIngreso.addActionListener(e -> nuevoMovimientoUI(true));
+        btnEgreso.addActionListener(e -> nuevoMovimientoUI(false));
+    }
+
+    /** Agrega un recuadro al resumen, ocupando por igual el ancho que sobra. */
+    private static void agregarTarjeta(JPanel panel, JLabel tarjeta) {
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
+        ubicacion.weightx = 1;
+        panel.add(tarjeta, ubicacion);
+    }
+
+    /** Agrega el signo (+, −, =) entre dos recuadros, sin ocupar ancho. */
+    private static void agregarOperador(JPanel panel, String signo) {
+        JLabel etiqueta = new JLabel(signo);
+        etiqueta.setForeground(Theme.TEXT_SECONDARY);
+        etiqueta.setFont(etiqueta.getFont().deriveFont(18f));
+        etiqueta.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.weightx = 0;
+        panel.add(etiqueta, ubicacion);
+    }
+
+    /** Crea un recuadro del panel superior ya centrado, con su título y su valor inicial. */
+    private JLabel crearLabelInfo(String titulo, String valor, Color colorValor) {
+        JLabel etiqueta = new JLabel(recuadro(titulo, valor, colorValor));
+        etiqueta.setHorizontalAlignment(SwingConstants.CENTER);
+        return etiqueta;
+    }
+
+    /**
+     * Arma el HTML de un recuadro del panel superior: título chico y valor grande debajo.
+     *
+     * Centraliza el formato de los cuatro recuadros. Los importes deben llegar ya formateados
+     * con Formato.moneda ("$1.000,00"): el toString() de un BigDecimal ("1000.00") no tiene
+     * separador de miles y en la pantalla donde se cuenta el efectivo facilita leer mal un cero.
+     *
+     * @param color null para el color de texto por defecto
+     */
+    private String recuadro(String titulo, String valor, Color color) {
+        return recuadro(titulo, valor, color, null);
+    }
+
+    /** @param pie línea chica debajo del valor, o null */
+    private String recuadro(String titulo, String valor, Color color, String pie) {
+        String tag = color == null ? "" :
+            " color='" + String.format("#%06x", color.getRGB() & 0xFFFFFF) + "'";
+        return "<html><center>" + titulo
+             + "<br><font size='5'" + tag + ">" + valor + "</font>"
+             + (pie == null ? "" : "<br><font size='2' color='#5A6375'>" + pie + "</font>")
+             + "</center></html>";
     }
     
     /**

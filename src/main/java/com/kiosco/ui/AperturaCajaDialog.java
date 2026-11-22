@@ -51,15 +51,17 @@ import javax.swing.Timer;
  * isCajaAbierta() para saber si quedó una caja operativa.
  *
  * Mapa del archivo, en el orden en que aparece:
- * - Constructor: arma la ventana llamando a los cinco métodos que siguen, en orden.
- * - construirPantalla: crea los campos, el botón y la etiqueta de estado.
- * - ubicarComponentes: los acomoda en una grilla de 4 filas.
+ * - Campos y constructor: el constructor arma la ventana llamando a cinco métodos, en orden.
+ * LÓGICA (lo que hace la pantalla):
  * - conectarEventos: botón y Enter llaman a confirmarApertura.
- * - configurarVentana: tamaño, posición y cierre con la X.
  * - verificarEstadoCaja: los tres casos (abierta hoy, abierta de otro día, sin abrir).
  * - confirmarApertura: lo que pasa al apretar "Abrir Caja".
  * - validarCampos: revisa el monto escrito.
  * - dispose: cierra la ventana y frena el reloj.
+ * DISEÑO (cómo se ve):
+ * - construirPantalla: crea los campos, el botón y la etiqueta de estado.
+ * - ubicarComponentes: los acomoda en una grilla de 4 filas.
+ * - configurarVentana: tamaño, posición y cierre con la X.
  */
 public class AperturaCajaDialog extends JDialog {
 
@@ -112,73 +114,8 @@ public class AperturaCajaDialog extends JDialog {
         configurarVentana();      // tamaño y posición
         verificarEstadoCaja();    // ¿ya hay caja abierta?
     }
-    
-    /**
-     * Crea los campos, el botón y la etiqueta de estado.
-     *
-     * 1) Los dos campos: el monto (se escribe) y la fecha y hora (solo se lee).
-     * 2) El botón "Abrir Caja", con Alt+A y estilo de botón principal.
-     * 3) La etiqueta de estado, vacía hasta que verificarEstadoCaja la complete.
-     */
-    private void construirPantalla() {
-        // 1) Campos: monto (para escribir) y fecha y hora actual (solo lectura).
-        txtMontoApertura = new JTextField(15);
-        txtFechaHora = new JTextField(20);
-        txtFechaHora.setEditable(false);
-        txtFechaHora.setText(LocalDateTime.now().format(DF));
 
-        // 2) Botón "Abrir Caja": Alt+A lo aprieta; estilo principal (oscuro, letras blancas).
-        btnAbrirCaja = new JButton("Abrir Caja");
-        btnAbrirCaja.setMnemonic(KeyEvent.VK_A);
-        Theme.applyButtonStyle(btnAbrirCaja, "primary");
-
-        // 3) Etiqueta de estado: arranca vacía (" " para que ocupe su lugar).
-        lblEstado = new JLabel(" ");
-        lblEstado.setForeground(Theme.TEXT_INFO);
-    }
-    
-    /**
-     * Acomoda las piezas en una grilla (GridBagLayout) de 4 filas y 3 columnas.
-     *
-     * Para cada pieza se cambian los datos de "ubicacion" (columna gridx, fila gridy, cuántas
-     * columnas ocupa gridwidth) y se la agrega con esa ubicación.
-     * Fila 0: fecha y hora. Fila 1: monto y su aclaración. Fila 2: estado. Fila 3: el botón.
-     */
-    private void ubicarComponentes() {
-        setLayout(new BorderLayout());
-
-        // La grilla y la "ficha de ubicación" que se reutiliza para cada pieza (margen de 5 px).
-        JPanel mainPanel = new JPanel(new GridBagLayout());
-        GridBagConstraints ubicacion = new GridBagConstraints();
-        ubicacion.insets = new Insets(5, 5, 5, 5);
-        ubicacion.anchor = GridBagConstraints.WEST;
-        
-        // Fila 0: "Fecha y Hora:" en la columna 0 y el campo en las columnas 1 y 2.
-        ubicacion.gridx = 0; ubicacion.gridy = 0;
-        mainPanel.add(Accesibilidad.etiqueta("Fecha y Hora:", txtFechaHora, KeyEvent.VK_F), ubicacion);
-        ubicacion.gridx = 1; ubicacion.gridwidth = 2;
-        mainPanel.add(txtFechaHora, ubicacion);
-        
-        // Fila 1: "Monto Apertura $:", el campo y la aclaración, una columna cada uno.
-        ubicacion.gridx = 0; ubicacion.gridy = 1; ubicacion.gridwidth = 1;
-        mainPanel.add(Accesibilidad.etiqueta("Monto Apertura $:", txtMontoApertura, KeyEvent.VK_M), ubicacion);
-        ubicacion.gridx = 1;
-        mainPanel.add(txtMontoApertura, ubicacion);
-        ubicacion.gridx = 2;
-        mainPanel.add(new JLabel("(Efectivo en caja al iniciar)"), ubicacion);
-        
-        // Fila 2: el mensaje de estado, a lo ancho (3 columnas).
-        ubicacion.gridx = 0; ubicacion.gridy = 2; ubicacion.gridwidth = 3;
-        mainPanel.add(lblEstado, ubicacion);
-        
-        // Fila 3: el botón, centrado. No hay "Cancelar": se cierra con la X de la ventana.
-        ubicacion.gridx = 0; ubicacion.gridy = 3; ubicacion.gridwidth = 3;
-        ubicacion.anchor = GridBagConstraints.CENTER;
-        mainPanel.add(btnAbrirCaja, ubicacion);
-        
-        // La grilla va al centro de la ventana.
-        add(mainPanel, BorderLayout.CENTER);
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
     /** Las dos formas de confirmar llaman al mismo método, confirmarApertura. */
     private void conectarEventos() {
@@ -187,17 +124,6 @@ public class AperturaCajaDialog extends JDialog {
 
         // Enter en el campo del monto.
         txtMontoApertura.addActionListener(this::confirmarApertura);
-    }
-    
-    /** Tamaño, posición y cierre de la ventana. */
-    private void configurarVentana() {
-        // Tamaño justo para el contenido (pack), con un mínimo. pack() deja que GridBagLayout calcule el tamaño que necesita el contenido;
-        // un tamaño fijo haría colapsar los campos de fecha y monto.
-        pack();
-        setMinimumSize(new Dimension(420, 220));
-        setLocationRelativeTo(getParent());        // centrada sobre la ventana de atrás
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE); // la X la cierra
-        setResizable(false);                        // no se puede agrandar
     }
     
     /**
@@ -351,5 +277,85 @@ public class AperturaCajaDialog extends JDialog {
         if (cierreAutomatico != null) cierreAutomatico.stop();
         // 2) Cerrar normalmente.
         super.dispose();
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    
+    /**
+     * Crea los campos, el botón y la etiqueta de estado.
+     *
+     * 1) Los dos campos: el monto (se escribe) y la fecha y hora (solo se lee).
+     * 2) El botón "Abrir Caja", con Alt+A y estilo de botón principal.
+     * 3) La etiqueta de estado, vacía hasta que verificarEstadoCaja la complete.
+     */
+    private void construirPantalla() {
+        // 1) Campos: monto (para escribir) y fecha y hora actual (solo lectura).
+        txtMontoApertura = new JTextField(15);
+        txtFechaHora = new JTextField(20);
+        txtFechaHora.setEditable(false);
+        txtFechaHora.setText(LocalDateTime.now().format(DF));
+
+        // 2) Botón "Abrir Caja": Alt+A lo aprieta; estilo principal (oscuro, letras blancas).
+        btnAbrirCaja = new JButton("Abrir Caja");
+        btnAbrirCaja.setMnemonic(KeyEvent.VK_A);
+        Theme.applyButtonStyle(btnAbrirCaja, "primary");
+
+        // 3) Etiqueta de estado: arranca vacía (" " para que ocupe su lugar).
+        lblEstado = new JLabel(" ");
+        lblEstado.setForeground(Theme.TEXT_INFO);
+    }
+    
+    /**
+     * Acomoda las piezas en una grilla (GridBagLayout) de 4 filas y 3 columnas.
+     *
+     * Para cada pieza se cambian los datos de "ubicacion" (columna gridx, fila gridy, cuántas
+     * columnas ocupa gridwidth) y se la agrega con esa ubicación.
+     * Fila 0: fecha y hora. Fila 1: monto y su aclaración. Fila 2: estado. Fila 3: el botón.
+     */
+    private void ubicarComponentes() {
+        setLayout(new BorderLayout());
+
+        // La grilla y la "ficha de ubicación" que se reutiliza para cada pieza (margen de 5 px).
+        JPanel mainPanel = new JPanel(new GridBagLayout());
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.anchor = GridBagConstraints.WEST;
+        
+        // Fila 0: "Fecha y Hora:" en la columna 0 y el campo en las columnas 1 y 2.
+        ubicacion.gridx = 0; ubicacion.gridy = 0;
+        mainPanel.add(Accesibilidad.etiqueta("Fecha y Hora:", txtFechaHora, KeyEvent.VK_F), ubicacion);
+        ubicacion.gridx = 1; ubicacion.gridwidth = 2;
+        mainPanel.add(txtFechaHora, ubicacion);
+        
+        // Fila 1: "Monto Apertura $:", el campo y la aclaración, una columna cada uno.
+        ubicacion.gridx = 0; ubicacion.gridy = 1; ubicacion.gridwidth = 1;
+        mainPanel.add(Accesibilidad.etiqueta("Monto Apertura $:", txtMontoApertura, KeyEvent.VK_M), ubicacion);
+        ubicacion.gridx = 1;
+        mainPanel.add(txtMontoApertura, ubicacion);
+        ubicacion.gridx = 2;
+        mainPanel.add(new JLabel("(Efectivo en caja al iniciar)"), ubicacion);
+        
+        // Fila 2: el mensaje de estado, a lo ancho (3 columnas).
+        ubicacion.gridx = 0; ubicacion.gridy = 2; ubicacion.gridwidth = 3;
+        mainPanel.add(lblEstado, ubicacion);
+        
+        // Fila 3: el botón, centrado. No hay "Cancelar": se cierra con la X de la ventana.
+        ubicacion.gridx = 0; ubicacion.gridy = 3; ubicacion.gridwidth = 3;
+        ubicacion.anchor = GridBagConstraints.CENTER;
+        mainPanel.add(btnAbrirCaja, ubicacion);
+        
+        // La grilla va al centro de la ventana.
+        add(mainPanel, BorderLayout.CENTER);
+    }
+    
+    /** Tamaño, posición y cierre de la ventana. */
+    private void configurarVentana() {
+        // Tamaño justo para el contenido (pack), con un mínimo. pack() deja que GridBagLayout calcule el tamaño que necesita el contenido;
+        // un tamaño fijo haría colapsar los campos de fecha y monto.
+        pack();
+        setMinimumSize(new Dimension(420, 220));
+        setLocationRelativeTo(getParent());        // centrada sobre la ventana de atrás
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE); // la X la cierra
+        setResizable(false);                        // no se puede agrandar
     }
 }

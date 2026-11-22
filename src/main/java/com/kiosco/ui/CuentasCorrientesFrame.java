@@ -143,157 +143,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         cargarDatos();
     }
 
-    /**
-     * Arma la pantalla: barra de búsqueda y botones arriba, tabla de cuentas, y un panel inferior
-     * con filtros y, debajo, la línea de resumen (saldo, límite y disponible) sobre la tabla de
-     * movimientos.
-     * Ambas partes van en un divisor ajustable. Los clics sobre la tabla de cuentas cargan el historial.
-     */
-    private void construirPantalla() {
-        setLayout(new BorderLayout());
-        add(armarBusquedaYAcciones(), BorderLayout.NORTH);
-
-        // Cuentas arriba y movimientos abajo, justo a la mitad cada uno y fijos (sin división
-        // arrastrable). Con muchos clientes, la tabla de cuentas se recorre con la barra.
-        JPanel centro = new JPanel(new java.awt.GridLayout(2, 1, 0, 6));
-        centro.add(armarTablaDeCuentas());
-        centro.add(armarHistorial());
-        add(centro, BorderLayout.CENTER);
-    }
-
-    /**
-     * Arriba, la búsqueda del cliente (filtra solo al escribir); debajo, los botones que actúan sobre
-     * la cuenta elegida. Los filtros de Tipo y fechas, con Limpiar, van abajo junto a los movimientos.
-     */
-    private JPanel armarBusquedaYAcciones() {
-        JPanel pTop = FilaDeControles.panel();
-        pTop.add(new JLabel("Buscar Cliente:"));
-        txtBuscar = new JTextField(20);
-        pTop.add(txtBuscar);
-        // Búsqueda instantánea del cliente: la lista se filtra sola al escribir, sin botón Buscar.
-        javax.swing.Timer debounce = new javax.swing.Timer(200, e -> buscar());
-        debounce.setRepeats(false);
-        txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent e) { debounce.restart(); }
-            @Override public void removeUpdate(DocumentEvent e) { debounce.restart(); }
-            @Override public void changedUpdate(DocumentEvent e) { debounce.restart(); }
-        });
-        txtBuscar.addActionListener(e -> buscar());
-
-        JPanel pAcc = FilaDeControles.panel();
-        pAcc.setBorder(BorderFactory.createEmptyBorder(2, 6, 6, 6)); // mismo espacio que la barra de acciones de los otros listados
-        // Los tres actúan sobre la cuenta elegida: grises hasta que haya una (ver alSeleccionarCuenta).
-        btnConfig = new JButton("Configurar Límite/Estado");
-        btnConfig.setEnabled(false);
-        btnPago = new JButton("Registrar Pago de Deuda");
-        btnPago.setEnabled(false);
-        btnConfig.addActionListener(e -> abrirConfiguracion());
-        btnPago.addActionListener(e -> abrirDialogoPago());
-        pAcc.add(btnConfig);
-        pAcc.add(btnPago);
-        // Solo se muestran los botones que el rol puede usar (diagnóstico R2-06): cobrar es de
-        // quien mueve la caja (también el Vendedor); el límite, del Encargado.
-        com.kiosco.service.UsuarioService permisos = new com.kiosco.service.UsuarioService();
-        btnConfig.setVisible(permisos.tienePermiso(usuarioActual, Permisos.CUENTAS_CORRIENTES_GESTION));
-        btnPago.setVisible(permisos.tienePermiso(usuarioActual, Permisos.CAJA_MOVIMIENTOS));
-
-        // Los datos del cliente se editan con el mismo diálogo que Gestión de
-        // Clientes, para corregir (por ejemplo) un teléfono sin salir de la deuda.
-        // El alta, la baja y la reactivación se hacen solo en Gestión de Clientes.
-        btnEditarCliente = new JButton("Editar datos del cliente");
-        btnEditarCliente.setEnabled(false); // hasta que haya una cuenta elegida
-        btnEditarCliente.addActionListener(e -> editarCliente());
-        pAcc.add(btnEditarCliente);
-
-        JPanel pNorth = new JPanel(new BorderLayout());
-        pNorth.add(pTop, BorderLayout.NORTH);
-        pNorth.add(pAcc, BorderLayout.CENTER);
-        return pNorth;
-    }
-
-    /** Tabla de cuentas: un renglón por cliente con su límite, deuda y disponible. */
-    private JPanel armarTablaDeCuentas() {
-        // Tabla de cuentas.
-        // "ID Cliente" va al final y oculta: como el nombre se guarda como texto,
-        // hace falta el id para identificar al cliente y abrir su ficha.
-        String[] cols = {"ID", "Cliente", "DNI", "Límite", "Deuda Actual", "Disponible", "Estado", "ID Cliente"};
-        tableModel = new DefaultTableModel(cols, 0) {
-            @Override public boolean isCellEditable(int row, int col) { return false; }
-        };
-        table = new JTable(tableModel);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setDefaultRenderer(Object.class, new EstadoDeudaRenderer());
-        ocultarColumna(COL_ID);
-        ocultarColumna(COL_ID_CLIENTE);
-        table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(Theme.badgeRenderer());
-        // Las columnas de importes se muestran con el formato de moneda del sistema
-        // y no con el toString del BigDecimal ("1500.00").
-        for (int col : new int[]{COL_LIMITE, COL_DEUDA, COL_DISPONIBLE}) {
-            table.getColumnModel().getColumn(col).setCellRenderer(new MonedaRenderer());
-        }
-        table.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) alSeleccionarCuenta();
-        });
-
-        JPanel pCuentas = new JPanel(new BorderLayout());
-        pCuentas.setBorder(BorderFactory.createTitledBorder("Cuentas"));
-        pCuentas.add(Theme.tablaConEstadoVacio(table,
-            "No hay cuentas corrientes para mostrar",
-            "Probá limpiar el filtro de búsqueda"), BorderLayout.CENTER);
-        return pCuentas;
-    }
-
-    /** Abajo: filtros, resumen de la cuenta y la tabla de movimientos del cliente elegido. */
-    private JPanel armarHistorial() {
-        JPanel pMov = new JPanel(new BorderLayout(5, 5));
-        pMov.setBorder(BorderFactory.createTitledBorder("Historial de movimientos del cliente seleccionado"));
-
-        // Filtros de los movimientos (Tipo, Desde, Hasta), acá porque filtran esta tabla, no los clientes.
-        // Tipos como se leen en el historial: un cobro no se mezcla con la reversa de una anulación (R2-02).
-        cmbTipo = new JComboBox<>(new String[]{"Todos", "Deuda", "Cobro", "Anulación", "Devolución"});
-        cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
-            @Override public Component getListCellRendererComponent(javax.swing.JList<?> lista, Object valor, int i, boolean seleccionado, boolean conFoco) {
-                return super.getListCellRendererComponent(lista, Theme.textoDeEstado(String.valueOf(valor)), i, seleccionado, conFoco); // "DEUDA" -> "Deuda"
-            }
-        });
-        // Al elegir una cuenta, el rango se ajusta solo: desde su primer movimiento hasta hoy.
-        spnDesde = Theme.dateSpinner(LocalDate.now());
-        spnHasta = Theme.dateSpinner(LocalDate.now());
-        // Todos filtran al instante (sin botón). Las fechas no filtran mientras se ajustan por código.
-        cmbTipo.addActionListener(e -> filtrarMovimientos());
-        spnDesde.addChangeListener(e -> { if (!ajustandoFechas) filtrarMovimientos(); });
-        spnHasta.addChangeListener(e -> { if (!ajustandoFechas) filtrarMovimientos(); });
-        JPanel filtrosMov = FilaDeControles.panel();
-        filtrosMov.add(new JLabel("Tipo:"));  filtrosMov.add(cmbTipo);
-        filtrosMov.add(new JLabel("Desde:")); filtrosMov.add(spnDesde);
-        filtrosMov.add(new JLabel("Hasta:")); filtrosMov.add(spnHasta);
-        JButton btnLimpiar = new JButton("Limpiar"); // junto a los filtros, abajo
-        btnLimpiar.addActionListener(e -> limpiar());
-        filtrosMov.add(btnLimpiar);
-
-        barraResumen.usarLetraChica();
-
-        modelMov = new DefaultTableModel(
-            new String[]{"Fecha", "Tipo", "Monto", "Saldo Ant.", "Saldo Nuevo", "Descripción", "Venta", "Usuario"}, 0) {
-            @Override public boolean isCellEditable(int fila, int columna) { return false; }
-        };
-        tblMov = new JTable(modelMov);
-        tblMov.getColumnModel().getColumn(2).setCellRenderer(new MontoRenderer());
-        // "Saldo Ant." se saca de la vista: es el "Saldo Nuevo" del movimiento anterior.
-        tblMov.removeColumn(tblMov.getColumnModel().getColumn(3));
-        // Tipo como se lee ("Deuda", "Cobro", "Anulación", "Devolución"; ver TipoMovimientoCC.paraMostrar).
-        tblMov.getColumnModel().getColumn(COL_MOV_TIPO).setCellRenderer(new DefaultTableCellRenderer() {
-            @Override protected void setValue(Object valor) { setText(Theme.textoDeEstado(String.valueOf(valor))); }
-        });
-
-        mostrarSinCuentaElegida(); // fijo: en cero hasta que se elige una cuenta
-        JPanel arribaMov = new JPanel(new BorderLayout());
-        arribaMov.add(filtrosMov, BorderLayout.NORTH);
-        arribaMov.add(barraResumen, BorderLayout.CENTER);
-        pMov.add(arribaMov, BorderLayout.NORTH);
-        pMov.add(new JScrollPane(tblMov), BorderLayout.CENTER);
-        return pMov;
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /**
      * Devuelve el valor de una celda, siempre resuelto contra el MODELO.
@@ -311,12 +161,6 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private Object valorFila(int row, int col) {
         if (row < 0) return null;
         return tableModel.getValueAt(table.convertRowIndexToModel(row), col);
-    }
-
-    /** Deja la columna en el modelo pero fuera de la vista: el usuario no la ve, pero el código puede leer su valor (ids internos). */
-    private void ocultarColumna(int col) {
-        TableColumn columna = table.getColumnModel().getColumn(col);
-        columna.setMinWidth(0); columna.setMaxWidth(0); columna.setPreferredWidth(0); columna.setWidth(0);
     }
 
     // ── Cuentas ──
@@ -699,6 +543,166 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         } catch (SQLException ex) {
             UiErrores.operacion(this, "guardar el limite de credito", ex);
         }
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /**
+     * Arma la pantalla: barra de búsqueda y botones arriba, tabla de cuentas, y un panel inferior
+     * con filtros y, debajo, la línea de resumen (saldo, límite y disponible) sobre la tabla de
+     * movimientos.
+     * Ambas partes van en un divisor ajustable. Los clics sobre la tabla de cuentas cargan el historial.
+     */
+    private void construirPantalla() {
+        setLayout(new BorderLayout());
+        add(armarBusquedaYAcciones(), BorderLayout.NORTH);
+
+        // Cuentas arriba y movimientos abajo, justo a la mitad cada uno y fijos (sin división
+        // arrastrable). Con muchos clientes, la tabla de cuentas se recorre con la barra.
+        JPanel centro = new JPanel(new java.awt.GridLayout(2, 1, 0, 6));
+        centro.add(armarTablaDeCuentas());
+        centro.add(armarHistorial());
+        add(centro, BorderLayout.CENTER);
+    }
+
+    /**
+     * Arriba, la búsqueda del cliente (filtra solo al escribir); debajo, los botones que actúan sobre
+     * la cuenta elegida. Los filtros de Tipo y fechas, con Limpiar, van abajo junto a los movimientos.
+     */
+    private JPanel armarBusquedaYAcciones() {
+        JPanel pTop = FilaDeControles.panel();
+        pTop.add(new JLabel("Buscar Cliente:"));
+        txtBuscar = new JTextField(20);
+        pTop.add(txtBuscar);
+        // Búsqueda instantánea del cliente: la lista se filtra sola al escribir, sin botón Buscar.
+        javax.swing.Timer debounce = new javax.swing.Timer(200, e -> buscar());
+        debounce.setRepeats(false);
+        txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { debounce.restart(); }
+            @Override public void removeUpdate(DocumentEvent e) { debounce.restart(); }
+            @Override public void changedUpdate(DocumentEvent e) { debounce.restart(); }
+        });
+        txtBuscar.addActionListener(e -> buscar());
+
+        JPanel pAcc = FilaDeControles.panel();
+        pAcc.setBorder(BorderFactory.createEmptyBorder(2, 6, 6, 6)); // mismo espacio que la barra de acciones de los otros listados
+        // Los tres actúan sobre la cuenta elegida: grises hasta que haya una (ver alSeleccionarCuenta).
+        btnConfig = new JButton("Configurar Límite/Estado");
+        btnConfig.setEnabled(false);
+        btnPago = new JButton("Registrar Pago de Deuda");
+        btnPago.setEnabled(false);
+        btnConfig.addActionListener(e -> abrirConfiguracion());
+        btnPago.addActionListener(e -> abrirDialogoPago());
+        pAcc.add(btnConfig);
+        pAcc.add(btnPago);
+        // Solo se muestran los botones que el rol puede usar (diagnóstico R2-06): cobrar es de
+        // quien mueve la caja (también el Vendedor); el límite, del Encargado.
+        com.kiosco.service.UsuarioService permisos = new com.kiosco.service.UsuarioService();
+        btnConfig.setVisible(permisos.tienePermiso(usuarioActual, Permisos.CUENTAS_CORRIENTES_GESTION));
+        btnPago.setVisible(permisos.tienePermiso(usuarioActual, Permisos.CAJA_MOVIMIENTOS));
+
+        // Los datos del cliente se editan con el mismo diálogo que Gestión de
+        // Clientes, para corregir (por ejemplo) un teléfono sin salir de la deuda.
+        // El alta, la baja y la reactivación se hacen solo en Gestión de Clientes.
+        btnEditarCliente = new JButton("Editar datos del cliente");
+        btnEditarCliente.setEnabled(false); // hasta que haya una cuenta elegida
+        btnEditarCliente.addActionListener(e -> editarCliente());
+        pAcc.add(btnEditarCliente);
+
+        JPanel pNorth = new JPanel(new BorderLayout());
+        pNorth.add(pTop, BorderLayout.NORTH);
+        pNorth.add(pAcc, BorderLayout.CENTER);
+        return pNorth;
+    }
+
+    /** Tabla de cuentas: un renglón por cliente con su límite, deuda y disponible. */
+    private JPanel armarTablaDeCuentas() {
+        // Tabla de cuentas.
+        // "ID Cliente" va al final y oculta: como el nombre se guarda como texto,
+        // hace falta el id para identificar al cliente y abrir su ficha.
+        String[] cols = {"ID", "Cliente", "DNI", "Límite", "Deuda Actual", "Disponible", "Estado", "ID Cliente"};
+        tableModel = new DefaultTableModel(cols, 0) {
+            @Override public boolean isCellEditable(int row, int col) { return false; }
+        };
+        table = new JTable(tableModel);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setDefaultRenderer(Object.class, new EstadoDeudaRenderer());
+        ocultarColumna(COL_ID);
+        ocultarColumna(COL_ID_CLIENTE);
+        table.getColumnModel().getColumn(COL_ESTADO).setCellRenderer(Theme.badgeRenderer());
+        // Las columnas de importes se muestran con el formato de moneda del sistema
+        // y no con el toString del BigDecimal ("1500.00").
+        for (int col : new int[]{COL_LIMITE, COL_DEUDA, COL_DISPONIBLE}) {
+            table.getColumnModel().getColumn(col).setCellRenderer(new MonedaRenderer());
+        }
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) alSeleccionarCuenta();
+        });
+
+        JPanel pCuentas = new JPanel(new BorderLayout());
+        pCuentas.setBorder(BorderFactory.createTitledBorder("Cuentas"));
+        pCuentas.add(Theme.tablaConEstadoVacio(table,
+            "No hay cuentas corrientes para mostrar",
+            "Probá limpiar el filtro de búsqueda"), BorderLayout.CENTER);
+        return pCuentas;
+    }
+
+    /** Abajo: filtros, resumen de la cuenta y la tabla de movimientos del cliente elegido. */
+    private JPanel armarHistorial() {
+        JPanel pMov = new JPanel(new BorderLayout(5, 5));
+        pMov.setBorder(BorderFactory.createTitledBorder("Historial de movimientos del cliente seleccionado"));
+
+        // Filtros de los movimientos (Tipo, Desde, Hasta), acá porque filtran esta tabla, no los clientes.
+        // Tipos como se leen en el historial: un cobro no se mezcla con la reversa de una anulación (R2-02).
+        cmbTipo = new JComboBox<>(new String[]{"Todos", "Deuda", "Cobro", "Anulación", "Devolución"});
+        cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(javax.swing.JList<?> lista, Object valor, int i, boolean seleccionado, boolean conFoco) {
+                return super.getListCellRendererComponent(lista, Theme.textoDeEstado(String.valueOf(valor)), i, seleccionado, conFoco); // "DEUDA" -> "Deuda"
+            }
+        });
+        // Al elegir una cuenta, el rango se ajusta solo: desde su primer movimiento hasta hoy.
+        spnDesde = Theme.dateSpinner(LocalDate.now());
+        spnHasta = Theme.dateSpinner(LocalDate.now());
+        // Todos filtran al instante (sin botón). Las fechas no filtran mientras se ajustan por código.
+        cmbTipo.addActionListener(e -> filtrarMovimientos());
+        spnDesde.addChangeListener(e -> { if (!ajustandoFechas) filtrarMovimientos(); });
+        spnHasta.addChangeListener(e -> { if (!ajustandoFechas) filtrarMovimientos(); });
+        JPanel filtrosMov = FilaDeControles.panel();
+        filtrosMov.add(new JLabel("Tipo:"));  filtrosMov.add(cmbTipo);
+        filtrosMov.add(new JLabel("Desde:")); filtrosMov.add(spnDesde);
+        filtrosMov.add(new JLabel("Hasta:")); filtrosMov.add(spnHasta);
+        JButton btnLimpiar = new JButton("Limpiar"); // junto a los filtros, abajo
+        btnLimpiar.addActionListener(e -> limpiar());
+        filtrosMov.add(btnLimpiar);
+
+        barraResumen.usarLetraChica();
+
+        modelMov = new DefaultTableModel(
+            new String[]{"Fecha", "Tipo", "Monto", "Saldo Ant.", "Saldo Nuevo", "Descripción", "Venta", "Usuario"}, 0) {
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
+        };
+        tblMov = new JTable(modelMov);
+        tblMov.getColumnModel().getColumn(2).setCellRenderer(new MontoRenderer());
+        // "Saldo Ant." se saca de la vista: es el "Saldo Nuevo" del movimiento anterior.
+        tblMov.removeColumn(tblMov.getColumnModel().getColumn(3));
+        // Tipo como se lee ("Deuda", "Cobro", "Anulación", "Devolución"; ver TipoMovimientoCC.paraMostrar).
+        tblMov.getColumnModel().getColumn(COL_MOV_TIPO).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override protected void setValue(Object valor) { setText(Theme.textoDeEstado(String.valueOf(valor))); }
+        });
+
+        mostrarSinCuentaElegida(); // fijo: en cero hasta que se elige una cuenta
+        JPanel arribaMov = new JPanel(new BorderLayout());
+        arribaMov.add(filtrosMov, BorderLayout.NORTH);
+        arribaMov.add(barraResumen, BorderLayout.CENTER);
+        pMov.add(arribaMov, BorderLayout.NORTH);
+        pMov.add(new JScrollPane(tblMov), BorderLayout.CENTER);
+        return pMov;
+    }
+
+    /** Deja la columna en el modelo pero fuera de la vista: el usuario no la ve, pero el código puede leer su valor (ids internos). */
+    private void ocultarColumna(int col) {
+        TableColumn columna = table.getColumnModel().getColumn(col);
+        columna.setMinWidth(0); columna.setMaxWidth(0); columna.setPreferredWidth(0); columna.setWidth(0);
     }
 
     // ── Renderers ──

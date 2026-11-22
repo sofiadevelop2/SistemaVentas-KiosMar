@@ -95,6 +95,22 @@ public class CuentasPagarFrame extends JInternalFrame {
     /** Formato día/mes/año con que se muestran las fechas de la tabla de compras. */
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    /** Compara importes poniendo los nulos primero (al final en orden descendente). */
+    private static final Comparator<BigDecimal> NUMERO_CON_NULOS = (primero, segundo) -> {
+        if (primero == null && segundo == null) return 0;
+        if (primero == null) return -1;
+        if (segundo == null) return 1;
+        return primero.compareTo(segundo);
+    };
+
+    /** Compara fechas poniendo los nulos primero (al final en orden descendente). */
+    private static final Comparator<LocalDate> FECHA_CON_NULOS = (primero, segundo) -> {
+        if (primero == null && segundo == null) return 0;
+        if (primero == null) return -1;
+        if (segundo == null) return 1;
+        return primero.compareTo(segundo);
+    };
+
     /**
      * Crea la ventana; la carga de datos se difiere con invokeLater para que primero
      * se termine de construir y mostrar la pantalla.
@@ -116,156 +132,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         SwingUtilities.invokeLater(this::cargarDatos);
     }
 
-    /** Crea las dos tablas (con sus modelos de solo lectura), los botones y los controles de filtro. */
-    private void construirPantalla() {
-        crearTablaDeCompras();
-        crearTablaDePagos();
-        crearControles();
-    }
-
-    /** Arriba: las compras con su saldo, vencimiento y estado (id oculto, columnas tipadas para ordenar). */
-    private void crearTablaDeCompras() {
-        comprasModel = new DefaultTableModel() {
-            @Override
-            public boolean isCellEditable(int row, int column) { return false; }
-
-            /**
-             * El modelo guarda VALORES tipados; el formato lo pone el renderer.
-             *
-             * Declarar el tipo de cada columna es lo que permite ordenar bien:
-             * las fechas como texto "dd/MM/yyyy" ordenarían 01/12/2025 antes que
-             * 05/03/2026, y los importes sin tipo se compararían por su texto
-             * ("$9,00" quedaría después de "$10,00").
-             */
-            @Override
-            public Class<?> getColumnClass(int columna) {
-                switch (columna) {
-                    case COL_ID:          return Integer.class;
-                    case COL_FECHA:
-                    case COL_VENCIMIENTO: return LocalDate.class;
-                    case COL_TOTAL:
-                    case COL_SALDO:       return BigDecimal.class;
-                    default:              return String.class;
-                }
-            }
-        };
-        // Definición de Columnas
-        comprasModel.addColumn("ID");          // 0
-        comprasModel.addColumn("Fecha");       // 1
-        comprasModel.addColumn("Proveedor");   // 2
-        comprasModel.addColumn("Factura");     // 3
-        comprasModel.addColumn("Total");       // 4
-        comprasModel.addColumn("Saldo Pend."); // 5
-        comprasModel.addColumn("Vencimiento"); // 6
-        comprasModel.addColumn("Estado");      // 7  Pago parcial / Sin pagos / Pagada / Cancelada
-
-        tblCompras = new JTable(comprasModel);
-        tblCompras.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-
-        // Ocultar columna ID
-        tblCompras.getColumnModel().getColumn(0).setMinWidth(0);
-        tblCompras.getColumnModel().getColumn(0).setMaxWidth(0);
-        tblCompras.getColumnModel().getColumn(0).setWidth(0);
-
-        // Renderer de colores y ordenamiento de la tabla de compras.
-        aplicarColoresTabla();
-        configurarOrdenamiento();
-    }
-
-    /** Abajo: los pagos de la compra elegida. */
-    private void crearTablaDePagos() {
-        pagosModel = new DefaultTableModel() {
-            @Override
-            public boolean isCellEditable(int row, int column) { return false; }
-        };
-        pagosModel.addColumn("Fecha");
-        pagosModel.addColumn("Forma");
-        pagosModel.addColumn("Monto");
-        pagosModel.addColumn("Referencia");
-        pagosModel.addColumn("Usuario");
-
-        tblPagos = new JTable(pagosModel);
-        tblPagos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        // Alto fijo (4 filas): las compras ocupan el espacio que sobra y los pagos van al pie,
-        // con el saldo y el total, igual que en el historial del proveedor.
-        tblPagos.setRowHeight(24);
-        tblPagos.setPreferredScrollableViewportSize(new java.awt.Dimension(600, 4 * tblPagos.getRowHeight()));
-    }
-
-    /** Botones de pago, búsqueda y filtros. */
-    private void crearControles() {
-        btnRegistrarPago = new JButton("Registrar Pago");
-        btnRegistrarPago.setEnabled(false);
-
-        btnAnularPago = new JButton("Anular pago");
-        btnAnularPago.setToolTipText("Elegí un pago de esta lista para anularlo");
-        btnAnularPago.setEnabled(false);
-        Theme.destructive(btnAnularPago); // no se deshace: mismo estilo que Eliminar
-
-        chkSoloDeuda = new JCheckBox("Solo con deuda"); // al abrir se ve todo; el que quiere filtra
-
-        // Búsqueda por proveedor o factura, para ubicar rápido una deuda en una lista larga.
-        txtBuscar = new JTextField(20); // mismo ancho que en los demás listados
-        txtBuscar.setToolTipText("Filtra por proveedor o número de factura");
-        // El texto filtra al tipear (sin botón Buscar); Limpiar vuelve a lo que se ve al abrir.
-        btnLimpiar = new JButton("Limpiar");
-    }
-
-    /**
-     * Ubica los componentes: arriba los filtros y, debajo, la barra con los botones de pago;
-     * abajo, un divisor entre facturas y pagos.
-     */
-    private void ubicarComponentes() {
-        setLayout(new BorderLayout());
-
-        // Panel Superior: filtros y, debajo, las acciones (igual que los demás listados)
-        JPanel filtros = FilaDeControles.panel();
-        filtros.add(new JLabel("Buscar:"));
-        filtros.add(txtBuscar);
-        filtros.add(btnLimpiar);
-
-        // Segundo renglón: "Solo con deuda" seguido de Registrar Pago.
-        JPanel acciones = FilaDeControles.panel();
-        acciones.add(chkSoloDeuda);
-        acciones.add(Box.createHorizontalStrut(10));
-        acciones.add(btnRegistrarPago);
-
-        JPanel top = new JPanel(new BorderLayout());
-        top.add(filtros, BorderLayout.NORTH);
-        top.add(acciones, BorderLayout.CENTER);
-
-        // Panel inferior: los pagos de la compra elegida, con el saldo y el total al pie, igual
-        // que en el historial del proveedor.
-        JPanel pnlDetalle = new JPanel(new BorderLayout());
-        pnlDetalle.setBorder(BorderFactory.createTitledBorder("Pagos de la compra seleccionada"));
-
-        // "Anular pago" va acá, junto a la tabla sobre la que actúa (se habilita al elegir un pago).
-        JPanel cabeceraPagos = new JPanel(new BorderLayout());
-        JPanel pBtnAnular = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
-        pBtnAnular.add(btnAnularPago);
-        cabeceraPagos.add(pBtnAnular, BorderLayout.WEST);
-        pnlDetalle.add(cabeceraPagos, BorderLayout.NORTH);
-        pnlDetalle.add(new JScrollPane(tblPagos), BorderLayout.CENTER);
-
-        pieTotales = new JPanel(new BorderLayout());
-        pieTotales.setOpaque(false);
-        mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
-        pnlDetalle.add(pieTotales, BorderLayout.SOUTH);
-
-        // Las compras ocupan el espacio que sobra y los pagos van pegados al pie, sin división
-        // arrastrable, igual que el historial del proveedor y los detalles.
-        JPanel pnlFacturas = new JPanel(new BorderLayout());
-        pnlFacturas.add(Theme.tablaConEstadoVacio(tblCompras,
-            "No hay facturas para mostrar",
-            "Probá cambiar los filtros"), BorderLayout.CENTER);
-
-        JPanel centro = new JPanel(new BorderLayout(0, 6));
-        centro.add(pnlFacturas, BorderLayout.CENTER);
-        centro.add(pnlDetalle, BorderLayout.SOUTH);
-
-        add(top, BorderLayout.NORTH);
-        add(centro, BorderLayout.CENTER);
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /** Rearma el saldo pendiente y el total que se ven al pie de los pagos. */
     private void mostrarTotales(BigDecimal saldo, BigDecimal total) {
@@ -321,15 +188,6 @@ public class CuentasPagarFrame extends JInternalFrame {
                 btnAnularPago.setEnabled(tblPagos.getSelectedRow() >= 0);
             }
         });
-    }
-
-    /** Fija el tamaño inicial y habilita cerrar, maximizar, minimizar y redimensionar la ventana interna. */
-    private void configurarVentana() {
-        setSize(1100, 700);
-        setClosable(true);
-        setMaximizable(true);
-        setIconifiable(true);
-        setResizable(true);
     }
 
     // --- Lógica de Carga de Datos ---
@@ -588,6 +446,168 @@ public class CuentasPagarFrame extends JInternalFrame {
         }
     }
 
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /** Crea las dos tablas (con sus modelos de solo lectura), los botones y los controles de filtro. */
+    private void construirPantalla() {
+        crearTablaDeCompras();
+        crearTablaDePagos();
+        crearControles();
+    }
+
+    /** Arriba: las compras con su saldo, vencimiento y estado (id oculto, columnas tipadas para ordenar). */
+    private void crearTablaDeCompras() {
+        comprasModel = new DefaultTableModel() {
+            @Override
+            public boolean isCellEditable(int row, int column) { return false; }
+
+            /**
+             * El modelo guarda VALORES tipados; el formato lo pone el renderer.
+             *
+             * Declarar el tipo de cada columna es lo que permite ordenar bien:
+             * las fechas como texto "dd/MM/yyyy" ordenarían 01/12/2025 antes que
+             * 05/03/2026, y los importes sin tipo se compararían por su texto
+             * ("$9,00" quedaría después de "$10,00").
+             */
+            @Override
+            public Class<?> getColumnClass(int columna) {
+                switch (columna) {
+                    case COL_ID:          return Integer.class;
+                    case COL_FECHA:
+                    case COL_VENCIMIENTO: return LocalDate.class;
+                    case COL_TOTAL:
+                    case COL_SALDO:       return BigDecimal.class;
+                    default:              return String.class;
+                }
+            }
+        };
+        // Definición de Columnas
+        comprasModel.addColumn("ID");          // 0
+        comprasModel.addColumn("Fecha");       // 1
+        comprasModel.addColumn("Proveedor");   // 2
+        comprasModel.addColumn("Factura");     // 3
+        comprasModel.addColumn("Total");       // 4
+        comprasModel.addColumn("Saldo Pend."); // 5
+        comprasModel.addColumn("Vencimiento"); // 6
+        comprasModel.addColumn("Estado");      // 7  Pago parcial / Sin pagos / Pagada / Cancelada
+
+        tblCompras = new JTable(comprasModel);
+        tblCompras.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+        // Ocultar columna ID
+        tblCompras.getColumnModel().getColumn(0).setMinWidth(0);
+        tblCompras.getColumnModel().getColumn(0).setMaxWidth(0);
+        tblCompras.getColumnModel().getColumn(0).setWidth(0);
+
+        // Renderer de colores y ordenamiento de la tabla de compras.
+        aplicarColoresTabla();
+        configurarOrdenamiento();
+    }
+
+    /** Abajo: los pagos de la compra elegida. */
+    private void crearTablaDePagos() {
+        pagosModel = new DefaultTableModel() {
+            @Override
+            public boolean isCellEditable(int row, int column) { return false; }
+        };
+        pagosModel.addColumn("Fecha");
+        pagosModel.addColumn("Forma");
+        pagosModel.addColumn("Monto");
+        pagosModel.addColumn("Referencia");
+        pagosModel.addColumn("Usuario");
+
+        tblPagos = new JTable(pagosModel);
+        tblPagos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        // Alto fijo (4 filas): las compras ocupan el espacio que sobra y los pagos van al pie,
+        // con el saldo y el total, igual que en el historial del proveedor.
+        tblPagos.setRowHeight(24);
+        tblPagos.setPreferredScrollableViewportSize(new java.awt.Dimension(600, 4 * tblPagos.getRowHeight()));
+    }
+
+    /** Botones de pago, búsqueda y filtros. */
+    private void crearControles() {
+        btnRegistrarPago = new JButton("Registrar Pago");
+        btnRegistrarPago.setEnabled(false);
+
+        btnAnularPago = new JButton("Anular pago");
+        btnAnularPago.setToolTipText("Elegí un pago de esta lista para anularlo");
+        btnAnularPago.setEnabled(false);
+        Theme.destructive(btnAnularPago); // no se deshace: mismo estilo que Eliminar
+
+        chkSoloDeuda = new JCheckBox("Solo con deuda"); // al abrir se ve todo; el que quiere filtra
+
+        // Búsqueda por proveedor o factura, para ubicar rápido una deuda en una lista larga.
+        txtBuscar = new JTextField(20); // mismo ancho que en los demás listados
+        txtBuscar.setToolTipText("Filtra por proveedor o número de factura");
+        // El texto filtra al tipear (sin botón Buscar); Limpiar vuelve a lo que se ve al abrir.
+        btnLimpiar = new JButton("Limpiar");
+    }
+
+    /**
+     * Ubica los componentes: arriba los filtros y, debajo, la barra con los botones de pago;
+     * abajo, un divisor entre facturas y pagos.
+     */
+    private void ubicarComponentes() {
+        setLayout(new BorderLayout());
+
+        // Panel Superior: filtros y, debajo, las acciones (igual que los demás listados)
+        JPanel filtros = FilaDeControles.panel();
+        filtros.add(new JLabel("Buscar:"));
+        filtros.add(txtBuscar);
+        filtros.add(btnLimpiar);
+
+        // Segundo renglón: "Solo con deuda" seguido de Registrar Pago.
+        JPanel acciones = FilaDeControles.panel();
+        acciones.add(chkSoloDeuda);
+        acciones.add(Box.createHorizontalStrut(10));
+        acciones.add(btnRegistrarPago);
+
+        JPanel top = new JPanel(new BorderLayout());
+        top.add(filtros, BorderLayout.NORTH);
+        top.add(acciones, BorderLayout.CENTER);
+
+        // Panel inferior: los pagos de la compra elegida, con el saldo y el total al pie, igual
+        // que en el historial del proveedor.
+        JPanel pnlDetalle = new JPanel(new BorderLayout());
+        pnlDetalle.setBorder(BorderFactory.createTitledBorder("Pagos de la compra seleccionada"));
+
+        // "Anular pago" va acá, junto a la tabla sobre la que actúa (se habilita al elegir un pago).
+        JPanel cabeceraPagos = new JPanel(new BorderLayout());
+        JPanel pBtnAnular = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+        pBtnAnular.add(btnAnularPago);
+        cabeceraPagos.add(pBtnAnular, BorderLayout.WEST);
+        pnlDetalle.add(cabeceraPagos, BorderLayout.NORTH);
+        pnlDetalle.add(new JScrollPane(tblPagos), BorderLayout.CENTER);
+
+        pieTotales = new JPanel(new BorderLayout());
+        pieTotales.setOpaque(false);
+        mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
+        pnlDetalle.add(pieTotales, BorderLayout.SOUTH);
+
+        // Las compras ocupan el espacio que sobra y los pagos van pegados al pie, sin división
+        // arrastrable, igual que el historial del proveedor y los detalles.
+        JPanel pnlFacturas = new JPanel(new BorderLayout());
+        pnlFacturas.add(Theme.tablaConEstadoVacio(tblCompras,
+            "No hay facturas para mostrar",
+            "Probá cambiar los filtros"), BorderLayout.CENTER);
+
+        JPanel centro = new JPanel(new BorderLayout(0, 6));
+        centro.add(pnlFacturas, BorderLayout.CENTER);
+        centro.add(pnlDetalle, BorderLayout.SOUTH);
+
+        add(top, BorderLayout.NORTH);
+        add(centro, BorderLayout.CENTER);
+    }
+
+    /** Fija el tamaño inicial y habilita cerrar, maximizar, minimizar y redimensionar la ventana interna. */
+    private void configurarVentana() {
+        setSize(1100, 700);
+        setClosable(true);
+        setMaximizable(true);
+        setIconifiable(true);
+        setResizable(true);
+    }
+
     /**
      * Configura el orden por columna, tolerando valores nulos.
      *
@@ -619,22 +639,6 @@ public class CuentasPagarFrame extends JInternalFrame {
         sorter.setComparator(COL_VENCIMIENTO, FECHA_CON_NULOS);
         tblCompras.setRowSorter(sorter);
     }
-
-    /** Compara importes poniendo los nulos primero (al final en orden descendente). */
-    private static final Comparator<BigDecimal> NUMERO_CON_NULOS = (primero, segundo) -> {
-        if (primero == null && segundo == null) return 0;
-        if (primero == null) return -1;
-        if (segundo == null) return 1;
-        return primero.compareTo(segundo);
-    };
-
-    /** Compara fechas poniendo los nulos primero (al final en orden descendente). */
-    private static final Comparator<LocalDate> FECHA_CON_NULOS = (primero, segundo) -> {
-        if (primero == null && segundo == null) return 0;
-        if (primero == null) return -1;
-        if (segundo == null) return 1;
-        return primero.compareTo(segundo);
-    };
 
     /**
      * Instala en todas las columnas de la tabla de compras un renderer que da formato a los valores

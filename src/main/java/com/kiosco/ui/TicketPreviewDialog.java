@@ -28,15 +28,6 @@ import javax.swing.*;
 public class TicketPreviewDialog extends JDialog {
 
     /**
-     * Abre la vista previa con el texto del ticket.
-     *
-     * @param texto ticket completo, en texto plano, tal como saldría en la tickera
-     */
-    public static void mostrar(String texto) {
-        new TicketPreviewDialog(texto).setVisible(true);
-    }
-
-    /**
      * Arma la ventana: el área de texto con el ticket y los botones Imprimir y Cerrar.
      * El constructor es privado: se usa siempre mostrar(String).
      * No tiene ventana padre (null) y se centra en la pantalla.
@@ -71,5 +62,16 @@ public class TicketPreviewDialog extends JDialog {
 
         setSize(360, 560);
         setLocationRelativeTo(null);
+    }
+
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
+    /**
+     * Abre la vista previa con el texto del ticket.
+     *
+     * @param texto ticket completo, en texto plano, tal como saldría en la tickera
+     */
+    public static void mostrar(String texto) {
+        new TicketPreviewDialog(texto).setVisible(true);
     }
 }

@@ -108,6 +108,131 @@ public class DetalleVentaDialog extends JDialog {
         setLocationRelativeTo(parent);
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
+    /** Lee los pagos de la venta (forma, monto, fecha, referencia) y los vuelca en la tabla Pagos. */
+    private void cargarPagos() {
+        try {
+            List<VentaPago> pagos = ventaService.pagosPorVentas(List.of(venta.getId()), usuarioActual)
+                .getOrDefault(venta.getId(), List.of());
+            modelPagos.setRowCount(0);
+            for (VentaPago pago : pagos) {
+                modelPagos.addRow(new Object[]{
+                    pago.getFechaPago() != null ? pago.getFechaPago().format(DTF) : "-",
+                    FormaPago.etiqueta(pago.getFormaPago()),   // "Fiado", no el código guardado
+                    pago.getMonto(),
+                    pago.getReferencia() != null ? pago.getReferencia() : ""
+                });
+            }
+        } catch (Exception e) {
+            UiErrores.carga(this, "los pagos de la venta", e);
+        }
+        // "Referencia" (dato opcional del pago) se oculta si ningún pago la tiene: vacía confunde.
+        boolean hayReferencia = false;
+        for (int i = 0; i < modelPagos.getRowCount(); i++) {
+            Object referencia = modelPagos.getValueAt(i, 3);
+            if (referencia != null && !referencia.toString().isBlank()) hayReferencia = true;
+        }
+        if (!hayReferencia && tablePagos.getColumnCount() == 4) {
+            tablePagos.removeColumn(tablePagos.getColumnModel().getColumn(3));
+        }
+    }
+
+    /**
+     * Consulta los ítems de la venta (con cantidad devuelta y disponible) y los vuelca
+     * en la tabla, reemplazando lo que hubiera. Se vuelve a llamar después de cada
+     * devolución para que las columnas "Devuelto" y "Se puede devolver" se actualicen.
+     * Si la consulta falla, avisa con un mensaje de error de carga.
+     */
+    private void cargarDetalles() {
+        try {
+            model.setRowCount(0);
+            List<VentaDetalle> detalles = ventaService.getDetallesDeVenta(venta.getId());
+            for (VentaDetalle detalle : detalles) {
+                // Si nunca se devolvió nada, la base guarda null: se muestra como 0.
+                int dev = detalle.getCantidadDevuelta() != null ? detalle.getCantidadDevuelta() : 0;
+                String nombre = (detalle.getProducto() != null && detalle.getProducto().getNombre() != null)
+                    ? detalle.getProducto().getNombre() : "—";
+                model.addRow(new Object[]{
+                    detalle.getId(),
+                    nombre,
+                    detalle.getCantidad(),
+                    dev,
+                    detalle.getCantidadDisponible(),
+                    detalle.getPrecioUnitario(),
+                    detalle.getSubtotal()
+                });
+            }
+        } catch (Exception ex) {
+            UiErrores.carga(this, "el detalle de la venta", ex);
+        }
+    }
+
+    /**
+     * Registra la devolución del ítem seleccionado en la tabla.
+     *
+     * Regla de negocio: la cantidad debe estar entre 1 y las unidades disponibles
+     * (vendidas menos ya devueltas), para no devolver más de lo que se vendió.
+     * Pasos: 1) verificar permiso, 2) verificar que haya un ítem elegido con unidades
+     * disponibles, 3) pedir y validar la cantidad, 4) llamar a
+     * VentaService.devolverItem, que repone stock, recalcula el total de la
+     * venta y reembolsa (baja la deuda si fue fiado, o saca dinero de caja si fue en
+     * efectivo; esto último exige un turno de caja abierto). 5) recargar la tabla.
+     * Si el service rechaza la operación (permiso, caja cerrada, etc.), se muestra
+     * el motivo y no se cambia nada, porque el service trabaja en una transacción.
+     */
+    /** "Devolver ítem seleccionado" se habilita con un producto elegido (y si se puede devolver). */
+    private void actualizarBotonDevolver() {
+        btnDevolver.setEnabled(puedeDevolver && table.getSelectedRow() >= 0);
+    }
+
+    private void devolverSeleccionado() {
+        if (!puedeDevolver) {
+            Avisos.advertencia(this, "No tenés permiso para devolver ítems.");
+            return;
+        }
+        // El id y las unidades disponibles se leen del modelo (el id está oculto en la vista).
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            Avisos.advertencia(this, "Seleccioná un ítem.");
+            return;
+        }
+        Integer detalleId = (Integer) model.getValueAt(row, 0);
+        int disponible = ((Number) model.getValueAt(row, 4)).intValue();
+        if (disponible <= 0) {
+            Avisos.advertencia(this, "Este ítem no tiene unidades disponibles para devolver.");
+            return;
+        }
+
+        String input = JOptionPane.showInputDialog(this,
+            "Cantidad a devolver (disponible: " + disponible + "):", "1");
+        if (input == null) return;
+
+        // Se valida en pantalla para dar un mensaje claro; el service vuelve a validar.
+        int cant;
+        try {
+            cant = Integer.parseInt(input.trim());
+        } catch (NumberFormatException ex) {
+            Avisos.advertencia(this, "Cantidad inválida.");
+            return;
+        }
+        if (cant <= 0 || cant > disponible) {
+            Avisos.advertencia(this, "La cantidad debe estar entre 1 y " + disponible + ".");
+            return;
+        }
+
+        try {
+            String resumen = ventaService.devolverItem(venta.getId(), detalleId, cant, usuarioActual);
+            // Dice cuánto sale de la caja y cuánto hay que devolver por transferencia.
+            Avisos.info(this, resumen);
+            cargarDetalles();
+        } catch (Exception ex) {
+            UiErrores.operacion(this, "registrar la devolucion", ex);
+        }
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
     /**
      * Arma la interfaz, igual que el Detalle de Compra: cabecera con los datos de la venta y
      * "Devolver ítem", los productos, los pagos (cómo pagó el cliente) y, dentro de
@@ -217,131 +342,10 @@ public class DetalleVentaDialog extends JDialog {
 
     }
 
-    /** Lee los pagos de la venta (forma, monto, fecha, referencia) y los vuelca en la tabla Pagos. */
-    private void cargarPagos() {
-        try {
-            List<VentaPago> pagos = ventaService.pagosPorVentas(List.of(venta.getId()), usuarioActual)
-                .getOrDefault(venta.getId(), List.of());
-            modelPagos.setRowCount(0);
-            for (VentaPago pago : pagos) {
-                modelPagos.addRow(new Object[]{
-                    pago.getFechaPago() != null ? pago.getFechaPago().format(DTF) : "-",
-                    FormaPago.etiqueta(pago.getFormaPago()),   // "Fiado", no el código guardado
-                    pago.getMonto(),
-                    pago.getReferencia() != null ? pago.getReferencia() : ""
-                });
-            }
-        } catch (Exception e) {
-            UiErrores.carga(this, "los pagos de la venta", e);
-        }
-        // "Referencia" (dato opcional del pago) se oculta si ningún pago la tiene: vacía confunde.
-        boolean hayReferencia = false;
-        for (int i = 0; i < modelPagos.getRowCount(); i++) {
-            Object referencia = modelPagos.getValueAt(i, 3);
-            if (referencia != null && !referencia.toString().isBlank()) hayReferencia = true;
-        }
-        if (!hayReferencia && tablePagos.getColumnCount() == 4) {
-            tablePagos.removeColumn(tablePagos.getColumnModel().getColumn(3));
-        }
-    }
-
     /** "Rótulo: valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
     private static String dato(String rotulo, String valor) {
         String valorSeguro = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         return "<b>" + rotulo + ":</b> " + valorSeguro;
-    }
-
-    /**
-     * Consulta los ítems de la venta (con cantidad devuelta y disponible) y los vuelca
-     * en la tabla, reemplazando lo que hubiera. Se vuelve a llamar después de cada
-     * devolución para que las columnas "Devuelto" y "Se puede devolver" se actualicen.
-     * Si la consulta falla, avisa con un mensaje de error de carga.
-     */
-    private void cargarDetalles() {
-        try {
-            model.setRowCount(0);
-            List<VentaDetalle> detalles = ventaService.getDetallesDeVenta(venta.getId());
-            for (VentaDetalle detalle : detalles) {
-                // Si nunca se devolvió nada, la base guarda null: se muestra como 0.
-                int dev = detalle.getCantidadDevuelta() != null ? detalle.getCantidadDevuelta() : 0;
-                String nombre = (detalle.getProducto() != null && detalle.getProducto().getNombre() != null)
-                    ? detalle.getProducto().getNombre() : "—";
-                model.addRow(new Object[]{
-                    detalle.getId(),
-                    nombre,
-                    detalle.getCantidad(),
-                    dev,
-                    detalle.getCantidadDisponible(),
-                    detalle.getPrecioUnitario(),
-                    detalle.getSubtotal()
-                });
-            }
-        } catch (Exception ex) {
-            UiErrores.carga(this, "el detalle de la venta", ex);
-        }
-    }
-
-    /**
-     * Registra la devolución del ítem seleccionado en la tabla.
-     *
-     * Regla de negocio: la cantidad debe estar entre 1 y las unidades disponibles
-     * (vendidas menos ya devueltas), para no devolver más de lo que se vendió.
-     * Pasos: 1) verificar permiso, 2) verificar que haya un ítem elegido con unidades
-     * disponibles, 3) pedir y validar la cantidad, 4) llamar a
-     * VentaService.devolverItem, que repone stock, recalcula el total de la
-     * venta y reembolsa (baja la deuda si fue fiado, o saca dinero de caja si fue en
-     * efectivo; esto último exige un turno de caja abierto). 5) recargar la tabla.
-     * Si el service rechaza la operación (permiso, caja cerrada, etc.), se muestra
-     * el motivo y no se cambia nada, porque el service trabaja en una transacción.
-     */
-    /** "Devolver ítem seleccionado" se habilita con un producto elegido (y si se puede devolver). */
-    private void actualizarBotonDevolver() {
-        btnDevolver.setEnabled(puedeDevolver && table.getSelectedRow() >= 0);
-    }
-
-    private void devolverSeleccionado() {
-        if (!puedeDevolver) {
-            Avisos.advertencia(this, "No tenés permiso para devolver ítems.");
-            return;
-        }
-        // El id y las unidades disponibles se leen del modelo (el id está oculto en la vista).
-        int row = table.getSelectedRow();
-        if (row < 0) {
-            Avisos.advertencia(this, "Seleccioná un ítem.");
-            return;
-        }
-        Integer detalleId = (Integer) model.getValueAt(row, 0);
-        int disponible = ((Number) model.getValueAt(row, 4)).intValue();
-        if (disponible <= 0) {
-            Avisos.advertencia(this, "Este ítem no tiene unidades disponibles para devolver.");
-            return;
-        }
-
-        String input = JOptionPane.showInputDialog(this,
-            "Cantidad a devolver (disponible: " + disponible + "):", "1");
-        if (input == null) return;
-
-        // Se valida en pantalla para dar un mensaje claro; el service vuelve a validar.
-        int cant;
-        try {
-            cant = Integer.parseInt(input.trim());
-        } catch (NumberFormatException ex) {
-            Avisos.advertencia(this, "Cantidad inválida.");
-            return;
-        }
-        if (cant <= 0 || cant > disponible) {
-            Avisos.advertencia(this, "La cantidad debe estar entre 1 y " + disponible + ".");
-            return;
-        }
-
-        try {
-            String resumen = ventaService.devolverItem(venta.getId(), detalleId, cant, usuarioActual);
-            // Dice cuánto sale de la caja y cuánto hay que devolver por transferencia.
-            Avisos.info(this, resumen);
-            cargarDetalles();
-        } catch (Exception ex) {
-            UiErrores.operacion(this, "registrar la devolucion", ex);
-        }
     }
 
     /**

@@ -58,23 +58,12 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         construir();
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
     @Override protected String textoNuevo() { return "Nuevo Producto"; }
     @Override protected String entidadConArticulo() { return "el producto"; }
     @Override protected String entidadPlural() { return "productos"; }
     @Override protected String aclaracionAlEliminar() { return "Solo se puede eliminar si nunca se vendió ni se compró."; }
-
-    @Override protected String[] columnas() {
-        return new String[]{"Código", "Nombre", "Categoría", "Proveedor", "Precio", "Stock", "Mín", "Vencimiento", "Estado"};
-    }
-    @Override protected int columnaEstado() { return 8; }
-
-    /** El sorter elige el comparador según este tipo: tiene que ser el tipo REAL de cada valor. */
-    @Override protected Class<?> claseDeColumna(int columna) {
-        if (columna == VIS_PRECIO) return BigDecimal.class;
-        if (columna == VIS_STOCK || columna == VIS_MIN) return Integer.class;
-        if (columna == VIS_VENC) return LocalDate.class;
-        return Object.class;
-    }
 
     @Override
     protected void filtrosExtra(JPanel filtros) {
@@ -130,41 +119,6 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     @Override protected Integer id(Producto producto) { return producto.getId(); }
     @Override protected String nombre(Producto producto) { return producto.getNombre(); }
     @Override protected boolean estaActivo(Producto producto) { return producto.isActivo(); }
-    /** El modelo guarda VALORES (BigDecimal, LocalDate); el formato lo ponen los renderers. */
-    @Override protected Object[] fila(Producto producto) {
-        return new Object[]{producto.getCodigoBarras(), producto.getNombre(),
-            producto.getNombreCategoria(), producto.getNombreProveedor(),
-            producto.getPrecioVenta(), producto.getStockActual(), producto.getStockMinimo(), producto.getFechaVencimiento(), producto.isActivo()};
-    }
-
-    /**
-     * Fila de un producto activo: rojo si venció, amarillo si vence en menos de 7 días, amarillo claro
-     * si el stock está en o bajo el mínimo. El vencimiento tiene prioridad sobre el stock.
-     */
-    @Override
-    protected Color fondoDeFila(Producto producto) {
-        LocalDate venc = producto.getFechaVencimiento();
-        if (venc != null && venc.isBefore(LocalDate.now())) return Theme.FILA_VENCIDA;
-        if (venc != null && venc.isBefore(LocalDate.now().plusDays(7))) return Theme.FILA_POR_VENCER;
-        if (producto.getStockActual() != null && producto.getStockMinimo() != null && producto.getStockActual() <= producto.getStockMinimo())
-            return Theme.BADGE_WARNING_BG; // amarillo claro, igual que el botón "Stock bajo" y la celda
-        return Theme.ROW_BACKGROUND;
-    }
-
-    @Override
-    protected void configurarTabla(JTable tabla) {
-        int[] anchos = {0, 100, 200, 100, 100, 70, 50, 40, 80, 80}; // 0 = id oculto
-        for (int i = 1; i < anchos.length; i++) tabla.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
-        tabla.getColumnModel().getColumn(VIS_PRECIO + 1).setCellRenderer(new MonedaRenderer());
-        tabla.getColumnModel().getColumn(VIS_STOCK + 1).setCellRenderer(new StockRenderer());
-        tabla.getColumnModel().getColumn(VIS_VENC + 1).setCellRenderer(new FechaRenderer());
-
-        // Ordenamiento con nulos (precio o vencimiento vacíos) sin romper el comparador.
-        TableRowSorter<TableModel> sorter = new TableRowSorter<>(tabla.getModel());
-        sorter.setComparator(VIS_PRECIO + 1, Comparator.nullsFirst(Comparator.<BigDecimal>naturalOrder()));
-        sorter.setComparator(VIS_VENC + 1, Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()));
-        tabla.setRowSorter(sorter);
-    }
 
     @Override
     protected void nuevo() {
@@ -223,24 +177,6 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         pintarFiltros();
     }
 
-    /** En reposo, color de etiqueta; encendido, el mismo tono más oscuro con texto blanco. */
-    private void pintarFiltros() {
-        // Stock bajo encendido: naranja (el mismo tono que resaltaba las celdas), con letra oscura.
-        estiloFiltro(btnStockBajo, filtroStockBajo,
-            Theme.BADGE_WARNING_BG, Theme.BADGE_WARNING_TEXT, Theme.FILA_STOCK_BAJO, Theme.TEXT_PRIMARY);
-        // Por vencer encendido: el rojo más oscuro con letra blanca, como antes.
-        estiloFiltro(btnPorVencer, filtroPorVencer,
-            Theme.BADGE_DANGER_BG, Theme.BADGE_DANGER_TEXT, Theme.BADGE_DANGER_TEXT, Theme.TEXTO_SOBRE_OSCURO);
-    }
-
-    private static void estiloFiltro(JButton boton, boolean encendido,
-            Color fondoReposo, Color textoReposo, Color fondoEncendido, Color textoEncendido) {
-        boton.setOpaque(true);
-        boton.setBorderPainted(false);
-        boton.setBackground(encendido ? fondoEncendido : fondoReposo);
-        boton.setForeground(encendido ? textoEncendido : textoReposo);
-    }
-
     /** "Stock bajo (N)": cuántos productos activos hay para reponer (no solo los de la pantalla). */
     private void actualizarContadorStockBajo() {
         try {
@@ -261,6 +197,79 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         } finally {
             llenandoCombo = false;
         }
+    }
+
+    /** El producto de una fila de la vista (para los renderers). */
+    private Producto seleccionadoEnFila(JTable tabla, int filaVista) {
+        return itemDeFila(tabla.convertRowIndexToModel(filaVista));
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    @Override protected String[] columnas() {
+        return new String[]{"Código", "Nombre", "Categoría", "Proveedor", "Precio", "Stock", "Mín", "Vencimiento", "Estado"};
+    }
+    @Override protected int columnaEstado() { return 8; }
+
+    /** El sorter elige el comparador según este tipo: tiene que ser el tipo REAL de cada valor. */
+    @Override protected Class<?> claseDeColumna(int columna) {
+        if (columna == VIS_PRECIO) return BigDecimal.class;
+        if (columna == VIS_STOCK || columna == VIS_MIN) return Integer.class;
+        if (columna == VIS_VENC) return LocalDate.class;
+        return Object.class;
+    }
+    /** El modelo guarda VALORES (BigDecimal, LocalDate); el formato lo ponen los renderers. */
+    @Override protected Object[] fila(Producto producto) {
+        return new Object[]{producto.getCodigoBarras(), producto.getNombre(),
+            producto.getNombreCategoria(), producto.getNombreProveedor(),
+            producto.getPrecioVenta(), producto.getStockActual(), producto.getStockMinimo(), producto.getFechaVencimiento(), producto.isActivo()};
+    }
+
+    /**
+     * Fila de un producto activo: rojo si venció, amarillo si vence en menos de 7 días, amarillo claro
+     * si el stock está en o bajo el mínimo. El vencimiento tiene prioridad sobre el stock.
+     */
+    @Override
+    protected Color fondoDeFila(Producto producto) {
+        LocalDate venc = producto.getFechaVencimiento();
+        if (venc != null && venc.isBefore(LocalDate.now())) return Theme.FILA_VENCIDA;
+        if (venc != null && venc.isBefore(LocalDate.now().plusDays(7))) return Theme.FILA_POR_VENCER;
+        if (producto.getStockActual() != null && producto.getStockMinimo() != null && producto.getStockActual() <= producto.getStockMinimo())
+            return Theme.BADGE_WARNING_BG; // amarillo claro, igual que el botón "Stock bajo" y la celda
+        return Theme.ROW_BACKGROUND;
+    }
+
+    @Override
+    protected void configurarTabla(JTable tabla) {
+        int[] anchos = {0, 100, 200, 100, 100, 70, 50, 40, 80, 80}; // 0 = id oculto
+        for (int i = 1; i < anchos.length; i++) tabla.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
+        tabla.getColumnModel().getColumn(VIS_PRECIO + 1).setCellRenderer(new MonedaRenderer());
+        tabla.getColumnModel().getColumn(VIS_STOCK + 1).setCellRenderer(new StockRenderer());
+        tabla.getColumnModel().getColumn(VIS_VENC + 1).setCellRenderer(new FechaRenderer());
+
+        // Ordenamiento con nulos (precio o vencimiento vacíos) sin romper el comparador.
+        TableRowSorter<TableModel> sorter = new TableRowSorter<>(tabla.getModel());
+        sorter.setComparator(VIS_PRECIO + 1, Comparator.nullsFirst(Comparator.<BigDecimal>naturalOrder()));
+        sorter.setComparator(VIS_VENC + 1, Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()));
+        tabla.setRowSorter(sorter);
+    }
+
+    /** En reposo, color de etiqueta; encendido, el mismo tono más oscuro con texto blanco. */
+    private void pintarFiltros() {
+        // Stock bajo encendido: naranja (el mismo tono que resaltaba las celdas), con letra oscura.
+        estiloFiltro(btnStockBajo, filtroStockBajo,
+            Theme.BADGE_WARNING_BG, Theme.BADGE_WARNING_TEXT, Theme.FILA_STOCK_BAJO, Theme.TEXT_PRIMARY);
+        // Por vencer encendido: el rojo más oscuro con letra blanca, como antes.
+        estiloFiltro(btnPorVencer, filtroPorVencer,
+            Theme.BADGE_DANGER_BG, Theme.BADGE_DANGER_TEXT, Theme.BADGE_DANGER_TEXT, Theme.TEXTO_SOBRE_OSCURO);
+    }
+
+    private static void estiloFiltro(JButton boton, boolean encendido,
+            Color fondoReposo, Color textoReposo, Color fondoEncendido, Color textoEncendido) {
+        boton.setOpaque(true);
+        boton.setBorderPainted(false);
+        boton.setBackground(encendido ? fondoEncendido : fondoReposo);
+        boton.setForeground(encendido ? textoEncendido : textoReposo);
     }
 
     // ── Renderers de columnas ────────────────────────────────────────────────
@@ -304,10 +313,5 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
             setText(valor instanceof LocalDate ? ((LocalDate) valor).format(fmt) : "-");
             return comp;
         }
-    }
-
-    /** El producto de una fila de la vista (para los renderers). */
-    private Producto seleccionadoEnFila(JTable tabla, int filaVista) {
-        return itemDeFila(tabla.convertRowIndexToModel(filaVista));
     }
 }

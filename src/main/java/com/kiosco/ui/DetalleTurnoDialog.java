@@ -74,6 +74,45 @@ public class DetalleTurnoDialog extends JDialog {
         setLocationRelativeTo(parent);
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
+    /** Lee los movimientos y el resumen del turno y llena la tabla y el recuadro de abajo. */
+    private void cargar() {
+        try {
+            model.setRowCount(0);
+            for (CajaService.MovimientoConSaldo movimiento : cajaService.movimientosConSaldo(turno)) {
+                CajaMovimiento cajaMovimiento = movimiento.movimiento;
+                model.addRow(new Object[]{
+                    cajaMovimiento.getFechaMovimiento() != null ? cajaMovimiento.getFechaMovimiento().format(HORA) : "-",
+                    cajaMovimiento.getTipoMovimiento(),  // el renderer lo muestra con mayúscula inicial y en color
+                    cajaMovimiento.getDescripcion() != null ? cajaMovimiento.getDescripcion() : "",
+                    cajaMovimiento.getMonto(),
+                    movimiento.saldo
+                });
+            }
+            armarResumen(cajaService.resumirTurno(turno));
+        } catch (Exception e) {
+            UiErrores.carga(this, "el detalle del turno", e);
+        }
+    }
+
+    /** Un dato de la cuenta: rótulo en negrita (con dos puntos) y el importe sin negrita; todo en negro. */
+    private static String seg(String rotulo, java.math.BigDecimal valor) {
+        return "<b>" + rotulo + ":</b> " + Formato.moneda(valor);
+    }
+
+    /** Muestra un BigDecimal como plata ("$1.400,00"), a la derecha; el modelo guarda el número. */
+    private static DefaultTableCellRenderer moneda() {
+        return new DefaultTableCellRenderer() {
+            @Override protected void setValue(Object valor) {
+                setHorizontalAlignment(RIGHT);
+                setText(valor instanceof BigDecimal ? Formato.moneda((BigDecimal) valor) : String.valueOf(valor));
+            }
+        };
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
     /** Datos y cuenta arriba, tabla de movimientos en el medio y la línea de totales al pie. */
     private void construirPantalla() {
         setLayout(new BorderLayout());
@@ -139,26 +178,6 @@ public class DetalleTurnoDialog extends JDialog {
         add(centro, BorderLayout.CENTER);
     }
 
-    /** Lee los movimientos y el resumen del turno y llena la tabla y el recuadro de abajo. */
-    private void cargar() {
-        try {
-            model.setRowCount(0);
-            for (CajaService.MovimientoConSaldo movimiento : cajaService.movimientosConSaldo(turno)) {
-                CajaMovimiento cajaMovimiento = movimiento.movimiento;
-                model.addRow(new Object[]{
-                    cajaMovimiento.getFechaMovimiento() != null ? cajaMovimiento.getFechaMovimiento().format(HORA) : "-",
-                    cajaMovimiento.getTipoMovimiento(),  // el renderer lo muestra con mayúscula inicial y en color
-                    cajaMovimiento.getDescripcion() != null ? cajaMovimiento.getDescripcion() : "",
-                    cajaMovimiento.getMonto(),
-                    movimiento.saldo
-                });
-            }
-            armarResumen(cajaService.resumirTurno(turno));
-        } catch (Exception e) {
-            UiErrores.carga(this, "el detalle del turno", e);
-        }
-    }
-
     /**
      * Llena la cuenta de arriba (en un renglón) y la línea del pie: la diferencia a la izquierda
      * (sobrante en verde, faltante en rojo), la nota del cajero en el medio y el efectivo esperado a
@@ -218,21 +237,6 @@ public class DetalleTurnoDialog extends JDialog {
         }
         pPie.revalidate();
         pPie.repaint();
-    }
-
-    /** Un dato de la cuenta: rótulo en negrita (con dos puntos) y el importe sin negrita; todo en negro. */
-    private static String seg(String rotulo, java.math.BigDecimal valor) {
-        return "<b>" + rotulo + ":</b> " + Formato.moneda(valor);
-    }
-
-    /** Muestra un BigDecimal como plata ("$1.400,00"), a la derecha; el modelo guarda el número. */
-    private static DefaultTableCellRenderer moneda() {
-        return new DefaultTableCellRenderer() {
-            @Override protected void setValue(Object valor) {
-                setHorizontalAlignment(RIGHT);
-                setText(valor instanceof BigDecimal ? Formato.moneda((BigDecimal) valor) : String.valueOf(valor));
-            }
-        };
     }
 
     /**

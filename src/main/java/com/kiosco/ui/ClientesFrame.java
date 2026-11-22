@@ -31,17 +31,14 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
         construir();
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
     @Override protected String textoNuevo() { return "Nuevo Cliente"; }
     @Override protected String entidadConArticulo() { return "el cliente"; }
     @Override protected String entidadPlural() { return "clientes"; }
     @Override protected String aclaracionAlEliminar() {
         return "Solo se puede eliminar si no tiene ventas ni movimientos de cuenta corriente.";
     }
-
-    @Override protected String[] columnas() {
-        return new String[]{"Nombre", "Apellido", "Documento", "Teléfono", "Email", "Dirección", "Estado"};
-    }
-    @Override protected int columnaEstado() { return 6; }
 
     /** Activos y, si se pide, también los dados de baja (igual que en las demás pantallas). */
     @Override
@@ -54,10 +51,6 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
     @Override protected Integer id(Cliente cliente) { return cliente.getId(); }
     @Override protected String nombre(Cliente cliente) { return cliente.getNombreCompleto(); }
     @Override protected boolean estaActivo(Cliente cliente) { return cliente.isActivo(); }
-    @Override protected Object[] fila(Cliente cliente) {
-        return new Object[]{cliente.getNombre(), cliente.getApellido(), cliente.getDocumento(), cliente.getTelefono(),
-            cliente.getEmail(), cliente.getDireccion(), cliente.isActivo()};
-    }
 
     @Override
     protected void nuevo() throws SQLException {
@@ -87,4 +80,15 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
     @Override protected void eliminar(Cliente cliente) throws SQLException { clienteService.deleteFisico(cliente.getId(), usuarioActual); }
     /** Ver la lista alcanza con CLIENTES_GESTION; dar de baja o reactivar pide CLIENTES_ELIMINAR. */
     @Override protected String permisoDeBaja() { return Permisos.CLIENTES_ELIMINAR; }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    @Override protected String[] columnas() {
+        return new String[]{"Nombre", "Apellido", "Documento", "Teléfono", "Email", "Dirección", "Estado"};
+    }
+    @Override protected int columnaEstado() { return 6; }
+    @Override protected Object[] fila(Cliente cliente) {
+        return new Object[]{cliente.getNombre(), cliente.getApellido(), cliente.getDocumento(), cliente.getTelefono(),
+            cliente.getEmail(), cliente.getDireccion(), cliente.isActivo()};
+    }
 }

@@ -32,15 +32,14 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
         construir();
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
     @Override protected String textoNuevo() { return "Nuevo Proveedor"; }
     @Override protected String entidadConArticulo() { return "el proveedor"; }
     @Override protected String entidadPlural() { return "proveedores"; }
     @Override protected String aclaracionAlEliminar() {
         return "Solo se puede eliminar si no tiene compras registradas ni productos asignados.";
     }
-
-    @Override protected String[] columnas() { return new String[]{"Nombre", "CUIT", "Teléfono", "Email", "Dirección", "Estado"}; }
-    @Override protected int columnaEstado() { return 5; }
 
     @Override
     protected List<Proveedor> buscar(String texto, boolean mostrarInactivos) throws SQLException {
@@ -51,15 +50,6 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
     @Override protected Integer id(Proveedor proveedor) { return proveedor.getId(); }
     @Override protected String nombre(Proveedor proveedor) { return proveedor.getNombre(); }
     @Override protected boolean estaActivo(Proveedor proveedor) { return proveedor.isActivo(); }
-    @Override protected Object[] fila(Proveedor proveedor) {
-        return new Object[]{proveedor.getNombre(), proveedor.getCuit(), proveedor.getTelefono(), proveedor.getEmail(), proveedor.getDireccion(), proveedor.isActivo()};
-    }
-
-    @Override
-    protected void configurarTabla(JTable tabla) {
-        int[] anchos = {0, 200, 100, 100, 150, 150, 80}; // 0 = id oculto
-        for (int i = 1; i < anchos.length; i++) tabla.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
-    }
 
     /** "Ver Historial": compras, pagos y deuda del proveedor elegido. */
     @Override
@@ -102,4 +92,18 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
     }
 
     private Window ventana() { return SwingUtilities.getWindowAncestor(this); }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    @Override protected String[] columnas() { return new String[]{"Nombre", "CUIT", "Teléfono", "Email", "Dirección", "Estado"}; }
+    @Override protected int columnaEstado() { return 5; }
+    @Override protected Object[] fila(Proveedor proveedor) {
+        return new Object[]{proveedor.getNombre(), proveedor.getCuit(), proveedor.getTelefono(), proveedor.getEmail(), proveedor.getDireccion(), proveedor.isActivo()};
+    }
+
+    @Override
+    protected void configurarTabla(JTable tabla) {
+        int[] anchos = {0, 200, 100, 100, 150, 150, 80}; // 0 = id oculto
+        for (int i = 1; i < anchos.length; i++) tabla.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
+    }
 }

@@ -115,86 +115,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         configurarVentana(); // dispara la carga inicial de datos
     }
 
-    /**
-     * Crea filtros, botones y la tabla. Anular y Ver Ticket arrancan deshabilitados
-     * porque actúan sobre una fila y todavía no hay ninguna elegida. La tabla es de
-     * solo lectura, de selección única, con el ID oculto y la columna Estado dibujada como etiqueta de color.
-     */
-    private void construirPantalla() {
-        txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
-        txtBusquedaGeneral.setToolTipText("Busca por número, cliente, total, estado, forma de pago o usuario");
-        // Texto gris dentro del campo vacío (FlatLaf): dice por qué se puede buscar.
-
-        spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
-        spnHasta = Theme.dateSpinner(LocalDate.now());
-
-        btnBuscar = new JButton("Buscar");
-        btnLimpiar = new JButton("Limpiar");
-        btnAnular = new JButton("Anular");
-        btnAnular.setEnabled(false); // se habilita al seleccionar una venta
-        // Anular no se deshace: mismo estilo que "Eliminar" en las demás pantallas.
-        Theme.destructive(btnAnular);
-        btnDetalle = new JButton("Ver Detalle / Devolver");
-        btnTicket = new JButton("Ver Ticket");
-        btnTicket.setEnabled(false);
-
-        modelVentas = new DefaultTableModel() {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        modelVentas.addColumn("ID");
-        modelVentas.addColumn("Número");
-        modelVentas.addColumn("Fecha");
-        modelVentas.addColumn("Cliente");
-        modelVentas.addColumn("Total");
-        modelVentas.addColumn("Estado");
-        modelVentas.addColumn("Pago");
-        modelVentas.addColumn("Usuario");
-
-        tblVentas = new JTable(modelVentas);
-        tblVentas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        ocultarColumna(tblVentas, 0); // oculta el ID (sigue accesible en el modelo)
-        tblVentas.getColumnModel().getColumn(5).setCellRenderer(Theme.badgeRenderer()); // Estado
-
-    }
-
-    /**
-     * Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones sobre la venta
-     * elegida seguidas del resumen; el resto es la tabla.
-     */
-    private void ubicarComponentes() {
-        setLayout(new BorderLayout());
-
-        JPanel filtros = FilaDeControles.panel();
-        filtros.add(new JLabel("Buscar:"));
-        filtros.add(txtBusquedaGeneral);
-        filtros.add(new JLabel("Desde:"));
-        filtros.add(spnDesde);
-        filtros.add(new JLabel("Hasta:"));
-        filtros.add(spnHasta);
-        filtros.add(btnBuscar);
-        filtros.add(btnLimpiar);
-
-        // "Ver Detalle / Devolver" pide además el permiso DEVOLVER_VENTAS (se consulta una vez).
-        puedeDevolver = usuarioService.tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS);
-        // Anular: el botón solo aparece para quien puede usarlo (diagnóstico R2-06).
-        btnAnular.setVisible(usuarioService.tienePermiso(usuarioActual, Permisos.VENTAS_ANULAR));
-        btnDetalle.setEnabled(false); // como los demás botones de fila: gris hasta elegir una venta
-        barraResumen.agregarAccion(btnTicket);
-        barraResumen.agregarAccion(btnDetalle);
-        barraResumen.agregarAccion(btnAnular);
-
-        JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(filtros, BorderLayout.NORTH);
-        arriba.add(barraResumen, BorderLayout.CENTER);
-
-        add(arriba, BorderLayout.NORTH);
-        add(Theme.tablaConEstadoVacio(tblVentas,
-            "No hay ventas en este período",
-            "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /** Conecta los botones y habilita Anular y Ver Ticket solo cuando hay una venta seleccionada. */
     private void conectarEventos() {
@@ -277,19 +198,6 @@ public class HistorialVentasFrame extends JInternalFrame {
         buscarVentas();
     }
 
-    /** Configura título, tamaño y opciones de la ventana interna, y dispara la carga inicial. */
-    private void configurarVentana() {
-        setTitle("Historial de Ventas");
-        setSize(1050, 650);
-        setClosable(true);
-        setMaximizable(true);
-        setIconifiable(true);
-        setResizable(true);
-
-        // Carga inicial de ventas.
-        cargarDatos();
-    }
-
     /** Carga las ventas del rango de fechas que muestran los selectores de fecha, sin filtro de texto previo. */
     private void cargarDatos() {
         buscarVentas(); // carga acotada por el rango de fechas por defecto
@@ -307,12 +215,6 @@ public class HistorialVentasFrame extends JInternalFrame {
         if (formas.isEmpty()) return "-";
         // Texto para el usuario ("Fiado", no el código CUENTA_CORRIENTE que se guarda).
         return formas.size() > 1 ? FormaPago.etiqueta(FormaPago.MIXTO) : FormaPago.etiqueta(formas.iterator().next());
-    }
-
-    /** Oculta una columna del JTable manteniéndola accesible en el modelo. */
-    private void ocultarColumna(JTable tabla, int col) {
-        TableColumn columna = tabla.getColumnModel().getColumn(col);
-        columna.setMinWidth(0); columna.setMaxWidth(0); columna.setPreferredWidth(0); columna.setWidth(0);
     }
 
     /** La venta mostrada con ese id, o null si ya no está en la tabla. */
@@ -371,16 +273,6 @@ public class HistorialVentasFrame extends JInternalFrame {
                 formaPagoParaMostrar(pagosPorVenta.get(venta.getId())),
                 usuarioStr
             });
-        }
-    }
-
-    /** Lo que trae la búsqueda en segundo plano: las ventas a mostrar y sus pagos. */
-    private static final class ResultadoBusqueda {
-        final List<Venta> ventas;
-        final Map<Integer, List<VentaPago>> pagos;
-        ResultadoBusqueda(List<Venta> ventas, Map<Integer, List<VentaPago>> pagos) {
-            this.ventas = ventas;
-            this.pagos = pagos;
         }
     }
 
@@ -500,6 +392,118 @@ public class HistorialVentasFrame extends JInternalFrame {
             Avisos.exito(this, resumen);
         } catch (Exception ex) {
             UiErrores.operacion(this, "anular la venta", ex);
+        }
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /**
+     * Crea filtros, botones y la tabla. Anular y Ver Ticket arrancan deshabilitados
+     * porque actúan sobre una fila y todavía no hay ninguna elegida. La tabla es de
+     * solo lectura, de selección única, con el ID oculto y la columna Estado dibujada como etiqueta de color.
+     */
+    private void construirPantalla() {
+        txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
+        txtBusquedaGeneral.setToolTipText("Busca por número, cliente, total, estado, forma de pago o usuario");
+        // Texto gris dentro del campo vacío (FlatLaf): dice por qué se puede buscar.
+
+        spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
+        spnHasta = Theme.dateSpinner(LocalDate.now());
+
+        btnBuscar = new JButton("Buscar");
+        btnLimpiar = new JButton("Limpiar");
+        btnAnular = new JButton("Anular");
+        btnAnular.setEnabled(false); // se habilita al seleccionar una venta
+        // Anular no se deshace: mismo estilo que "Eliminar" en las demás pantallas.
+        Theme.destructive(btnAnular);
+        btnDetalle = new JButton("Ver Detalle / Devolver");
+        btnTicket = new JButton("Ver Ticket");
+        btnTicket.setEnabled(false);
+
+        modelVentas = new DefaultTableModel() {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        modelVentas.addColumn("ID");
+        modelVentas.addColumn("Número");
+        modelVentas.addColumn("Fecha");
+        modelVentas.addColumn("Cliente");
+        modelVentas.addColumn("Total");
+        modelVentas.addColumn("Estado");
+        modelVentas.addColumn("Pago");
+        modelVentas.addColumn("Usuario");
+
+        tblVentas = new JTable(modelVentas);
+        tblVentas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        ocultarColumna(tblVentas, 0); // oculta el ID (sigue accesible en el modelo)
+        tblVentas.getColumnModel().getColumn(5).setCellRenderer(Theme.badgeRenderer()); // Estado
+
+    }
+
+    /**
+     * Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones sobre la venta
+     * elegida seguidas del resumen; el resto es la tabla.
+     */
+    private void ubicarComponentes() {
+        setLayout(new BorderLayout());
+
+        JPanel filtros = FilaDeControles.panel();
+        filtros.add(new JLabel("Buscar:"));
+        filtros.add(txtBusquedaGeneral);
+        filtros.add(new JLabel("Desde:"));
+        filtros.add(spnDesde);
+        filtros.add(new JLabel("Hasta:"));
+        filtros.add(spnHasta);
+        filtros.add(btnBuscar);
+        filtros.add(btnLimpiar);
+
+        // "Ver Detalle / Devolver" pide además el permiso DEVOLVER_VENTAS (se consulta una vez).
+        puedeDevolver = usuarioService.tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS);
+        // Anular: el botón solo aparece para quien puede usarlo (diagnóstico R2-06).
+        btnAnular.setVisible(usuarioService.tienePermiso(usuarioActual, Permisos.VENTAS_ANULAR));
+        btnDetalle.setEnabled(false); // como los demás botones de fila: gris hasta elegir una venta
+        barraResumen.agregarAccion(btnTicket);
+        barraResumen.agregarAccion(btnDetalle);
+        barraResumen.agregarAccion(btnAnular);
+
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(filtros, BorderLayout.NORTH);
+        arriba.add(barraResumen, BorderLayout.CENTER);
+
+        add(arriba, BorderLayout.NORTH);
+        add(Theme.tablaConEstadoVacio(tblVentas,
+            "No hay ventas en este período",
+            "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
+    }
+
+    /** Configura título, tamaño y opciones de la ventana interna, y dispara la carga inicial. */
+    private void configurarVentana() {
+        setTitle("Historial de Ventas");
+        setSize(1050, 650);
+        setClosable(true);
+        setMaximizable(true);
+        setIconifiable(true);
+        setResizable(true);
+
+        // Carga inicial de ventas.
+        cargarDatos();
+    }
+
+    /** Oculta una columna del JTable manteniéndola accesible en el modelo. */
+    private void ocultarColumna(JTable tabla, int col) {
+        TableColumn columna = tabla.getColumnModel().getColumn(col);
+        columna.setMinWidth(0); columna.setMaxWidth(0); columna.setPreferredWidth(0); columna.setWidth(0);
+    }
+
+    /** Lo que trae la búsqueda en segundo plano: las ventas a mostrar y sus pagos. */
+    private static final class ResultadoBusqueda {
+        final List<Venta> ventas;
+        final Map<Integer, List<VentaPago>> pagos;
+        ResultadoBusqueda(List<Venta> ventas, Map<Integer, List<VentaPago>> pagos) {
+            this.ventas = ventas;
+            this.pagos = pagos;
         }
     }
 }

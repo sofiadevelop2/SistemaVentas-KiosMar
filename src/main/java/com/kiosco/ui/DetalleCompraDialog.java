@@ -87,59 +87,7 @@ public class DetalleCompraDialog extends JDialog {
         setLocationRelativeTo(parent);
     }
 
-    /** Arma la interfaz: cabecera en una línea, productos y pagos (con saldo y total). */
-    private void construirPantalla() {
-        setLayout(new BorderLayout());
-
-        // --- CABECERA --- Todo en una línea, como en el Detalle de Venta: rótulos en negrita.
-        // El estado va como badge (fondo suave de color), igual que en el Detalle de Venta.
-        JPanel cabecera = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
-        cabecera.add(new JLabel("<html>" + dato("Proveedor", valor(compra.getNombreProveedor()))
-            + "&nbsp;&nbsp;&nbsp;&nbsp;" + dato("N° Factura", valor(compra.getNumeroFactura()))
-            + "&nbsp;&nbsp;&nbsp;&nbsp;" + dato("Fecha", compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "-")
-            + "&nbsp;&nbsp;&nbsp;&nbsp;<b>Estado:</b></html>"));
-        cabecera.add(Theme.badge(compra.getEstadoPago()));
-        cabecera.setBorder(BorderFactory.createEmptyBorder(8, 4, 8, 10));
-        add(cabecera, BorderLayout.NORTH);
-
-        // --- PRODUCTOS ---
-        model = new DefaultTableModel(new String[]{"Producto", "Cantidad", "Costo Unit.", "Subtotal"}, 0) {
-            @Override public boolean isCellEditable(int fila, int columna) { return false; }
-        };
-        table = new JTable(model);
-        table.getTableHeader().setBackground(Theme.COOL_CREAM); // títulos de columna en crema, como el carrito
-        table.getColumnModel().getColumn(2).setCellRenderer(moneda());
-        table.getColumnModel().getColumn(3).setCellRenderer(moneda());
-        table.getColumnModel().getColumn(0).setPreferredWidth(260); // Producto: el nombre entero
-        JPanel pProductos = new JPanel(new BorderLayout());
-        pProductos.setBorder(BorderFactory.createTitledBorder("Productos"));
-        pProductos.add(sinMarcaDeFoco(new JScrollPane(table)), BorderLayout.CENTER);
-
-        // --- PAGOS ---
-        modelPagos = new DefaultTableModel(new String[]{"Fecha", "Forma", "Monto", "Referencia"}, 0) {
-            @Override public boolean isCellEditable(int fila, int columna) { return false; }
-        };
-        tablePagos = new JTable(modelPagos);
-        tablePagos.getColumnModel().getColumn(2).setCellRenderer(moneda());
-        JPanel pPagos = new JPanel(new BorderLayout());
-        pPagos.setBorder(BorderFactory.createTitledBorder("Pagos"));
-        pPagos.add(sinMarcaDeFoco(new JScrollPane(tablePagos)), BorderLayout.CENTER);
-        // Debajo de los pagos, dentro del mismo recuadro: saldo pendiente (cero si está pagada o
-        // cancelada) y total de la compra, igual que en el Detalle de Venta.
-        pPagos.add(CuadroDeTotales.lineas(compra.getSaldoQueSeDebe(), compra.getTotalCompra()), BorderLayout.SOUTH);
-
-        JPanel centro = new JPanel(new BorderLayout(0, 6));
-        centro.setBorder(BorderFactory.createEmptyBorder(0, 6, 8, 6));
-        centro.add(pProductos, BorderLayout.CENTER);
-        centro.add(pPagos, BorderLayout.SOUTH);
-        add(centro, BorderLayout.CENTER);
-    }
-
-    /** "Rótulo: valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
-    private static String dato(String rotulo, String valor) {
-        String valorSeguro = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-        return "<b>" + rotulo + ":</b> " + valorSeguro;
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /** Dato de la cabecera; "-" si viene nulo o vacío (p. ej. una compra sin número de factura). */
     private static String valor(String texto) {
@@ -198,6 +146,62 @@ public class DetalleCompraDialog extends JDialog {
         if (!hayReferencia && tablePagos.getColumnCount() == 4) {
             tablePagos.removeColumn(tablePagos.getColumnModel().getColumn(3));
         }
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /** Arma la interfaz: cabecera en una línea, productos y pagos (con saldo y total). */
+    private void construirPantalla() {
+        setLayout(new BorderLayout());
+
+        // --- CABECERA --- Todo en una línea, como en el Detalle de Venta: rótulos en negrita.
+        // El estado va como badge (fondo suave de color), igual que en el Detalle de Venta.
+        JPanel cabecera = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
+        cabecera.add(new JLabel("<html>" + dato("Proveedor", valor(compra.getNombreProveedor()))
+            + "&nbsp;&nbsp;&nbsp;&nbsp;" + dato("N° Factura", valor(compra.getNumeroFactura()))
+            + "&nbsp;&nbsp;&nbsp;&nbsp;" + dato("Fecha", compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "-")
+            + "&nbsp;&nbsp;&nbsp;&nbsp;<b>Estado:</b></html>"));
+        cabecera.add(Theme.badge(compra.getEstadoPago()));
+        cabecera.setBorder(BorderFactory.createEmptyBorder(8, 4, 8, 10));
+        add(cabecera, BorderLayout.NORTH);
+
+        // --- PRODUCTOS ---
+        model = new DefaultTableModel(new String[]{"Producto", "Cantidad", "Costo Unit.", "Subtotal"}, 0) {
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
+        };
+        table = new JTable(model);
+        table.getTableHeader().setBackground(Theme.COOL_CREAM); // títulos de columna en crema, como el carrito
+        table.getColumnModel().getColumn(2).setCellRenderer(moneda());
+        table.getColumnModel().getColumn(3).setCellRenderer(moneda());
+        table.getColumnModel().getColumn(0).setPreferredWidth(260); // Producto: el nombre entero
+        JPanel pProductos = new JPanel(new BorderLayout());
+        pProductos.setBorder(BorderFactory.createTitledBorder("Productos"));
+        pProductos.add(sinMarcaDeFoco(new JScrollPane(table)), BorderLayout.CENTER);
+
+        // --- PAGOS ---
+        modelPagos = new DefaultTableModel(new String[]{"Fecha", "Forma", "Monto", "Referencia"}, 0) {
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
+        };
+        tablePagos = new JTable(modelPagos);
+        tablePagos.getColumnModel().getColumn(2).setCellRenderer(moneda());
+        JPanel pPagos = new JPanel(new BorderLayout());
+        pPagos.setBorder(BorderFactory.createTitledBorder("Pagos"));
+        pPagos.add(sinMarcaDeFoco(new JScrollPane(tablePagos)), BorderLayout.CENTER);
+        // Debajo de los pagos, dentro del mismo recuadro: saldo pendiente (cero si está pagada o
+        // cancelada) y total de la compra, igual que en el Detalle de Venta.
+        pPagos.add(CuadroDeTotales.lineas(compra.getSaldoQueSeDebe(), compra.getTotalCompra()), BorderLayout.SOUTH);
+
+        JPanel centro = new JPanel(new BorderLayout(0, 6));
+        centro.setBorder(BorderFactory.createEmptyBorder(0, 6, 8, 6));
+        centro.add(pProductos, BorderLayout.CENTER);
+        centro.add(pPagos, BorderLayout.SOUTH);
+        add(centro, BorderLayout.CENTER);
+    }
+
+    /** "Rótulo: valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
+    private static String dato(String rotulo, String valor) {
+        String valorSeguro = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return "<b>" + rotulo + ":</b> " + valorSeguro;
     }
 
     /**

@@ -76,6 +76,53 @@ public class CambiarPasswordDialog extends JDialog {
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
+    /**
+     * Acción de "Cambiar y entrar".
+     *
+     * Pasos: 1) comprobar en pantalla que la nueva y su repetición coincidan (evita guardar una
+     * contraseña mal tipeada, ya que los caracteres no se ven), 2) delegar en
+     * cambiarPasswordPropia, 3) si sale bien, guardar el usuario releído, avisar y cerrar.
+     * Los errores de validación (largo, igual a la actual, actual incorrecta) se muestran en la
+     * línea roja del propio diálogo y la ventana queda abierta para corregir.
+     */
+    private void cambiarContrasena(ActionEvent e) {
+        String actual  = new String(txtActual.getPassword());
+        String nueva   = new String(txtNueva.getPassword());
+        String repetir = new String(txtRepetir.getPassword());
+
+        if (!nueva.equals(repetir)) {
+            lblError.setText("La nueva contraseña y su repetición no coinciden.");
+            return;
+        }
+
+        try {
+            // El Service valida largo, que sea distinta de la actual, y verifica la
+            // vigente contra el hash. Acá solo se muestra lo que devuelva.
+            usuarioActualizado = usuarioService.cambiarPasswordPropia(usuario, actual, nueva);
+            Avisos.exito(this, "Contraseña actualizada.");
+            dispose();
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            lblError.setText(ex.getMessage());
+        } catch (Exception ex) {
+            log.error("No se pudo cambiar la contraseña de {}: {}", usuario.getUsername(), ex.getMessage(), ex);
+            lblError.setText(UiErrores.paraEtiqueta(MensajesDeError.fallaBreve("cambiar la contraseña", ex)));
+        }
+    }
+
+    /** true si el usuario completó el cambio; false si canceló o cerró. */
+    public boolean isCambiada() {
+        return usuarioActualizado != null;
+    }
+
+    /** El usuario releído tras el cambio (con debe_cambiar_password ya en false). */
+    public Usuario getUsuarioActualizado() {
+        return usuarioActualizado;
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
     /** Arma el formulario: aviso, tres campos de contraseña, línea de error y botones. */
     private void construirPantalla() {
         JPanel panel = new JPanel(new GridBagLayout());
@@ -135,48 +182,5 @@ public class CambiarPasswordDialog extends JDialog {
         etiqueta.setDisplayedMnemonic(mnemonico);
         campo.getAccessibleContext().setAccessibleName(texto.replace(":", ""));
         return etiqueta;
-    }
-
-    /**
-     * Acción de "Cambiar y entrar".
-     *
-     * Pasos: 1) comprobar en pantalla que la nueva y su repetición coincidan (evita guardar una
-     * contraseña mal tipeada, ya que los caracteres no se ven), 2) delegar en
-     * cambiarPasswordPropia, 3) si sale bien, guardar el usuario releído, avisar y cerrar.
-     * Los errores de validación (largo, igual a la actual, actual incorrecta) se muestran en la
-     * línea roja del propio diálogo y la ventana queda abierta para corregir.
-     */
-    private void cambiarContrasena(ActionEvent e) {
-        String actual  = new String(txtActual.getPassword());
-        String nueva   = new String(txtNueva.getPassword());
-        String repetir = new String(txtRepetir.getPassword());
-
-        if (!nueva.equals(repetir)) {
-            lblError.setText("La nueva contraseña y su repetición no coinciden.");
-            return;
-        }
-
-        try {
-            // El Service valida largo, que sea distinta de la actual, y verifica la
-            // vigente contra el hash. Acá solo se muestra lo que devuelva.
-            usuarioActualizado = usuarioService.cambiarPasswordPropia(usuario, actual, nueva);
-            Avisos.exito(this, "Contraseña actualizada.");
-            dispose();
-        } catch (IllegalArgumentException | IllegalStateException ex) {
-            lblError.setText(ex.getMessage());
-        } catch (Exception ex) {
-            log.error("No se pudo cambiar la contraseña de {}: {}", usuario.getUsername(), ex.getMessage(), ex);
-            lblError.setText(UiErrores.paraEtiqueta(MensajesDeError.fallaBreve("cambiar la contraseña", ex)));
-        }
-    }
-
-    /** true si el usuario completó el cambio; false si canceló o cerró. */
-    public boolean isCambiada() {
-        return usuarioActualizado != null;
-    }
-
-    /** El usuario releído tras el cambio (con debe_cambiar_password ya en false). */
-    public Usuario getUsuarioActualizado() {
-        return usuarioActualizado;
     }
 }

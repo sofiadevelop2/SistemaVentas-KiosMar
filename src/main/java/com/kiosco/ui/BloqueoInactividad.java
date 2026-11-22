@@ -76,6 +76,8 @@ public class BloqueoInactividad {
         this.actividad = ev -> { if (!bloqueado) temporizador.restart(); };
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
     /**
      * Empieza a vigilar: registra la escucha de actividad y arranca la cuenta regresiva.
      * Si ya estaba activo no hace nada, así que llamarlo dos veces es inofensivo.

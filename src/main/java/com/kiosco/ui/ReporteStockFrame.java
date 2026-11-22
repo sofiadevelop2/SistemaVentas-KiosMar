@@ -115,191 +115,8 @@ public class ReporteStockFrame extends JInternalFrame {
         cargarDatos();
         actualizarEstadisticas();
     }
-    
-    /**
-     * Construye todos los componentes: filtros arriba y, debajo, la barra con los botones de
-     * exportación y las estadísticas a la derecha; la tabla ocupa el resto. Después conecta los eventos. Cualquier cambio en un filtro vuelve a cargar la
-     * tabla, y Enter en el cuadro de búsqueda hace lo mismo.
-     */
-    private void construirPantalla() {
-        configurarVentana();
 
-        JPanel panelPrincipal = new JPanel(new BorderLayout());
-        // Estadísticas en la barra de arriba, a la derecha (como en los demás listados)
-        mostrarEstadisticas(0, BigDecimal.ZERO, 0);
-        JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(armarFiltros(), BorderLayout.NORTH);
-        arriba.add(barraResumen, BorderLayout.CENTER);
-        panelPrincipal.add(arriba, BorderLayout.NORTH);
-        panelPrincipal.add(armarTabla(), BorderLayout.CENTER);
-        add(panelPrincipal);
-
-        conectarEventos();
-    }
-
-    /** Título, tamaño y posición fija dentro de la ventana principal. */
-    private void configurarVentana() {
-        setTitle("Reporte de Stock");
-        setSize(1200, 800);
-        setClosable(false);
-        setMaximizable(false);
-        setIconifiable(false);
-        setResizable(false);
-        setLocation(0, 0);
-    }
-
-    /** Arriba: búsqueda, categoría, filtros de estado y botones de buscar y exportar. */
-    private JPanel armarFiltros() {
-        JPanel panelFiltros = new JPanel(new BorderLayout());
-        // Sin marco con título, como los demás listados.
-        
-        // Panel de filtros de búsqueda
-        JPanel panelBusqueda = FilaDeControles.panel();
-        panelBusqueda.add(new JLabel("Buscar:"));
-        txtBuscar = new JTextField(20);
-        panelBusqueda.add(txtBuscar);
-        
-        panelBusqueda.add(new JLabel("Categoría:"));
-        cmbCategoria = new JComboBox<>();
-        
-        // Agregar opción "Todas" para categorías. Es una categoría ficticia (no está en la
-        // base) con id 0: cumpleFiltros() la reconoce por ese id y no filtra por categoría.
-        Categoria todasCategorias = new Categoria();
-        todasCategorias.setId(0);
-        todasCategorias.setNombre("Todas");
-        cmbCategoria.addItem(todasCategorias);
-        
-        try {
-            List<Categoria> categorias = categoriaService.findAll();
-            for (Categoria cat : categorias) {
-                cmbCategoria.addItem(cat);
-            }
-        } catch (SQLException ex) {
-            log.warn("No se pudieron cargar las categorias del filtro: {}", ex.getMessage(), ex);
-        }
-        panelBusqueda.add(cmbCategoria);
-        
-        // Panel de filtros de estado
-        JPanel panelEstado = FilaDeControles.panel();
-        chkStockBajo = new JCheckBox("Stock Bajo");
-        chkSinStock = new JCheckBox("Sin Stock");
-        chkVencidos = new JCheckBox("Vencidos");
-        chkPorVencer = new JCheckBox("Por Vencer (7 días)");
-        
-        panelEstado.add(chkStockBajo);
-        panelEstado.add(chkSinStock);
-        panelEstado.add(chkVencidos);
-        panelEstado.add(chkPorVencer);
-        
-        // Panel de botones
-        JPanel panelBotones = FilaDeControles.panel();
-        btnBuscar = new JButton("Buscar");
-        btnLimpiar = new JButton("Limpiar");
-        btnExportarCSV = new JButton("Exportar CSV");
-        btnExportarTXT = new JButton("Exportar TXT");
-        
-        panelBotones.add(btnBuscar);
-        panelBotones.add(btnLimpiar);
-        barraResumen.agregarAccion(btnExportarCSV);
-        barraResumen.agregarAccion(btnExportarTXT);
-        
-        JPanel filtrosSuperior = new JPanel(new BorderLayout());
-        filtrosSuperior.add(panelBusqueda, BorderLayout.NORTH);
-        filtrosSuperior.add(panelEstado, BorderLayout.CENTER);
-        
-        panelFiltros.add(filtrosSuperior, BorderLayout.NORTH);
-        panelFiltros.add(panelBotones, BorderLayout.CENTER);
-        return panelFiltros;
-    }
-
-    /** La tabla de productos con su estado como etiqueta de color y los importes como moneda. */
-    private JPanel armarTabla() {
-        JPanel panelTabla = new JPanel(new BorderLayout());
-        
-        tableModel = new ModeloDeStock();
-        table = new JTable(tableModel);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.getTableHeader().setReorderingAllowed(false);
-        table.setAutoCreateRowSorter(true);
-        
-        // Columnas (los índices 0 a 10 se usan al leer el modelo en las estadísticas y en las
-        // exportaciones, y en getColumnClass: si se reordenan hay que ajustar todo junto).
-        tableModel.addColumn("ID");
-        tableModel.addColumn("Código");
-        tableModel.addColumn("Nombre");
-        tableModel.addColumn("Categoría");
-        tableModel.addColumn("Stock Actual");
-        tableModel.addColumn("Stock Mínimo");
-        tableModel.addColumn("Stock Máximo");
-        tableModel.addColumn("Precio Venta");
-        tableModel.addColumn("Valor Total");
-        tableModel.addColumn("Fecha Vencimiento");
-        tableModel.addColumn("Estado");
-        
-        // Render personalizado para estado: etiqueta de color según el texto del estado
-        table.getColumnModel().getColumn(10).setCellRenderer(Theme.badgeRenderer());
-
-        DefaultTableCellRenderer moneda = rendererDeMoneda();
-        table.getColumnModel().getColumn(7).setCellRenderer(moneda);
-        table.getColumnModel().getColumn(8).setCellRenderer(moneda);
-        
-        // Scroll para la tabla
-        JComponent scrollPane = Theme.tablaConEstadoVacio(table,
-            "No hay productos para mostrar",
-            "Probá cambiar o limpiar los filtros");
-        scrollPane.setPreferredSize(new Dimension(1150, 500));
-        
-        panelTabla.add(scrollPane, BorderLayout.CENTER);
-        return panelTabla;
-    }
-
-    /**
-     * Las columnas de dinero se muestran con Formato.moneda, el mismo formato del resto del
-     * sistema. Es sólo presentación: las exportaciones leen del modelo, que guarda el
-     * BigDecimal sin formatear.
-     */
-    private static DefaultTableCellRenderer rendererDeMoneda() {
-        return new DefaultTableCellRenderer() {
-            @Override
-            protected void setValue(Object value) {
-                setHorizontalAlignment(RIGHT);
-                setText(value instanceof BigDecimal
-                    ? Formato.moneda((BigDecimal) value) : "");
-            }
-        };
-    }
-
-    /** Modelo de la tabla de stock: solo lectura (ninguna celda se edita) y con el tipo real de cada columna. */
-    private static final class ModeloDeStock extends DefaultTableModel {
-        @Override
-        public boolean isCellEditable(int row, int column) {
-            return false;
-        }
-        
-        /**
-         * Declara el tipo real de cada columna del modelo.
-         *
-         * El tipo declarado debe coincidir con el valor guardado: el ordenador de
-         * filas (RowSorter) lo usa para comparar, y con un tipo equivocado (por
-         * ejemplo String para un Integer) lanzaría ClassCastException al ordenar.
-         *
-         * La columna 9 (Vencimiento) guarda un String, por lo que ordena
-         * alfabéticamente; tiparla como fecha obligaría a adaptar las dos
-         * exportaciones, que leen del modelo y castean.
-         */
-        @Override
-        public Class<?> getColumnClass(int columnIndex) {
-            switch (columnIndex) {
-                case 0:                      // ID
-                case 4: case 5: case 6:      // Stock actual / mínimo / máximo
-                    return Integer.class;
-                case 7: case 8:              // Precio Venta / Valor Total
-                    return BigDecimal.class;
-                default:
-                    return String.class;
-            }
-        }
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /** Buscar, limpiar, exportar; Enter y cualquier cambio de filtro vuelven a buscar. */
     private void conectarEventos() {
@@ -620,5 +437,192 @@ public class ReporteStockFrame extends JInternalFrame {
         if (chkPorVencer.isSelected()) filtros.append("Por Vencer; ");
         
         return filtros.length() > 0 ? filtros.toString() : "Ninguno";
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    
+    /**
+     * Construye todos los componentes: filtros arriba y, debajo, la barra con los botones de
+     * exportación y las estadísticas a la derecha; la tabla ocupa el resto. Después conecta los eventos. Cualquier cambio en un filtro vuelve a cargar la
+     * tabla, y Enter en el cuadro de búsqueda hace lo mismo.
+     */
+    private void construirPantalla() {
+        configurarVentana();
+
+        JPanel panelPrincipal = new JPanel(new BorderLayout());
+        // Estadísticas en la barra de arriba, a la derecha (como en los demás listados)
+        mostrarEstadisticas(0, BigDecimal.ZERO, 0);
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(armarFiltros(), BorderLayout.NORTH);
+        arriba.add(barraResumen, BorderLayout.CENTER);
+        panelPrincipal.add(arriba, BorderLayout.NORTH);
+        panelPrincipal.add(armarTabla(), BorderLayout.CENTER);
+        add(panelPrincipal);
+
+        conectarEventos();
+    }
+
+    /** Título, tamaño y posición fija dentro de la ventana principal. */
+    private void configurarVentana() {
+        setTitle("Reporte de Stock");
+        setSize(1200, 800);
+        setClosable(false);
+        setMaximizable(false);
+        setIconifiable(false);
+        setResizable(false);
+        setLocation(0, 0);
+    }
+
+    /** Arriba: búsqueda, categoría, filtros de estado y botones de buscar y exportar. */
+    private JPanel armarFiltros() {
+        JPanel panelFiltros = new JPanel(new BorderLayout());
+        // Sin marco con título, como los demás listados.
+        
+        // Panel de filtros de búsqueda
+        JPanel panelBusqueda = FilaDeControles.panel();
+        panelBusqueda.add(new JLabel("Buscar:"));
+        txtBuscar = new JTextField(20);
+        panelBusqueda.add(txtBuscar);
+        
+        panelBusqueda.add(new JLabel("Categoría:"));
+        cmbCategoria = new JComboBox<>();
+        
+        // Agregar opción "Todas" para categorías. Es una categoría ficticia (no está en la
+        // base) con id 0: cumpleFiltros() la reconoce por ese id y no filtra por categoría.
+        Categoria todasCategorias = new Categoria();
+        todasCategorias.setId(0);
+        todasCategorias.setNombre("Todas");
+        cmbCategoria.addItem(todasCategorias);
+        
+        try {
+            List<Categoria> categorias = categoriaService.findAll();
+            for (Categoria cat : categorias) {
+                cmbCategoria.addItem(cat);
+            }
+        } catch (SQLException ex) {
+            log.warn("No se pudieron cargar las categorias del filtro: {}", ex.getMessage(), ex);
+        }
+        panelBusqueda.add(cmbCategoria);
+        
+        // Panel de filtros de estado
+        JPanel panelEstado = FilaDeControles.panel();
+        chkStockBajo = new JCheckBox("Stock Bajo");
+        chkSinStock = new JCheckBox("Sin Stock");
+        chkVencidos = new JCheckBox("Vencidos");
+        chkPorVencer = new JCheckBox("Por Vencer (7 días)");
+        
+        panelEstado.add(chkStockBajo);
+        panelEstado.add(chkSinStock);
+        panelEstado.add(chkVencidos);
+        panelEstado.add(chkPorVencer);
+        
+        // Panel de botones
+        JPanel panelBotones = FilaDeControles.panel();
+        btnBuscar = new JButton("Buscar");
+        btnLimpiar = new JButton("Limpiar");
+        btnExportarCSV = new JButton("Exportar CSV");
+        btnExportarTXT = new JButton("Exportar TXT");
+        
+        panelBotones.add(btnBuscar);
+        panelBotones.add(btnLimpiar);
+        barraResumen.agregarAccion(btnExportarCSV);
+        barraResumen.agregarAccion(btnExportarTXT);
+        
+        JPanel filtrosSuperior = new JPanel(new BorderLayout());
+        filtrosSuperior.add(panelBusqueda, BorderLayout.NORTH);
+        filtrosSuperior.add(panelEstado, BorderLayout.CENTER);
+        
+        panelFiltros.add(filtrosSuperior, BorderLayout.NORTH);
+        panelFiltros.add(panelBotones, BorderLayout.CENTER);
+        return panelFiltros;
+    }
+
+    /** La tabla de productos con su estado como etiqueta de color y los importes como moneda. */
+    private JPanel armarTabla() {
+        JPanel panelTabla = new JPanel(new BorderLayout());
+        
+        tableModel = new ModeloDeStock();
+        table = new JTable(tableModel);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.getTableHeader().setReorderingAllowed(false);
+        table.setAutoCreateRowSorter(true);
+        
+        // Columnas (los índices 0 a 10 se usan al leer el modelo en las estadísticas y en las
+        // exportaciones, y en getColumnClass: si se reordenan hay que ajustar todo junto).
+        tableModel.addColumn("ID");
+        tableModel.addColumn("Código");
+        tableModel.addColumn("Nombre");
+        tableModel.addColumn("Categoría");
+        tableModel.addColumn("Stock Actual");
+        tableModel.addColumn("Stock Mínimo");
+        tableModel.addColumn("Stock Máximo");
+        tableModel.addColumn("Precio Venta");
+        tableModel.addColumn("Valor Total");
+        tableModel.addColumn("Fecha Vencimiento");
+        tableModel.addColumn("Estado");
+        
+        // Render personalizado para estado: etiqueta de color según el texto del estado
+        table.getColumnModel().getColumn(10).setCellRenderer(Theme.badgeRenderer());
+
+        DefaultTableCellRenderer moneda = rendererDeMoneda();
+        table.getColumnModel().getColumn(7).setCellRenderer(moneda);
+        table.getColumnModel().getColumn(8).setCellRenderer(moneda);
+        
+        // Scroll para la tabla
+        JComponent scrollPane = Theme.tablaConEstadoVacio(table,
+            "No hay productos para mostrar",
+            "Probá cambiar o limpiar los filtros");
+        scrollPane.setPreferredSize(new Dimension(1150, 500));
+        
+        panelTabla.add(scrollPane, BorderLayout.CENTER);
+        return panelTabla;
+    }
+
+    /**
+     * Las columnas de dinero se muestran con Formato.moneda, el mismo formato del resto del
+     * sistema. Es sólo presentación: las exportaciones leen del modelo, que guarda el
+     * BigDecimal sin formatear.
+     */
+    private static DefaultTableCellRenderer rendererDeMoneda() {
+        return new DefaultTableCellRenderer() {
+            @Override
+            protected void setValue(Object value) {
+                setHorizontalAlignment(RIGHT);
+                setText(value instanceof BigDecimal
+                    ? Formato.moneda((BigDecimal) value) : "");
+            }
+        };
+    }
+
+    /** Modelo de la tabla de stock: solo lectura (ninguna celda se edita) y con el tipo real de cada columna. */
+    private static final class ModeloDeStock extends DefaultTableModel {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+        
+        /**
+         * Declara el tipo real de cada columna del modelo.
+         *
+         * El tipo declarado debe coincidir con el valor guardado: el ordenador de
+         * filas (RowSorter) lo usa para comparar, y con un tipo equivocado (por
+         * ejemplo String para un Integer) lanzaría ClassCastException al ordenar.
+         *
+         * La columna 9 (Vencimiento) guarda un String, por lo que ordena
+         * alfabéticamente; tiparla como fecha obligaría a adaptar las dos
+         * exportaciones, que leen del modelo y castean.
+         */
+        @Override
+        public Class<?> getColumnClass(int columnIndex) {
+            switch (columnIndex) {
+                case 0:                      // ID
+                case 4: case 5: case 6:      // Stock actual / mínimo / máximo
+                    return Integer.class;
+                case 7: case 8:              // Precio Venta / Valor Total
+                    return BigDecimal.class;
+                default:
+                    return String.class;
+            }
+        }
     }
 }

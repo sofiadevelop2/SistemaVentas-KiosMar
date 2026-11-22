@@ -69,61 +69,8 @@ public class ClienteDialog extends JDialog {
         pack();
         setLocationRelativeTo(parent);
     }
-    
-    /** Arma el formulario con sus campos, la nota sobre teléfono o email, y los botones. */
-    private void construirPantalla() {
-        setLayout(new BorderLayout());
-        JPanel pForm = new JPanel(new GridBagLayout());
-        GridBagConstraints ubicacion = new GridBagConstraints();
-        ubicacion.insets = new Insets(5, 5, 5, 5);
-        ubicacion.anchor = GridBagConstraints.WEST;
-        
-        // Campos
-        addField(pForm, "Nombre (*):", txtNombre = new JTextField(20), 0, 'N', ubicacion);
-        addField(pForm, "Apellido (*):", txtApellido = new JTextField(20), 1, 'A', ubicacion);
-        addField(pForm, "Documento (*):", txtDocumento = new JTextField(15), 2, 'D', ubicacion);
-        addField(pForm, "Teléfono (*):", txtTelefono = new JTextField(15), 3, 'T', ubicacion);
-        addField(pForm, "Email (*):", txtEmail = new JTextField(20), 4, 'E', ubicacion);
-        addField(pForm, "Dirección:", txtDireccion = new JTextField(20), 5, 'I', ubicacion);
 
-        JLabel nota = new JLabel("(*) Teléfono o Email: al menos uno es obligatorio");
-        nota.setForeground(Theme.TEXT_INACTIVE);
-        ubicacion.gridx = 0; ubicacion.gridy = 6; ubicacion.gridwidth = 2;
-        pForm.add(nota, ubicacion);
-        ubicacion.gridwidth = 1;
-
-        chkActivo = new JCheckBox("Activo");
-        chkActivo.setMnemonic(KeyEvent.VK_V);
-        ubicacion.gridx = 1; ubicacion.gridy = 7;
-        pForm.add(chkActivo, ubicacion);
-        
-        add(pForm, BorderLayout.CENTER);
-        
-        // Botones
-        JPanel pBot = new JPanel(new BorderLayout());
-        pBot.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        JButton btnGuardar = new JButton("Guardar");
-        btnGuardar.setMnemonic(KeyEvent.VK_G);
-        // "Limpiar Campos" en lugar de "Cancelar" (criterio común a los diálogos de
-        // Productos y Proveedores): para salir se usa la X de la ventana.
-        JButton btnLimpiar = new JButton("Limpiar Campos");
-        btnLimpiar.setMnemonic(KeyEvent.VK_L);
-
-        btnGuardar.addActionListener(e -> guardarCliente());
-        btnLimpiar.addActionListener(e -> limpiarCampos());
-        pBot.add(btnLimpiar, BorderLayout.WEST);
-        pBot.add(btnGuardar, BorderLayout.EAST);
-        
-        add(pBot, BorderLayout.SOUTH);
-
-        // Teclado: Enter guarda, el cursor arranca en Nombre, y los campos se revisan al salir de ellos.
-        Formularios.preparar(this, btnGuardar, txtNombre);
-        Formularios.validarAlSalir(txtNombre, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Nombre"));
-        Formularios.validarAlSalir(txtApellido, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Apellido"));
-        Formularios.validarAlSalir(txtDocumento, texto -> ValidationUtils.validarDni(texto, "Documento"));
-        Formularios.validarAlSalir(txtTelefono, texto -> { if (!texto.isEmpty()) ValidationUtils.validarTelefono(texto, "Teléfono"); });
-        Formularios.validarAlSalir(txtEmail, texto -> { if (!texto.isEmpty()) ValidationUtils.validarEmail(texto, "Email"); });
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
     /** Deja el formulario en blanco, listo para cargar otro cliente. */
     private void limpiarCampos() {
@@ -135,18 +82,6 @@ public class ClienteDialog extends JDialog {
         txtDireccion.setText("");
         chkActivo.setSelected(true);
         txtNombre.requestFocus();
-    }
-
-    /** Etiqueta asociada al campo (lector de pantalla + Alt+tecla) y nombre accesible sin el "(*):". */
-    private void addField(JPanel panel, String label, JTextField field, int y, char mnemonico, GridBagConstraints ubicacion) {
-        JLabel lbl = new JLabel(label);
-        lbl.setLabelFor(field);
-        lbl.setDisplayedMnemonic(mnemonico);
-        field.getAccessibleContext().setAccessibleName(label.replace("(*)", "").replace(":", "").trim());
-        ubicacion.gridx = 0; ubicacion.gridy = y;
-        panel.add(lbl, ubicacion);
-        ubicacion.gridx = 1;
-        panel.add(field, ubicacion);
     }
     
     /**
@@ -248,4 +183,73 @@ public class ClienteDialog extends JDialog {
     public boolean isConfirmed() { return confirmed; }
     /** @return el cliente con los datos del formulario (válidos solo si isConfirmed() es true). */
     public Cliente getCliente() { return cliente; }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    
+    /** Arma el formulario con sus campos, la nota sobre teléfono o email, y los botones. */
+    private void construirPantalla() {
+        setLayout(new BorderLayout());
+        JPanel pForm = new JPanel(new GridBagLayout());
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.anchor = GridBagConstraints.WEST;
+        
+        // Campos
+        addField(pForm, "Nombre (*):", txtNombre = new JTextField(20), 0, 'N', ubicacion);
+        addField(pForm, "Apellido (*):", txtApellido = new JTextField(20), 1, 'A', ubicacion);
+        addField(pForm, "Documento (*):", txtDocumento = new JTextField(15), 2, 'D', ubicacion);
+        addField(pForm, "Teléfono (*):", txtTelefono = new JTextField(15), 3, 'T', ubicacion);
+        addField(pForm, "Email (*):", txtEmail = new JTextField(20), 4, 'E', ubicacion);
+        addField(pForm, "Dirección:", txtDireccion = new JTextField(20), 5, 'I', ubicacion);
+
+        JLabel nota = new JLabel("(*) Teléfono o Email: al menos uno es obligatorio");
+        nota.setForeground(Theme.TEXT_INACTIVE);
+        ubicacion.gridx = 0; ubicacion.gridy = 6; ubicacion.gridwidth = 2;
+        pForm.add(nota, ubicacion);
+        ubicacion.gridwidth = 1;
+
+        chkActivo = new JCheckBox("Activo");
+        chkActivo.setMnemonic(KeyEvent.VK_V);
+        ubicacion.gridx = 1; ubicacion.gridy = 7;
+        pForm.add(chkActivo, ubicacion);
+        
+        add(pForm, BorderLayout.CENTER);
+        
+        // Botones
+        JPanel pBot = new JPanel(new BorderLayout());
+        pBot.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        JButton btnGuardar = new JButton("Guardar");
+        btnGuardar.setMnemonic(KeyEvent.VK_G);
+        // "Limpiar Campos" en lugar de "Cancelar" (criterio común a los diálogos de
+        // Productos y Proveedores): para salir se usa la X de la ventana.
+        JButton btnLimpiar = new JButton("Limpiar Campos");
+        btnLimpiar.setMnemonic(KeyEvent.VK_L);
+
+        btnGuardar.addActionListener(e -> guardarCliente());
+        btnLimpiar.addActionListener(e -> limpiarCampos());
+        pBot.add(btnLimpiar, BorderLayout.WEST);
+        pBot.add(btnGuardar, BorderLayout.EAST);
+        
+        add(pBot, BorderLayout.SOUTH);
+
+        // Teclado: Enter guarda, el cursor arranca en Nombre, y los campos se revisan al salir de ellos.
+        Formularios.preparar(this, btnGuardar, txtNombre);
+        Formularios.validarAlSalir(txtNombre, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Nombre"));
+        Formularios.validarAlSalir(txtApellido, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Apellido"));
+        Formularios.validarAlSalir(txtDocumento, texto -> ValidationUtils.validarDni(texto, "Documento"));
+        Formularios.validarAlSalir(txtTelefono, texto -> { if (!texto.isEmpty()) ValidationUtils.validarTelefono(texto, "Teléfono"); });
+        Formularios.validarAlSalir(txtEmail, texto -> { if (!texto.isEmpty()) ValidationUtils.validarEmail(texto, "Email"); });
+    }
+
+    /** Etiqueta asociada al campo (lector de pantalla + Alt+tecla) y nombre accesible sin el "(*):". */
+    private void addField(JPanel panel, String label, JTextField field, int y, char mnemonico, GridBagConstraints ubicacion) {
+        JLabel lbl = new JLabel(label);
+        lbl.setLabelFor(field);
+        lbl.setDisplayedMnemonic(mnemonico);
+        field.getAccessibleContext().setAccessibleName(label.replace("(*)", "").replace(":", "").trim());
+        ubicacion.gridx = 0; ubicacion.gridy = y;
+        panel.add(lbl, ubicacion);
+        ubicacion.gridx = 1;
+        panel.add(field, ubicacion);
+    }
 }

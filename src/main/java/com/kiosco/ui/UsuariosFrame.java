@@ -34,15 +34,14 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
         construir();
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
     @Override protected String textoNuevo() { return "Nuevo Usuario"; }
     @Override protected String entidadConArticulo() { return "el usuario"; }
     @Override protected String entidadPlural() { return "usuarios"; }
     @Override protected String aclaracionAlEliminar() {
         return "Solo se puede eliminar si no registró ninguna operación (ventas, compras, caja, stock, fiado o auditoría).";
     }
-
-    @Override protected String[] columnas() { return new String[]{"Usuario", "Rol", "Nombre", "Email", "Estado"}; }
-    @Override protected int columnaEstado() { return 4; }
 
     @Override
     protected List<Usuario> buscar(String texto, boolean mostrarInactivos) throws SQLException {
@@ -53,16 +52,6 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     @Override protected Integer id(Usuario usuario) { return usuario.getId(); }
     @Override protected String nombre(Usuario usuario) { return usuario.getUsername(); }
     @Override protected boolean estaActivo(Usuario usuario) { return usuario.isActivo(); }
-    @Override protected Object[] fila(Usuario usuario) {
-        return new Object[]{usuario.getUsername(), usuario.getRol().getNombre(),
-            usuario.getNombreCompleto(), usuario.getEmail(), usuario.isActivo()};
-    }
-
-    @Override
-    protected void configurarTabla(JTable tabla) {
-        int[] anchos = {0, 100, 100, 150, 150, 80}; // 0 = id oculto
-        for (int i = 1; i < anchos.length; i++) tabla.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
-    }
 
     /** "Reset Pass": contraseña temporal para el usuario elegido. */
     @Override
@@ -134,4 +123,19 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     }
 
     private Window ventana() { return SwingUtilities.getWindowAncestor(this); }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    @Override protected String[] columnas() { return new String[]{"Usuario", "Rol", "Nombre", "Email", "Estado"}; }
+    @Override protected int columnaEstado() { return 4; }
+    @Override protected Object[] fila(Usuario usuario) {
+        return new Object[]{usuario.getUsername(), usuario.getRol().getNombre(),
+            usuario.getNombreCompleto(), usuario.getEmail(), usuario.isActivo()};
+    }
+
+    @Override
+    protected void configurarTabla(JTable tabla) {
+        int[] anchos = {0, 100, 100, 150, 150, 80}; // 0 = id oculto
+        for (int i = 1; i < anchos.length; i++) tabla.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
+    }
 }

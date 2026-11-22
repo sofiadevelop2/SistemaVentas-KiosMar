@@ -100,6 +100,142 @@ public class MovimientoManualDialog extends JDialog {
         conectarEventos();
         configurarVentana();
     }
+
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    
+    /**
+     * Conecta los eventos: aceptar, cancelar, ir a Cuentas a Pagar (solo en egreso), Enter en los
+     * campos de texto, autocompletado de la descripción con el motivo y selección automática del monto.
+     */
+    private void conectarEventos() {
+        btnAceptar.addActionListener(this::aceptarMovimiento);
+        btnCancelar.addActionListener(this::cancelarMovimiento);
+
+        if (btnIrCuentasPagar != null) {
+            btnIrCuentasPagar.addActionListener(e -> {
+                Window w = getOwner();
+                dispose();   // se cierra primero: abrir la otra pantalla cierra la de atrás
+                if (w instanceof MainWindow) {
+                    ((MainWindow) w).abrirCuentasAPagar();
+                } else {
+                    Avisos.info(this, "Buscá Compras → Cuentas a Pagar en el menú.");
+                }
+            });
+        }
+        
+        // Enter key para aceptar
+        txtMonto.addActionListener(this::aceptarMovimiento);
+        txtDescripcion.addActionListener(this::aceptarMovimiento);
+        
+        // Al elegir un motivo, si la descripción está vacía se completa con ese motivo
+        // (después se puede editar). Si ya había texto escrito, no se pisa.
+        cmbMotivo.addActionListener(e -> {
+            if (txtDescripcion.getText().trim().isEmpty()) {
+                txtDescripcion.setText((String) cmbMotivo.getSelectedItem());
+            }
+        });
+        
+        // Seleccionar todo el texto al enfocar
+        txtMonto.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                SwingUtilities.invokeLater(() -> txtMonto.selectAll());
+            }
+        });
+    }
+    
+    /**
+     * Valida el formulario, pide confirmación y registra el movimiento.
+     *
+     * Pasos: 1) el monto no puede estar vacío ni ser un número inválido ni ser menor o igual a
+     * cero (estas validaciones de formato se hacen acá para avisar sin molestar al service);
+     * 2) si no hay descripción se usa el motivo; 3) se pide confirmación mostrando el monto;
+     * 4) se registra con CajaService y se cierra el diálogo marcándolo como aceptado.
+     *
+     * Errores: falta de permiso (SinPermisoException), falla de base de datos
+     * (SQLException) y reglas de negocio del service (IllegalStateException, por
+     * ejemplo caja cerrada) se muestran con un mensaje y el diálogo queda abierto para corregir.
+     * Un monto con más de 2 decimales o demasiado grande lo rechaza el service con
+     * IllegalArgumentException, que este método no captura.
+     */
+    private void aceptarMovimiento(ActionEvent e) {
+        try {
+            String montoStr = txtMonto.getText().trim();
+            
+            if (montoStr.isEmpty()) {
+                Avisos.error(this, "Debe ingresar el monto");
+                txtMonto.requestFocus();
+                return;
+            }
+            
+            BigDecimal monto;
+            try {
+                monto = Formato.parsearImporte(montoStr);
+            } catch (NumberFormatException ex) {
+                Avisos.error(this, "El monto ingresado no es válido");
+                txtMonto.requestFocus();
+                return;
+            }
+            
+            if (monto.compareTo(BigDecimal.ZERO) <= 0) {
+                Avisos.error(this, "El monto debe ser mayor a cero");
+                txtMonto.requestFocus();
+                return;
+            }
+            
+            String motivo = (String) cmbMotivo.getSelectedItem();
+            String descripcion = txtDescripcion.getText().trim();
+            
+            if (descripcion.isEmpty()) {
+                descripcion = motivo;
+            }
+            
+            // Confirmación antes de tocar la caja: evita registrar por error un monto mal tipeado.
+            String tipoOperacion = esIngreso ? "ingreso" : "egreso";
+            int option = JOptionPane.showConfirmDialog(
+                this,
+                "¿Confirma registrar el " + tipoOperacion + " de $" + Formato.numero(monto) + "?\n" +
+                "Motivo: " + motivo,
+                "Confirmar " + (esIngreso ? "Ingreso" : "Egreso"),
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE
+            );
+            
+            if (option == JOptionPane.YES_OPTION) {
+                // El service valida permiso, caja abierta y monto, y guarda el movimiento en el turno activo.
+                if (esIngreso) {
+                    cajaService.registrarIngreso(monto, descripcion, usuarioActual);
+                } else {
+                    cajaService.registrarEgreso(monto, descripcion, usuarioActual);
+                }
+                
+                Avisos.exito(this, (esIngreso ? "Ingreso" : "Egreso") + " registrado correctamente");
+                
+                aceptado = true;
+                dispose();
+            }
+            
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
+        } catch (SQLException ex) {
+            UiErrores.operacion(this, "registrar el movimiento de caja", ex);
+        } catch (IllegalStateException ex) {
+            Avisos.advertencia(this, ex.getMessage());
+        }
+    }
+    
+    /** Cierra el diálogo sin registrar nada. */
+    private void cancelarMovimiento(ActionEvent e) {
+        aceptado = false;
+        dispose();
+    }
+    
+    /** @return true si el movimiento se registró; false si se canceló o se cerró la ventana */
+    public boolean isAceptado() {
+        return aceptado;
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
     /**
      * Crea los campos y botones. Los motivos disponibles dependen del tipo de movimiento. El combo es
@@ -239,47 +375,6 @@ public class MovimientoManualDialog extends JDialog {
         return panelSur;
     }
     
-    /**
-     * Conecta los eventos: aceptar, cancelar, ir a Cuentas a Pagar (solo en egreso), Enter en los
-     * campos de texto, autocompletado de la descripción con el motivo y selección automática del monto.
-     */
-    private void conectarEventos() {
-        btnAceptar.addActionListener(this::aceptarMovimiento);
-        btnCancelar.addActionListener(this::cancelarMovimiento);
-
-        if (btnIrCuentasPagar != null) {
-            btnIrCuentasPagar.addActionListener(e -> {
-                Window w = getOwner();
-                dispose();   // se cierra primero: abrir la otra pantalla cierra la de atrás
-                if (w instanceof MainWindow) {
-                    ((MainWindow) w).abrirCuentasAPagar();
-                } else {
-                    Avisos.info(this, "Buscá Compras → Cuentas a Pagar en el menú.");
-                }
-            });
-        }
-        
-        // Enter key para aceptar
-        txtMonto.addActionListener(this::aceptarMovimiento);
-        txtDescripcion.addActionListener(this::aceptarMovimiento);
-        
-        // Al elegir un motivo, si la descripción está vacía se completa con ese motivo
-        // (después se puede editar). Si ya había texto escrito, no se pisa.
-        cmbMotivo.addActionListener(e -> {
-            if (txtDescripcion.getText().trim().isEmpty()) {
-                txtDescripcion.setText((String) cmbMotivo.getSelectedItem());
-            }
-        });
-        
-        // Seleccionar todo el texto al enfocar
-        txtMonto.addFocusListener(new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent e) {
-                SwingUtilities.invokeLater(() -> txtMonto.selectAll());
-            }
-        });
-    }
-    
     /** Ajustes finales de la ventana: tamaño, posición, cierre y color del botón de aceptar. */
     private void configurarVentana() {
         // pack() calcula el alto según el caso: el "Egreso" tiene una fila extra
@@ -300,96 +395,5 @@ public class MovimientoManualDialog extends JDialog {
         }
         btnCancelar.setBorderPainted(false);
         btnCancelar.setFocusPainted(false);
-    }
-    
-    /**
-     * Valida el formulario, pide confirmación y registra el movimiento.
-     *
-     * Pasos: 1) el monto no puede estar vacío ni ser un número inválido ni ser menor o igual a
-     * cero (estas validaciones de formato se hacen acá para avisar sin molestar al service);
-     * 2) si no hay descripción se usa el motivo; 3) se pide confirmación mostrando el monto;
-     * 4) se registra con CajaService y se cierra el diálogo marcándolo como aceptado.
-     *
-     * Errores: falta de permiso (SinPermisoException), falla de base de datos
-     * (SQLException) y reglas de negocio del service (IllegalStateException, por
-     * ejemplo caja cerrada) se muestran con un mensaje y el diálogo queda abierto para corregir.
-     * Un monto con más de 2 decimales o demasiado grande lo rechaza el service con
-     * IllegalArgumentException, que este método no captura.
-     */
-    private void aceptarMovimiento(ActionEvent e) {
-        try {
-            String montoStr = txtMonto.getText().trim();
-            
-            if (montoStr.isEmpty()) {
-                Avisos.error(this, "Debe ingresar el monto");
-                txtMonto.requestFocus();
-                return;
-            }
-            
-            BigDecimal monto;
-            try {
-                monto = Formato.parsearImporte(montoStr);
-            } catch (NumberFormatException ex) {
-                Avisos.error(this, "El monto ingresado no es válido");
-                txtMonto.requestFocus();
-                return;
-            }
-            
-            if (monto.compareTo(BigDecimal.ZERO) <= 0) {
-                Avisos.error(this, "El monto debe ser mayor a cero");
-                txtMonto.requestFocus();
-                return;
-            }
-            
-            String motivo = (String) cmbMotivo.getSelectedItem();
-            String descripcion = txtDescripcion.getText().trim();
-            
-            if (descripcion.isEmpty()) {
-                descripcion = motivo;
-            }
-            
-            // Confirmación antes de tocar la caja: evita registrar por error un monto mal tipeado.
-            String tipoOperacion = esIngreso ? "ingreso" : "egreso";
-            int option = JOptionPane.showConfirmDialog(
-                this,
-                "¿Confirma registrar el " + tipoOperacion + " de $" + Formato.numero(monto) + "?\n" +
-                "Motivo: " + motivo,
-                "Confirmar " + (esIngreso ? "Ingreso" : "Egreso"),
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.QUESTION_MESSAGE
-            );
-            
-            if (option == JOptionPane.YES_OPTION) {
-                // El service valida permiso, caja abierta y monto, y guarda el movimiento en el turno activo.
-                if (esIngreso) {
-                    cajaService.registrarIngreso(monto, descripcion, usuarioActual);
-                } else {
-                    cajaService.registrarEgreso(monto, descripcion, usuarioActual);
-                }
-                
-                Avisos.exito(this, (esIngreso ? "Ingreso" : "Egreso") + " registrado correctamente");
-                
-                aceptado = true;
-                dispose();
-            }
-            
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
-        } catch (SQLException ex) {
-            UiErrores.operacion(this, "registrar el movimiento de caja", ex);
-        } catch (IllegalStateException ex) {
-            Avisos.advertencia(this, ex.getMessage());
-        }
-    }
-    
-    /** Cierra el diálogo sin registrar nada. */
-    private void cancelarMovimiento(ActionEvent e) {
-        aceptado = false;
-        dispose();
-    }
-    
-    /** @return true si el movimiento se registró; false si se canceló o se cerró la ventana */
-    public boolean isAceptado() {
-        return aceptado;
     }
 }

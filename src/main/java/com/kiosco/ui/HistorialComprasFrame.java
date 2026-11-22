@@ -111,148 +111,7 @@ public class HistorialComprasFrame extends JInternalFrame {
         cargarDatos();
     }
 
-    /**
-     * Crea los filtros, los botones y la tabla (con colores según el estado de cada fila).
-     * La tabla no es editable: el historial solo se consulta.
-     */
-    private void construirPantalla() {
-        crearControles();
-        crearTabla();
-    }
-
-    /** Búsqueda, rango de fechas, filtro de estado y botones. */
-    private void crearControles() {
-        txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
-        txtBusquedaGeneral.setToolTipText("Buscar por ID, Proveedor, Factura, etc.");
-
-        txtDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
-        txtHasta = Theme.dateSpinner(LocalDate.now());
-
-        btnBuscar = new JButton("Buscar");
-        btnAnular = new JButton("Anular Compra");
-        Theme.destructive(btnAnular); // no se deshace: mismo estilo que Eliminar
-        btnAnular.setToolTipText("Revierte el stock que ingresó con esta compra");
-        // Anular una compra es solo del Administrador: sin el permiso, el botón no aparece (R2-06).
-        btnAnular.setVisible(new UsuarioService()
-            .tienePermiso(usuarioActual, Permisos.COMPRAS_ANULAR));
-        btnLimpiar = new JButton("Limpiar");
-        btnVerDetalle = new JButton("Ver Detalle");
-        // Un solo estado por compra (Compra.getEstadoPago): si se le debe algo al proveedor o si
-        // se anuló. "Recibida" no se muestra: toda compra se registra recibida, no distingue nada.
-        cmbEstadoFiltro = new JComboBox<>(new String[]{
-            "Todos", Compra.PAGO_PAGADA, Compra.PAGO_PARCIAL, Compra.PAGO_SIN_PAGOS, Compra.PAGO_CANCELADA});
-    }
-
-    /** Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por FilaCompraRenderer. */
-    private void crearTabla() {
-        // Configuración de la tabla.
-        tableModel = new DefaultTableModel() {
-            @Override
-            public boolean isCellEditable(int row, int column) { return false; }
-        };
-        tableModel.addColumn("ID");
-        tableModel.addColumn("Fecha");
-        tableModel.addColumn("Proveedor");
-        tableModel.addColumn("Factura");
-        tableModel.addColumn("Forma Pago");
-        tableModel.addColumn("Total");
-        tableModel.addColumn("Saldo Pend.");
-        tableModel.addColumn("Estado");   // Pagada / Pago parcial / Sin pagos / Cancelada
-
-        tbl = new JTable(tableModel);
-        tbl.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        // Oculta la columna ID (sigue accesible en el modelo).
-        TableColumn colIdCompra = tbl.getColumnModel().getColumn(0);
-        colIdCompra.setMinWidth(0); colIdCompra.setMaxWidth(0); colIdCompra.setPreferredWidth(0); colIdCompra.setWidth(0);
-        tbl.setDefaultRenderer(Object.class, new FilaCompraRenderer());
-    }
-
-    /**
-     * Color del estado de pago de una compra (único lugar): lo usan esta tabla y el historial
-     * de un proveedor.
-     */
-    static Color colorDeEstado(String estado) {
-        switch (estado) {
-            case Compra.PAGO_PAGADA:    return Theme.TEXT_OK;
-            case Compra.PAGO_PARCIAL:   return Theme.BADGE_WARNING_TEXT;
-            case Compra.PAGO_SIN_PAGOS: return Theme.TEXT_DANGER;
-            default:                    return Theme.TEXT_INACTIVE; // Cancelada
-        }
-    }
-
-    /**
-     * Renderer de filas (el "pintor" de cada celda). Todas las filas en blanco: lo que distingue
-     * a cada compra es su Estado, con su color (verde, ámbar, rojo o gris). El saldo
-     * pendiente mayor a cero va en rojo. Una cancelada va toda en gris: ya no cuenta.
-     * No pinta las filas seleccionadas, para no tapar el color de selección.
-     * convertRowIndexToModel traduce la fila de la vista a la del modelo (por si se reordena).
-     */
-    private class FilaCompraRenderer extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasF, int row, int col) {
-            Component componente = super.getTableCellRendererComponent(table, value, isSel, hasF, row, col);
-            // Importes como moneda y a la derecha ("$236.257,00", no "236257.00").
-            if (value instanceof BigDecimal) {
-                setText(Formato.moneda((BigDecimal) value));
-                setHorizontalAlignment(SwingConstants.RIGHT);
-            } else {
-                setHorizontalAlignment(SwingConstants.LEFT);
-            }
-            int filaModelo = table.convertRowIndexToModel(row);
-            String estado = String.valueOf(tableModel.getValueAt(filaModelo, COL_ESTADO));
-            int colModelo = table.convertColumnIndexToModel(col);
-            if (!isSel) {
-                componente.setBackground(Theme.ROW_BACKGROUND);
-                if (Compra.PAGO_CANCELADA.equals(estado)) {
-                    componente.setForeground(Theme.TEXT_INACTIVE);
-                } else if (colModelo == COL_ESTADO) {
-                    componente.setForeground(colorDeEstado(estado));
-                } else if (colModelo == COL_SALDO && value instanceof BigDecimal
-                        && ((BigDecimal) value).signum() > 0) {
-                    componente.setForeground(Theme.TEXT_DANGER);
-                } else {
-                    componente.setForeground(Theme.TEXT_PRIMARY);
-                }
-            }
-            return componente;
-        }
-    }
-
-    /**
-     * Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones sobre la compra
-     * elegida; el resto es la tabla.
-     */
-    private void ubicarComponentes() {
-        setLayout(new BorderLayout());
-
-        // Fechas, estado y Buscar/Limpiar aplican todo junto.
-        JPanel pFiltros = FilaDeControles.panel();
-        pFiltros.add(new JLabel("Buscar:"));
-        pFiltros.add(txtBusquedaGeneral);
-        pFiltros.add(new JLabel("Desde:"));
-        pFiltros.add(txtDesde);
-        pFiltros.add(new JLabel("Hasta:"));
-        pFiltros.add(txtHasta);
-        pFiltros.add(btnBuscar);
-        pFiltros.add(btnLimpiar);
-
-        // Segundo renglón: el filtro Estado (que filtra esta tabla) seguido de Ver Detalle y Anular.
-        JPanel pAcciones = FilaDeControles.panel();
-        pAcciones.add(new JLabel("Estado:"));
-        pAcciones.add(cmbEstadoFiltro);
-        pAcciones.add(Box.createHorizontalStrut(10));
-        pAcciones.add(btnVerDetalle);
-        pAcciones.add(btnAnular);
-
-        JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(pFiltros, BorderLayout.NORTH);
-        arriba.add(pAcciones, BorderLayout.CENTER);
-
-        add(arriba, BorderLayout.NORTH);
-        add(Theme.tablaConEstadoVacio(tbl,
-            "No hay compras en este período",
-            "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /** Conecta botones, el combo de estado y el doble clic en una fila (abre el detalle). */
     private void conectarEventos() {
@@ -463,6 +322,151 @@ private void cargarDatos() {
                 compra.getSaldoPendienteOCero(),
                 compra.getEstadoPago()
             });
+        }
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /**
+     * Crea los filtros, los botones y la tabla (con colores según el estado de cada fila).
+     * La tabla no es editable: el historial solo se consulta.
+     */
+    private void construirPantalla() {
+        crearControles();
+        crearTabla();
+    }
+
+    /** Búsqueda, rango de fechas, filtro de estado y botones. */
+    private void crearControles() {
+        txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
+        txtBusquedaGeneral.setToolTipText("Buscar por ID, Proveedor, Factura, etc.");
+
+        txtDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
+        txtHasta = Theme.dateSpinner(LocalDate.now());
+
+        btnBuscar = new JButton("Buscar");
+        btnAnular = new JButton("Anular Compra");
+        Theme.destructive(btnAnular); // no se deshace: mismo estilo que Eliminar
+        btnAnular.setToolTipText("Revierte el stock que ingresó con esta compra");
+        // Anular una compra es solo del Administrador: sin el permiso, el botón no aparece (R2-06).
+        btnAnular.setVisible(new UsuarioService()
+            .tienePermiso(usuarioActual, Permisos.COMPRAS_ANULAR));
+        btnLimpiar = new JButton("Limpiar");
+        btnVerDetalle = new JButton("Ver Detalle");
+        // Un solo estado por compra (Compra.getEstadoPago): si se le debe algo al proveedor o si
+        // se anuló. "Recibida" no se muestra: toda compra se registra recibida, no distingue nada.
+        cmbEstadoFiltro = new JComboBox<>(new String[]{
+            "Todos", Compra.PAGO_PAGADA, Compra.PAGO_PARCIAL, Compra.PAGO_SIN_PAGOS, Compra.PAGO_CANCELADA});
+    }
+
+    /** Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por FilaCompraRenderer. */
+    private void crearTabla() {
+        // Configuración de la tabla.
+        tableModel = new DefaultTableModel() {
+            @Override
+            public boolean isCellEditable(int row, int column) { return false; }
+        };
+        tableModel.addColumn("ID");
+        tableModel.addColumn("Fecha");
+        tableModel.addColumn("Proveedor");
+        tableModel.addColumn("Factura");
+        tableModel.addColumn("Forma Pago");
+        tableModel.addColumn("Total");
+        tableModel.addColumn("Saldo Pend.");
+        tableModel.addColumn("Estado");   // Pagada / Pago parcial / Sin pagos / Cancelada
+
+        tbl = new JTable(tableModel);
+        tbl.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        // Oculta la columna ID (sigue accesible en el modelo).
+        TableColumn colIdCompra = tbl.getColumnModel().getColumn(0);
+        colIdCompra.setMinWidth(0); colIdCompra.setMaxWidth(0); colIdCompra.setPreferredWidth(0); colIdCompra.setWidth(0);
+        tbl.setDefaultRenderer(Object.class, new FilaCompraRenderer());
+    }
+
+    /**
+     * Color del estado de pago de una compra (único lugar): lo usan esta tabla y el historial
+     * de un proveedor.
+     */
+    static Color colorDeEstado(String estado) {
+        switch (estado) {
+            case Compra.PAGO_PAGADA:    return Theme.TEXT_OK;
+            case Compra.PAGO_PARCIAL:   return Theme.BADGE_WARNING_TEXT;
+            case Compra.PAGO_SIN_PAGOS: return Theme.TEXT_DANGER;
+            default:                    return Theme.TEXT_INACTIVE; // Cancelada
+        }
+    }
+
+    /**
+     * Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones sobre la compra
+     * elegida; el resto es la tabla.
+     */
+    private void ubicarComponentes() {
+        setLayout(new BorderLayout());
+
+        // Fechas, estado y Buscar/Limpiar aplican todo junto.
+        JPanel pFiltros = FilaDeControles.panel();
+        pFiltros.add(new JLabel("Buscar:"));
+        pFiltros.add(txtBusquedaGeneral);
+        pFiltros.add(new JLabel("Desde:"));
+        pFiltros.add(txtDesde);
+        pFiltros.add(new JLabel("Hasta:"));
+        pFiltros.add(txtHasta);
+        pFiltros.add(btnBuscar);
+        pFiltros.add(btnLimpiar);
+
+        // Segundo renglón: el filtro Estado (que filtra esta tabla) seguido de Ver Detalle y Anular.
+        JPanel pAcciones = FilaDeControles.panel();
+        pAcciones.add(new JLabel("Estado:"));
+        pAcciones.add(cmbEstadoFiltro);
+        pAcciones.add(Box.createHorizontalStrut(10));
+        pAcciones.add(btnVerDetalle);
+        pAcciones.add(btnAnular);
+
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(pFiltros, BorderLayout.NORTH);
+        arriba.add(pAcciones, BorderLayout.CENTER);
+
+        add(arriba, BorderLayout.NORTH);
+        add(Theme.tablaConEstadoVacio(tbl,
+            "No hay compras en este período",
+            "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
+    }
+
+    /**
+     * Renderer de filas (el "pintor" de cada celda). Todas las filas en blanco: lo que distingue
+     * a cada compra es su Estado, con su color (verde, ámbar, rojo o gris). El saldo
+     * pendiente mayor a cero va en rojo. Una cancelada va toda en gris: ya no cuenta.
+     * No pinta las filas seleccionadas, para no tapar el color de selección.
+     * convertRowIndexToModel traduce la fila de la vista a la del modelo (por si se reordena).
+     */
+    private class FilaCompraRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasF, int row, int col) {
+            Component componente = super.getTableCellRendererComponent(table, value, isSel, hasF, row, col);
+            // Importes como moneda y a la derecha ("$236.257,00", no "236257.00").
+            if (value instanceof BigDecimal) {
+                setText(Formato.moneda((BigDecimal) value));
+                setHorizontalAlignment(SwingConstants.RIGHT);
+            } else {
+                setHorizontalAlignment(SwingConstants.LEFT);
+            }
+            int filaModelo = table.convertRowIndexToModel(row);
+            String estado = String.valueOf(tableModel.getValueAt(filaModelo, COL_ESTADO));
+            int colModelo = table.convertColumnIndexToModel(col);
+            if (!isSel) {
+                componente.setBackground(Theme.ROW_BACKGROUND);
+                if (Compra.PAGO_CANCELADA.equals(estado)) {
+                    componente.setForeground(Theme.TEXT_INACTIVE);
+                } else if (colModelo == COL_ESTADO) {
+                    componente.setForeground(colorDeEstado(estado));
+                } else if (colModelo == COL_SALDO && value instanceof BigDecimal
+                        && ((BigDecimal) value).signum() > 0) {
+                    componente.setForeground(Theme.TEXT_DANGER);
+                } else {
+                    componente.setForeground(Theme.TEXT_PRIMARY);
+                }
+            }
+            return componente;
         }
     }
 }

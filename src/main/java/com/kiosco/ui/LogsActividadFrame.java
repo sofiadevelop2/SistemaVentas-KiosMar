@@ -115,6 +115,194 @@ public class LogsActividadFrame extends JInternalFrame {
         cargarDatos();
         actualizarBotones();
     }
+
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
+    /** Buscar, limpiar y cambiar un filtro recargan los datos; Enter en el texto también busca. */
+    private void conectarEventos() {
+        btnBuscar.addActionListener(this::buscarRegistros);
+        btnLimpiar.addActionListener(this::limpiarFiltros);
+        cmbAccionFiltro.addActionListener(this::alCambiarFiltroDeAccion);
+        cmbUsuarioFiltro.addActionListener(this::alCambiarFiltroDeUsuario);
+        
+        // Enter en el campo de texto también busca.
+        txtBuscar.addActionListener(this::buscarRegistros);
+    }
+
+    /** Recarga la tabla con el texto actual del campo de búsqueda y los filtros vigentes. */
+    private void cargarDatos() {
+        cargarDatos(txtBuscar.getText());
+    }
+    
+    /**
+     * Consulta los registros del rango de fechas (con los filtros de acción y
+     * usuario aplicados en la consulta) y luego filtra en memoria por el texto
+     * libre. Avisa cuando el resultado llegó al tope de registros.
+     *
+     * Pasos: 1) leer filtros y fechas de la pantalla; 2) pedir los registros al service
+     * (que verifica el permiso AUDITORIA_VER); 3) descartar los que no contienen el texto
+     * buscado; 4) cargar cada fila con su frase legible; 5) actualizar el contador y el aviso de tope.
+     *
+     * Errores: un rango inválido (hasta anterior a desde) se informa como
+     * advertencia de validación; un fallo de base de datos o la falta de permiso se informan con
+     * los mensajes estándar de UiErrores.
+     *
+     * @param filtro texto libre (puede ser null o vacío, y no distingue mayúsculas)
+     */
+    private void cargarDatos(String filtro) {
+        try {
+            tableModel.setRowCount(0);
+
+            String accionFiltro = (String) cmbAccionFiltro.getSelectedItem();
+            Usuario usuarioFiltro = (Usuario) cmbUsuarioFiltro.getSelectedItem();
+            String texto = (filtro != null) ? filtro.trim().toLowerCase() : "";
+
+            LocalDate desde = Theme.spinnerDate(spnDesde);
+            LocalDate hasta = Theme.spinnerDate(spnHasta);
+
+            // Acción y usuario se filtran en la consulta (query), no en el bucle: si se
+            // filtraran después del tope de filas, "buscar por acción" significaría
+            // buscar solo entre los últimos MAX_LOGS registros y no en todo el rango.
+            // El texto libre sí se filtra en memoria, porque no se puede indexar de forma simple.
+            List<Auditoria> auditorias = auditoriaService.buscar(
+                desde, hasta, accionFiltro,
+                usuarioFiltro != null ? usuarioFiltro.getId() : null,
+                usuarioActual);
+
+            for (Auditoria auditoria : auditorias) {
+                String nombreUsuario = (auditoria.getUsuario() != null)
+                    ? auditoria.getUsuario().getNombreCompleto() : "(desconocido)";
+
+                // Búsqueda de texto libre. Se mira el texto crudo del service (valores_nuevos, que es
+                // lo que se ve en la columna Datos), la tabla, el código de acción, el usuario y la IP.
+                // Ojo: la frase de la columna Detalle se arma a partir de la acción, por lo que se
+                // encuentra buscando por esos mismos datos y no por las palabras de la frase.
+                if (!texto.isEmpty()) {
+                    boolean match =
+                        contiene(auditoria.getValoresNuevos(), texto) ||
+                        contiene(auditoria.getTablaAfectada(), texto) ||
+                        contiene(auditoria.getAccion(), texto) ||
+                        contiene(nombreUsuario, texto) ||
+                        contiene(auditoria.getIpAddress(), texto);
+                    if (!match) continue;
+                }
+
+                Object[] row = {
+                    auditoria.getId(),
+                    nombreUsuario,
+                    auditoria.getAccion(),
+                    auditoria.getTablaAfectada(),
+                    descripcionLegible(auditoria),
+                    auditoria.getValoresNuevos(),
+                    auditoria.getIpAddress(),
+                    auditoria.getFechaAccion()   // LocalDateTime: lo formatea el renderer
+                };
+                tableModel.addRow(row);
+            }
+
+        } catch (IllegalArgumentException ex) {
+            // Rango inválido ('hasta' anterior a 'desde'): es una corrección del usuario, no una falla del sistema.
+            Avisos.advertencia(this, ex.getMessage());
+        } catch (SQLException ex) {
+            UiErrores.carga(this, "los logs de actividad", ex);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
+        }
+    }
+
+    /**
+     * Indica si campo contiene textoLower, sin distinguir mayúsculas.
+     * Tolera null (devuelve false). textoLower ya debe venir en minúsculas.
+     */
+    private static boolean contiene(String campo, String textoLower) {
+        return campo != null && campo.toLowerCase().contains(textoLower);
+    }
+    
+    /** Deja habilitados los botones Buscar y Limpiar (no dependen de ninguna selección). */
+    private void actualizarBotones() {
+        btnBuscar.setEnabled(true);
+        btnLimpiar.setEnabled(true);
+    }
+    
+    /** Evento del botón Buscar (y de Enter en el campo de texto): recarga los datos. */
+    private void buscarRegistros(ActionEvent e) {
+        cargarDatos();
+    }
+    
+    /** Evento del botón Limpiar: borra texto y filtros, vuelve al rango por defecto y recarga. */
+    private void limpiarFiltros(ActionEvent e) {
+        txtBuscar.setText("");
+        cmbAccionFiltro.setSelectedItem(null);
+        cmbUsuarioFiltro.setSelectedItem(null);
+        // Vuelve al rango por defecto (el último mes), igual que HistorialVentasFrame.
+        spnDesde.setValue(Date.from(LocalDate.now().minusMonths(1)
+            .atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        spnHasta.setValue(new Date());
+        cargarDatos();
+    }
+    
+    /** Evento del combo de acción: recarga con el nuevo filtro. */
+    private void alCambiarFiltroDeAccion(ActionEvent e) {
+        cargarDatos();
+    }
+    
+    /** Evento del combo de usuario: recarga con el nuevo filtro. */
+    private void alCambiarFiltroDeUsuario(ActionEvent e) {
+        cargarDatos();
+    }
+    
+    /**
+     * Traduce los códigos genéricos INSERT/UPDATE/DELETE a Alta/Modificación/Baja para mostrarlos en
+     * el combo y en la columna Acción; cualquier otra acción se muestra tal cual. Es solo
+     * presentación: el valor que se filtra y se guarda sigue siendo el código original.
+     */
+    private static String accionAmigable(String raw) {
+        if (raw == null) return "";
+        switch (raw) {
+            case "INSERT": return "Alta";
+            case "UPDATE": return "Modificación";
+            case "DELETE": return "Baja";
+            // Códigos con abreviaturas o en inglés: se les pone un nombre claro.
+            case "CC_PAGO": return "Cobro de fiado";
+            case "UPDATE_LIMITE_CC": return "Límite de fiado";
+            case "ELIMINAR_CC": return "Eliminar cuenta de fiado";
+            case "UPDATE_MASIVO": return "Actualización masiva de precios";
+            case "DEVOLUCION_ITEM": return "Devolución de ítem";
+            case "ERROR_TICKET": return "Error al imprimir ticket";
+            case "CAMBIO_PASSWORD_PROPIA": return "Cambio de su contraseña";
+            case "RESET_PASSWORD": return "Blanqueo de contraseña";
+            case "RESET_PASSWORD_EMERGENCIA": return "Blanqueo de contraseña (emergencia)";
+            case "INICIO_SESION": return "Inicio de sesión";
+            case "CIERRE_SESION": return "Cierre de sesión";
+            case "ACCESO_DENEGADO": return "Intento sin permiso";
+            case "APERTURA_CAJA_NOTAS": return "Notas de apertura de caja";
+            case "EXPORTAR_REPORTE_STOCK_CSV": return "Exportar stock (CSV)";
+            case "EXPORTAR_REPORTE_STOCK_TXT": return "Exportar stock (TXT)";
+            case "EXPORTAR_REPORTE_CSV": return "Exportar reporte (CSV)";
+            // El resto, legible: sin guiones bajos y con mayúscula inicial ("REGISTRAR_COMPRA" -> "Registrar compra").
+            default: return Theme.textoDeEstado(raw.replace('_', ' '));
+        }
+    }
+
+    /**
+     * Arma una frase legible de lo ocurrido (por ejemplo, "Juan editó al cliente"),
+     * a partir del usuario y del código de la acción. Sirve para reconstruir
+     * rápidamente quién hizo qué sin interpretar códigos como "EDITAR_CLIENTE".
+     *
+     * El código original se conserva en la columna "Acción" (que es la que se
+     * usa para filtrar).
+     *
+     * @param registro registro de auditoría; si es null devuelve texto vacío
+     * @return "quién" + "verbo de la acción", por ejemplo "Ana Pérez abrió la caja"
+     */
+    private static String descripcionLegible(Auditoria registro) {
+        if (registro == null) return "";
+        String quien = (registro.getUsuario() != null && registro.getUsuario().getNombreCompleto() != null)
+            ? registro.getUsuario().getNombreCompleto() : "(usuario desconocido)";
+        return quien + " " + AccionAuditoria.fraseDe(registro.getAccion(), registro.getTablaAfectada());
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
     /**
      * Arma toda la interfaz: búsqueda, filtros, tabla con orden y renderer, totales y eventos.
@@ -303,190 +491,6 @@ public class LogsActividadFrame extends JInternalFrame {
             "Probá ampliar el rango de fechas o limpiar los filtros");
         scrollPane.setPreferredSize(new Dimension(1150, 450));
         return scrollPane;
-    }
-
-    /** Buscar, limpiar y cambiar un filtro recargan los datos; Enter en el texto también busca. */
-    private void conectarEventos() {
-        btnBuscar.addActionListener(this::buscarRegistros);
-        btnLimpiar.addActionListener(this::limpiarFiltros);
-        cmbAccionFiltro.addActionListener(this::alCambiarFiltroDeAccion);
-        cmbUsuarioFiltro.addActionListener(this::alCambiarFiltroDeUsuario);
-        
-        // Enter en el campo de texto también busca.
-        txtBuscar.addActionListener(this::buscarRegistros);
-    }
-
-    /** Recarga la tabla con el texto actual del campo de búsqueda y los filtros vigentes. */
-    private void cargarDatos() {
-        cargarDatos(txtBuscar.getText());
-    }
-    
-    /**
-     * Consulta los registros del rango de fechas (con los filtros de acción y
-     * usuario aplicados en la consulta) y luego filtra en memoria por el texto
-     * libre. Avisa cuando el resultado llegó al tope de registros.
-     *
-     * Pasos: 1) leer filtros y fechas de la pantalla; 2) pedir los registros al service
-     * (que verifica el permiso AUDITORIA_VER); 3) descartar los que no contienen el texto
-     * buscado; 4) cargar cada fila con su frase legible; 5) actualizar el contador y el aviso de tope.
-     *
-     * Errores: un rango inválido (hasta anterior a desde) se informa como
-     * advertencia de validación; un fallo de base de datos o la falta de permiso se informan con
-     * los mensajes estándar de UiErrores.
-     *
-     * @param filtro texto libre (puede ser null o vacío, y no distingue mayúsculas)
-     */
-    private void cargarDatos(String filtro) {
-        try {
-            tableModel.setRowCount(0);
-
-            String accionFiltro = (String) cmbAccionFiltro.getSelectedItem();
-            Usuario usuarioFiltro = (Usuario) cmbUsuarioFiltro.getSelectedItem();
-            String texto = (filtro != null) ? filtro.trim().toLowerCase() : "";
-
-            LocalDate desde = Theme.spinnerDate(spnDesde);
-            LocalDate hasta = Theme.spinnerDate(spnHasta);
-
-            // Acción y usuario se filtran en la consulta (query), no en el bucle: si se
-            // filtraran después del tope de filas, "buscar por acción" significaría
-            // buscar solo entre los últimos MAX_LOGS registros y no en todo el rango.
-            // El texto libre sí se filtra en memoria, porque no se puede indexar de forma simple.
-            List<Auditoria> auditorias = auditoriaService.buscar(
-                desde, hasta, accionFiltro,
-                usuarioFiltro != null ? usuarioFiltro.getId() : null,
-                usuarioActual);
-
-            for (Auditoria auditoria : auditorias) {
-                String nombreUsuario = (auditoria.getUsuario() != null)
-                    ? auditoria.getUsuario().getNombreCompleto() : "(desconocido)";
-
-                // Búsqueda de texto libre. Se mira el texto crudo del service (valores_nuevos, que es
-                // lo que se ve en la columna Datos), la tabla, el código de acción, el usuario y la IP.
-                // Ojo: la frase de la columna Detalle se arma a partir de la acción, por lo que se
-                // encuentra buscando por esos mismos datos y no por las palabras de la frase.
-                if (!texto.isEmpty()) {
-                    boolean match =
-                        contiene(auditoria.getValoresNuevos(), texto) ||
-                        contiene(auditoria.getTablaAfectada(), texto) ||
-                        contiene(auditoria.getAccion(), texto) ||
-                        contiene(nombreUsuario, texto) ||
-                        contiene(auditoria.getIpAddress(), texto);
-                    if (!match) continue;
-                }
-
-                Object[] row = {
-                    auditoria.getId(),
-                    nombreUsuario,
-                    auditoria.getAccion(),
-                    auditoria.getTablaAfectada(),
-                    descripcionLegible(auditoria),
-                    auditoria.getValoresNuevos(),
-                    auditoria.getIpAddress(),
-                    auditoria.getFechaAccion()   // LocalDateTime: lo formatea el renderer
-                };
-                tableModel.addRow(row);
-            }
-
-        } catch (IllegalArgumentException ex) {
-            // Rango inválido ('hasta' anterior a 'desde'): es una corrección del usuario, no una falla del sistema.
-            Avisos.advertencia(this, ex.getMessage());
-        } catch (SQLException ex) {
-            UiErrores.carga(this, "los logs de actividad", ex);
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
-        }
-    }
-
-    /**
-     * Indica si campo contiene textoLower, sin distinguir mayúsculas.
-     * Tolera null (devuelve false). textoLower ya debe venir en minúsculas.
-     */
-    private static boolean contiene(String campo, String textoLower) {
-        return campo != null && campo.toLowerCase().contains(textoLower);
-    }
-    
-    /** Deja habilitados los botones Buscar y Limpiar (no dependen de ninguna selección). */
-    private void actualizarBotones() {
-        btnBuscar.setEnabled(true);
-        btnLimpiar.setEnabled(true);
-    }
-    
-    /** Evento del botón Buscar (y de Enter en el campo de texto): recarga los datos. */
-    private void buscarRegistros(ActionEvent e) {
-        cargarDatos();
-    }
-    
-    /** Evento del botón Limpiar: borra texto y filtros, vuelve al rango por defecto y recarga. */
-    private void limpiarFiltros(ActionEvent e) {
-        txtBuscar.setText("");
-        cmbAccionFiltro.setSelectedItem(null);
-        cmbUsuarioFiltro.setSelectedItem(null);
-        // Vuelve al rango por defecto (el último mes), igual que HistorialVentasFrame.
-        spnDesde.setValue(Date.from(LocalDate.now().minusMonths(1)
-            .atStartOfDay(ZoneId.systemDefault()).toInstant()));
-        spnHasta.setValue(new Date());
-        cargarDatos();
-    }
-    
-    /** Evento del combo de acción: recarga con el nuevo filtro. */
-    private void alCambiarFiltroDeAccion(ActionEvent e) {
-        cargarDatos();
-    }
-    
-    /** Evento del combo de usuario: recarga con el nuevo filtro. */
-    private void alCambiarFiltroDeUsuario(ActionEvent e) {
-        cargarDatos();
-    }
-    
-    /**
-     * Traduce los códigos genéricos INSERT/UPDATE/DELETE a Alta/Modificación/Baja para mostrarlos en
-     * el combo y en la columna Acción; cualquier otra acción se muestra tal cual. Es solo
-     * presentación: el valor que se filtra y se guarda sigue siendo el código original.
-     */
-    private static String accionAmigable(String raw) {
-        if (raw == null) return "";
-        switch (raw) {
-            case "INSERT": return "Alta";
-            case "UPDATE": return "Modificación";
-            case "DELETE": return "Baja";
-            // Códigos con abreviaturas o en inglés: se les pone un nombre claro.
-            case "CC_PAGO": return "Cobro de fiado";
-            case "UPDATE_LIMITE_CC": return "Límite de fiado";
-            case "ELIMINAR_CC": return "Eliminar cuenta de fiado";
-            case "UPDATE_MASIVO": return "Actualización masiva de precios";
-            case "DEVOLUCION_ITEM": return "Devolución de ítem";
-            case "ERROR_TICKET": return "Error al imprimir ticket";
-            case "CAMBIO_PASSWORD_PROPIA": return "Cambio de su contraseña";
-            case "RESET_PASSWORD": return "Blanqueo de contraseña";
-            case "RESET_PASSWORD_EMERGENCIA": return "Blanqueo de contraseña (emergencia)";
-            case "INICIO_SESION": return "Inicio de sesión";
-            case "CIERRE_SESION": return "Cierre de sesión";
-            case "ACCESO_DENEGADO": return "Intento sin permiso";
-            case "APERTURA_CAJA_NOTAS": return "Notas de apertura de caja";
-            case "EXPORTAR_REPORTE_STOCK_CSV": return "Exportar stock (CSV)";
-            case "EXPORTAR_REPORTE_STOCK_TXT": return "Exportar stock (TXT)";
-            case "EXPORTAR_REPORTE_CSV": return "Exportar reporte (CSV)";
-            // El resto, legible: sin guiones bajos y con mayúscula inicial ("REGISTRAR_COMPRA" -> "Registrar compra").
-            default: return Theme.textoDeEstado(raw.replace('_', ' '));
-        }
-    }
-
-    /**
-     * Arma una frase legible de lo ocurrido (por ejemplo, "Juan editó al cliente"),
-     * a partir del usuario y del código de la acción. Sirve para reconstruir
-     * rápidamente quién hizo qué sin interpretar códigos como "EDITAR_CLIENTE".
-     *
-     * El código original se conserva en la columna "Acción" (que es la que se
-     * usa para filtrar).
-     *
-     * @param registro registro de auditoría; si es null devuelve texto vacío
-     * @return "quién" + "verbo de la acción", por ejemplo "Ana Pérez abrió la caja"
-     */
-    private static String descripcionLegible(Auditoria registro) {
-        if (registro == null) return "";
-        String quien = (registro.getUsuario() != null && registro.getUsuario().getNombreCompleto() != null)
-            ? registro.getUsuario().getNombreCompleto() : "(usuario desconocido)";
-        return quien + " " + AccionAuditoria.fraseDe(registro.getAccion(), registro.getTablaAfectada());
     }
 
     /**

@@ -158,6 +158,10 @@ public class ReportesFrame extends JInternalFrame {
     /** Formato de fecha y hora, usado en el filtro y en las columnas de Caja. */
     private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    /** Lo que se lee en una tabla de reporte todavía sin resultados. */
+    private static final String SIN_DATOS =
+        "No hay datos para el rango seleccionado. Generá un reporte para ver resultados.";
+
     /** Abre la pantalla en la pestaña Ventas. */
     public ReportesFrame(Usuario usuarioActual) {
         this.usuarioActual = usuarioActual;
@@ -171,12 +175,431 @@ public class ReportesFrame extends JInternalFrame {
         elegirPestania(TAB_VENTAS);
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
     /** Cambia a la pestaña con ese índice; ignora índices fuera de rango. */
     public void elegirPestania(int tabIndex) {
         if (tabIndex >= 0 && tabIndex < tabs.getTabCount()) {
             tabs.setSelectedIndex(tabIndex);
         }
     }
+
+    /** Conecta cada botón con su acción. Ningún reporte se carga solo: siempre se pide con el botón. */
+    private void conectarEventos() {
+        btnVentasGenerar.addActionListener(e -> generarVentas());
+        btnCajaGenerar.addActionListener(e -> generarCaja());
+        btnFiadoRefrescar.addActionListener(e -> refrescarFiado());
+
+        btnExportar.addActionListener(e -> exportarTablaActual());
+        btnImprimir.addActionListener(e -> imprimirTablaActual());
+    }
+
+    /**
+     * Genera los cinco reportes de Ventas para el rango de fechas elegido.
+     *
+     * - Lee y valida las fechas (Fechas.leerFecha: 1/10/2026 o 01/10/2026). Si no se pueden interpretar, avisa y
+     *   corta sin consultar nada.
+     * - Lee el límite de "Top productos" (50 si está vacío o no es un número).
+     * - Pide cada reporte a ReporteService, que exige el permiso
+     *   REPORTES_VER y valida el rango, y vuelca el resultado en su tabla.
+     * Errores: falta de permiso se informa con el aviso estándar, un fallo de base de
+     * datos como error de operación y un rango inválido (IllegalArgumentException del
+     * service) con su mensaje tal cual.
+     */
+    private void generarVentas() {
+        LocalDate desde;
+        LocalDate hasta;
+        try {
+            desde = Fechas.leerFecha(txtVentasDesde.getText());
+            hasta = Fechas.leerFecha(txtVentasHasta.getText());
+        } catch (IllegalArgumentException ex) {
+            Avisos.advertencia(this, ex.getMessage());
+            return;
+        }
+        if (desde.isAfter(hasta)) {
+            Avisos.advertencia(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
+            return;
+        }
+
+        int leido;
+        try {
+            leido = Integer.parseInt(txtVentasProductoLimit.getText().trim());
+        } catch (NumberFormatException ex) {
+            leido = 50;
+        }
+        final int limit = leido;
+
+        // Los 5 reportes se consultan en segundo plano y se muestran juntos al terminar.
+        enSegundoPlano("generar el reporte de ventas", () -> {
+            List<List<ReporteVentaItem>> resultados = new ArrayList<>();
+            resultados.add(reporteService.ventasPorDia(desde, hasta, usuarioActual));
+            resultados.add(reporteService.ventasPorFormaPago(desde, hasta, usuarioActual));
+            resultados.add(reporteService.ventasPorVendedor(desde, hasta, usuarioActual));
+            resultados.add(reporteService.ventasPorCategoria(desde, hasta, usuarioActual));
+            resultados.add(reporteService.ventasPorProducto(desde, hasta, limit, usuarioActual));
+            return resultados;
+        }, resultados -> {
+            mostrarVentas(modelVentasDia, resultados.get(0));
+            mostrarVentas(modelVentasFormaPago, resultados.get(1), FormaPago::etiqueta);
+            mostrarVentas(modelVentasVendedor, resultados.get(2));
+            mostrarVentas(modelVentasCategoria, resultados.get(3));
+            mostrarVentas(modelVentasProducto, resultados.get(4));
+        });
+    }
+
+    /**
+     * Corre una consulta de reporte fuera de la pantalla (com.kiosco.ui.soporte.TareaEnSegundoPlano)
+     * con el manejo de errores de esta ventana: falta de permiso con su aviso, un rango inválido
+     * (IllegalArgumentException del service) con su mensaje tal cual, y cualquier otra falla
+     * (incluida la base caída) como operación no realizada.
+     */
+    private <T> void enSegundoPlano(String accion, Callable<T> consulta,
+                                    Consumer<T> mostrar) {
+        TareaEnSegundoPlano.ejecutar(this, consulta, mostrar, ex -> {
+            if (ex instanceof SinPermisoException)
+                UiErrores.sinPermiso(this, (SinPermisoException) ex);
+            else if (ex instanceof IllegalArgumentException)
+                Avisos.error(this, ex.getMessage());
+            else
+                UiErrores.operacion(this, accion, ex);
+        });
+    }
+
+    /**
+     * Reemplaza el contenido de la tabla por el reporte recibido. Cada renglón tiene la
+     * etiqueta (día, vendedor, etc.), la cantidad de ventas y el total formateado con
+     * el símbolo de moneda.
+     */
+    private void mostrarVentas(DefaultTableModel model, List<ReporteVentaItem> data) {
+        mostrarVentas(model, data, Function.identity());
+    }
+
+    /**
+     * Igual, pero mostrando cada etiqueta con un nombre legible: en "Por forma de pago" la base
+     * trae el código (CUENTA_CORRIENTE) y se muestra "Fiado".
+     */
+    private void mostrarVentas(DefaultTableModel model, List<ReporteVentaItem> data,
+                              Function<String, String> nombre) {
+        model.setRowCount(0);
+        for (ReporteVentaItem item : data) {
+            model.addRow(new Object[]{
+                    nombre.apply(item.getLabel()),
+                    item.getCantidad(),
+                    importeConMoneda(item.getTotal())
+            });
+        }
+    }
+
+    /**
+     * Muestra el margen de todos los productos del catálogo y el promedio por categoría.
+     * El margen lo calcula cada producto (Producto.getMargen y
+     * getMargenPorcentaje); si no se puede calcular se muestra "-" y el producto no
+     * entra en el promedio. El promedio es simple: cada producto pesa igual. Es un cálculo
+     * sobre los precios vigentes; no mira ventas pasadas.
+     */
+    private void generarRentabilidad() {
+        try {
+            List<Producto> productos = productoService.findAll();
+            // Porcentajes de margen agrupados por categoría, en el orden en que aparecen.
+            Map<String, List<BigDecimal>> porcentajesPorCategoria = new LinkedHashMap<>();
+
+            modelRentProducto.setRowCount(0);
+            for (Producto producto : productos) {
+                BigDecimal margen = producto.getMargen();
+                BigDecimal porcentaje = producto.getMargenPorcentaje();
+                String categoria = producto.getNombreCategoria();
+                if (porcentaje != null) {
+                    porcentajesPorCategoria.computeIfAbsent(categoria, clave -> new ArrayList<>()).add(porcentaje);
+                }
+                modelRentProducto.addRow(new Object[]{
+                    producto.getNombre(), categoria,
+                    importeConMoneda(ceroSiFalta(producto.getPrecioCompra())),
+                    importeConMoneda(ceroSiFalta(producto.getPrecioVenta())),
+                    margen != null ? importeConMoneda(margen) : "-",
+                    porcentaje != null ? textoPorcentaje(porcentaje.doubleValue()) : "-"
+                });
+            }
+
+            modelRentCategoria.setRowCount(0);
+            for (Map.Entry<String, List<BigDecimal>> categoria : porcentajesPorCategoria.entrySet()) {
+                List<BigDecimal> porcentajes = categoria.getValue();
+                modelRentCategoria.addRow(new Object[]{
+                    categoria.getKey(), porcentajes.size(), textoPorcentaje(promedio(porcentajes))
+                });
+            }
+        } catch (Exception ex) {
+            UiErrores.operacion(this, "calcular la rentabilidad", ex);
+        }
+    }
+
+    private static double promedio(List<BigDecimal> valores) {
+        double suma = 0;
+        for (BigDecimal valor : valores) {
+            suma += valor.doubleValue();
+        }
+        return suma / valores.size();
+    }
+
+    private static String textoPorcentaje(double porcentaje) {
+        return String.format("%.1f%%", porcentaje);
+    }
+
+    private static BigDecimal ceroSiFalta(BigDecimal valor) {
+        return valor != null ? valor : BigDecimal.ZERO;
+    }
+
+    /**
+     * Genera el reporte de caja: un renglón por turno cuya apertura cae dentro del rango
+     * de fecha y hora (Fechas.leerFechaHora: 1/10/2026 8:30). Muestra apertura, ventas en efectivo,
+     * ingresos, egresos, monto de cierre y la diferencia del arqueo. Si el turno no tiene
+     * fecha de cierre, esa celda queda vacía. La columna "Egresos($)" suma todo lo que
+     * sale del cajón (retiros, egresos y pagos a proveedores). Maneja los errores igual que generarVentas(): permiso,
+     * base de datos y rango inválido.
+     */
+    private void generarCaja() {
+        LocalDateTime desde;
+        LocalDateTime hasta;
+        try {
+            desde = Fechas.leerFechaHora(txtCajaDesde.getText());
+            hasta = Fechas.leerFechaHora(txtCajaHasta.getText());
+        } catch (IllegalArgumentException ex) {
+            Avisos.advertencia(this, ex.getMessage());
+            return;
+        }
+        if (desde.isAfter(hasta)) {
+            Avisos.advertencia(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
+            return;
+        }
+
+        enSegundoPlano("generar el reporte de caja",
+            () -> reporteService.resumenCajaPorTurno(desde, hasta, usuarioActual),
+            items -> {
+            modelCaja.setRowCount(0);
+            for (ReporteCajaTurnoItem item : items) {
+                modelCaja.addRow(new Object[]{
+                        item.getTurnoId(),
+                        item.getOperador(),
+                        item.getApertura() != null ? item.getApertura().format(DTF) : "",
+                        item.getCierre() != null ? item.getCierre().format(DTF) : "",
+                        importeConMoneda(item.getMontoApertura()),
+                        importeConMoneda(item.getVentasEfectivo()),
+                        importeConMoneda(item.getIngresos()),
+                        importeConMoneda(item.getRetiros()),
+                        importeConMoneda(item.getMontoCierre()),
+                        importeConMoneda(item.getDiferencia())
+                });
+            }
+            });
+    }
+
+    /**
+     * Carga las dos tablas de Fiado: los clientes más morosos (hasta el "Top" indicado, 20
+     * si el campo está vacío o no es un número) con su saldo, vencimiento y días vencidos,
+     * y el aging de la deuda. Si una cuenta no tiene vencimiento, esas columnas quedan
+     * vacías. Requiere REPORTES_VER.
+     */
+    private void refrescarFiado() {
+        int leido;
+        try {
+            leido = Integer.parseInt(txtFiadoTop.getText().trim());
+        } catch (NumberFormatException ex) {
+            leido = 20;
+        }
+        final int top = leido;
+
+        enSegundoPlano("cargar el reporte de fiado", () -> {
+            Object[] fila = { reporteService.topMorosos(top, usuarioActual), reporteService.fiadoAging(usuarioActual) };
+            return fila;
+        }, resultados -> {
+            @SuppressWarnings("unchecked") List<ReporteMorosoItem> morosos = (List<ReporteMorosoItem>) resultados[0];
+            @SuppressWarnings("unchecked") List<ReporteVentaItem> aging = (List<ReporteVentaItem>) resultados[1];
+            modelFiadoMorosos.setRowCount(0);
+            for (ReporteMorosoItem item : morosos) {
+                modelFiadoMorosos.addRow(new Object[]{
+                        item.getCuentaId(),
+                        item.getCliente(),
+                        importeConMoneda(item.getSaldoDeuda()),
+                        item.getFechaVencimiento() != null ? item.getFechaVencimiento().format(DF) : "",
+                        item.getDiasVencidos() != null ? item.getDiasVencidos() : ""
+                });
+            }
+
+            modelFiadoAging.setRowCount(0);
+            for (ReporteVentaItem itemAntiguedad : aging) {
+                modelFiadoAging.addRow(new Object[]{
+                        itemAntiguedad.getLabel(),
+                        itemAntiguedad.getCantidad(),
+                        importeConMoneda(itemAntiguedad.getTotal())
+                });
+            }
+        });
+    }
+
+    /** Importe como texto: símbolo de moneda configurado + número formateado; null se toma como cero. */
+    private String importeConMoneda(BigDecimal value) {
+        BigDecimal importe = value != null ? value : BigDecimal.ZERO;
+        return monedaSimbolo + Formato.numero(importe);
+    }
+
+    /**
+     * Elige la tabla sobre la que actúan Exportar e Imprimir, según la pestaña visible:
+     * en Ventas, según la subpestaña (día, forma de pago, vendedor, categoría o producto);
+     * en Caja, la tabla de caja; en Fiado, morosos o antigüedad de deuda; en Rentabilidad,
+     * por producto o por categoría. Devuelve null en Stock y Exportación, que
+     * traen sus propios botones de exportación.
+     */
+    private JTable getTablaActual() {
+        int tab = tabs.getSelectedIndex();
+        if (tab == TAB_VENTAS) {
+            int sub = tabsVentas.getSelectedIndex();
+            if (sub == 0) return tblVentasDia;
+            if (sub == 1) return tblVentasFormaPago;
+            if (sub == 2) return tblVentasVendedor;
+            if (sub == 3) return tblVentasCategoria;
+            return tblVentasProducto;
+        }
+        if (tab == TAB_CAJA) {
+            return tblCaja;
+        }
+        if (tab == TAB_RENTABILIDAD) {
+            Component foco = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+            if (foco != null && SwingUtilities.isDescendingFrom(foco, tblRentCategoria)) {
+                return tblRentCategoria;
+            }
+            return tblRentProducto;
+        }
+        if (tab != TAB_FIADO) {
+            return null;   // Stock y Exportación: tienen sus propios botones
+        }
+        // Fiado
+        // Se exporta/imprime la tabla de morosos si está seleccionada; si no, la de
+        // antigüedad de deuda (aging). Se detecta por foco y, ante duda, se usa morosos.
+        Component focusOwner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+        if (focusOwner != null) {
+            if (SwingUtilities.isDescendingFrom(focusOwner, tblFiadoAging)) {
+                return tblFiadoAging;
+            }
+            if (SwingUtilities.isDescendingFrom(focusOwner, tblFiadoMorosos)) {
+                return tblFiadoMorosos;
+            }
+        }
+        return tblFiadoMorosos;
+    }
+
+    /** Avisa que las pestañas Stock y Exportación se exportan con sus propios botones. */
+    private void avisarPestaniaSinExportar() {
+        Avisos.info(this, "Esta pestaña tiene sus propios botones de exportación.");
+    }
+
+    /**
+     * Exporta a CSV la tabla activa tal como se ve (con sus importes ya formateados).
+     * Pide el destino, agrega la extensión .csv si falta y escribe el archivo
+     * con CsvUtil. Si se cancela el selector no hace nada; si falla la escritura
+     * informa el error.
+     */
+    private void exportarTablaActual() {
+        // Exportar saca datos del sistema: exige REPORTES_EXPORTAR, aparte de poder ver reportes.
+        // Se pregunta antes del selector de archivo; ReporteService.exportar lo vuelve a exigir.
+        try {
+            reporteService.exigirExportar(usuarioActual);
+        } catch (SinPermisoException ex) {
+            UiErrores.sinPermiso(this, ex);
+            return;
+        }
+        JTable table = getTablaActual();
+        if (table == null) {
+            avisarPestaniaSinExportar();
+            return;
+        }
+
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Exportar a CSV");
+        int res = chooser.showSaveDialog(this);
+        if (res != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        Path path = chooser.getSelectedFile().toPath();
+        if (!path.toString().toLowerCase().endsWith(".csv")) {
+            path = Path.of(path.toString() + ".csv");
+        }
+
+        try {
+            reporteService.exportar(usuarioActual, AccionAuditoria.EXPORTAR_REPORTE_CSV,
+                tituloDeLaTablaActual() + " | " + table.getRowCount() + " fila(s)", path, toCsv(table));
+            Avisos.info(this, "Exportado: " + path);
+        } catch (Exception ex) {
+            UiErrores.operacion(this, "exportar el reporte", ex);
+        }
+    }
+
+    /** Nombre del reporte que se ve, para el encabezado al imprimir y para la auditoría. */
+    private String tituloDeLaTablaActual() {
+        switch (tabs.getSelectedIndex()) {
+            case TAB_VENTAS:
+                return "Reporte de Ventas - " + tabsVentas.getTitleAt(tabsVentas.getSelectedIndex());
+            case TAB_CAJA:
+                return "Reporte de Caja";
+            case TAB_RENTABILIDAD:
+                return "Reporte de Rentabilidad";
+            default:
+                return "Reporte de Fiado";
+        }
+    }
+
+    /**
+     * Arma el texto CSV: primero los nombres de columna y luego una línea por fila visible.
+     * Cada valor pasa por CsvUtil.celda, que escapa separadores y comillas y evita
+     * que un texto que empiece como fórmula se ejecute al abrirlo en una planilla.
+     */
+    private String toCsv(JTable table) {
+        StringBuilder sb = new StringBuilder();
+        int cols = table.getColumnCount();
+        int rows = table.getRowCount();
+
+        for (int columna = 0; columna < cols; columna++) {
+            sb.append(CsvUtil.celda(table.getColumnName(columna)));
+            if (columna < cols - 1) sb.append(CsvUtil.SEPARADOR);
+        }
+        sb.append('\n');
+
+        for (int fila = 0; fila < rows; fila++) {
+            for (int columna = 0; columna < cols; columna++) {
+                Object val = table.getValueAt(fila, columna);
+                sb.append(CsvUtil.celda(val));
+                if (columna < cols - 1) sb.append(CsvUtil.SEPARADOR);
+            }
+            sb.append('\n');
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Imprime la tabla activa con el diálogo de impresión del sistema. Ajusta las columnas
+     * al ancho de la hoja, pone el título del reporte como encabezado y el número de
+     * página como pie. Avisa si el usuario cancela la impresión.
+     */
+    private void imprimirTablaActual() {
+        JTable table = getTablaActual();
+        if (table == null) {
+            avisarPestaniaSinExportar();
+            return;
+        }
+
+        String titulo = tituloDeLaTablaActual();
+        try {
+            boolean ok = table.print(JTable.PrintMode.FIT_WIDTH, new MessageFormat(titulo), new MessageFormat("Página {0}"));
+            if (ok) {
+                reporteService.registrarImpresion(usuarioActual, titulo + " | " + table.getRowCount() + " fila(s)");
+            } else {
+                Avisos.info(this, "Impresión cancelada");
+            }
+        } catch (Exception ex) {
+            UiErrores.operacion(this, "imprimir el reporte", ex);
+        }
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     /**
      * Crea los controles y los modelos de tabla. Las fechas arrancan con valores
@@ -361,16 +784,6 @@ public class ReportesFrame extends JInternalFrame {
         return panel;
     }
 
-    /** Conecta cada botón con su acción. Ningún reporte se carga solo: siempre se pide con el botón. */
-    private void conectarEventos() {
-        btnVentasGenerar.addActionListener(e -> generarVentas());
-        btnCajaGenerar.addActionListener(e -> generarCaja());
-        btnFiadoRefrescar.addActionListener(e -> refrescarFiado());
-
-        btnExportar.addActionListener(e -> exportarTablaActual());
-        btnImprimir.addActionListener(e -> imprimirTablaActual());
-    }
-
     /** Título y tamaño inicial de la ventana interna, que se puede cerrar, maximizar, minimizar y redimensionar. */
     private void configurarVentana() {
         setTitle("Reportes");
@@ -379,102 +792,6 @@ public class ReportesFrame extends JInternalFrame {
         setMaximizable(true);
         setIconifiable(true);
         setResizable(true);
-    }
-
-    /**
-     * Genera los cinco reportes de Ventas para el rango de fechas elegido.
-     *
-     * - Lee y valida las fechas (Fechas.leerFecha: 1/10/2026 o 01/10/2026). Si no se pueden interpretar, avisa y
-     *   corta sin consultar nada.
-     * - Lee el límite de "Top productos" (50 si está vacío o no es un número).
-     * - Pide cada reporte a ReporteService, que exige el permiso
-     *   REPORTES_VER y valida el rango, y vuelca el resultado en su tabla.
-     * Errores: falta de permiso se informa con el aviso estándar, un fallo de base de
-     * datos como error de operación y un rango inválido (IllegalArgumentException del
-     * service) con su mensaje tal cual.
-     */
-    private void generarVentas() {
-        LocalDate desde;
-        LocalDate hasta;
-        try {
-            desde = Fechas.leerFecha(txtVentasDesde.getText());
-            hasta = Fechas.leerFecha(txtVentasHasta.getText());
-        } catch (IllegalArgumentException ex) {
-            Avisos.advertencia(this, ex.getMessage());
-            return;
-        }
-        if (desde.isAfter(hasta)) {
-            Avisos.advertencia(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
-            return;
-        }
-
-        int leido;
-        try {
-            leido = Integer.parseInt(txtVentasProductoLimit.getText().trim());
-        } catch (NumberFormatException ex) {
-            leido = 50;
-        }
-        final int limit = leido;
-
-        // Los 5 reportes se consultan en segundo plano y se muestran juntos al terminar.
-        enSegundoPlano("generar el reporte de ventas", () -> {
-            List<List<ReporteVentaItem>> resultados = new ArrayList<>();
-            resultados.add(reporteService.ventasPorDia(desde, hasta, usuarioActual));
-            resultados.add(reporteService.ventasPorFormaPago(desde, hasta, usuarioActual));
-            resultados.add(reporteService.ventasPorVendedor(desde, hasta, usuarioActual));
-            resultados.add(reporteService.ventasPorCategoria(desde, hasta, usuarioActual));
-            resultados.add(reporteService.ventasPorProducto(desde, hasta, limit, usuarioActual));
-            return resultados;
-        }, resultados -> {
-            mostrarVentas(modelVentasDia, resultados.get(0));
-            mostrarVentas(modelVentasFormaPago, resultados.get(1), FormaPago::etiqueta);
-            mostrarVentas(modelVentasVendedor, resultados.get(2));
-            mostrarVentas(modelVentasCategoria, resultados.get(3));
-            mostrarVentas(modelVentasProducto, resultados.get(4));
-        });
-    }
-
-    /**
-     * Corre una consulta de reporte fuera de la pantalla (com.kiosco.ui.soporte.TareaEnSegundoPlano)
-     * con el manejo de errores de esta ventana: falta de permiso con su aviso, un rango inválido
-     * (IllegalArgumentException del service) con su mensaje tal cual, y cualquier otra falla
-     * (incluida la base caída) como operación no realizada.
-     */
-    private <T> void enSegundoPlano(String accion, Callable<T> consulta,
-                                    Consumer<T> mostrar) {
-        TareaEnSegundoPlano.ejecutar(this, consulta, mostrar, ex -> {
-            if (ex instanceof SinPermisoException)
-                UiErrores.sinPermiso(this, (SinPermisoException) ex);
-            else if (ex instanceof IllegalArgumentException)
-                Avisos.error(this, ex.getMessage());
-            else
-                UiErrores.operacion(this, accion, ex);
-        });
-    }
-
-    /**
-     * Reemplaza el contenido de la tabla por el reporte recibido. Cada renglón tiene la
-     * etiqueta (día, vendedor, etc.), la cantidad de ventas y el total formateado con
-     * el símbolo de moneda.
-     */
-    private void mostrarVentas(DefaultTableModel model, List<ReporteVentaItem> data) {
-        mostrarVentas(model, data, Function.identity());
-    }
-
-    /**
-     * Igual, pero mostrando cada etiqueta con un nombre legible: en "Por forma de pago" la base
-     * trae el código (CUENTA_CORRIENTE) y se muestra "Fiado".
-     */
-    private void mostrarVentas(DefaultTableModel model, List<ReporteVentaItem> data,
-                              Function<String, String> nombre) {
-        model.setRowCount(0);
-        for (ReporteVentaItem item : data) {
-            model.addRow(new Object[]{
-                    nombre.apply(item.getLabel()),
-                    item.getCantidad(),
-                    importeConMoneda(item.getTotal())
-            });
-        }
     }
 
     /** Pestaña Rentabilidad: botón "Calcular" y dos subpestañas (por producto y por categoría). */
@@ -505,155 +822,6 @@ public class ReportesFrame extends JInternalFrame {
         panel.add(sub, BorderLayout.CENTER);
         return panel;
     }
-
-    /**
-     * Muestra el margen de todos los productos del catálogo y el promedio por categoría.
-     * El margen lo calcula cada producto (Producto.getMargen y
-     * getMargenPorcentaje); si no se puede calcular se muestra "-" y el producto no
-     * entra en el promedio. El promedio es simple: cada producto pesa igual. Es un cálculo
-     * sobre los precios vigentes; no mira ventas pasadas.
-     */
-    private void generarRentabilidad() {
-        try {
-            List<Producto> productos = productoService.findAll();
-            // Porcentajes de margen agrupados por categoría, en el orden en que aparecen.
-            Map<String, List<BigDecimal>> porcentajesPorCategoria = new LinkedHashMap<>();
-
-            modelRentProducto.setRowCount(0);
-            for (Producto producto : productos) {
-                BigDecimal margen = producto.getMargen();
-                BigDecimal porcentaje = producto.getMargenPorcentaje();
-                String categoria = producto.getNombreCategoria();
-                if (porcentaje != null) {
-                    porcentajesPorCategoria.computeIfAbsent(categoria, clave -> new ArrayList<>()).add(porcentaje);
-                }
-                modelRentProducto.addRow(new Object[]{
-                    producto.getNombre(), categoria,
-                    importeConMoneda(ceroSiFalta(producto.getPrecioCompra())),
-                    importeConMoneda(ceroSiFalta(producto.getPrecioVenta())),
-                    margen != null ? importeConMoneda(margen) : "-",
-                    porcentaje != null ? textoPorcentaje(porcentaje.doubleValue()) : "-"
-                });
-            }
-
-            modelRentCategoria.setRowCount(0);
-            for (Map.Entry<String, List<BigDecimal>> categoria : porcentajesPorCategoria.entrySet()) {
-                List<BigDecimal> porcentajes = categoria.getValue();
-                modelRentCategoria.addRow(new Object[]{
-                    categoria.getKey(), porcentajes.size(), textoPorcentaje(promedio(porcentajes))
-                });
-            }
-        } catch (Exception ex) {
-            UiErrores.operacion(this, "calcular la rentabilidad", ex);
-        }
-    }
-
-    private static double promedio(List<BigDecimal> valores) {
-        double suma = 0;
-        for (BigDecimal valor : valores) {
-            suma += valor.doubleValue();
-        }
-        return suma / valores.size();
-    }
-
-    private static String textoPorcentaje(double porcentaje) {
-        return String.format("%.1f%%", porcentaje);
-    }
-
-    private static BigDecimal ceroSiFalta(BigDecimal valor) {
-        return valor != null ? valor : BigDecimal.ZERO;
-    }
-
-    /**
-     * Genera el reporte de caja: un renglón por turno cuya apertura cae dentro del rango
-     * de fecha y hora (Fechas.leerFechaHora: 1/10/2026 8:30). Muestra apertura, ventas en efectivo,
-     * ingresos, egresos, monto de cierre y la diferencia del arqueo. Si el turno no tiene
-     * fecha de cierre, esa celda queda vacía. La columna "Egresos($)" suma todo lo que
-     * sale del cajón (retiros, egresos y pagos a proveedores). Maneja los errores igual que generarVentas(): permiso,
-     * base de datos y rango inválido.
-     */
-    private void generarCaja() {
-        LocalDateTime desde;
-        LocalDateTime hasta;
-        try {
-            desde = Fechas.leerFechaHora(txtCajaDesde.getText());
-            hasta = Fechas.leerFechaHora(txtCajaHasta.getText());
-        } catch (IllegalArgumentException ex) {
-            Avisos.advertencia(this, ex.getMessage());
-            return;
-        }
-        if (desde.isAfter(hasta)) {
-            Avisos.advertencia(this, "\"Desde\" es posterior a \"Hasta\": revisá las fechas.");
-            return;
-        }
-
-        enSegundoPlano("generar el reporte de caja",
-            () -> reporteService.resumenCajaPorTurno(desde, hasta, usuarioActual),
-            items -> {
-            modelCaja.setRowCount(0);
-            for (ReporteCajaTurnoItem item : items) {
-                modelCaja.addRow(new Object[]{
-                        item.getTurnoId(),
-                        item.getOperador(),
-                        item.getApertura() != null ? item.getApertura().format(DTF) : "",
-                        item.getCierre() != null ? item.getCierre().format(DTF) : "",
-                        importeConMoneda(item.getMontoApertura()),
-                        importeConMoneda(item.getVentasEfectivo()),
-                        importeConMoneda(item.getIngresos()),
-                        importeConMoneda(item.getRetiros()),
-                        importeConMoneda(item.getMontoCierre()),
-                        importeConMoneda(item.getDiferencia())
-                });
-            }
-            });
-    }
-
-    /**
-     * Carga las dos tablas de Fiado: los clientes más morosos (hasta el "Top" indicado, 20
-     * si el campo está vacío o no es un número) con su saldo, vencimiento y días vencidos,
-     * y el aging de la deuda. Si una cuenta no tiene vencimiento, esas columnas quedan
-     * vacías. Requiere REPORTES_VER.
-     */
-    private void refrescarFiado() {
-        int leido;
-        try {
-            leido = Integer.parseInt(txtFiadoTop.getText().trim());
-        } catch (NumberFormatException ex) {
-            leido = 20;
-        }
-        final int top = leido;
-
-        enSegundoPlano("cargar el reporte de fiado", () -> {
-            Object[] fila = { reporteService.topMorosos(top, usuarioActual), reporteService.fiadoAging(usuarioActual) };
-            return fila;
-        }, resultados -> {
-            @SuppressWarnings("unchecked") List<ReporteMorosoItem> morosos = (List<ReporteMorosoItem>) resultados[0];
-            @SuppressWarnings("unchecked") List<ReporteVentaItem> aging = (List<ReporteVentaItem>) resultados[1];
-            modelFiadoMorosos.setRowCount(0);
-            for (ReporteMorosoItem item : morosos) {
-                modelFiadoMorosos.addRow(new Object[]{
-                        item.getCuentaId(),
-                        item.getCliente(),
-                        importeConMoneda(item.getSaldoDeuda()),
-                        item.getFechaVencimiento() != null ? item.getFechaVencimiento().format(DF) : "",
-                        item.getDiasVencidos() != null ? item.getDiasVencidos() : ""
-                });
-            }
-
-            modelFiadoAging.setRowCount(0);
-            for (ReporteVentaItem itemAntiguedad : aging) {
-                modelFiadoAging.addRow(new Object[]{
-                        itemAntiguedad.getLabel(),
-                        itemAntiguedad.getCantidad(),
-                        importeConMoneda(itemAntiguedad.getTotal())
-                });
-            }
-        });
-    }
-
-    /** Lo que se lee en una tabla de reporte todavía sin resultados. */
-    private static final String SIN_DATOS =
-        "No hay datos para el rango seleccionado. Generá un reporte para ver resultados.";
 
     /**
      * Envuelve una tabla en su scroll y le dibuja un mensaje encima cuando no
@@ -690,169 +858,5 @@ public class ReportesFrame extends JInternalFrame {
             }
         };
         return scroll;
-    }
-
-    /** Importe como texto: símbolo de moneda configurado + número formateado; null se toma como cero. */
-    private String importeConMoneda(BigDecimal value) {
-        BigDecimal importe = value != null ? value : BigDecimal.ZERO;
-        return monedaSimbolo + Formato.numero(importe);
-    }
-
-    /**
-     * Elige la tabla sobre la que actúan Exportar e Imprimir, según la pestaña visible:
-     * en Ventas, según la subpestaña (día, forma de pago, vendedor, categoría o producto);
-     * en Caja, la tabla de caja; en Fiado, morosos o antigüedad de deuda; en Rentabilidad,
-     * por producto o por categoría. Devuelve null en Stock y Exportación, que
-     * traen sus propios botones de exportación.
-     */
-    private JTable getTablaActual() {
-        int tab = tabs.getSelectedIndex();
-        if (tab == TAB_VENTAS) {
-            int sub = tabsVentas.getSelectedIndex();
-            if (sub == 0) return tblVentasDia;
-            if (sub == 1) return tblVentasFormaPago;
-            if (sub == 2) return tblVentasVendedor;
-            if (sub == 3) return tblVentasCategoria;
-            return tblVentasProducto;
-        }
-        if (tab == TAB_CAJA) {
-            return tblCaja;
-        }
-        if (tab == TAB_RENTABILIDAD) {
-            Component foco = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
-            if (foco != null && SwingUtilities.isDescendingFrom(foco, tblRentCategoria)) {
-                return tblRentCategoria;
-            }
-            return tblRentProducto;
-        }
-        if (tab != TAB_FIADO) {
-            return null;   // Stock y Exportación: tienen sus propios botones
-        }
-        // Fiado
-        // Se exporta/imprime la tabla de morosos si está seleccionada; si no, la de
-        // antigüedad de deuda (aging). Se detecta por foco y, ante duda, se usa morosos.
-        Component focusOwner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
-        if (focusOwner != null) {
-            if (SwingUtilities.isDescendingFrom(focusOwner, tblFiadoAging)) {
-                return tblFiadoAging;
-            }
-            if (SwingUtilities.isDescendingFrom(focusOwner, tblFiadoMorosos)) {
-                return tblFiadoMorosos;
-            }
-        }
-        return tblFiadoMorosos;
-    }
-
-    /** Avisa que las pestañas Stock y Exportación se exportan con sus propios botones. */
-    private void avisarPestaniaSinExportar() {
-        Avisos.info(this, "Esta pestaña tiene sus propios botones de exportación.");
-    }
-
-    /**
-     * Exporta a CSV la tabla activa tal como se ve (con sus importes ya formateados).
-     * Pide el destino, agrega la extensión .csv si falta y escribe el archivo
-     * con CsvUtil. Si se cancela el selector no hace nada; si falla la escritura
-     * informa el error.
-     */
-    private void exportarTablaActual() {
-        // Exportar saca datos del sistema: exige REPORTES_EXPORTAR, aparte de poder ver reportes.
-        // Se pregunta antes del selector de archivo; ReporteService.exportar lo vuelve a exigir.
-        try {
-            reporteService.exigirExportar(usuarioActual);
-        } catch (SinPermisoException ex) {
-            UiErrores.sinPermiso(this, ex);
-            return;
-        }
-        JTable table = getTablaActual();
-        if (table == null) {
-            avisarPestaniaSinExportar();
-            return;
-        }
-
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Exportar a CSV");
-        int res = chooser.showSaveDialog(this);
-        if (res != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-
-        Path path = chooser.getSelectedFile().toPath();
-        if (!path.toString().toLowerCase().endsWith(".csv")) {
-            path = Path.of(path.toString() + ".csv");
-        }
-
-        try {
-            reporteService.exportar(usuarioActual, AccionAuditoria.EXPORTAR_REPORTE_CSV,
-                tituloDeLaTablaActual() + " | " + table.getRowCount() + " fila(s)", path, toCsv(table));
-            Avisos.info(this, "Exportado: " + path);
-        } catch (Exception ex) {
-            UiErrores.operacion(this, "exportar el reporte", ex);
-        }
-    }
-
-    /** Nombre del reporte que se ve, para el encabezado al imprimir y para la auditoría. */
-    private String tituloDeLaTablaActual() {
-        switch (tabs.getSelectedIndex()) {
-            case TAB_VENTAS:
-                return "Reporte de Ventas - " + tabsVentas.getTitleAt(tabsVentas.getSelectedIndex());
-            case TAB_CAJA:
-                return "Reporte de Caja";
-            case TAB_RENTABILIDAD:
-                return "Reporte de Rentabilidad";
-            default:
-                return "Reporte de Fiado";
-        }
-    }
-
-    /**
-     * Arma el texto CSV: primero los nombres de columna y luego una línea por fila visible.
-     * Cada valor pasa por CsvUtil.celda, que escapa separadores y comillas y evita
-     * que un texto que empiece como fórmula se ejecute al abrirlo en una planilla.
-     */
-    private String toCsv(JTable table) {
-        StringBuilder sb = new StringBuilder();
-        int cols = table.getColumnCount();
-        int rows = table.getRowCount();
-
-        for (int columna = 0; columna < cols; columna++) {
-            sb.append(CsvUtil.celda(table.getColumnName(columna)));
-            if (columna < cols - 1) sb.append(CsvUtil.SEPARADOR);
-        }
-        sb.append('\n');
-
-        for (int fila = 0; fila < rows; fila++) {
-            for (int columna = 0; columna < cols; columna++) {
-                Object val = table.getValueAt(fila, columna);
-                sb.append(CsvUtil.celda(val));
-                if (columna < cols - 1) sb.append(CsvUtil.SEPARADOR);
-            }
-            sb.append('\n');
-        }
-        return sb.toString();
-    }
-
-    /**
-     * Imprime la tabla activa con el diálogo de impresión del sistema. Ajusta las columnas
-     * al ancho de la hoja, pone el título del reporte como encabezado y el número de
-     * página como pie. Avisa si el usuario cancela la impresión.
-     */
-    private void imprimirTablaActual() {
-        JTable table = getTablaActual();
-        if (table == null) {
-            avisarPestaniaSinExportar();
-            return;
-        }
-
-        String titulo = tituloDeLaTablaActual();
-        try {
-            boolean ok = table.print(JTable.PrintMode.FIT_WIDTH, new MessageFormat(titulo), new MessageFormat("Página {0}"));
-            if (ok) {
-                reporteService.registrarImpresion(usuarioActual, titulo + " | " + table.getRowCount() + " fila(s)");
-            } else {
-                Avisos.info(this, "Impresión cancelada");
-            }
-        } catch (Exception ex) {
-            UiErrores.operacion(this, "imprimir el reporte", ex);
-        }
     }
 }

@@ -64,6 +64,8 @@ public class LoginFrame extends JFrame {
         conectarEventos();
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
     /**
      * Punto de entrada de la aplicación: instala el aspecto visual (Look & Feel y paleta de
      * colores) y muestra el login. No se crea ninguna otra ventana hasta que el usuario ingresa.
@@ -80,121 +82,6 @@ public class LoginFrame extends JFrame {
             UsuarioService usuarioService = new UsuarioService();
             new LoginFrame(usuarioService).setVisible(true);
         });
-    }
-
-    /**
-     * Arma la interfaz con un GridBagLayout (distribución en grilla): logo y nombre del
-     * negocio, los dos campos con su etiqueta y el botón Ingresar. El nombre y el logo se leen de
-     * la tabla de configuración (nombre_negocio y logo_path); si no están
-     * cargados se usa "KiosMar" y no se muestra logo. Las etiquetas quedan asociadas a sus
-     * campos y con nombre accesible, para que funcionen los atajos Alt+letra y los lectores de pantalla.
-     */
-    private void construirPantalla() {
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setResizable(false);
-
-        // Mismo fondo plano que el escritorio de la ventana principal, para que el
-        // login se vea como parte de la misma aplicación.
-        JPanel panel = new JPanel();
-        panel.setBackground(Theme.PAGE_BACKGROUND);
-        panel.setLayout(new GridBagLayout());
-        panel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30)); // Más padding para aire moderno
-        
-        GridBagConstraints ubicacion = new GridBagConstraints();
-        ubicacion.insets = new Insets(15, 15, 15, 15); // Espaciado más amplio
-        ubicacion.fill = GridBagConstraints.HORIZONTAL;
-
-        // Nombre y logo del local desde la configuración
-        ConfiguracionService cfg = new ConfiguracionService();
-        String nombreNegocio = cfg.getString("nombre_negocio", "KiosMar");
-        String logoPath = cfg.getString("logo_path", "");
-        setTitle("Acceso a " + nombreNegocio);
-
-        int y = 0;
-
-        // Logo (si está configurado y el archivo existe)
-        JLabel lblLogo = cargarLogo(logoPath);
-        if (lblLogo != null) {
-            ubicacion.gridx = 0; ubicacion.gridy = y++; ubicacion.gridwidth = 2; ubicacion.weightx = 0;
-            panel.add(lblLogo, ubicacion);
-        }
-
-        // Título = nombre del local
-        JLabel lblTitulo = new JLabel(nombreNegocio);
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 32)); // Fuente más grande
-        lblTitulo.setForeground(Theme.TEXT_PRIMARY);
-        lblTitulo.setHorizontalAlignment(SwingConstants.CENTER);
-        ubicacion.gridx = 0; ubicacion.gridy = y++; ubicacion.gridwidth = 2; ubicacion.weightx = 0;
-        panel.add(lblTitulo, ubicacion);
-
-        // Campos de entrada con bordes redondeados y fondo claro.
-        ubicacion.gridwidth = 1;
-
-        txtUser = new JTextField(16);
-        agregarCampo(panel, ubicacion, y++, "Usuario:", KeyEvent.VK_U, txtUser, "Usuario");
-        txtPass = new JPasswordField(16);
-        agregarCampo(panel, ubicacion, y++, "Contraseña:", KeyEvent.VK_C, txtPass, "Contraseña");
-
-        btnLogin = crearBotonIngresar();
-        ubicacion.gridx = 0; ubicacion.gridy = y; ubicacion.gridwidth = 2; ubicacion.weightx = 0;
-        ubicacion.ipady = 15; // Más alto para look moderno
-        panel.add(btnLogin, ubicacion);
-
-        add(panel);
-        pack();                       // tamaño según contenido (incluye logo si hay)
-        setLocationRelativeTo(null);
-    }
-
-    /**
-     * Agrega una fila etiqueta + campo con borde redondeado y fondo claro. La etiqueta queda
-     * asociada al campo (atajo Alt+letra) y el campo lleva nombre accesible.
-     */
-    private static void agregarCampo(JPanel panel, GridBagConstraints ubicacion, int fila, String etiqueta,
-                                     int atajo, JTextField campo, String nombreAccesible) {
-        ubicacion.gridx = 0; ubicacion.gridy = fila; ubicacion.weightx = 0;
-        JLabel lbl = new JLabel(etiqueta);
-        lbl.setForeground(Theme.TEXT_PRIMARY);
-        panel.add(lbl, ubicacion);
-
-        campo.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(Theme.BORDER_INPUT, 1, true), // Borde redondeado
-            BorderFactory.createEmptyBorder(5, 10, 5, 10)
-        ));
-        campo.setBackground(Theme.CARD_WHITE);
-        lbl.setLabelFor(campo);
-        lbl.setDisplayedMnemonic(atajo);
-        campo.getAccessibleContext().setAccessibleName(nombreAccesible);
-        ubicacion.gridx = 1; ubicacion.gridy = fila; ubicacion.weightx = 1.0; // Permitir que el campo se expanda horizontalmente
-        panel.add(campo, ubicacion);
-    }
-
-    /**
-     * Botón de ingreso redondeado. Se redefine paintComponent para dibujar el fondo con
-     * esquinas redondeadas; por eso contentAreaFilled y opaque quedan en false (si no, Swing
-     * pintaría encima su propio fondo rectangular).
-     */
-    private static JButton crearBotonIngresar() {
-        JButton boton = new JButton("INGRESAR") {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(getBackground());
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 20, 20); // Redondeado
-                super.paintComponent(g2);
-                g2.dispose();
-            }
-        };
-        boton.getAccessibleContext().setAccessibleDescription("Ingresar al sistema con el usuario y la contraseña indicados");
-        boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        boton.setBackground(Theme.BTN_PRIMARY_BG);
-        boton.setForeground(Theme.TEXTO_SOBRE_OSCURO);
-        boton.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        boton.setFocusPainted(false);
-        boton.setBorderPainted(false);
-        boton.setContentAreaFilled(false); // Para custom paint
-        boton.setOpaque(false);
-        return boton;
     }
 
     /**
@@ -378,5 +265,122 @@ public class LoginFrame extends JFrame {
         txtUser.setEnabled(!loading);
         txtPass.setEnabled(!loading);
         btnLogin.setText(loading ? "AUTENTICANDO..." : "INGRESAR");
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /**
+     * Arma la interfaz con un GridBagLayout (distribución en grilla): logo y nombre del
+     * negocio, los dos campos con su etiqueta y el botón Ingresar. El nombre y el logo se leen de
+     * la tabla de configuración (nombre_negocio y logo_path); si no están
+     * cargados se usa "KiosMar" y no se muestra logo. Las etiquetas quedan asociadas a sus
+     * campos y con nombre accesible, para que funcionen los atajos Alt+letra y los lectores de pantalla.
+     */
+    private void construirPantalla() {
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setResizable(false);
+
+        // Mismo fondo plano que el escritorio de la ventana principal, para que el
+        // login se vea como parte de la misma aplicación.
+        JPanel panel = new JPanel();
+        panel.setBackground(Theme.PAGE_BACKGROUND);
+        panel.setLayout(new GridBagLayout());
+        panel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30)); // Más padding para aire moderno
+        
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(15, 15, 15, 15); // Espaciado más amplio
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
+
+        // Nombre y logo del local desde la configuración
+        ConfiguracionService cfg = new ConfiguracionService();
+        String nombreNegocio = cfg.getString("nombre_negocio", "KiosMar");
+        String logoPath = cfg.getString("logo_path", "");
+        setTitle("Acceso a " + nombreNegocio);
+
+        int y = 0;
+
+        // Logo (si está configurado y el archivo existe)
+        JLabel lblLogo = cargarLogo(logoPath);
+        if (lblLogo != null) {
+            ubicacion.gridx = 0; ubicacion.gridy = y++; ubicacion.gridwidth = 2; ubicacion.weightx = 0;
+            panel.add(lblLogo, ubicacion);
+        }
+
+        // Título = nombre del local
+        JLabel lblTitulo = new JLabel(nombreNegocio);
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 32)); // Fuente más grande
+        lblTitulo.setForeground(Theme.TEXT_PRIMARY);
+        lblTitulo.setHorizontalAlignment(SwingConstants.CENTER);
+        ubicacion.gridx = 0; ubicacion.gridy = y++; ubicacion.gridwidth = 2; ubicacion.weightx = 0;
+        panel.add(lblTitulo, ubicacion);
+
+        // Campos de entrada con bordes redondeados y fondo claro.
+        ubicacion.gridwidth = 1;
+
+        txtUser = new JTextField(16);
+        agregarCampo(panel, ubicacion, y++, "Usuario:", KeyEvent.VK_U, txtUser, "Usuario");
+        txtPass = new JPasswordField(16);
+        agregarCampo(panel, ubicacion, y++, "Contraseña:", KeyEvent.VK_C, txtPass, "Contraseña");
+
+        btnLogin = crearBotonIngresar();
+        ubicacion.gridx = 0; ubicacion.gridy = y; ubicacion.gridwidth = 2; ubicacion.weightx = 0;
+        ubicacion.ipady = 15; // Más alto para look moderno
+        panel.add(btnLogin, ubicacion);
+
+        add(panel);
+        pack();                       // tamaño según contenido (incluye logo si hay)
+        setLocationRelativeTo(null);
+    }
+
+    /**
+     * Agrega una fila etiqueta + campo con borde redondeado y fondo claro. La etiqueta queda
+     * asociada al campo (atajo Alt+letra) y el campo lleva nombre accesible.
+     */
+    private static void agregarCampo(JPanel panel, GridBagConstraints ubicacion, int fila, String etiqueta,
+                                     int atajo, JTextField campo, String nombreAccesible) {
+        ubicacion.gridx = 0; ubicacion.gridy = fila; ubicacion.weightx = 0;
+        JLabel lbl = new JLabel(etiqueta);
+        lbl.setForeground(Theme.TEXT_PRIMARY);
+        panel.add(lbl, ubicacion);
+
+        campo.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(Theme.BORDER_INPUT, 1, true), // Borde redondeado
+            BorderFactory.createEmptyBorder(5, 10, 5, 10)
+        ));
+        campo.setBackground(Theme.CARD_WHITE);
+        lbl.setLabelFor(campo);
+        lbl.setDisplayedMnemonic(atajo);
+        campo.getAccessibleContext().setAccessibleName(nombreAccesible);
+        ubicacion.gridx = 1; ubicacion.gridy = fila; ubicacion.weightx = 1.0; // Permitir que el campo se expanda horizontalmente
+        panel.add(campo, ubicacion);
+    }
+
+    /**
+     * Botón de ingreso redondeado. Se redefine paintComponent para dibujar el fondo con
+     * esquinas redondeadas; por eso contentAreaFilled y opaque quedan en false (si no, Swing
+     * pintaría encima su propio fondo rectangular).
+     */
+    private static JButton crearBotonIngresar() {
+        JButton boton = new JButton("INGRESAR") {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getBackground());
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 20, 20); // Redondeado
+                super.paintComponent(g2);
+                g2.dispose();
+            }
+        };
+        boton.getAccessibleContext().setAccessibleDescription("Ingresar al sistema con el usuario y la contraseña indicados");
+        boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        boton.setBackground(Theme.BTN_PRIMARY_BG);
+        boton.setForeground(Theme.TEXTO_SOBRE_OSCURO);
+        boton.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        boton.setFocusPainted(false);
+        boton.setBorderPainted(false);
+        boton.setContentAreaFilled(false); // Para custom paint
+        boton.setOpaque(false);
+        return boton;
     }
 }

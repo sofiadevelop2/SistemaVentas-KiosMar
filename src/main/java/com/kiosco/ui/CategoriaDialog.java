@@ -61,53 +61,8 @@ public class CategoriaDialog extends JDialog {
         pack();
         setLocationRelativeTo(parent);
     }
-    
-    /** Crea el formulario (nombre, descripción, activa) y los botones. */
-    private void construirPantalla() {
-        setLayout(new BorderLayout());
-        
-        JPanel pForm = new JPanel(new GridBagLayout());
-        pForm.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        GridBagConstraints ubicacion = new GridBagConstraints();
-        ubicacion.insets = new Insets(5, 5, 5, 5);
-        ubicacion.fill = GridBagConstraints.HORIZONTAL;
-        
-        txtNombre = new JTextField(20);
-        txtDescripcion = new JTextArea(3, 20);
-        txtDescripcion.setLineWrap(true);
-        chkActiva = new JCheckBox("Activa");
-        chkActiva.setMnemonic(KeyEvent.VK_V);
-        chkActiva.setSelected(true);
 
-        ubicacion.gridx=0; ubicacion.gridy=0; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), ubicacion);
-        ubicacion.gridx=1; pForm.add(txtNombre, ubicacion);
-
-        ubicacion.gridx=0; ubicacion.gridy=1; pForm.add(Accesibilidad.etiqueta("Descripción:", txtDescripcion, KeyEvent.VK_D), ubicacion);
-        ubicacion.gridx=1; pForm.add(new JScrollPane(txtDescripcion), ubicacion);
-
-        ubicacion.gridx=1; ubicacion.gridy=2; pForm.add(chkActiva, ubicacion);
-        
-        JPanel pBtns = new JPanel(new BorderLayout());
-        pBtns.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        btnGuardar = new JButton("Guardar");
-        btnGuardar.setMnemonic(KeyEvent.VK_G);
-        // "Limpiar Campos" en lugar de "Cancelar" (criterio común a los diálogos de
-        // Productos y Proveedores): para salir se usa la X de la ventana.
-        btnLimpiar = new JButton("Limpiar Campos");
-        btnLimpiar.setMnemonic(KeyEvent.VK_L);
-        pBtns.add(btnLimpiar, BorderLayout.WEST);
-        pBtns.add(btnGuardar, BorderLayout.EAST);
-        
-        add(pForm, BorderLayout.CENTER);
-        add(pBtns, BorderLayout.SOUTH);
-        
-        btnGuardar.addActionListener(this::guardarCategoria);
-        btnLimpiar.addActionListener(e -> limpiarCampos());
-
-        // Teclado: Enter guarda, el cursor arranca en Nombre, y el nombre se revisa al salir del campo.
-        Formularios.preparar(this, btnGuardar, txtNombre);
-        Formularios.validarAlSalir(txtNombre, texto -> ValidationUtils.validarNombreDeCategoria(texto, "Nombre"));
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
     /** Deja el formulario en blanco, listo para cargar otra categoría. */
     private void limpiarCampos() {
@@ -167,4 +122,53 @@ public class CategoriaDialog extends JDialog {
     public Categoria getCategoria() { return categoria; }
     /** @return true si el usuario guardó; false si cerró la ventana sin confirmar. */
     public boolean isConfirmed() { return confirmado; }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    
+    /** Crea el formulario (nombre, descripción, activa) y los botones. */
+    private void construirPantalla() {
+        setLayout(new BorderLayout());
+        
+        JPanel pForm = new JPanel(new GridBagLayout());
+        pForm.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
+        
+        txtNombre = new JTextField(20);
+        txtDescripcion = new JTextArea(3, 20);
+        txtDescripcion.setLineWrap(true);
+        chkActiva = new JCheckBox("Activa");
+        chkActiva.setMnemonic(KeyEvent.VK_V);
+        chkActiva.setSelected(true);
+
+        ubicacion.gridx=0; ubicacion.gridy=0; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtNombre, ubicacion);
+
+        ubicacion.gridx=0; ubicacion.gridy=1; pForm.add(Accesibilidad.etiqueta("Descripción:", txtDescripcion, KeyEvent.VK_D), ubicacion);
+        ubicacion.gridx=1; pForm.add(new JScrollPane(txtDescripcion), ubicacion);
+
+        ubicacion.gridx=1; ubicacion.gridy=2; pForm.add(chkActiva, ubicacion);
+        
+        JPanel pBtns = new JPanel(new BorderLayout());
+        pBtns.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        btnGuardar = new JButton("Guardar");
+        btnGuardar.setMnemonic(KeyEvent.VK_G);
+        // "Limpiar Campos" en lugar de "Cancelar" (criterio común a los diálogos de
+        // Productos y Proveedores): para salir se usa la X de la ventana.
+        btnLimpiar = new JButton("Limpiar Campos");
+        btnLimpiar.setMnemonic(KeyEvent.VK_L);
+        pBtns.add(btnLimpiar, BorderLayout.WEST);
+        pBtns.add(btnGuardar, BorderLayout.EAST);
+        
+        add(pForm, BorderLayout.CENTER);
+        add(pBtns, BorderLayout.SOUTH);
+        
+        btnGuardar.addActionListener(this::guardarCategoria);
+        btnLimpiar.addActionListener(e -> limpiarCampos());
+
+        // Teclado: Enter guarda, el cursor arranca en Nombre, y el nombre se revisa al salir del campo.
+        Formularios.preparar(this, btnGuardar, txtNombre);
+        Formularios.validarAlSalir(txtNombre, texto -> ValidationUtils.validarNombreDeCategoria(texto, "Nombre"));
+    }
 }

@@ -57,6 +57,8 @@ public class ResumenTurnoPanel extends JPanel {
         construir(turno, resumen);
     }
 
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
     /**
      * Agrega los renglones del arqueo en orden de lectura:
      * - Operador y monto de apertura (el efectivo con el que arrancó el turno).

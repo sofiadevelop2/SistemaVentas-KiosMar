@@ -77,67 +77,8 @@ public class ProveedorDialog extends JDialog {
         pack();
         setLocationRelativeTo(parent);
     }
-    
-    /** Crea los campos y botones, con atajos de teclado (mnemónicos) y una ayuda sobre el formato del CUIT. */
-    private void construirPantalla() {
-        txtNombre = new JTextField(25);
-        txtCuit = new JTextField(15);
-        txtCuit.setToolTipText("Ej: 20-12345678-6 o 20123456786");
-        txtTelefono = new JTextField(15);
-        txtEmail = new JTextField(25);
-        txtDireccion = new JTextField(25);
-        chkActivo = new JCheckBox("Activo");
-        chkActivo.setMnemonic(KeyEvent.VK_V);
-        chkActivo.setSelected(true);
-        
-        btnGuardar = new JButton("Guardar");
-        btnGuardar.setMnemonic(KeyEvent.VK_G);
-        btnLimpiar = new JButton("Limpiar Campos");
-        btnLimpiar.setMnemonic(KeyEvent.VK_L);
-    }
-    
-    /** Distribuye etiquetas y campos en una grilla de dos columnas, con los botones abajo. */
-    private void ubicarComponentes() {
-        setLayout(new BorderLayout());
-        
-        JPanel pForm = new JPanel(new GridBagLayout());
-        pForm.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        GridBagConstraints ubicacion = new GridBagConstraints();
-        ubicacion.insets = new Insets(5, 5, 5, 5);
-        ubicacion.anchor = GridBagConstraints.WEST;
-        ubicacion.fill = GridBagConstraints.HORIZONTAL;
-        
-        // Fila 0: Nombre (*)
-        ubicacion.gridx=0; ubicacion.gridy=0; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), ubicacion);
-        ubicacion.gridx=1; pForm.add(txtNombre, ubicacion);
-        
-        // Fila 1: CUIT (*)
-        ubicacion.gridx=0; ubicacion.gridy=1; pForm.add(Accesibilidad.etiqueta("CUIT (*):", txtCuit, KeyEvent.VK_U), ubicacion);
-        ubicacion.gridx=1; pForm.add(txtCuit, ubicacion);
-        
-        // Fila 2: Telefono (*)
-        ubicacion.gridx=0; ubicacion.gridy=2; pForm.add(Accesibilidad.etiqueta("Teléfono (*):", txtTelefono, KeyEvent.VK_T), ubicacion);
-        ubicacion.gridx=1; pForm.add(txtTelefono, ubicacion);
-        
-        // Fila 3: Email (opcional)
-        ubicacion.gridx=0; ubicacion.gridy=3; pForm.add(Accesibilidad.etiqueta("Email:", txtEmail, KeyEvent.VK_E), ubicacion);
-        ubicacion.gridx=1; pForm.add(txtEmail, ubicacion);
-        
-        // Fila 4: Dirección (Opcional)
-        ubicacion.gridx=0; ubicacion.gridy=4; pForm.add(Accesibilidad.etiqueta("Dirección:", txtDireccion, KeyEvent.VK_I), ubicacion);
-        ubicacion.gridx=1; pForm.add(txtDireccion, ubicacion);
-        
-        // Fila 5: Activo
-        ubicacion.gridx=1; ubicacion.gridy=5; pForm.add(chkActivo, ubicacion);
-        
-        JPanel pBtns = new JPanel(new BorderLayout());
-        pBtns.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        pBtns.add(btnLimpiar, BorderLayout.WEST);
-        pBtns.add(btnGuardar, BorderLayout.EAST);
-        
-        add(pForm, BorderLayout.CENTER);
-        add(pBtns, BorderLayout.SOUTH);
-    }
+
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
     /** Conecta los botones Guardar y Limpiar Campos. */
     private void conectarEventos() {
@@ -230,4 +171,67 @@ public class ProveedorDialog extends JDialog {
 
     /** Indica si el usuario confirmó con datos válidos; si es false, no hay que guardar nada. */
     public boolean isConfirmed() { return confirmed; }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    
+    /** Crea los campos y botones, con atajos de teclado (mnemónicos) y una ayuda sobre el formato del CUIT. */
+    private void construirPantalla() {
+        txtNombre = new JTextField(25);
+        txtCuit = new JTextField(15);
+        txtCuit.setToolTipText("Ej: 20-12345678-6 o 20123456786");
+        txtTelefono = new JTextField(15);
+        txtEmail = new JTextField(25);
+        txtDireccion = new JTextField(25);
+        chkActivo = new JCheckBox("Activo");
+        chkActivo.setMnemonic(KeyEvent.VK_V);
+        chkActivo.setSelected(true);
+        
+        btnGuardar = new JButton("Guardar");
+        btnGuardar.setMnemonic(KeyEvent.VK_G);
+        btnLimpiar = new JButton("Limpiar Campos");
+        btnLimpiar.setMnemonic(KeyEvent.VK_L);
+    }
+    
+    /** Distribuye etiquetas y campos en una grilla de dos columnas, con los botones abajo. */
+    private void ubicarComponentes() {
+        setLayout(new BorderLayout());
+        
+        JPanel pForm = new JPanel(new GridBagLayout());
+        pForm.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.anchor = GridBagConstraints.WEST;
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
+        
+        // Fila 0: Nombre (*)
+        ubicacion.gridx=0; ubicacion.gridy=0; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtNombre, ubicacion);
+        
+        // Fila 1: CUIT (*)
+        ubicacion.gridx=0; ubicacion.gridy=1; pForm.add(Accesibilidad.etiqueta("CUIT (*):", txtCuit, KeyEvent.VK_U), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtCuit, ubicacion);
+        
+        // Fila 2: Telefono (*)
+        ubicacion.gridx=0; ubicacion.gridy=2; pForm.add(Accesibilidad.etiqueta("Teléfono (*):", txtTelefono, KeyEvent.VK_T), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtTelefono, ubicacion);
+        
+        // Fila 3: Email (opcional)
+        ubicacion.gridx=0; ubicacion.gridy=3; pForm.add(Accesibilidad.etiqueta("Email:", txtEmail, KeyEvent.VK_E), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtEmail, ubicacion);
+        
+        // Fila 4: Dirección (Opcional)
+        ubicacion.gridx=0; ubicacion.gridy=4; pForm.add(Accesibilidad.etiqueta("Dirección:", txtDireccion, KeyEvent.VK_I), ubicacion);
+        ubicacion.gridx=1; pForm.add(txtDireccion, ubicacion);
+        
+        // Fila 5: Activo
+        ubicacion.gridx=1; ubicacion.gridy=5; pForm.add(chkActivo, ubicacion);
+        
+        JPanel pBtns = new JPanel(new BorderLayout());
+        pBtns.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        pBtns.add(btnLimpiar, BorderLayout.WEST);
+        pBtns.add(btnGuardar, BorderLayout.EAST);
+        
+        add(pForm, BorderLayout.CENTER);
+        add(pBtns, BorderLayout.SOUTH);
+    }
 }

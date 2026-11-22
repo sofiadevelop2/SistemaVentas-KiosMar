@@ -90,33 +90,7 @@ public class ExportacionFrame extends JInternalFrame {
         setSize(1100, 700);
     }
 
-    /** Crea las tablas, los campos de fecha y los botones de cada pestaña (sin ubicarlos todavía). */
-    private void construirPantalla() {
-        tabs = new JTabbedPane();
-        btnExportar = new JButton("Exportar Tabla Actual (CSV)");
-
-        // Configuración Tabla Productos
-        modelProductos = crearModelo(new Object[]{"ID", "Código", "Nombre", "Categoría", "Proveedor", "Precio", "Stock", "Activo"});
-        tblProductos = new JTable(modelProductos);
-
-        // Configuración Tabla Ventas
-        txtVentasDesde = new JTextField(LocalDate.now().format(DF), 10);
-        txtVentasHasta = new JTextField(LocalDate.now().format(DF), 10);
-        btnVentasCargar = new JButton("Cargar Ventas");
-        modelVentas = crearModelo(new Object[]{"ID", "Nro", "Fecha", "Cliente", "Total", "Estado", "Tipo", "Usuario"});
-        tblVentas = new JTable(modelVentas);
-
-        // Configuración Tabla Fiados (Cuentas Corrientes)
-        btnFiadosCargar = new JButton("Cargar Cuentas con Deuda");
-        modelFiados = crearModelo(new Object[]{"ID", "Cliente", "Teléfono", "Límite", "Deuda", "Vencimiento", "Estado"});
-        tblFiados = new JTable(modelFiados);
-
-        // La plata se ve como "$1.400,00"; el modelo guarda el número, así el CSV no cambia.
-        tblProductos.getColumn("Precio").setCellRenderer(moneda());
-        tblVentas.getColumn("Total").setCellRenderer(moneda());
-        tblFiados.getColumn("Límite").setCellRenderer(moneda());
-        tblFiados.getColumn("Deuda").setCellRenderer(moneda());
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /** Muestra un BigDecimal como plata ("$1.400,00"), a la derecha. */
     private static DefaultTableCellRenderer moneda() {
@@ -126,51 +100,6 @@ public class ExportacionFrame extends JInternalFrame {
                 setText(valor instanceof BigDecimal ? Formato.moneda((BigDecimal) valor) : (valor == null ? "" : valor.toString()));
             }
         };
-    }
-
-    /** Crea un modelo de tabla de solo lectura con las columnas indicadas. */
-    private DefaultTableModel crearModelo(Object[] columns) {
-        return new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) { return false; }
-        };
-    }
-
-    /** Ubica el botón Exportar arriba y las tres pestañas en el centro. */
-    private void ubicarComponentes() {
-        setLayout(new BorderLayout());
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        top.add(btnExportar);
-
-        tabs.addTab("Productos", armarPanel(new JButton("Cargar Todos"), tblProductos, e -> cargarProductos()));
-        tabs.addTab("Ventas", armarPanelVentas());
-        tabs.addTab("Fiados / Cuentas", armarPanel(btnFiadosCargar, tblFiados, null));
-
-        add(top, BorderLayout.NORTH);
-        add(tabs, BorderLayout.CENTER);
-    }
-
-    /** Arma una pestaña genérica: barra con el botón de carga arriba y la tabla debajo. */
-    private JPanel armarPanel(JButton btn, JTable table, ActionListener loader) {
-        JPanel panel = new JPanel(new BorderLayout());
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        if (loader != null) btn.addActionListener(loader);
-        bar.add(btn);
-        panel.add(bar, BorderLayout.NORTH);
-        panel.add(new JScrollPane(table), BorderLayout.CENTER);
-        return panel;
-    }
-
-    /** Arma la pestaña de ventas, con los campos de fecha Desde/Hasta y el botón de carga. */
-    private JPanel armarPanelVentas() {
-        JPanel panel = new JPanel(new BorderLayout());
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        bar.add(new JLabel("Desde:")); bar.add(txtVentasDesde);
-        bar.add(new JLabel("Hasta:")); bar.add(txtVentasHasta);
-        bar.add(btnVentasCargar);
-        panel.add(bar, BorderLayout.NORTH);
-        panel.add(new JScrollPane(tblVentas), BorderLayout.CENTER);
-        return panel;
     }
 
     /**
@@ -312,5 +241,80 @@ public class ExportacionFrame extends JInternalFrame {
     /** Informa un error de operación delegando en UiErrores, para que mensaje y registro (log) sean iguales en todo el sistema. */
     private void error(String mensaje, Exception e) {
         UiErrores.operacion(this, mensaje, e);
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /** Crea las tablas, los campos de fecha y los botones de cada pestaña (sin ubicarlos todavía). */
+    private void construirPantalla() {
+        tabs = new JTabbedPane();
+        btnExportar = new JButton("Exportar Tabla Actual (CSV)");
+
+        // Configuración Tabla Productos
+        modelProductos = crearModelo(new Object[]{"ID", "Código", "Nombre", "Categoría", "Proveedor", "Precio", "Stock", "Activo"});
+        tblProductos = new JTable(modelProductos);
+
+        // Configuración Tabla Ventas
+        txtVentasDesde = new JTextField(LocalDate.now().format(DF), 10);
+        txtVentasHasta = new JTextField(LocalDate.now().format(DF), 10);
+        btnVentasCargar = new JButton("Cargar Ventas");
+        modelVentas = crearModelo(new Object[]{"ID", "Nro", "Fecha", "Cliente", "Total", "Estado", "Tipo", "Usuario"});
+        tblVentas = new JTable(modelVentas);
+
+        // Configuración Tabla Fiados (Cuentas Corrientes)
+        btnFiadosCargar = new JButton("Cargar Cuentas con Deuda");
+        modelFiados = crearModelo(new Object[]{"ID", "Cliente", "Teléfono", "Límite", "Deuda", "Vencimiento", "Estado"});
+        tblFiados = new JTable(modelFiados);
+
+        // La plata se ve como "$1.400,00"; el modelo guarda el número, así el CSV no cambia.
+        tblProductos.getColumn("Precio").setCellRenderer(moneda());
+        tblVentas.getColumn("Total").setCellRenderer(moneda());
+        tblFiados.getColumn("Límite").setCellRenderer(moneda());
+        tblFiados.getColumn("Deuda").setCellRenderer(moneda());
+    }
+
+    /** Crea un modelo de tabla de solo lectura con las columnas indicadas. */
+    private DefaultTableModel crearModelo(Object[] columns) {
+        return new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int col) { return false; }
+        };
+    }
+
+    /** Ubica el botón Exportar arriba y las tres pestañas en el centro. */
+    private void ubicarComponentes() {
+        setLayout(new BorderLayout());
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        top.add(btnExportar);
+
+        tabs.addTab("Productos", armarPanel(new JButton("Cargar Todos"), tblProductos, e -> cargarProductos()));
+        tabs.addTab("Ventas", armarPanelVentas());
+        tabs.addTab("Fiados / Cuentas", armarPanel(btnFiadosCargar, tblFiados, null));
+
+        add(top, BorderLayout.NORTH);
+        add(tabs, BorderLayout.CENTER);
+    }
+
+    /** Arma una pestaña genérica: barra con el botón de carga arriba y la tabla debajo. */
+    private JPanel armarPanel(JButton btn, JTable table, ActionListener loader) {
+        JPanel panel = new JPanel(new BorderLayout());
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        if (loader != null) btn.addActionListener(loader);
+        bar.add(btn);
+        panel.add(bar, BorderLayout.NORTH);
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        return panel;
+    }
+
+    /** Arma la pestaña de ventas, con los campos de fecha Desde/Hasta y el botón de carga. */
+    private JPanel armarPanelVentas() {
+        JPanel panel = new JPanel(new BorderLayout());
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        bar.add(new JLabel("Desde:")); bar.add(txtVentasDesde);
+        bar.add(new JLabel("Hasta:")); bar.add(txtVentasHasta);
+        bar.add(btnVentasCargar);
+        panel.add(bar, BorderLayout.NORTH);
+        panel.add(new JScrollPane(tblVentas), BorderLayout.CENTER);
+        return panel;
     }
 }

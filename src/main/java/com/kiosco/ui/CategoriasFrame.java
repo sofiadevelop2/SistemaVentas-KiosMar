@@ -34,17 +34,12 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
         construir();
     }
 
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+
     @Override protected String textoNuevo() { return "Nueva Categoría"; }
     @Override protected String entidadConArticulo() { return "la categoría"; }
     @Override protected String entidadPlural() { return "categorías"; }
     @Override protected String aclaracionAlEliminar() { return "Solo se puede eliminar si no tiene productos asociados."; }
-
-    /**
-     * "Productos" va al final: es el dato que decide si se puede borrar (delete bloquea si hay
-     * CUALQUIER producto asociado, incluidos los inactivos).
-     */
-    @Override protected String[] columnas() { return new String[]{"Nombre", "Descripción", "Estado", "Productos"}; }
-    @Override protected int columnaEstado() { return 2; }
 
     @Override
     protected List<Categoria> buscar(String texto, boolean mostrarInactivos) throws SQLException {
@@ -57,18 +52,6 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
     @Override protected Integer id(Categoria categoria) { return categoria.getId(); }
     @Override protected String nombre(Categoria categoria) { return categoria.getNombre(); }
     @Override protected boolean estaActivo(Categoria categoria) { return categoria.isActiva(); }
-    @Override protected Object[] fila(Categoria categoria) {
-        return new Object[]{categoria.getNombre(), categoria.getDescripcion(), categoria.isActiva(), textoProductos(conteos.get(categoria.getId()))};
-    }
-
-    @Override
-    protected void configurarTabla(JTable tabla) {
-        // Índices del modelo: 0 = id oculto, 1 = Nombre, 2 = Descripción, 3 = Estado, 4 = Productos.
-        tabla.getColumnModel().getColumn(1).setPreferredWidth(150);
-        tabla.getColumnModel().getColumn(2).setPreferredWidth(250);
-        tabla.getColumnModel().getColumn(3).setPreferredWidth(80);
-        tabla.getColumnModel().getColumn(4).setPreferredWidth(110);
-    }
 
     /** Alta: diálogo vacío; si se confirma, el service valida y guarda. */
     @Override
@@ -107,4 +90,25 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
     }
 
     private Window ventana() { return SwingUtilities.getWindowAncestor(this); }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /**
+     * "Productos" va al final: es el dato que decide si se puede borrar (delete bloquea si hay
+     * CUALQUIER producto asociado, incluidos los inactivos).
+     */
+    @Override protected String[] columnas() { return new String[]{"Nombre", "Descripción", "Estado", "Productos"}; }
+    @Override protected int columnaEstado() { return 2; }
+    @Override protected Object[] fila(Categoria categoria) {
+        return new Object[]{categoria.getNombre(), categoria.getDescripcion(), categoria.isActiva(), textoProductos(conteos.get(categoria.getId()))};
+    }
+
+    @Override
+    protected void configurarTabla(JTable tabla) {
+        // Índices del modelo: 0 = id oculto, 1 = Nombre, 2 = Descripción, 3 = Estado, 4 = Productos.
+        tabla.getColumnModel().getColumn(1).setPreferredWidth(150);
+        tabla.getColumnModel().getColumn(2).setPreferredWidth(250);
+        tabla.getColumnModel().getColumn(3).setPreferredWidth(80);
+        tabla.getColumnModel().getColumn(4).setPreferredWidth(110);
+    }
 }

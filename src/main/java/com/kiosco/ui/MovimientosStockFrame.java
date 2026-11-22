@@ -118,104 +118,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         cargarDatos();
     }
 
-    /** Arma los filtros y la barra de acciones arriba, la tabla (con renderers de color y tooltip) y los eventos. */
-    private void construirPantalla() {
-        setLayout(new BorderLayout());
-
-        // --- Filtros: una sola fila, sin marco con título (como los demás listados) ---
-        JPanel pFiltros = FilaDeControles.panel();
-
-        txtProducto = new JTextField(20);
-        cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoStock.ENTRADA, TipoMovimientoStock.SALIDA});
-        cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
-            @Override public Component getListCellRendererComponent(javax.swing.JList<?> lista, Object valor, int i, boolean seleccionado, boolean conFoco) {
-                // "ENTRADA" -> "Entrada": el código queda en el combo, se muestra con mayúscula inicial.
-                return super.getListCellRendererComponent(lista, Theme.textoDeEstado(String.valueOf(valor)), i, seleccionado, conFoco);
-            }
-        });
-        spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
-        spnHasta = Theme.dateSpinner(LocalDate.now());
-        btnBuscar = new JButton("Buscar");
-        btnLimpiar = new JButton("Limpiar");
-
-        pFiltros.add(new JLabel("Producto:"));
-        pFiltros.add(txtProducto);
-        pFiltros.add(new JLabel("Desde:"));
-        pFiltros.add(spnDesde);
-        pFiltros.add(new JLabel("Hasta:"));
-        pFiltros.add(spnHasta);
-        pFiltros.add(btnBuscar);
-        pFiltros.add(btnLimpiar);
-
-        // --- Tabla ---
-        model = new DefaultTableModel(
-            new String[]{"Fecha", "Producto", "Tipo", "Cantidad", "Stock Ant.", "Stock Nuevo", "Motivo", "Usuario", "Origen"}, 0) {
-            @Override public boolean isCellEditable(int fila, int columna) { return false; }
-        };
-        tabla = new JTable(model);
-        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabla.getColumnModel().getColumn(2).setCellRenderer(new TipoRenderer()); // Tipo (verde/rojo)
-
-        // Tooltip con el texto completo en todas las columnas de texto: los motivos
-        // ("AJUSTE MANUAL / EDICIÓN DE PRODUCTO") no entran en el ancho de la columna y se
-        // cortarían con puntos suspensivos; el largo depende de lo que se haya tipeado.
-        DefaultTableCellRenderer conTooltip = new TextoConTooltipRenderer();
-        for (int columna : new int[]{COL_PRODUCTO, COL_MOTIVO, COL_USUARIO}) {
-            tabla.getColumnModel().getColumn(columna).setCellRenderer(conTooltip);
-        }
-        // "Origen" repite lo que ya dice "Motivo" ("Venta V-00001086"): se saca de la vista (sigue
-        // en el modelo) y ese ancho se le da a Producto y Motivo, para que no se corten.
-        tabla.removeColumn(tabla.getColumnModel().getColumn(COL_ORIGEN));
-        tabla.getColumnModel().getColumn(COL_PRODUCTO).setPreferredWidth(240);
-        tabla.getColumnModel().getColumn(COL_MOTIVO).setPreferredWidth(240);
-
-        add(Theme.tablaConEstadoVacio(tabla,
-            "No hay movimientos de stock en este período",
-            "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
-
-        btnVerComprobante = new JButton("Ver Comprobante");
-        btnVerComprobante.setToolTipText("Abre la compra que originó este movimiento");
-        btnVerComprobante.setEnabled(false);
-
-        // Segundo renglón: el filtro Tipo (que filtra esta tabla) seguido de "Ver Comprobante".
-        JPanel pAcciones = FilaDeControles.panel();
-        pAcciones.add(new JLabel("Tipo:"));
-        pAcciones.add(cmbTipo);
-        pAcciones.add(Box.createHorizontalStrut(10));
-        pAcciones.add(btnVerComprobante);
-
-        JPanel arriba = new JPanel(new BorderLayout());
-        arriba.add(pFiltros, BorderLayout.NORTH);
-        arriba.add(pAcciones, BorderLayout.CENTER);
-        add(arriba, BorderLayout.NORTH);
-
-        // El botón solo tiene sentido si la fila elegida vino de un comprobante (COMPRA);
-        // los AJUSTE y los movimientos sin referencia no tienen a dónde llevar.
-        tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotonComprobante());
-        btnVerComprobante.addActionListener(e -> abrirComprobante());
-        tabla.addMouseListener(new MouseAdapter() {
-            @Override public void mouseClicked(MouseEvent evt) {
-                if (evt.getClickCount() == 2) abrirComprobante();
-            }
-        });
-
-        cmbTipo.addActionListener(e -> cargarDatos()); // el filtro Tipo ahora sí aplica al cambiarlo
-        // Producto: se filtra mientras se escribe, como en los demás listados. No consulta la
-        // base: filtrar() trabaja sobre los movimientos ya traídos del rango de fechas.
-        txtProducto.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
-            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
-            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
-        });
-        btnBuscar.addActionListener(e -> cargarDatos()); // re-consulta acotada por el rango de fechas
-        btnLimpiar.addActionListener(e -> {
-            txtProducto.setText("");
-            cmbTipo.setSelectedIndex(0);
-            spnDesde.setValue(Date.from(LocalDate.now().minusMonths(1).atStartOfDay(ZoneId.systemDefault()).toInstant()));
-            spnHasta.setValue(new Date());
-            cargarDatos();
-        });
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /**
      * Consulta los movimientos del rango de fechas elegido y refresca la tabla.
@@ -345,6 +248,107 @@ public class MovimientosStockFrame extends JInternalFrame {
         String tipo = movimiento.getReferenciaTipo();
         if (tipo == null || tipo.isBlank()) return "-";
         return movimiento.getReferenciaId() != null ? tipo + " #" + movimiento.getReferenciaId() : tipo;
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /** Arma los filtros y la barra de acciones arriba, la tabla (con renderers de color y tooltip) y los eventos. */
+    private void construirPantalla() {
+        setLayout(new BorderLayout());
+
+        // --- Filtros: una sola fila, sin marco con título (como los demás listados) ---
+        JPanel pFiltros = FilaDeControles.panel();
+
+        txtProducto = new JTextField(20);
+        cmbTipo = new JComboBox<>(new String[]{"Todos", TipoMovimientoStock.ENTRADA, TipoMovimientoStock.SALIDA});
+        cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override public Component getListCellRendererComponent(javax.swing.JList<?> lista, Object valor, int i, boolean seleccionado, boolean conFoco) {
+                // "ENTRADA" -> "Entrada": el código queda en el combo, se muestra con mayúscula inicial.
+                return super.getListCellRendererComponent(lista, Theme.textoDeEstado(String.valueOf(valor)), i, seleccionado, conFoco);
+            }
+        });
+        spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
+        spnHasta = Theme.dateSpinner(LocalDate.now());
+        btnBuscar = new JButton("Buscar");
+        btnLimpiar = new JButton("Limpiar");
+
+        pFiltros.add(new JLabel("Producto:"));
+        pFiltros.add(txtProducto);
+        pFiltros.add(new JLabel("Desde:"));
+        pFiltros.add(spnDesde);
+        pFiltros.add(new JLabel("Hasta:"));
+        pFiltros.add(spnHasta);
+        pFiltros.add(btnBuscar);
+        pFiltros.add(btnLimpiar);
+
+        // --- Tabla ---
+        model = new DefaultTableModel(
+            new String[]{"Fecha", "Producto", "Tipo", "Cantidad", "Stock Ant.", "Stock Nuevo", "Motivo", "Usuario", "Origen"}, 0) {
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
+        };
+        tabla = new JTable(model);
+        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabla.getColumnModel().getColumn(2).setCellRenderer(new TipoRenderer()); // Tipo (verde/rojo)
+
+        // Tooltip con el texto completo en todas las columnas de texto: los motivos
+        // ("AJUSTE MANUAL / EDICIÓN DE PRODUCTO") no entran en el ancho de la columna y se
+        // cortarían con puntos suspensivos; el largo depende de lo que se haya tipeado.
+        DefaultTableCellRenderer conTooltip = new TextoConTooltipRenderer();
+        for (int columna : new int[]{COL_PRODUCTO, COL_MOTIVO, COL_USUARIO}) {
+            tabla.getColumnModel().getColumn(columna).setCellRenderer(conTooltip);
+        }
+        // "Origen" repite lo que ya dice "Motivo" ("Venta V-00001086"): se saca de la vista (sigue
+        // en el modelo) y ese ancho se le da a Producto y Motivo, para que no se corten.
+        tabla.removeColumn(tabla.getColumnModel().getColumn(COL_ORIGEN));
+        tabla.getColumnModel().getColumn(COL_PRODUCTO).setPreferredWidth(240);
+        tabla.getColumnModel().getColumn(COL_MOTIVO).setPreferredWidth(240);
+
+        add(Theme.tablaConEstadoVacio(tabla,
+            "No hay movimientos de stock en este período",
+            "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
+
+        btnVerComprobante = new JButton("Ver Comprobante");
+        btnVerComprobante.setToolTipText("Abre la compra que originó este movimiento");
+        btnVerComprobante.setEnabled(false);
+
+        // Segundo renglón: el filtro Tipo (que filtra esta tabla) seguido de "Ver Comprobante".
+        JPanel pAcciones = FilaDeControles.panel();
+        pAcciones.add(new JLabel("Tipo:"));
+        pAcciones.add(cmbTipo);
+        pAcciones.add(Box.createHorizontalStrut(10));
+        pAcciones.add(btnVerComprobante);
+
+        JPanel arriba = new JPanel(new BorderLayout());
+        arriba.add(pFiltros, BorderLayout.NORTH);
+        arriba.add(pAcciones, BorderLayout.CENTER);
+        add(arriba, BorderLayout.NORTH);
+
+        // El botón solo tiene sentido si la fila elegida vino de un comprobante (COMPRA);
+        // los AJUSTE y los movimientos sin referencia no tienen a dónde llevar.
+        tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotonComprobante());
+        btnVerComprobante.addActionListener(e -> abrirComprobante());
+        tabla.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent evt) {
+                if (evt.getClickCount() == 2) abrirComprobante();
+            }
+        });
+
+        cmbTipo.addActionListener(e -> cargarDatos()); // el filtro Tipo ahora sí aplica al cambiarlo
+        // Producto: se filtra mientras se escribe, como en los demás listados. No consulta la
+        // base: filtrar() trabaja sobre los movimientos ya traídos del rango de fechas.
+        txtProducto.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
+            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
+            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
+        });
+        btnBuscar.addActionListener(e -> cargarDatos()); // re-consulta acotada por el rango de fechas
+        btnLimpiar.addActionListener(e -> {
+            txtProducto.setText("");
+            cmbTipo.setSelectedIndex(0);
+            spnDesde.setValue(Date.from(LocalDate.now().minusMonths(1).atStartOfDay(ZoneId.systemDefault()).toInstant()));
+            spnHasta.setValue(new Date());
+            cargarDatos();
+        });
     }
 
     /**

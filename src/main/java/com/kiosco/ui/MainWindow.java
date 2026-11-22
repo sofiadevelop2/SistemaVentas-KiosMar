@@ -63,6 +63,23 @@ public class MainWindow extends JFrame {
     /** Escritorio donde se muestran las pantallas internas (una sola a la vez). */
     private JDesktopPane desktopPane;
 
+    /** Ítem del sidebar que corresponde a la pantalla abierta (resaltado); null hasta que se abre una. */
+    private JButton botonSidebarActivo;
+
+    /** Preferencias del usuario de Windows (no de la base): sobreviven a cerrar la aplicación. */
+    private static final Preferences PREFERENCIAS =
+        Preferences.userNodeForPackage(MainWindow.class);
+    /** Clave de preferencia: true si el usuario dejó el menú lateral oculto. */
+    private static final String PREF_MENU_OCULTO = "menuLateralOculto";
+
+    /** Menú lateral completo y la tira angosta que lo reemplaza cuando está oculto. */
+    private JPanel sidebar;
+    private JPanel tiraMenu;
+
+    /** Tarjeta con nombre y rol del usuario logueado, arriba del todo del sidebar. */
+    /** Logo y nombre del local, arriba de todo del sidebar. Se actualizan con refrescarNombreYLogo(). */
+    private JLabel lblMarcaDelNegocio;
+
     /**
      * Arma la ventana para el usuario que acaba de ingresar: interfaz, menú lateral, Punto de Venta
      * como primera pantalla y bloqueo por inactividad.
@@ -88,6 +105,8 @@ public class MainWindow extends JFrame {
         if (tienePermiso(Modulo.PUNTO_DE_VENTA.getPermiso())) abrir(Modulo.PUNTO_DE_VENTA);
         iniciarBloqueoPorInactividad();
     }
+
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /**
      * Activa el bloqueo de pantalla tras N minutos sin usar (Configuración → SEGURIDAD; 0 = nunca).
@@ -115,6 +134,255 @@ public class MainWindow extends JFrame {
         dispose();
         SwingUtilities.invokeLater(() -> new LoginFrame(usuarioService).setVisible(true));
     }
+
+    /**
+     * Muestra u oculta el menú lateral. Oculto, la pantalla abierta gana su ancho (el
+     * escritorio se agranda y ajustarFrameActivoAlContenedor la reacomoda) y queda la tira
+     * con el botón para volver a mostrarlo. La elección se recuerda para el próximo ingreso.
+     */
+    void mostrarMenuLateral(boolean visible) {
+        sidebar.setVisible(visible);
+        tiraMenu.setVisible(!visible);
+        PREFERENCIAS.putBoolean(PREF_MENU_OCULTO, !visible);
+        revalidate();
+        repaint();
+    }
+
+    /** true si el menú lateral completo está a la vista. */
+    boolean menuLateralVisible() {
+        return sidebar != null && sidebar.isVisible();
+    }
+
+    /** Alterna el menú lateral (botón de tres rayas o Ctrl+B). */
+    private void alternarMenuLateral() {
+        mostrarMenuLateral(!menuLateralVisible());
+    }
+
+    /** Nombre del local guardado en Configuración ("KiosMar" si todavía no se cargó). */
+    private String nombreDelNegocio() {
+        String nombre = new ConfiguracionService().getString("nombre_negocio", "KiosMar");
+        return nombre == null || nombre.isBlank() ? "KiosMar" : nombre.trim();
+    }
+
+    /** Lee el nombre y el logo de Configuración y los pone en la cabecera del sidebar. */
+    private void mostrarNombreYLogo() {
+        String nombre = nombreDelNegocio();
+        lblMarcaDelNegocio.setText(nombre);
+        lblMarcaDelNegocio.setToolTipText(nombre);
+        String rutaLogo = new ConfiguracionService().getString("logo_path", "");
+        lblMarcaDelNegocio.setIcon(LogoDelNegocio.escalado(rutaLogo, 48, 40));
+    }
+
+    /**
+     * Vuelve a leer el nombre y el logo del local y actualiza el título de la ventana y la
+     * cabecera del sidebar. Lo llama Configuración al guardar, para que el cambio se vea
+     * enseguida sin tener que cerrar sesión.
+     */
+    public void refrescarNombreYLogo() {
+        setTitle(nombreDelNegocio() + " - " + usuarioActual.getNombreCompleto());
+        mostrarNombreYLogo();
+        lblMarcaDelNegocio.revalidate();
+        lblMarcaDelNegocio.repaint();
+    }
+
+    /** El nombre del rol con mayúscula inicial: "ADMINISTRADOR" → "Administrador". */
+    private static String rolLegible(Usuario usuario) {
+        String rol = usuario.getRol() != null ? usuario.getRol().getNombre() : "";
+        return rol.isEmpty() ? rol : rol.substring(0, 1).toUpperCase() + rol.substring(1).toLowerCase();
+    }
+
+    /** Resalta el ítem del sidebar correspondiente a la pantalla que se acaba de abrir. */
+    private void marcarActivo(JButton boton) {
+        if (botonSidebarActivo != null) {
+            botonSidebarActivo.setBackground(Theme.CARD_WHITE);
+            botonSidebarActivo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.CARD_WHITE),
+                BorderFactory.createEmptyBorder(6, 13, 6, 8)));
+            botonSidebarActivo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        }
+        boton.setBackground(Theme.SELECTION_BACK);
+        boton.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.BTN_PRIMARY_BG),
+            BorderFactory.createEmptyBorder(6, 13, 6, 8)));
+        boton.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        botonSidebarActivo = boton;
+    }
+
+    /**
+     * Atajo interno para no repetir usuarioActual en cada llamada.
+     * Delega en UsuarioService (el modelo Usuario es solo datos: no consulta la base).
+     *
+     * @return true si hay usuario y su rol tiene el permiso indicado
+     */
+    private boolean tienePermiso(String permiso) {
+        return usuarioActual != null && usuarioService.tienePermiso(usuarioActual, permiso);
+    }
+
+    /**
+     * Abre la pantalla del módulo con su encabezado. El Punto de Venta pide antes la caja
+     * abierta: sin turno no hay a qué imputar las ventas.
+     */
+    private void abrir(Modulo modulo) {
+        if (modulo == Modulo.PUNTO_DE_VENTA && !cajaListaParaVender()) return;
+        // Si una pantalla falla al armarse (por ejemplo, con un dato inesperado de la base), se avisa
+        // y queda en el log. Sin esto el error se perdía y el clic parecía no hacer nada.
+        try {
+            JInternalFrame pantalla = modulo.crearPantalla(usuarioActual);
+            pantalla.putClientProperty("kiosco.modulo", modulo.getEncabezado());
+            abrirInternalFrame(pantalla);
+        } catch (RuntimeException e) {
+            UiErrores.carga(this, "los datos de la pantalla " + modulo.getTitulo(), e);
+        }
+    }
+
+    /**
+     * Si la caja está cerrada, ofrece abrirla (lleva a Control de Caja) y devuelve false. Si
+     * no se puede consultar la caja, avisa y deja seguir: el service vuelve a controlarlo al cobrar.
+     */
+    private boolean cajaListaParaVender() {
+        try {
+            if (!cajaService.hayCajaAbierta()) {
+                int resp = JOptionPane.showConfirmDialog(this, 
+                    "La caja está cerrada. ¿Desea abrirla ahora?", 
+                    "Caja Cerrada", JOptionPane.YES_NO_OPTION);
+                if (resp == JOptionPane.YES_OPTION) abrir(Modulo.CONTROL_DE_CAJA);
+                return false;
+            }
+        } catch (SQLException e) {
+            UiErrores.carga(this, "el estado de la caja", e);
+        }
+        return true;
+    }
+
+    /** Lo usa Movimiento manual de caja para ir a pagarle a un proveedor. */
+    public void abrirCuentasAPagar() {
+        if (!tienePermiso(Permisos.CUENTAS_PAGAR)) {
+            Avisos.advertencia(this, "No tiene permiso para usar Cuentas a Pagar. Pida a un administrador que registre el pago.");
+            return;
+        }
+        abrir(Modulo.CUENTAS_A_PAGAR);
+    }
+
+    // ── Navegación entre pantallas ───────────────────────────
+
+    /**
+     * Muestra una pantalla en el escritorio, reemplazando a la que estaba abierta.
+     *
+     * Pasos: 1) cerrar las pantallas abiertas (siempre hay una sola); 2) quitarle los botones y
+     * la barra de título y agregarle un encabezado con el nombre del módulo; 3) aplicar el tema
+     * visual, la tipografía y la accesibilidad (etiquetas asociadas a sus campos); 4) ajustarla al
+     * tamaño del escritorio, mostrarla y darle el foco.
+     */
+    private void abrirInternalFrame(JInternalFrame frame) {
+        // Una sola pantalla a la vez: al abrir una nueva se cierra la anterior.
+        for (JInternalFrame ventana : desktopPane.getAllFrames()) {
+            try {
+                ventana.dispose();
+            } catch (Exception ignored) {
+            }
+        }
+
+        configurarComoVistaPrincipal(frame);
+        Theme.styleButtonsByText(frame); // tema AMELIA: estila los botones del frame
+        Theme.normalizeFonts(frame);     // tipografía uniforme (Segoe UI)
+        Accesibilidad.asociarEtiquetas(frame); // etiquetas↔campos, Alt+letra y nombres de tablas
+        desktopPane.add(frame);
+        ajustarFrameAlContenedor(frame);
+
+        frame.setVisible(true);
+        try {
+            frame.setSelected(true);
+        } catch (PropertyVetoException e) {
+        }
+    }
+
+    /** Ubica la pantalla en la esquina del escritorio y la estira al tamaño completo del escritorio. */
+    private void ajustarFrameAlContenedor(JInternalFrame frame) {
+        Dimension size = desktopPane.getSize();
+        frame.setLocation(0, 0);
+        frame.setSize(size);
+    }
+
+    /** Reajusta la pantalla abierta al nuevo tamaño del escritorio (cuando se redimensiona la ventana). */
+    private void ajustarFrameActivoAlContenedor() {
+        JInternalFrame[] frames = desktopPane.getAllFrames();
+        if (frames.length == 0) return;
+
+        // Siempre hay una sola pantalla abierta, por eso alcanza con ajustar la primera.
+        ajustarFrameAlContenedor(frames[0]);
+    }
+
+    /**
+     * Cerrar la VENTANA (la X, Alt+F4) no es lo mismo que cerrar sesión.
+     *
+     * Cerrar sesión exige tener la caja cerrada (cambio de turno deliberado, con arqueo). Cerrar la
+     * aplicación, en cambio, no: la caja vive en la base de datos, no en el proceso de Java, así que
+     * para el negocio sigue "abierta" aunque el programa esté cerrado. Al volver a entrar (el mismo
+     * usuario u otro) CajaService.getTurnoActivo() busca en toda la tabla, no por usuario, y
+     * encuentra el mismo turno; no hace falta reabrirla ni se puede abrir una segunda en paralelo
+     * (abrirCaja() falla si ya hay una activa).
+     */
+    private void cerrarAplicacion() {
+        int resp = JOptionPane.showConfirmDialog(this,
+            "¿Cerrar KiosMar?",
+            "Cerrar aplicación",
+            JOptionPane.YES_NO_OPTION);
+        if (resp != JOptionPane.YES_OPTION) return;
+
+        cerrarFramesHijos();
+        usuarioService.registrarCierreSesion(usuarioActual, "Cerró KiosMar");
+        SesionActual.cerrar();
+        dispose();
+        System.exit(0);
+    }
+
+    /**
+     * Cierra la sesión del usuario (botón "Cerrar Sesión" o Ctrl+Shift+L) y vuelve al login.
+     *
+     * Regla de negocio: no se permite si hay un turno de caja abierto, para que el cambio de
+     * turno siempre pase por el cierre con arqueo (contar el efectivo y compararlo con lo esperado).
+     * Si no se puede consultar el estado de la caja, tampoco se cierra la sesión.
+     */
+    private void cerrarSesion() {
+        // 1) Verificar que no haya caja abierta antes de permitir el logout.
+        try {
+            CajaTurno turnoAbierto = cajaService.getTurnoActivo();
+            if (turnoAbierto != null) {
+                Avisos.advertencia(this, "Debe cerrar la caja antes de cerrar sesión.");
+                return;
+            }
+        } catch (Exception e) {
+            // Si no se puede confirmar el estado de la caja (p. ej. corte de red en la consulta),
+            // NO se cierra sesión: de lo contrario podría salir alguien con la caja abierta sin arquear.
+            UiErrores.carga(this, "el estado de la caja", e);
+            return;
+        }
+
+        // 2) Cerrar todas las ventanas hijas (su windowClosed da de baja los listeners que hayan registrado).
+        cerrarFramesHijos();
+
+        // 3) Dejarlo en Logs, borrar la sesión global y volver al login.
+        usuarioService.registrarCierreSesion(usuarioActual, "Cerró sesión");
+        SesionActual.cerrar();
+
+        dispose();
+        SwingUtilities.invokeLater(() -> new LoginFrame(usuarioService).setVisible(true));
+    }
+
+    /**
+     * Cierra todas las demás ventanas visibles de la aplicación (diálogos y ventanas sueltas) salvo
+     * esta; se usa antes de cerrar sesión, cambiar de usuario o salir.
+     */
+    private void cerrarFramesHijos() {
+        // Se recorren todas las ventanas abiertas de la aplicación.
+        for (Window window : Window.getWindows()) {
+            if (window != this && window.isVisible()) {
+                window.dispose(); // dispara windowClosed → desuscribe el listener
+            }
+        }
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     /**
      * Configura la ventana: título con el nombre del usuario, tamaño inicial, cierre controlado y
@@ -155,9 +423,6 @@ public class MainWindow extends JFrame {
         // Sin barra de estado inferior: el usuario logueado se muestra arriba
         // del todo del sidebar (ver construirSidebar).
     }
-
-    /** Ítem del sidebar que corresponde a la pantalla abierta (resaltado); null hasta que se abre una. */
-    private JButton botonSidebarActivo;
 
     /**
      * Construye el sidebar de navegación, filtrando cada ítem según los permisos del usuario:
@@ -272,39 +537,6 @@ public class MainWindow extends JFrame {
         return tira;
     }
 
-    /** Preferencias del usuario de Windows (no de la base): sobreviven a cerrar la aplicación. */
-    private static final Preferences PREFERENCIAS =
-        Preferences.userNodeForPackage(MainWindow.class);
-    /** Clave de preferencia: true si el usuario dejó el menú lateral oculto. */
-    private static final String PREF_MENU_OCULTO = "menuLateralOculto";
-
-    /** Menú lateral completo y la tira angosta que lo reemplaza cuando está oculto. */
-    private JPanel sidebar;
-    private JPanel tiraMenu;
-
-    /**
-     * Muestra u oculta el menú lateral. Oculto, la pantalla abierta gana su ancho (el
-     * escritorio se agranda y ajustarFrameActivoAlContenedor la reacomoda) y queda la tira
-     * con el botón para volver a mostrarlo. La elección se recuerda para el próximo ingreso.
-     */
-    void mostrarMenuLateral(boolean visible) {
-        sidebar.setVisible(visible);
-        tiraMenu.setVisible(!visible);
-        PREFERENCIAS.putBoolean(PREF_MENU_OCULTO, !visible);
-        revalidate();
-        repaint();
-    }
-
-    /** true si el menú lateral completo está a la vista. */
-    boolean menuLateralVisible() {
-        return sidebar != null && sidebar.isVisible();
-    }
-
-    /** Alterna el menú lateral (botón de tres rayas o Ctrl+B). */
-    private void alternarMenuLateral() {
-        mostrarMenuLateral(!menuLateralVisible());
-    }
-
     /**
      * Botón de tres rayas que alterna el menú. El ícono se dibuja (no es un carácter): así
      * se ve igual en cualquier PC, aunque la fuente no tenga el símbolo ☰.
@@ -328,10 +560,6 @@ public class MainWindow extends JFrame {
         return boton;
     }
 
-    /** Tarjeta con nombre y rol del usuario logueado, arriba del todo del sidebar. */
-    /** Logo y nombre del local, arriba de todo del sidebar. Se actualizan con refrescarNombreYLogo(). */
-    private JLabel lblMarcaDelNegocio;
-
     /**
      * Arma la línea con el logo (chico) y el nombre del local que se cargaron en Configuración.
      * Si no hay logo configurado se muestra solo el nombre.
@@ -350,33 +578,6 @@ public class MainWindow extends JFrame {
         marca.setBorder(BorderFactory.createEmptyBorder(14, 16, 0, 16));
         marca.add(lblMarcaDelNegocio, BorderLayout.CENTER);
         return marca;
-    }
-
-    /** Nombre del local guardado en Configuración ("KiosMar" si todavía no se cargó). */
-    private String nombreDelNegocio() {
-        String nombre = new ConfiguracionService().getString("nombre_negocio", "KiosMar");
-        return nombre == null || nombre.isBlank() ? "KiosMar" : nombre.trim();
-    }
-
-    /** Lee el nombre y el logo de Configuración y los pone en la cabecera del sidebar. */
-    private void mostrarNombreYLogo() {
-        String nombre = nombreDelNegocio();
-        lblMarcaDelNegocio.setText(nombre);
-        lblMarcaDelNegocio.setToolTipText(nombre);
-        String rutaLogo = new ConfiguracionService().getString("logo_path", "");
-        lblMarcaDelNegocio.setIcon(LogoDelNegocio.escalado(rutaLogo, 48, 40));
-    }
-
-    /**
-     * Vuelve a leer el nombre y el logo del local y actualiza el título de la ventana y la
-     * cabecera del sidebar. Lo llama Configuración al guardar, para que el cambio se vea
-     * enseguida sin tener que cerrar sesión.
-     */
-    public void refrescarNombreYLogo() {
-        setTitle(nombreDelNegocio() + " - " + usuarioActual.getNombreCompleto());
-        mostrarNombreYLogo();
-        lblMarcaDelNegocio.revalidate();
-        lblMarcaDelNegocio.repaint();
     }
 
     private JPanel crearTarjetaUsuario() {
@@ -404,12 +605,6 @@ public class MainWindow extends JFrame {
         tarjeta.add(lblRol);
         tarjeta.add(lblNombre);
         return tarjeta;
-    }
-
-    /** El nombre del rol con mayúscula inicial: "ADMINISTRADOR" → "Administrador". */
-    private static String rolLegible(Usuario usuario) {
-        String rol = usuario.getRol() != null ? usuario.getRol().getNombre() : "";
-        return rol.isEmpty() ? rol : rol.substring(0, 1).toUpperCase() + rol.substring(1).toLowerCase();
     }
 
     /** Encabezado de grupo (ej. "OPERACIÓN DIARIA") + panel donde le siguen sus ítems. */
@@ -490,23 +685,6 @@ public class MainWindow extends JFrame {
         return boton;
     }
 
-    /** Resalta el ítem del sidebar correspondiente a la pantalla que se acaba de abrir. */
-    private void marcarActivo(JButton boton) {
-        if (botonSidebarActivo != null) {
-            botonSidebarActivo.setBackground(Theme.CARD_WHITE);
-            botonSidebarActivo.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.CARD_WHITE),
-                BorderFactory.createEmptyBorder(6, 13, 6, 8)));
-            botonSidebarActivo.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        }
-        boton.setBackground(Theme.SELECTION_BACK);
-        boton.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.BTN_PRIMARY_BG),
-            BorderFactory.createEmptyBorder(6, 13, 6, 8)));
-        boton.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        botonSidebarActivo = boton;
-    }
-
     /**
      * Línea fina entre zonas del menú. Alto fijo: en un BoxLayout un JSeparator sin tope se
      * estira y deja huecos cuando el rol tiene pocos módulos.
@@ -572,94 +750,6 @@ public class MainWindow extends JFrame {
     }
 
     /**
-     * Atajo interno para no repetir usuarioActual en cada llamada.
-     * Delega en UsuarioService (el modelo Usuario es solo datos: no consulta la base).
-     *
-     * @return true si hay usuario y su rol tiene el permiso indicado
-     */
-    private boolean tienePermiso(String permiso) {
-        return usuarioActual != null && usuarioService.tienePermiso(usuarioActual, permiso);
-    }
-
-    /**
-     * Abre la pantalla del módulo con su encabezado. El Punto de Venta pide antes la caja
-     * abierta: sin turno no hay a qué imputar las ventas.
-     */
-    private void abrir(Modulo modulo) {
-        if (modulo == Modulo.PUNTO_DE_VENTA && !cajaListaParaVender()) return;
-        // Si una pantalla falla al armarse (por ejemplo, con un dato inesperado de la base), se avisa
-        // y queda en el log. Sin esto el error se perdía y el clic parecía no hacer nada.
-        try {
-            JInternalFrame pantalla = modulo.crearPantalla(usuarioActual);
-            pantalla.putClientProperty("kiosco.modulo", modulo.getEncabezado());
-            abrirInternalFrame(pantalla);
-        } catch (RuntimeException e) {
-            UiErrores.carga(this, "los datos de la pantalla " + modulo.getTitulo(), e);
-        }
-    }
-
-    /**
-     * Si la caja está cerrada, ofrece abrirla (lleva a Control de Caja) y devuelve false. Si
-     * no se puede consultar la caja, avisa y deja seguir: el service vuelve a controlarlo al cobrar.
-     */
-    private boolean cajaListaParaVender() {
-        try {
-            if (!cajaService.hayCajaAbierta()) {
-                int resp = JOptionPane.showConfirmDialog(this, 
-                    "La caja está cerrada. ¿Desea abrirla ahora?", 
-                    "Caja Cerrada", JOptionPane.YES_NO_OPTION);
-                if (resp == JOptionPane.YES_OPTION) abrir(Modulo.CONTROL_DE_CAJA);
-                return false;
-            }
-        } catch (SQLException e) {
-            UiErrores.carga(this, "el estado de la caja", e);
-        }
-        return true;
-    }
-
-    /** Lo usa Movimiento manual de caja para ir a pagarle a un proveedor. */
-    public void abrirCuentasAPagar() {
-        if (!tienePermiso(Permisos.CUENTAS_PAGAR)) {
-            Avisos.advertencia(this, "No tiene permiso para usar Cuentas a Pagar. Pida a un administrador que registre el pago.");
-            return;
-        }
-        abrir(Modulo.CUENTAS_A_PAGAR);
-    }
-
-    // ── Navegación entre pantallas ───────────────────────────
-
-    /**
-     * Muestra una pantalla en el escritorio, reemplazando a la que estaba abierta.
-     *
-     * Pasos: 1) cerrar las pantallas abiertas (siempre hay una sola); 2) quitarle los botones y
-     * la barra de título y agregarle un encabezado con el nombre del módulo; 3) aplicar el tema
-     * visual, la tipografía y la accesibilidad (etiquetas asociadas a sus campos); 4) ajustarla al
-     * tamaño del escritorio, mostrarla y darle el foco.
-     */
-    private void abrirInternalFrame(JInternalFrame frame) {
-        // Una sola pantalla a la vez: al abrir una nueva se cierra la anterior.
-        for (JInternalFrame ventana : desktopPane.getAllFrames()) {
-            try {
-                ventana.dispose();
-            } catch (Exception ignored) {
-            }
-        }
-
-        configurarComoVistaPrincipal(frame);
-        Theme.styleButtonsByText(frame); // tema AMELIA: estila los botones del frame
-        Theme.normalizeFonts(frame);     // tipografía uniforme (Segoe UI)
-        Accesibilidad.asociarEtiquetas(frame); // etiquetas↔campos, Alt+letra y nombres de tablas
-        desktopPane.add(frame);
-        ajustarFrameAlContenedor(frame);
-
-        frame.setVisible(true);
-        try {
-            frame.setSelected(true);
-        } catch (PropertyVetoException e) {
-        }
-    }
-
-    /**
      * Hace que una ventana interna se vea como una pantalla completa: le agrega un encabezado con
      * el nombre del módulo y le quita botones de cerrar, minimizar y maximizar, borde y barra de
      * título. El encabezado se agrega una sola vez (se marca con la propiedad
@@ -702,92 +792,6 @@ public class MainWindow extends JFrame {
         } catch (Exception ex) {
             // Si falla, solo quitamos borde y dejamos sin título
             frame.putClientProperty("JInternalFrame.isPalette", Boolean.TRUE);
-        }
-    }
-
-    /** Ubica la pantalla en la esquina del escritorio y la estira al tamaño completo del escritorio. */
-    private void ajustarFrameAlContenedor(JInternalFrame frame) {
-        Dimension size = desktopPane.getSize();
-        frame.setLocation(0, 0);
-        frame.setSize(size);
-    }
-
-    /** Reajusta la pantalla abierta al nuevo tamaño del escritorio (cuando se redimensiona la ventana). */
-    private void ajustarFrameActivoAlContenedor() {
-        JInternalFrame[] frames = desktopPane.getAllFrames();
-        if (frames.length == 0) return;
-
-        // Siempre hay una sola pantalla abierta, por eso alcanza con ajustar la primera.
-        ajustarFrameAlContenedor(frames[0]);
-    }
-
-    /**
-     * Cerrar la VENTANA (la X, Alt+F4) no es lo mismo que cerrar sesión.
-     *
-     * Cerrar sesión exige tener la caja cerrada (cambio de turno deliberado, con arqueo). Cerrar la
-     * aplicación, en cambio, no: la caja vive en la base de datos, no en el proceso de Java, así que
-     * para el negocio sigue "abierta" aunque el programa esté cerrado. Al volver a entrar (el mismo
-     * usuario u otro) CajaService.getTurnoActivo() busca en toda la tabla, no por usuario, y
-     * encuentra el mismo turno; no hace falta reabrirla ni se puede abrir una segunda en paralelo
-     * (abrirCaja() falla si ya hay una activa).
-     */
-    private void cerrarAplicacion() {
-        int resp = JOptionPane.showConfirmDialog(this,
-            "¿Cerrar KiosMar?",
-            "Cerrar aplicación",
-            JOptionPane.YES_NO_OPTION);
-        if (resp != JOptionPane.YES_OPTION) return;
-
-        cerrarFramesHijos();
-        usuarioService.registrarCierreSesion(usuarioActual, "Cerró KiosMar");
-        SesionActual.cerrar();
-        dispose();
-        System.exit(0);
-    }
-
-    /**
-     * Cierra la sesión del usuario (botón "Cerrar Sesión" o Ctrl+Shift+L) y vuelve al login.
-     *
-     * Regla de negocio: no se permite si hay un turno de caja abierto, para que el cambio de
-     * turno siempre pase por el cierre con arqueo (contar el efectivo y compararlo con lo esperado).
-     * Si no se puede consultar el estado de la caja, tampoco se cierra la sesión.
-     */
-    private void cerrarSesion() {
-        // 1) Verificar que no haya caja abierta antes de permitir el logout.
-        try {
-            CajaTurno turnoAbierto = cajaService.getTurnoActivo();
-            if (turnoAbierto != null) {
-                Avisos.advertencia(this, "Debe cerrar la caja antes de cerrar sesión.");
-                return;
-            }
-        } catch (Exception e) {
-            // Si no se puede confirmar el estado de la caja (p. ej. corte de red en la consulta),
-            // NO se cierra sesión: de lo contrario podría salir alguien con la caja abierta sin arquear.
-            UiErrores.carga(this, "el estado de la caja", e);
-            return;
-        }
-
-        // 2) Cerrar todas las ventanas hijas (su windowClosed da de baja los listeners que hayan registrado).
-        cerrarFramesHijos();
-
-        // 3) Dejarlo en Logs, borrar la sesión global y volver al login.
-        usuarioService.registrarCierreSesion(usuarioActual, "Cerró sesión");
-        SesionActual.cerrar();
-
-        dispose();
-        SwingUtilities.invokeLater(() -> new LoginFrame(usuarioService).setVisible(true));
-    }
-
-    /**
-     * Cierra todas las demás ventanas visibles de la aplicación (diálogos y ventanas sueltas) salvo
-     * esta; se usa antes de cerrar sesión, cambiar de usuario o salir.
-     */
-    private void cerrarFramesHijos() {
-        // Se recorren todas las ventanas abiertas de la aplicación.
-        for (Window window : Window.getWindows()) {
-            if (window != this && window.isVisible()) {
-                window.dispose(); // dispara windowClosed → desuscribe el listener
-            }
         }
     }
 }

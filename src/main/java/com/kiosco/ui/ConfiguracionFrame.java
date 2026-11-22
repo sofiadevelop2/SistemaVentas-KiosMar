@@ -120,169 +120,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         setMinimumSize(new Dimension(640, 560));
     }
 
-    /**
-     * Construye el formulario: una columna de etiquetas y otra de campos, agrupados
-     * por secciones,
-     * más la botonera de respaldo y el botón Guardar. Solo arma componentes; los
-     * valores
-     * se cargan después en cargar().
-     */
-    private void construirPantalla() {
-        setLayout(new BorderLayout());
-
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
-        GridBagConstraints g = new GridBagConstraints();
-        g.insets = new Insets(6, 6, 6, 6);
-        g.anchor = GridBagConstraints.WEST;
-        g.fill = GridBagConstraints.HORIZONTAL;
-
-        int y = 0;
-        y = agregarDatosGenerales(form, g, y);
-        y = agregarLogo(form, g, y);
-        agregarRespaldo(form, g, y);
-
-        JScrollPane scrollForm = new JScrollPane(form,
-                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollForm.setBorder(null);
-        scrollForm.getVerticalScrollBar().setUnitIncrement(16);
-        add(scrollForm, BorderLayout.CENTER);
-
-        add(armarBotonGuardar(), BorderLayout.SOUTH);
-    }
-
-    /** Local, transferencia, fiado, stock, ventas, seguridad y pie del ticket. Devuelve la fila siguiente. */
-    private int agregarDatosGenerales(JPanel form, GridBagConstraints g, int y) {
-        y = seccion(form, g, y, "DATOS DEL LOCAL");
-        txtNombre = campo(form, g, y++, "Nombre del local:");
-        txtDireccion = campo(form, g, y++, "Dirección:");
-        txtTelefono = campo(form, g, y++, "Teléfono:");
-
-        y = seccion(form, g, y, "TRANSFERENCIA (datos que ve el cliente al pagar)");
-        txtCbu = campo(form, g, y++, "CBU:");
-        txtAlias = campo(form, g, y++, "Alias:");
-        txtBanco = campo(form, g, y++, "Banco:");
-
-        y = seccion(form, g, y, "FIADO");
-        txtPlazoFiado = campo(form, g, y++, "Plazo para pagar (días):");
-
-        y = seccion(form, g, y, "STOCK");
-        txtStockPorcentaje = campo(form, g, y++, "Avisar al llegar al (% del mínimo):");
-
-        y = seccion(form, g, y, "VENTAS");
-        txtDescuentoMaximo = campo(form, g, y++, "Descuento máximo (% de la venta):");
-        txtDescuentoMaximo.setToolTipText("Tope para todos los usuarios que no son administrador. 100 = sin tope.");
-
-        y = seccion(form, g, y, "SEGURIDAD");
-        txtBloqueoMinutos = campo(form, g, y++, "Bloquear pantalla tras (minutos sin usar):");
-        txtBloqueoMinutos.setToolTipText("0 = nunca. Rige desde el próximo inicio de sesión.");
-
-        y = seccion(form, g, y, "TICKET / LOGIN");
-        txtPie = campo(form, g, y++, "Pie del ticket:");
-        return y;
-    }
-
-    /** Logo del login: la ruta del archivo y un botón para elegirlo en disco. Devuelve la fila siguiente. */
-    private int agregarLogo(JPanel form, GridBagConstraints g, int y) {
-        g.gridx = 0;
-        g.gridy = y;
-        g.weightx = 0;
-        form.add(new JLabel("Logo:"), g);
-        txtLogo = new JTextField(22);
-        JButton btnExaminar = new JButton("Examinar...");
-        Accesibilidad.nombreExplicito(btnExaminar, "Examinar logo del login");
-        btnExaminar.addActionListener(e -> elegirLogo());
-        JPanel pLogo = new JPanel(new BorderLayout(6, 0));
-        pLogo.add(txtLogo, BorderLayout.CENTER);
-        pLogo.add(btnExaminar, BorderLayout.EAST);
-        g.gridx = 1;
-        g.gridy = y++;
-        g.weightx = 1.0;
-        form.add(pLogo, g);
-        return y;
-    }
-
-    /** Respaldo: carpeta de destino y dos acciones (respaldar ahora / generar script diario). Devuelve la fila siguiente. */
-    private int agregarRespaldo(JPanel form, GridBagConstraints g, int y) {
-        y = seccion(form, g, y, "RESPALDO DE LA BASE DE DATOS");
-        g.gridx = 0;
-        g.gridy = y;
-        g.weightx = 0;
-        form.add(new JLabel("Carpeta de destino:"), g);
-        txtCarpetaBackup = new JTextField(22);
-        JButton btnElegirCarpeta = new JButton("Examinar...");
-        Accesibilidad.nombreExplicito(btnElegirCarpeta, "Examinar carpeta de destino del respaldo");
-        btnElegirCarpeta.addActionListener(e -> elegirCarpetaBackup());
-        JPanel pCarpeta = new JPanel(new BorderLayout(6, 0));
-        pCarpeta.add(txtCarpetaBackup, BorderLayout.CENTER);
-        pCarpeta.add(btnElegirCarpeta, BorderLayout.EAST);
-        g.gridx = 1;
-        g.gridy = y++;
-        g.weightx = 1.0;
-        form.add(pCarpeta, g);
-
-        g.gridx = 0;
-        g.gridy = y;
-        g.gridwidth = 2;
-        g.fill = GridBagConstraints.NONE;
-        g.anchor = GridBagConstraints.WEST;
-        JButton btnRespaldarAhora = new JButton("Respaldar Ahora");
-        btnRespaldarAhora.addActionListener(e -> respaldarAhora());
-        JButton btnGenerarScript = new JButton("Generar Script para Tarea Programada");
-        btnGenerarScript.addActionListener(e -> generarScriptProgramado());
-        JPanel pBotonesBackup = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        pBotonesBackup.add(btnRespaldarAhora);
-        pBotonesBackup.add(btnGenerarScript);
-        form.add(pBotonesBackup, g);
-        g.gridwidth = 1;
-        g.fill = GridBagConstraints.HORIZONTAL;
-        y++;
-        return y;
-    }
-
-    private JPanel armarBotonGuardar() {
-        JButton btnGuardar = new JButton("Guardar");
-        btnGuardar.addActionListener(e -> guardar());
-        JPanel pBot = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        pBot.setBorder(BorderFactory.createEmptyBorder(0, 8, 8, 8));
-        pBot.add(btnGuardar);
-        return pBot;
-    }
-
-    /**
-     * Agrega un título de sección (texto en negrita ocupando las dos columnas).
-     *
-     * @return la próxima fila libre del formulario
-     */
-    private int seccion(JPanel form, GridBagConstraints g, int y, String titulo) {
-        JLabel etiqueta = new JLabel(titulo);
-        etiqueta.setFont(Theme.FONT_HEADER);
-        etiqueta.setForeground(Theme.TEXT_SECONDARY);
-        g.gridx = 0;
-        g.gridy = y;
-        g.gridwidth = 2;
-        g.weightx = 0;
-        form.add(etiqueta, g);
-        g.gridwidth = 1;
-        return y + 1;
-    }
-
-    /**
-     * Agrega una fila "etiqueta + campo de texto" en la fila y.
-     *
-     * @return el campo creado, para que quien llama lo guarde en su atributo
-     */
-    private JTextField campo(JPanel form, GridBagConstraints g, int y, String label) {
-        g.gridx = 0;
-        g.gridy = y;
-        g.weightx = 0;
-        form.add(new JLabel(label), g);
-        JTextField campo = new JTextField(22);
-        g.gridx = 1;
-        g.weightx = 1.0;
-        form.add(campo, g);
-        return campo;
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /**
      * Abre el selector de archivos limitado a imágenes y deja la ruta elegida en el
@@ -603,5 +441,171 @@ public class ConfiguracionFrame extends JInternalFrame {
             return "";
         }
         return fileName.substring(dot + 1).toLowerCase(Locale.ROOT);
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    /**
+     * Construye el formulario: una columna de etiquetas y otra de campos, agrupados
+     * por secciones,
+     * más la botonera de respaldo y el botón Guardar. Solo arma componentes; los
+     * valores
+     * se cargan después en cargar().
+     */
+    private void construirPantalla() {
+        setLayout(new BorderLayout());
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(6, 6, 6, 6);
+        g.anchor = GridBagConstraints.WEST;
+        g.fill = GridBagConstraints.HORIZONTAL;
+
+        int y = 0;
+        y = agregarDatosGenerales(form, g, y);
+        y = agregarLogo(form, g, y);
+        agregarRespaldo(form, g, y);
+
+        JScrollPane scrollForm = new JScrollPane(form,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollForm.setBorder(null);
+        scrollForm.getVerticalScrollBar().setUnitIncrement(16);
+        add(scrollForm, BorderLayout.CENTER);
+
+        add(armarBotonGuardar(), BorderLayout.SOUTH);
+    }
+
+    /** Local, transferencia, fiado, stock, ventas, seguridad y pie del ticket. Devuelve la fila siguiente. */
+    private int agregarDatosGenerales(JPanel form, GridBagConstraints g, int y) {
+        y = seccion(form, g, y, "DATOS DEL LOCAL");
+        txtNombre = campo(form, g, y++, "Nombre del local:");
+        txtDireccion = campo(form, g, y++, "Dirección:");
+        txtTelefono = campo(form, g, y++, "Teléfono:");
+
+        y = seccion(form, g, y, "TRANSFERENCIA (datos que ve el cliente al pagar)");
+        txtCbu = campo(form, g, y++, "CBU:");
+        txtAlias = campo(form, g, y++, "Alias:");
+        txtBanco = campo(form, g, y++, "Banco:");
+
+        y = seccion(form, g, y, "FIADO");
+        txtPlazoFiado = campo(form, g, y++, "Plazo para pagar (días):");
+
+        y = seccion(form, g, y, "STOCK");
+        txtStockPorcentaje = campo(form, g, y++, "Avisar al llegar al (% del mínimo):");
+
+        y = seccion(form, g, y, "VENTAS");
+        txtDescuentoMaximo = campo(form, g, y++, "Descuento máximo (% de la venta):");
+        txtDescuentoMaximo.setToolTipText("Tope para todos los usuarios que no son administrador. 100 = sin tope.");
+
+        y = seccion(form, g, y, "SEGURIDAD");
+        txtBloqueoMinutos = campo(form, g, y++, "Bloquear pantalla tras (minutos sin usar):");
+        txtBloqueoMinutos.setToolTipText("0 = nunca. Rige desde el próximo inicio de sesión.");
+
+        y = seccion(form, g, y, "TICKET / LOGIN");
+        txtPie = campo(form, g, y++, "Pie del ticket:");
+        return y;
+    }
+
+    /** Logo del login: la ruta del archivo y un botón para elegirlo en disco. Devuelve la fila siguiente. */
+    private int agregarLogo(JPanel form, GridBagConstraints g, int y) {
+        g.gridx = 0;
+        g.gridy = y;
+        g.weightx = 0;
+        form.add(new JLabel("Logo:"), g);
+        txtLogo = new JTextField(22);
+        JButton btnExaminar = new JButton("Examinar...");
+        Accesibilidad.nombreExplicito(btnExaminar, "Examinar logo del login");
+        btnExaminar.addActionListener(e -> elegirLogo());
+        JPanel pLogo = new JPanel(new BorderLayout(6, 0));
+        pLogo.add(txtLogo, BorderLayout.CENTER);
+        pLogo.add(btnExaminar, BorderLayout.EAST);
+        g.gridx = 1;
+        g.gridy = y++;
+        g.weightx = 1.0;
+        form.add(pLogo, g);
+        return y;
+    }
+
+    /** Respaldo: carpeta de destino y dos acciones (respaldar ahora / generar script diario). Devuelve la fila siguiente. */
+    private int agregarRespaldo(JPanel form, GridBagConstraints g, int y) {
+        y = seccion(form, g, y, "RESPALDO DE LA BASE DE DATOS");
+        g.gridx = 0;
+        g.gridy = y;
+        g.weightx = 0;
+        form.add(new JLabel("Carpeta de destino:"), g);
+        txtCarpetaBackup = new JTextField(22);
+        JButton btnElegirCarpeta = new JButton("Examinar...");
+        Accesibilidad.nombreExplicito(btnElegirCarpeta, "Examinar carpeta de destino del respaldo");
+        btnElegirCarpeta.addActionListener(e -> elegirCarpetaBackup());
+        JPanel pCarpeta = new JPanel(new BorderLayout(6, 0));
+        pCarpeta.add(txtCarpetaBackup, BorderLayout.CENTER);
+        pCarpeta.add(btnElegirCarpeta, BorderLayout.EAST);
+        g.gridx = 1;
+        g.gridy = y++;
+        g.weightx = 1.0;
+        form.add(pCarpeta, g);
+
+        g.gridx = 0;
+        g.gridy = y;
+        g.gridwidth = 2;
+        g.fill = GridBagConstraints.NONE;
+        g.anchor = GridBagConstraints.WEST;
+        JButton btnRespaldarAhora = new JButton("Respaldar Ahora");
+        btnRespaldarAhora.addActionListener(e -> respaldarAhora());
+        JButton btnGenerarScript = new JButton("Generar Script para Tarea Programada");
+        btnGenerarScript.addActionListener(e -> generarScriptProgramado());
+        JPanel pBotonesBackup = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        pBotonesBackup.add(btnRespaldarAhora);
+        pBotonesBackup.add(btnGenerarScript);
+        form.add(pBotonesBackup, g);
+        g.gridwidth = 1;
+        g.fill = GridBagConstraints.HORIZONTAL;
+        y++;
+        return y;
+    }
+
+    private JPanel armarBotonGuardar() {
+        JButton btnGuardar = new JButton("Guardar");
+        btnGuardar.addActionListener(e -> guardar());
+        JPanel pBot = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        pBot.setBorder(BorderFactory.createEmptyBorder(0, 8, 8, 8));
+        pBot.add(btnGuardar);
+        return pBot;
+    }
+
+    /**
+     * Agrega un título de sección (texto en negrita ocupando las dos columnas).
+     *
+     * @return la próxima fila libre del formulario
+     */
+    private int seccion(JPanel form, GridBagConstraints g, int y, String titulo) {
+        JLabel etiqueta = new JLabel(titulo);
+        etiqueta.setFont(Theme.FONT_HEADER);
+        etiqueta.setForeground(Theme.TEXT_SECONDARY);
+        g.gridx = 0;
+        g.gridy = y;
+        g.gridwidth = 2;
+        g.weightx = 0;
+        form.add(etiqueta, g);
+        g.gridwidth = 1;
+        return y + 1;
+    }
+
+    /**
+     * Agrega una fila "etiqueta + campo de texto" en la fila y.
+     *
+     * @return el campo creado, para que quien llama lo guarde en su atributo
+     */
+    private JTextField campo(JPanel form, GridBagConstraints g, int y, String label) {
+        g.gridx = 0;
+        g.gridy = y;
+        g.weightx = 0;
+        form.add(new JLabel(label), g);
+        JTextField campo = new JTextField(22);
+        g.gridx = 1;
+        g.weightx = 1.0;
+        form.add(campo, g);
+        return campo;
     }
 }

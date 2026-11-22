@@ -165,207 +165,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         this.presenter.setTipoVenta(TIPO_VENTA);
     }
 
-    // ════════════════════════════ LAYOUT ════════════════════════════
-    /** Divide la ventana en dos zonas: izquierda (cliente, producto, carrito) y derecha (resumen y cobro). */
-    private void construirPantalla() {
-        setLayout(new BorderLayout());
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, armarPanelIzquierdo(), armarPanelDerecho());
-        split.setResizeWeight(1.0); // al agrandar la ventana crece el carrito; la columna de cobro queda fija
-        add(split, BorderLayout.CENTER);
-    }
-
-    /**
-     * Zona izquierda: cliente con autocompletado, buscador de producto con autocompletado y carrito.
-     * El pie muestra la cantidad de unidades.
-     */
-    private JComponent armarPanelIzquierdo() {
-        JPanel panel = new JPanel(new BorderLayout(5, 5));
-
-        JPanel pTop = new JPanel();
-        pTop.setLayout(new BoxLayout(pTop, BoxLayout.Y_AXIS));
-        pTop.add(armarPanelCliente());
-        panel.add(pTop, BorderLayout.NORTH);
-
-        panel.add(armarProductos(), BorderLayout.CENTER);
-        panel.add(armarPieIzquierdo(), BorderLayout.SOUTH);
-        return panel;
-    }
-
-    /** Cliente (opcional): buscador con autocompletado, quitar, nuevo y sus datos. */
-    private JPanel armarPanelCliente() {
-        JPanel pCli = new JPanel(new BorderLayout(5, 2));
-        pCli.setBorder(new TitledBorder("Cliente (opcional)"));
-        JPanel pCliSearch = new JPanel(new BorderLayout(5, 0));
-        txtBuscarCli = new JTextField();
-        autoCli = new Autocomplete<>(txtBuscarCli,
-            (cliente) -> cliente.getNombreCompleto() + (cliente.getDocumento() != null && !cliente.getDocumento().isEmpty() ? "  (DNI " + cliente.getDocumento() + ")" : ""),
-            this::seleccionarClienteDelPopup);
-        txtBuscarCli.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { buscarClienteMientrasEscribe(); }
-            public void removeUpdate(DocumentEvent e) { buscarClienteMientrasEscribe(); }
-            public void changedUpdate(DocumentEvent e) { buscarClienteMientrasEscribe(); }
-        });
-        JButton btnLimpiarCli = new JButton("X");
-        btnLimpiarCli.setToolTipText("Quitar cliente (Consumidor Final)");
-        btnLimpiarCli.addActionListener(e -> { suprimirBusquedaCliente = true; txtBuscarCli.setText(""); suprimirBusquedaCliente = false; autoCli.ocultar(); presenter.quitarCliente(); });
-        JButton btnNuevoCli = new JButton("Nuevo (+)");
-        btnNuevoCli.addActionListener(e -> abrirNuevoCliente());
-        JPanel pCliBtns = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
-        pCliBtns.add(btnLimpiarCli); pCliBtns.add(btnNuevoCli);
-        pCliSearch.add(Accesibilidad.etiqueta("Buscar: ", txtBuscarCli, 0), BorderLayout.WEST);
-        Accesibilidad.nombreExplicito(txtBuscarCli, "Buscar cliente por nombre o documento");
-        Accesibilidad.nombreExplicito(btnLimpiarCli, "Quitar cliente (Consumidor Final)");
-        Accesibilidad.nombreExplicito(btnNuevoCli, "Nuevo cliente");
-        pCliSearch.add(txtBuscarCli, BorderLayout.CENTER);
-        pCliSearch.add(pCliBtns, BorderLayout.EAST);
-        lblDatosCliente = new JLabel("Consumidor Final");
-        lblDatosCliente.setFont(Theme.FONT_RESUMEN);
-        pCli.add(pCliSearch, BorderLayout.NORTH);
-        pCli.add(lblDatosCliente, BorderLayout.CENTER);
-        pCli.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return pCli;
-    }
-
-    /**
-     * Tarjeta PRODUCTOS, igual que en Nueva Compra (ver CarritoDeProductos): buscador por
-     * nombre o código con autocompletado, alta rápida, "Limpiar carrito", encabezado de columnas y
-     * un renglón por producto.
-     */
-    private JPanel armarProductos() {
-        txtBuscarProd = new JTextField();
-        txtBuscarProd.addActionListener(e -> buscarProductoEscrito(true));
-        autoProd = new Autocomplete<>(txtBuscarProd,
-            (producto) -> producto.getNombre() + "   —   " + Formato.moneda(producto.getPrecioVenta()) + "   (stock " + producto.getStockActual() + ")",
-            (producto) -> presenter.agregarProductoSeleccionado(producto));
-        txtBuscarProd.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { buscarProductoEscrito(false); }
-            public void removeUpdate(DocumentEvent e) { buscarProductoEscrito(false); }
-            public void changedUpdate(DocumentEvent e) { buscarProductoEscrito(false); }
-        });
-        JButton btnNuevoProd = new JButton("Nuevo (+)");
-        btnNuevoProd.addActionListener(e -> abrirNuevoProducto());
-        // El alta rápida pide permiso para crear productos: sin él, el botón no aparece (R2-06).
-        btnNuevoProd.setVisible(new UsuarioService()
-            .tienePermiso(usuarioActual, Permisos.PRODUCTOS_GESTION));
-        JButton btnLimpiar = new JButton("Limpiar carrito");
-        btnLimpiar.addActionListener(e -> vaciarCarrito());
-        Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");
-        Accesibilidad.nombreExplicito(btnNuevoProd, "Nuevo producto");
-        Accesibilidad.nombreExplicito(btnLimpiar, "Quitar todos los productos del carrito");
-        pCarritoRows = new JPanel();
-        return CarritoDeProductos.tarjeta(txtBuscarProd, btnNuevoProd, btnLimpiar, pCarritoRows);
-    }
-
-    /** Pie: cantidad de unidades. (Sin "Cancelar Venta": hacía lo mismo que "Limpiar carrito".) */
-    private JPanel armarPieIzquierdo() {
-        JPanel pBot = new JPanel(new BorderLayout());
-        lblContadorItems = new JLabel("Items: 0");
-        pBot.add(lblContadorItems, BorderLayout.WEST);
-        return pBot;
-    }
-
-    /**
-     * Zona derecha: la columna de cobro, con el mismo diseño que Nueva Compra. De arriba a abajo:
-     * importes y TOTAL, descuento en porcentaje, formas de pago con su monto, lo abonado, el vuelto
-     * (o lo que falta), una línea de estado y COBRAR (habilitado solo si el pago cubre el total).
-     */
-    private JComponent armarPanelDerecho() {
-        JPanel right = ColumnaDeCobro.pila();
-
-        // Importes: el descuento siempre a la vista ($0,00 si no hay); la deuda anterior, solo si se suma.
-        lblSubtotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
-        agregarFila(right, filaEtiquetaValor(tituloDeSeccion("Subtotal:"), lblSubtotal));
-        lblDescMonto = etiquetaDeValor("-" + Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_OK);
-        agregarFila(right, filaEtiquetaValor(tituloDeSeccion("Descuento:"), lblDescMonto));
-        lblDeudaMonto = etiquetaDeValor("", 13, Theme.TEXT_DANGER);
-        filaDeuda = filaEtiquetaValor(tituloDeSeccion("Pago de deuda:"), lblDeudaMonto);
-        filaDeuda.setVisible(false);
-        agregarFila(right, filaDeuda);
-        right.add(Box.createVerticalStrut(8));
-        agregarFila(right, separador());
-        right.add(Box.createVerticalStrut(8));
-
-        JLabel capTotal = tituloDeSeccion("TOTAL:");
-        capTotal.setFont(Theme.FONT_RESUMEN);
-        capTotal.setForeground(Theme.TEXT_PRIMARY);
-        lblTotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 24, Theme.TEXT_PRIMARY);
-        agregarFila(right, filaEtiquetaValor(capTotal, lblTotal));
-        right.add(Box.createVerticalStrut(12));
-
-        agregarFila(right, alinearIzquierda(tituloDeSeccion("DESCUENTO (%)")));
-        right.add(Box.createVerticalStrut(4));
-        agregarFila(right, alinearIzquierda(armarDescuento()));
-        right.add(Box.createVerticalStrut(12));
-
-        agregarFila(right, alinearIzquierda(tituloDeSeccion("FORMA DE PAGO")));
-        right.add(Box.createVerticalStrut(6));
-        agregarFila(right, armarBotonesDePago());
-        right.add(Box.createVerticalStrut(8));
-        pMetodosContainer = new JPanel();
-        pMetodosContainer.setOpaque(false);
-        pMetodosContainer.setLayout(new BoxLayout(pMetodosContainer, BoxLayout.Y_AXIS));
-        agregarFila(right, pMetodosContainer);
-
-        // Pie fijo: abonado, vuelto, estado y COBRAR (igual que en Nueva Compra).
-        JPanel pie = ColumnaDeCobro.pila();
-        lblAbonado = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
-        agregarFila(pie, filaEtiquetaValor(tituloDeSeccion("ABONADO:"), lblAbonado));
-        pie.add(Box.createVerticalStrut(6));
-        lblTituloVuelto = tituloDeSeccion("VUELTO");
-        lblVuelto = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 22, Theme.TEXT_OK);
-        agregarFila(pie, filaEtiquetaValor(lblTituloVuelto, lblVuelto));
-        pie.add(Box.createVerticalStrut(12));
-        agregarFila(pie, armarBotonCobrar());
-
-        JPanel columna = ColumnaDeCobro.columna(right, pie);
-        columna.setPreferredSize(new Dimension(450, 10)); // mismo ancho que en Nueva Compra
-        return columna;
-    }
-
-    /** Descuento en porcentaje: campo, Aplicar y Quitar en una sola fila. */
-    private JPanel armarDescuento() {
-        JPanel pDesc = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
-        pDesc.setOpaque(false);
-        txtDescPorcentaje = new JTextField(4);
-        txtDescPorcentaje.setHorizontalAlignment(JTextField.RIGHT);
-        txtDescPorcentaje.addActionListener(e -> pedirDescuento());
-        JButton btnAplicarDesc = new JButton("Aplicar");
-        btnAplicarDesc.addActionListener(e -> pedirDescuento());
-        JButton btnQuitarDesc = new JButton("Quitar");
-        btnQuitarDesc.addActionListener(e -> quitarDescuento());
-        Accesibilidad.nombreExplicito(txtDescPorcentaje, "Descuento en porcentaje");
-        pDesc.add(txtDescPorcentaje); pDesc.add(new JLabel("%"));
-        pDesc.add(btnAplicarDesc); pDesc.add(btnQuitarDesc);
-        return pDesc;
-    }
-
-    /** Un botón por medio de pago que se ofrece al vender (ver MedioPago), chicos y en una fila. */
-    private JComponent armarBotonesDePago() {
-        // Un medio nuevo en MedioPago.paraVentas() aparece acá solo, sin tocar esta pantalla.
-        List<MedioPago> medios = MedioPago.paraVentas();
-        JPanel pToggles = new JPanel(new GridLayout(1, medios.size(), 6, 0));
-        pToggles.setOpaque(false);
-        for (MedioPago medio : medios) agregarBotonDePago(pToggles, medio);
-        sincronizarBotonFiado(); // arranca sin cliente, o sea apagado
-        pToggles.setMaximumSize(new Dimension(Integer.MAX_VALUE, pToggles.getPreferredSize().height));
-        return pToggles;
-    }
-
-    /** COBRAR: el mismo botón que "Registrar compra"; deshabilitado hasta que el pago cubra el total. */
-    private JButton armarBotonCobrar() {
-        btnCobrar = ColumnaDeCobro.botonPrincipal("COBRAR");
-        btnCobrar.addActionListener(e -> cobrar());
-        return btnCobrar;
-    }
-
-    /** Botón de un medio de pago, con su etiqueta. */
-    private void agregarBotonDePago(JPanel cont, MedioPago medio) {
-        String forma = medio.getCodigo();
-        JToggleButton boton = ColumnaDeCobro.botonDeFormaDePago(medio.getEtiqueta());
-        boton.addActionListener(e -> activarMedioDePago(forma, boton.isSelected()));
-        botonesMetodo.put(forma, boton);
-        cont.add(boton);
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /**
      * Fiado sigue al cliente: sin cliente no hay cuenta corriente (CC) donde anotar la deuda.
@@ -599,71 +399,6 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     /**
-     * Arma la fila de una forma de pago: nombre, monto y X (igual que en Nueva Compra). Transferencia / QR
-     * suma debajo, en letra chica, el CBU/alias y el banco de la configuración (si están) y una
-     * referencia opcional. El vuelto del efectivo se ve abajo, en la fila VUELTO.
-     */
-    private MetodoPago construirMedioDePago(String forma) {
-        MetodoPago metodo = new MetodoPago();
-        metodo.forma = forma;
-        MedioPago medio = MedioPago.desdeCodigo(forma);
-        metodo.txtMonto = new JTextField(8);
-        metodo.txtMonto.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { alCambiarMonto(metodo); }
-            public void removeUpdate(DocumentEvent e) { alCambiarMonto(metodo); }
-            public void changedUpdate(DocumentEvent e) { alCambiarMonto(metodo); }
-        });
-        JButton btnX = new JButton("X");
-        btnX.addActionListener(e -> { botonesMetodo.get(forma).setSelected(false); activarMedioDePago(forma, false); });
-
-        JPanel panel = new JPanel();
-        panel.setOpaque(false);
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panel.add(ColumnaDeCobro.filaDeFormaDePago(etiqueta(forma), metodo.txtMonto, btnX));
-
-        // Lo que pide cada medio sale de lo que declara en MedioPago, no de su nombre.
-        if (medio.pideReferencia()) {
-            // CBU/alias y banco de la configuración, para dictárselos al cliente. Son opcionales:
-            // un cobro con QR o Mercado Pago no los necesita.
-            String cbuMostrar = !cbuConfig.isEmpty() ? cbuConfig : aliasConfig;
-            if (!cbuMostrar.isEmpty()) panel.add(datoChico("CBU/Alias: " + cbuMostrar));
-            if (!bancoConfig.isEmpty()) panel.add(datoChico("Banco: " + bancoConfig));
-            metodo.txtReferencia = new JTextField(10);
-            panel.add(filaExtra("Referencia (opcional):", metodo.txtReferencia));
-        }
-        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, panel.getPreferredSize().height));
-        metodo.panel = panel;
-        return metodo;
-    }
-
-    /** Dato de ayuda en letra chica y gris, debajo de una forma de pago. */
-    private JLabel datoChico(String texto) {
-        JLabel etiqueta = new JLabel(texto);
-        etiqueta.setFont(Theme.FONT_AYUDA);
-        etiqueta.setForeground(Theme.TEXT_SECONDARY);
-        etiqueta.setBorder(BorderFactory.createEmptyBorder(2, 101, 0, 0)); // alineado con el campo del monto
-        etiqueta.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return etiqueta;
-    }
-
-    /** Fila con una etiqueta y un campo, para los datos extra de cada forma de pago. */
-    private JPanel filaExtra(String etiqueta, JComponent campo) {
-        JPanel panel = new JPanel(new BorderLayout(6, 0));
-        panel.setOpaque(false);
-        panel.setBorder(BorderFactory.createEmptyBorder(4, 0, 2, 0));
-        panel.add(Accesibilidad.etiqueta(etiqueta, campo, 0), BorderLayout.WEST);
-        panel.add(campo, BorderLayout.CENTER);
-        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return panel;
-    }
-
-    /** Texto visible de una forma de pago (fuente única: FormaPago.etiqueta). */
-    private String etiqueta(String forma) {
-        return FormaPago.etiqueta(forma);
-    }
-
-    /**
      * Recalcula lo abonado y el vuelto (o lo que falta), y habilita o no COBRAR.
      * - VUELTO en verde si lo tipeado cubre el total (el excedente se entrega en efectivo);
      *   FALTA en rojo si no alcanza; SOBRA en rojo si sobra en una forma que no da vuelto
@@ -688,13 +423,6 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
         btnCobrar.setText("COBRAR · " + Formato.moneda(total));
         btnCobrar.setEnabled(!carritoVacio && cubierto);
-    }
-
-    /** Pagos que se guardarían con lo tipeado ahora (ver ArmadoPagos). */
-    private ArmadoPagos.Resultado armarPagos(BigDecimal total) {
-        List<Pago> tipeados = new ArrayList<>();
-        for (MetodoPago metodo : metodosActivos.values()) tipeados.add(construirPago(metodo, Formato.importeOCero(metodo.txtMonto.getText())));
-        return ArmadoPagos.armar(total, tipeados);
     }
 
     // ════════════════════════════ COBRAR ════════════════════════════
@@ -829,32 +557,6 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         actualizarEstadoDelCobro(); // habilita/inhabilita COBRAR según carrito
     }
 
-    /**
-     * Dibuja un renglón del carrito: nombre, controles de cantidad, precio unitario, subtotal y X (ver CarritoDeProductos).
-     * "−" con una sola unidad quita el renglón; "+" pasa por el presenter, que valida stock; al
-     * escribir la cantidad y pulsar Enter, 0 o menos quita el renglón y, si el producto controla
-     * stock, no se acepta una cantidad mayor a la existencia (el service vuelve a verificar al cobrar).
-     */
-    private JPanel filaCarrito(int index, VentaDetalle detalle) {
-        Producto producto = detalle.getProducto();
-        String nombre = producto != null ? producto.getNombre() : "Producto";
-        return CarritoDeProductos.renglon(nombre, detalle.getCantidad(), detalle.getPrecioUnitario(), detalle.getSubtotal(),
-            () -> {
-                if (detalle.getCantidad() <= 1) presenter.quitarArticulo(index);
-                else { detalle.setCantidad(detalle.getCantidad() - 1); recalcularTotales(); }
-            },
-            () -> presenter.agregarProductoSeleccionado(producto),
-            cantidad -> {
-                if (cantidad <= 0) { presenter.quitarArticulo(index); return; }
-                if (Boolean.TRUE.equals(producto.getControlaStock()) && cantidad > producto.getStockActual()) {
-                    mostrarError("Stock insuficiente (disponible " + producto.getStockActual() + ").");
-                    return;
-                }
-                detalle.setCantidad(cantidad); recalcularTotales();
-            },
-            () -> presenter.quitarArticulo(index));
-    }
-
     // Deja el buscador de producto vacío y con el cursor, listo para el próximo artículo o lectura de código.
     @Override public void enfocarBusquedaProducto() { txtBuscarProd.setText(""); txtBuscarProd.requestFocus(); }
 
@@ -921,6 +623,308 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     public void limpiarCampoMontoPago() {
         // Sin lista de pagos en esta UI: el estado se recomputa solo.
         actualizarEstadoDelCobro();
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+
+    // ════════════════════════════ LAYOUT ════════════════════════════
+    /** Divide la ventana en dos zonas: izquierda (cliente, producto, carrito) y derecha (resumen y cobro). */
+    private void construirPantalla() {
+        setLayout(new BorderLayout());
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, armarPanelIzquierdo(), armarPanelDerecho());
+        split.setResizeWeight(1.0); // al agrandar la ventana crece el carrito; la columna de cobro queda fija
+        add(split, BorderLayout.CENTER);
+    }
+
+    /**
+     * Zona izquierda: cliente con autocompletado, buscador de producto con autocompletado y carrito.
+     * El pie muestra la cantidad de unidades.
+     */
+    private JComponent armarPanelIzquierdo() {
+        JPanel panel = new JPanel(new BorderLayout(5, 5));
+
+        JPanel pTop = new JPanel();
+        pTop.setLayout(new BoxLayout(pTop, BoxLayout.Y_AXIS));
+        pTop.add(armarPanelCliente());
+        panel.add(pTop, BorderLayout.NORTH);
+
+        panel.add(armarProductos(), BorderLayout.CENTER);
+        panel.add(armarPieIzquierdo(), BorderLayout.SOUTH);
+        return panel;
+    }
+
+    /** Cliente (opcional): buscador con autocompletado, quitar, nuevo y sus datos. */
+    private JPanel armarPanelCliente() {
+        JPanel pCli = new JPanel(new BorderLayout(5, 2));
+        pCli.setBorder(new TitledBorder("Cliente (opcional)"));
+        JPanel pCliSearch = new JPanel(new BorderLayout(5, 0));
+        txtBuscarCli = new JTextField();
+        autoCli = new Autocomplete<>(txtBuscarCli,
+            (cliente) -> cliente.getNombreCompleto() + (cliente.getDocumento() != null && !cliente.getDocumento().isEmpty() ? "  (DNI " + cliente.getDocumento() + ")" : ""),
+            this::seleccionarClienteDelPopup);
+        txtBuscarCli.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) { buscarClienteMientrasEscribe(); }
+            public void removeUpdate(DocumentEvent e) { buscarClienteMientrasEscribe(); }
+            public void changedUpdate(DocumentEvent e) { buscarClienteMientrasEscribe(); }
+        });
+        JButton btnLimpiarCli = new JButton("X");
+        btnLimpiarCli.setToolTipText("Quitar cliente (Consumidor Final)");
+        btnLimpiarCli.addActionListener(e -> { suprimirBusquedaCliente = true; txtBuscarCli.setText(""); suprimirBusquedaCliente = false; autoCli.ocultar(); presenter.quitarCliente(); });
+        JButton btnNuevoCli = new JButton("Nuevo (+)");
+        btnNuevoCli.addActionListener(e -> abrirNuevoCliente());
+        JPanel pCliBtns = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
+        pCliBtns.add(btnLimpiarCli); pCliBtns.add(btnNuevoCli);
+        pCliSearch.add(Accesibilidad.etiqueta("Buscar: ", txtBuscarCli, 0), BorderLayout.WEST);
+        Accesibilidad.nombreExplicito(txtBuscarCli, "Buscar cliente por nombre o documento");
+        Accesibilidad.nombreExplicito(btnLimpiarCli, "Quitar cliente (Consumidor Final)");
+        Accesibilidad.nombreExplicito(btnNuevoCli, "Nuevo cliente");
+        pCliSearch.add(txtBuscarCli, BorderLayout.CENTER);
+        pCliSearch.add(pCliBtns, BorderLayout.EAST);
+        lblDatosCliente = new JLabel("Consumidor Final");
+        lblDatosCliente.setFont(Theme.FONT_RESUMEN);
+        pCli.add(pCliSearch, BorderLayout.NORTH);
+        pCli.add(lblDatosCliente, BorderLayout.CENTER);
+        pCli.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return pCli;
+    }
+
+    /**
+     * Tarjeta PRODUCTOS, igual que en Nueva Compra (ver CarritoDeProductos): buscador por
+     * nombre o código con autocompletado, alta rápida, "Limpiar carrito", encabezado de columnas y
+     * un renglón por producto.
+     */
+    private JPanel armarProductos() {
+        txtBuscarProd = new JTextField();
+        txtBuscarProd.addActionListener(e -> buscarProductoEscrito(true));
+        autoProd = new Autocomplete<>(txtBuscarProd,
+            (producto) -> producto.getNombre() + "   —   " + Formato.moneda(producto.getPrecioVenta()) + "   (stock " + producto.getStockActual() + ")",
+            (producto) -> presenter.agregarProductoSeleccionado(producto));
+        txtBuscarProd.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) { buscarProductoEscrito(false); }
+            public void removeUpdate(DocumentEvent e) { buscarProductoEscrito(false); }
+            public void changedUpdate(DocumentEvent e) { buscarProductoEscrito(false); }
+        });
+        JButton btnNuevoProd = new JButton("Nuevo (+)");
+        btnNuevoProd.addActionListener(e -> abrirNuevoProducto());
+        // El alta rápida pide permiso para crear productos: sin él, el botón no aparece (R2-06).
+        btnNuevoProd.setVisible(new UsuarioService()
+            .tienePermiso(usuarioActual, Permisos.PRODUCTOS_GESTION));
+        JButton btnLimpiar = new JButton("Limpiar carrito");
+        btnLimpiar.addActionListener(e -> vaciarCarrito());
+        Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");
+        Accesibilidad.nombreExplicito(btnNuevoProd, "Nuevo producto");
+        Accesibilidad.nombreExplicito(btnLimpiar, "Quitar todos los productos del carrito");
+        pCarritoRows = new JPanel();
+        return CarritoDeProductos.tarjeta(txtBuscarProd, btnNuevoProd, btnLimpiar, pCarritoRows);
+    }
+
+    /** Pie: cantidad de unidades. (Sin "Cancelar Venta": hacía lo mismo que "Limpiar carrito".) */
+    private JPanel armarPieIzquierdo() {
+        JPanel pBot = new JPanel(new BorderLayout());
+        lblContadorItems = new JLabel("Items: 0");
+        pBot.add(lblContadorItems, BorderLayout.WEST);
+        return pBot;
+    }
+
+    /**
+     * Zona derecha: la columna de cobro, con el mismo diseño que Nueva Compra. De arriba a abajo:
+     * importes y TOTAL, descuento en porcentaje, formas de pago con su monto, lo abonado, el vuelto
+     * (o lo que falta), una línea de estado y COBRAR (habilitado solo si el pago cubre el total).
+     */
+    private JComponent armarPanelDerecho() {
+        JPanel right = ColumnaDeCobro.pila();
+
+        // Importes: el descuento siempre a la vista ($0,00 si no hay); la deuda anterior, solo si se suma.
+        lblSubtotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
+        agregarFila(right, filaEtiquetaValor(tituloDeSeccion("Subtotal:"), lblSubtotal));
+        lblDescMonto = etiquetaDeValor("-" + Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_OK);
+        agregarFila(right, filaEtiquetaValor(tituloDeSeccion("Descuento:"), lblDescMonto));
+        lblDeudaMonto = etiquetaDeValor("", 13, Theme.TEXT_DANGER);
+        filaDeuda = filaEtiquetaValor(tituloDeSeccion("Pago de deuda:"), lblDeudaMonto);
+        filaDeuda.setVisible(false);
+        agregarFila(right, filaDeuda);
+        right.add(Box.createVerticalStrut(8));
+        agregarFila(right, separador());
+        right.add(Box.createVerticalStrut(8));
+
+        JLabel capTotal = tituloDeSeccion("TOTAL:");
+        capTotal.setFont(Theme.FONT_RESUMEN);
+        capTotal.setForeground(Theme.TEXT_PRIMARY);
+        lblTotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 24, Theme.TEXT_PRIMARY);
+        agregarFila(right, filaEtiquetaValor(capTotal, lblTotal));
+        right.add(Box.createVerticalStrut(12));
+
+        agregarFila(right, alinearIzquierda(tituloDeSeccion("DESCUENTO (%)")));
+        right.add(Box.createVerticalStrut(4));
+        agregarFila(right, alinearIzquierda(armarDescuento()));
+        right.add(Box.createVerticalStrut(12));
+
+        agregarFila(right, alinearIzquierda(tituloDeSeccion("FORMA DE PAGO")));
+        right.add(Box.createVerticalStrut(6));
+        agregarFila(right, armarBotonesDePago());
+        right.add(Box.createVerticalStrut(8));
+        pMetodosContainer = new JPanel();
+        pMetodosContainer.setOpaque(false);
+        pMetodosContainer.setLayout(new BoxLayout(pMetodosContainer, BoxLayout.Y_AXIS));
+        agregarFila(right, pMetodosContainer);
+
+        // Pie fijo: abonado, vuelto, estado y COBRAR (igual que en Nueva Compra).
+        JPanel pie = ColumnaDeCobro.pila();
+        lblAbonado = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
+        agregarFila(pie, filaEtiquetaValor(tituloDeSeccion("ABONADO:"), lblAbonado));
+        pie.add(Box.createVerticalStrut(6));
+        lblTituloVuelto = tituloDeSeccion("VUELTO");
+        lblVuelto = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 22, Theme.TEXT_OK);
+        agregarFila(pie, filaEtiquetaValor(lblTituloVuelto, lblVuelto));
+        pie.add(Box.createVerticalStrut(12));
+        agregarFila(pie, armarBotonCobrar());
+
+        JPanel columna = ColumnaDeCobro.columna(right, pie);
+        columna.setPreferredSize(new Dimension(450, 10)); // mismo ancho que en Nueva Compra
+        return columna;
+    }
+
+    /** Descuento en porcentaje: campo, Aplicar y Quitar en una sola fila. */
+    private JPanel armarDescuento() {
+        JPanel pDesc = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+        pDesc.setOpaque(false);
+        txtDescPorcentaje = new JTextField(4);
+        txtDescPorcentaje.setHorizontalAlignment(JTextField.RIGHT);
+        txtDescPorcentaje.addActionListener(e -> pedirDescuento());
+        JButton btnAplicarDesc = new JButton("Aplicar");
+        btnAplicarDesc.addActionListener(e -> pedirDescuento());
+        JButton btnQuitarDesc = new JButton("Quitar");
+        btnQuitarDesc.addActionListener(e -> quitarDescuento());
+        Accesibilidad.nombreExplicito(txtDescPorcentaje, "Descuento en porcentaje");
+        pDesc.add(txtDescPorcentaje); pDesc.add(new JLabel("%"));
+        pDesc.add(btnAplicarDesc); pDesc.add(btnQuitarDesc);
+        return pDesc;
+    }
+
+    /** Un botón por medio de pago que se ofrece al vender (ver MedioPago), chicos y en una fila. */
+    private JComponent armarBotonesDePago() {
+        // Un medio nuevo en MedioPago.paraVentas() aparece acá solo, sin tocar esta pantalla.
+        List<MedioPago> medios = MedioPago.paraVentas();
+        JPanel pToggles = new JPanel(new GridLayout(1, medios.size(), 6, 0));
+        pToggles.setOpaque(false);
+        for (MedioPago medio : medios) agregarBotonDePago(pToggles, medio);
+        sincronizarBotonFiado(); // arranca sin cliente, o sea apagado
+        pToggles.setMaximumSize(new Dimension(Integer.MAX_VALUE, pToggles.getPreferredSize().height));
+        return pToggles;
+    }
+
+    /** COBRAR: el mismo botón que "Registrar compra"; deshabilitado hasta que el pago cubra el total. */
+    private JButton armarBotonCobrar() {
+        btnCobrar = ColumnaDeCobro.botonPrincipal("COBRAR");
+        btnCobrar.addActionListener(e -> cobrar());
+        return btnCobrar;
+    }
+
+    /** Botón de un medio de pago, con su etiqueta. */
+    private void agregarBotonDePago(JPanel cont, MedioPago medio) {
+        String forma = medio.getCodigo();
+        JToggleButton boton = ColumnaDeCobro.botonDeFormaDePago(medio.getEtiqueta());
+        boton.addActionListener(e -> activarMedioDePago(forma, boton.isSelected()));
+        botonesMetodo.put(forma, boton);
+        cont.add(boton);
+    }
+
+    /**
+     * Arma la fila de una forma de pago: nombre, monto y X (igual que en Nueva Compra). Transferencia / QR
+     * suma debajo, en letra chica, el CBU/alias y el banco de la configuración (si están) y una
+     * referencia opcional. El vuelto del efectivo se ve abajo, en la fila VUELTO.
+     */
+    private MetodoPago construirMedioDePago(String forma) {
+        MetodoPago metodo = new MetodoPago();
+        metodo.forma = forma;
+        MedioPago medio = MedioPago.desdeCodigo(forma);
+        metodo.txtMonto = new JTextField(8);
+        metodo.txtMonto.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) { alCambiarMonto(metodo); }
+            public void removeUpdate(DocumentEvent e) { alCambiarMonto(metodo); }
+            public void changedUpdate(DocumentEvent e) { alCambiarMonto(metodo); }
+        });
+        JButton btnX = new JButton("X");
+        btnX.addActionListener(e -> { botonesMetodo.get(forma).setSelected(false); activarMedioDePago(forma, false); });
+
+        JPanel panel = new JPanel();
+        panel.setOpaque(false);
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(ColumnaDeCobro.filaDeFormaDePago(etiqueta(forma), metodo.txtMonto, btnX));
+
+        // Lo que pide cada medio sale de lo que declara en MedioPago, no de su nombre.
+        if (medio.pideReferencia()) {
+            // CBU/alias y banco de la configuración, para dictárselos al cliente. Son opcionales:
+            // un cobro con QR o Mercado Pago no los necesita.
+            String cbuMostrar = !cbuConfig.isEmpty() ? cbuConfig : aliasConfig;
+            if (!cbuMostrar.isEmpty()) panel.add(datoChico("CBU/Alias: " + cbuMostrar));
+            if (!bancoConfig.isEmpty()) panel.add(datoChico("Banco: " + bancoConfig));
+            metodo.txtReferencia = new JTextField(10);
+            panel.add(filaExtra("Referencia (opcional):", metodo.txtReferencia));
+        }
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, panel.getPreferredSize().height));
+        metodo.panel = panel;
+        return metodo;
+    }
+
+    /** Dato de ayuda en letra chica y gris, debajo de una forma de pago. */
+    private JLabel datoChico(String texto) {
+        JLabel etiqueta = new JLabel(texto);
+        etiqueta.setFont(Theme.FONT_AYUDA);
+        etiqueta.setForeground(Theme.TEXT_SECONDARY);
+        etiqueta.setBorder(BorderFactory.createEmptyBorder(2, 101, 0, 0)); // alineado con el campo del monto
+        etiqueta.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return etiqueta;
+    }
+
+    /** Fila con una etiqueta y un campo, para los datos extra de cada forma de pago. */
+    private JPanel filaExtra(String etiqueta, JComponent campo) {
+        JPanel panel = new JPanel(new BorderLayout(6, 0));
+        panel.setOpaque(false);
+        panel.setBorder(BorderFactory.createEmptyBorder(4, 0, 2, 0));
+        panel.add(Accesibilidad.etiqueta(etiqueta, campo, 0), BorderLayout.WEST);
+        panel.add(campo, BorderLayout.CENTER);
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return panel;
+    }
+
+    /** Texto visible de una forma de pago (fuente única: FormaPago.etiqueta). */
+    private String etiqueta(String forma) {
+        return FormaPago.etiqueta(forma);
+    }
+
+    /** Pagos que se guardarían con lo tipeado ahora (ver ArmadoPagos). */
+    private ArmadoPagos.Resultado armarPagos(BigDecimal total) {
+        List<Pago> tipeados = new ArrayList<>();
+        for (MetodoPago metodo : metodosActivos.values()) tipeados.add(construirPago(metodo, Formato.importeOCero(metodo.txtMonto.getText())));
+        return ArmadoPagos.armar(total, tipeados);
+    }
+
+    /**
+     * Dibuja un renglón del carrito: nombre, controles de cantidad, precio unitario, subtotal y X (ver CarritoDeProductos).
+     * "−" con una sola unidad quita el renglón; "+" pasa por el presenter, que valida stock; al
+     * escribir la cantidad y pulsar Enter, 0 o menos quita el renglón y, si el producto controla
+     * stock, no se acepta una cantidad mayor a la existencia (el service vuelve a verificar al cobrar).
+     */
+    private JPanel filaCarrito(int index, VentaDetalle detalle) {
+        Producto producto = detalle.getProducto();
+        String nombre = producto != null ? producto.getNombre() : "Producto";
+        return CarritoDeProductos.renglon(nombre, detalle.getCantidad(), detalle.getPrecioUnitario(), detalle.getSubtotal(),
+            () -> {
+                if (detalle.getCantidad() <= 1) presenter.quitarArticulo(index);
+                else { detalle.setCantidad(detalle.getCantidad() - 1); recalcularTotales(); }
+            },
+            () -> presenter.agregarProductoSeleccionado(producto),
+            cantidad -> {
+                if (cantidad <= 0) { presenter.quitarArticulo(index); return; }
+                if (Boolean.TRUE.equals(producto.getControlaStock()) && cantidad > producto.getStockActual()) {
+                    mostrarError("Stock insuficiente (disponible " + producto.getStockActual() + ").");
+                    return;
+                }
+                detalle.setCantidad(cantidad); recalcularTotales();
+            },
+            () -> presenter.quitarArticulo(index));
     }
 
     // Forma de pago activa en pantalla: su código, el panel visual y sus campos. La referencia es

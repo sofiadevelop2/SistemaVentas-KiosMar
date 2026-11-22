@@ -60,19 +60,6 @@ import javax.swing.JTextField;
  */
 public class ProductoEditFrame extends JDialog {
     
-    /**
-     * Canal de aviso hacia la pantalla que abrió el formulario, para que se refresque.
-     * El que implementa decide qué hacer en cada caso (normalmente, recargar su tabla o sus combos).
-     */
-    public interface ProductoEditCallback {
-        /** Se llama después de guardar el producto con éxito. */
-        void alGuardarProducto(Producto producto);
-        /** Pensado para avisar que se creó una categoría desde el botón "+". */
-        void alCrearCategoria();
-        /** Pensado para avisar que se creó un proveedor desde el botón "+". */
-        void alCrearProveedor();
-    }
-    
     private final ProductoService productoService;
     private final CategoriaService categoriaService;
     private final ProveedorService proveedorService;
@@ -133,89 +120,8 @@ public class ProductoEditFrame extends JDialog {
         pack(); // Ajusta el tamaño al contenido
         setLocationRelativeTo(parent);
     }
-    
-    /** Crea los campos y botones, con sus atajos de teclado (mnemónicos) y nombres para lectores de pantalla. */
-    private void construirPantalla() {
-        txtCodigoBarras = new JTextField(20);
-        txtNombre = new JTextField(30);
-        txtPrecioVenta = new JTextField(15);
-        txtPrecioCompra = new JTextField(15);
-        txtStockActual = new JTextField(15);
-        txtStockMinimo = new JTextField(15);
-        txtFechaVencimiento = new JTextField(10);
-        txtFechaVencimiento.setToolTipText("dd/MM/yyyy");
-        Accesibilidad.nombreExplicito(txtStockMinimo, "Stock mínimo");
-        
-        cmbCategoria = new JComboBox<>();
-        cmbProveedor = new JComboBox<>();
-        
-        chkControlaVencimiento = new JCheckBox("Controla Vencimiento");
-        chkControlaVencimiento.setMnemonic(KeyEvent.VK_R);
-        chkActivo = new JCheckBox("Activo");
-        chkActivo.setMnemonic(KeyEvent.VK_T);
-        chkActivo.setSelected(true);   // un producto nuevo nace activo
-        
-        // Botones
-        btnGuardar = new JButton("Guardar");
-        btnGuardar.setMnemonic(KeyEvent.VK_G);
-        
-        btnLimpiar = new JButton("Limpiar Campos");
-        btnLimpiar.setMnemonic(KeyEvent.VK_L);
-        
-        btnNuevaCategoria = new JButton("+");
-        Accesibilidad.nombreExplicito(btnNuevaCategoria, "Nueva categoría");
-        btnNuevaCategoria.setMargin(new Insets(2, 4, 2, 4));
-        btnNuevoProveedor = new JButton("+");
-        Accesibilidad.nombreExplicito(btnNuevoProveedor, "Nuevo proveedor");
-        btnNuevoProveedor.setMargin(new Insets(2, 4, 2, 4));
-    }
-    
-    /** Distribuye los campos en una grilla de dos columnas (etiqueta y campo) y los botones abajo. */
-    private void ubicarComponentes() {
-        setLayout(new BorderLayout());
-        
-        JPanel panelForm = new JPanel(new GridBagLayout());
-        panelForm.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        GridBagConstraints ubicacion = new GridBagConstraints();
-        ubicacion.insets = new Insets(5, 5, 5, 5);
-        ubicacion.anchor = GridBagConstraints.WEST;
-        ubicacion.fill = GridBagConstraints.HORIZONTAL;
-        
-        // Filas del formulario (GridBagLayout)
-        agregarFila(panelForm, ubicacion, 0, Accesibilidad.etiqueta("Código Barras (*):", txtCodigoBarras, KeyEvent.VK_C), txtCodigoBarras);
-        agregarFila(panelForm, ubicacion, 1, Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), txtNombre);
-        agregarFila(panelForm, ubicacion, 2, Accesibilidad.etiqueta("Categoría (*):", cmbCategoria, KeyEvent.VK_A),
-            conBotonAlLado(cmbCategoria, btnNuevaCategoria));
-        agregarFila(panelForm, ubicacion, 3, Accesibilidad.etiqueta("Proveedor:", cmbProveedor, KeyEvent.VK_P),
-            conBotonAlLado(cmbProveedor, btnNuevoProveedor));
-        agregarFila(panelForm, ubicacion, 4, Accesibilidad.etiqueta("Precio Venta (*):", txtPrecioVenta, KeyEvent.VK_V), txtPrecioVenta);
-        agregarFila(panelForm, ubicacion, 5, Accesibilidad.etiqueta("Precio Costo (*):", txtPrecioCompra, KeyEvent.VK_O), txtPrecioCompra);
 
-        JPanel pnlStock = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        pnlStock.add(txtStockActual);
-        pnlStock.add(new JLabel(" / "));
-        pnlStock.add(txtStockMinimo);
-        agregarFila(panelForm, ubicacion, 6, Accesibilidad.etiqueta("Stock Actual / Mín:", txtStockActual, KeyEvent.VK_S), pnlStock);
-
-        JPanel pnlVenc = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        pnlVenc.add(txtFechaVencimiento);
-        pnlVenc.add(chkControlaVencimiento);
-        agregarFila(panelForm, ubicacion, 7, Accesibilidad.etiqueta("Vencimiento (dd/MM/yyyy):", txtFechaVencimiento, KeyEvent.VK_E), pnlVenc);
-
-        // 8: Activo, debajo de los campos
-        ubicacion.gridx = 1; ubicacion.gridy = 8;
-        panelForm.add(chkActivo, ubicacion);
-
-        // Panel de botones
-        JPanel panelBtn = new JPanel(new BorderLayout());
-        panelBtn.setBorder(BorderFactory.createEmptyBorder(10, 8, 8, 8));
-        panelBtn.add(btnLimpiar, BorderLayout.WEST);   // Limpiar a la izquierda
-        panelBtn.add(btnGuardar, BorderLayout.EAST);   // Guardar a la derecha
-        // Sin botón Cancelar: se cierra con la X de la ventana
-
-        add(panelForm, BorderLayout.CENTER);
-        add(panelBtn, BorderLayout.SOUTH);
-    }
+    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /** Agrega en la fila indicada la etiqueta (columna 0) y su campo (columna 1). */
     private static void agregarFila(JPanel form, GridBagConstraints ubicacion, int fila, JComponent etiqueta, JComponent campo) {
@@ -223,14 +129,6 @@ public class ProductoEditFrame extends JDialog {
         form.add(etiqueta, ubicacion);
         ubicacion.gridx = 1;
         form.add(campo, ubicacion);
-    }
-
-    /** Combo que ocupa el ancho, con el botón "+" para dar de alta uno nuevo a su derecha. */
-    private static JPanel conBotonAlLado(JComponent combo, JButton boton) {
-        JPanel panel = new JPanel(new BorderLayout(5, 0));
-        panel.add(combo, BorderLayout.CENTER);
-        panel.add(boton, BorderLayout.EAST);
-        return panel;
     }
     
     /**
@@ -561,5 +459,111 @@ public class ProductoEditFrame extends JDialog {
                 UiErrores.operacion(this, "guardar el proveedor", ex);
             }
         }
+    }
+
+    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    
+    /** Crea los campos y botones, con sus atajos de teclado (mnemónicos) y nombres para lectores de pantalla. */
+    private void construirPantalla() {
+        txtCodigoBarras = new JTextField(20);
+        txtNombre = new JTextField(30);
+        txtPrecioVenta = new JTextField(15);
+        txtPrecioCompra = new JTextField(15);
+        txtStockActual = new JTextField(15);
+        txtStockMinimo = new JTextField(15);
+        txtFechaVencimiento = new JTextField(10);
+        txtFechaVencimiento.setToolTipText("dd/MM/yyyy");
+        Accesibilidad.nombreExplicito(txtStockMinimo, "Stock mínimo");
+        
+        cmbCategoria = new JComboBox<>();
+        cmbProveedor = new JComboBox<>();
+        
+        chkControlaVencimiento = new JCheckBox("Controla Vencimiento");
+        chkControlaVencimiento.setMnemonic(KeyEvent.VK_R);
+        chkActivo = new JCheckBox("Activo");
+        chkActivo.setMnemonic(KeyEvent.VK_T);
+        chkActivo.setSelected(true);   // un producto nuevo nace activo
+        
+        // Botones
+        btnGuardar = new JButton("Guardar");
+        btnGuardar.setMnemonic(KeyEvent.VK_G);
+        
+        btnLimpiar = new JButton("Limpiar Campos");
+        btnLimpiar.setMnemonic(KeyEvent.VK_L);
+        
+        btnNuevaCategoria = new JButton("+");
+        Accesibilidad.nombreExplicito(btnNuevaCategoria, "Nueva categoría");
+        btnNuevaCategoria.setMargin(new Insets(2, 4, 2, 4));
+        btnNuevoProveedor = new JButton("+");
+        Accesibilidad.nombreExplicito(btnNuevoProveedor, "Nuevo proveedor");
+        btnNuevoProveedor.setMargin(new Insets(2, 4, 2, 4));
+    }
+    
+    /** Distribuye los campos en una grilla de dos columnas (etiqueta y campo) y los botones abajo. */
+    private void ubicarComponentes() {
+        setLayout(new BorderLayout());
+        
+        JPanel panelForm = new JPanel(new GridBagLayout());
+        panelForm.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        GridBagConstraints ubicacion = new GridBagConstraints();
+        ubicacion.insets = new Insets(5, 5, 5, 5);
+        ubicacion.anchor = GridBagConstraints.WEST;
+        ubicacion.fill = GridBagConstraints.HORIZONTAL;
+        
+        // Filas del formulario (GridBagLayout)
+        agregarFila(panelForm, ubicacion, 0, Accesibilidad.etiqueta("Código Barras (*):", txtCodigoBarras, KeyEvent.VK_C), txtCodigoBarras);
+        agregarFila(panelForm, ubicacion, 1, Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), txtNombre);
+        agregarFila(panelForm, ubicacion, 2, Accesibilidad.etiqueta("Categoría (*):", cmbCategoria, KeyEvent.VK_A),
+            conBotonAlLado(cmbCategoria, btnNuevaCategoria));
+        agregarFila(panelForm, ubicacion, 3, Accesibilidad.etiqueta("Proveedor:", cmbProveedor, KeyEvent.VK_P),
+            conBotonAlLado(cmbProveedor, btnNuevoProveedor));
+        agregarFila(panelForm, ubicacion, 4, Accesibilidad.etiqueta("Precio Venta (*):", txtPrecioVenta, KeyEvent.VK_V), txtPrecioVenta);
+        agregarFila(panelForm, ubicacion, 5, Accesibilidad.etiqueta("Precio Costo (*):", txtPrecioCompra, KeyEvent.VK_O), txtPrecioCompra);
+
+        JPanel pnlStock = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        pnlStock.add(txtStockActual);
+        pnlStock.add(new JLabel(" / "));
+        pnlStock.add(txtStockMinimo);
+        agregarFila(panelForm, ubicacion, 6, Accesibilidad.etiqueta("Stock Actual / Mín:", txtStockActual, KeyEvent.VK_S), pnlStock);
+
+        JPanel pnlVenc = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        pnlVenc.add(txtFechaVencimiento);
+        pnlVenc.add(chkControlaVencimiento);
+        agregarFila(panelForm, ubicacion, 7, Accesibilidad.etiqueta("Vencimiento (dd/MM/yyyy):", txtFechaVencimiento, KeyEvent.VK_E), pnlVenc);
+
+        // 8: Activo, debajo de los campos
+        ubicacion.gridx = 1; ubicacion.gridy = 8;
+        panelForm.add(chkActivo, ubicacion);
+
+        // Panel de botones
+        JPanel panelBtn = new JPanel(new BorderLayout());
+        panelBtn.setBorder(BorderFactory.createEmptyBorder(10, 8, 8, 8));
+        panelBtn.add(btnLimpiar, BorderLayout.WEST);   // Limpiar a la izquierda
+        panelBtn.add(btnGuardar, BorderLayout.EAST);   // Guardar a la derecha
+        // Sin botón Cancelar: se cierra con la X de la ventana
+
+        add(panelForm, BorderLayout.CENTER);
+        add(panelBtn, BorderLayout.SOUTH);
+    }
+
+    /** Combo que ocupa el ancho, con el botón "+" para dar de alta uno nuevo a su derecha. */
+    private static JPanel conBotonAlLado(JComponent combo, JButton boton) {
+        JPanel panel = new JPanel(new BorderLayout(5, 0));
+        panel.add(combo, BorderLayout.CENTER);
+        panel.add(boton, BorderLayout.EAST);
+        return panel;
+    }
+    
+    /**
+     * Canal de aviso hacia la pantalla que abrió el formulario, para que se refresque.
+     * El que implementa decide qué hacer en cada caso (normalmente, recargar su tabla o sus combos).
+     */
+    public interface ProductoEditCallback {
+        /** Se llama después de guardar el producto con éxito. */
+        void alGuardarProducto(Producto producto);
+        /** Pensado para avisar que se creó una categoría desde el botón "+". */
+        void alCrearCategoria();
+        /** Pensado para avisar que se creó un proveedor desde el botón "+". */
+        void alCrearProveedor();
     }
 }
