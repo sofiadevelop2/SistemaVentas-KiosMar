@@ -164,7 +164,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
             ventana.setVisible(true);
             if (ventana.isUpdated()) recargar();
         });
-        // 3) El ajuste masivo de precios es solo del Administrador: sin el permiso, no aparece (R2-06).
+        // 3) El ajuste masivo de precios es solo del Administrador: sin el permiso, no aparece.
         btnMasiva.setVisible(new UsuarioService()
             .tienePermiso(usuarioActual, Permisos.PRODUCTOS_PRECIOS));
     }

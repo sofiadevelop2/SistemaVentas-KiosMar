@@ -348,7 +348,7 @@ public class HistorialComprasFrame extends JInternalFrame {
         btnAnular = new JButton("Anular Compra");
         Theme.destructive(btnAnular); // no se deshace: mismo estilo que Eliminar
         btnAnular.setToolTipText("Revierte el stock que ingresó con esta compra");
-        // Anular una compra es solo del Administrador: sin el permiso, el botón no aparece (R2-06).
+        // Anular una compra es solo del Administrador: sin el permiso, el botón no aparece.
         btnAnular.setVisible(new UsuarioService()
             .tienePermiso(usuarioActual, Permisos.COMPRAS_ANULAR));
         btnLimpiar = new JButton("Limpiar");

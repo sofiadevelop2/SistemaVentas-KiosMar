@@ -761,7 +761,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         });
         JButton btnNuevoProd = new JButton("Nuevo (+)");
         btnNuevoProd.addActionListener(e -> abrirNuevoProducto());
-        // El alta rápida pide permiso para crear productos: sin él, el botón no aparece (R2-06).
+        // El alta rápida pide permiso para crear productos: sin él, el botón no aparece.
         btnNuevoProd.setVisible(new UsuarioService()
             .tienePermiso(usuarioActual, Permisos.PRODUCTOS_GESTION));
         JButton btnLimpiar = new JButton("Limpiar carrito");

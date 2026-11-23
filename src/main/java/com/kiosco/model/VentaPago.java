@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Un pago de una venta, ya guardado. Ejemplo: EFECTIVO $1.000 y FIADO $2.000 de la venta V-000124.
+ * Un pago de una venta, ya guardado. Ejemplo: EFECTIVO $1.000 y FIADO $2.000 de la venta V-00000124.
  * Lo usan los reportes por forma de pago, la reimpresión del ticket y la anulación (que devuelve
  * cada pago según su forma: el efectivo sale de la caja, el fiado baja la deuda).
  * Se arma desde un Pago con desdePago. Tabla: venta_pagos.

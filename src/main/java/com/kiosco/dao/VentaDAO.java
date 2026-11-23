@@ -14,7 +14,7 @@ import javax.persistence.LockModeType;
 
 /**
  * Guarda y lee la cabecera de las ventas: número, fecha, cliente, usuario, turno, estado y total.
- * Ejemplo: V-000124 · 23/11 18:30 · Ana Pérez · rocio · $3.000 · ACTIVA.
+ * Ejemplo: V-00000124 · 23/11 18:30 · Ana Pérez · rocio · $3.000 · ACTIVA.
  * Los renglones y los pagos tienen su propio DAO (VentaDetalleDAO y VentaPagoDAO).
  * - Guardar usa la conexión de la venta (VentaService), así todo va junto.
  * - Leer abre su propia conexión.

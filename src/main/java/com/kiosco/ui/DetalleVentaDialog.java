@@ -28,7 +28,7 @@ import javax.swing.table.DefaultTableModel;
 /**
  * La ventana con el detalle de una venta: cabecera, productos, pagos y el total. Desde acá se
  * devuelven productos.
- * Ejemplo: Venta V-000124 → 2 Helados palito frutilla, pagos EFECTIVO $1.000 y FIADO $2.000 →
+ * Ejemplo: Venta V-00000124 → 2 Helados palito frutilla, pagos EFECTIVO $1.000 y FIADO $2.000 →
  * se elige el helado → "Devolver ítem" → cantidad 1 → "Se devolvieron $1.500: ...".
  * Se abre desde Historial de Ventas. "Devolver ítem" se habilita solo si:
  * - el usuario tiene DEVOLVER_VENTAS,

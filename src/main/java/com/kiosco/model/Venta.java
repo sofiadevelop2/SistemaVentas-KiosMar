@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * Una venta: número, fecha, cliente, totales, descuento, estado, sus renglones y sus pagos.
  * Mientras se arma en pantalla también hace de carrito.
- * Ejemplo: V-000124 · Ana Pérez · 2 helados $3.000 · EFECTIVO $1.000 + FIADO $2.000.
+ * Ejemplo: V-00000124 · Ana Pérez · 2 helados $3.000 · EFECTIVO $1.000 + FIADO $2.000.
  * 1) Se arma: la pantalla agrega productos (agregarDetalle), descuento y pagos (agregarPago).
  *    Todavía no toca la base.
  * 2) Se cobra: VentaService.procesarVentaCompleta guarda todo junto.

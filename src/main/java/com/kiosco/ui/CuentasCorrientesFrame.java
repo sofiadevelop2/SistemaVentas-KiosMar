@@ -661,7 +661,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         pMov.setBorder(BorderFactory.createTitledBorder("Historial de movimientos del cliente seleccionado"));
 
         // Filtros de los movimientos (Tipo, Desde, Hasta), acá porque filtran esta tabla, no los clientes.
-        // Tipos como se leen en el historial: un cobro no se mezcla con la reversa de una anulación (R2-02).
+        // Tipos como se leen en el historial: un cobro no se mezcla con la reversa de una anulación.
         cmbTipo = new JComboBox<>(new String[]{"Todos", "Deuda", "Cobro", "Anulación", "Devolución"});
         cmbTipo.setRenderer(new javax.swing.DefaultListCellRenderer() {
             @Override public Component getListCellRendererComponent(javax.swing.JList<?> lista, Object valor, int i, boolean seleccionado, boolean conFoco) {

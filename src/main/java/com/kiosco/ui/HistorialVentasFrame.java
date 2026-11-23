@@ -51,7 +51,7 @@ import javax.swing.table.TableColumn;
 
 /**
  * El historial de ventas: buscar, ver el ticket, ver el detalle (y devolver) y anular.
- * Ejemplo: del 1/11 al 23/11, buscar "ana" → "V-000124 · 23/11 18:30 · Ana Pérez · $3.000 · Mixto · rocio".
+ * Ejemplo: del 1/11 al 23/11, buscar "ana" → "V-00000124 · 23/11 18:30 · Ana Pérez · $3.000 · Mixto · rocio".
  * - Las fechas se piden a la base; el texto filtra al escribir, sobre lo ya traído.
  * - Los botones de una venta se prenden solo con una fila elegida; el permiso se revisa al
  *   apretar y también en el service.
@@ -477,7 +477,7 @@ public class HistorialVentasFrame extends JInternalFrame {
 
         // "Ver Detalle / Devolver" pide además el permiso DEVOLVER_VENTAS (se consulta una vez).
         puedeDevolver = usuarioService.tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS);
-        // Anular: el botón solo aparece para quien puede usarlo (diagnóstico R2-06).
+        // Anular: el botón solo aparece para quien puede usarlo.
         btnAnular.setVisible(usuarioService.tienePermiso(usuarioActual, Permisos.VENTAS_ANULAR));
         btnDetalle.setEnabled(false); // como los demás botones de fila: gris hasta elegir una venta
         barraResumen.agregarAccion(btnTicket);
