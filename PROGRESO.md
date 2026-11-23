@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 346: ui: Nueva Compra y Punto de Venta con comentarios simples, ejemplos y pasos (solo comentarios).
 - 345: ui: Reportes y MainWindow con comentarios simples, ejemplos y pasos (solo comentarios).
 - 344: ui: Cuentas a Pagar y Cuentas Corrientes con comentarios simples, ejemplos y pasos (solo comentarios).
 - 343: ui: HistorialVentas, LogsActividad, ProductoEdit, ReporteStock, Exportacion y Configuracion con comentarios simples, ejemplos y pasos (solo comentarios).
