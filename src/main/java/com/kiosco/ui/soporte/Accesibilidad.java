@@ -39,8 +39,8 @@ public final class Accesibilidad {
      * (KeyEvent.VK_*). De paso le pone al campo su nombre accesible, tomado del texto de
      * la etiqueta sin los signos de formato (ver nombre).
      *
-     * @param texto texto visible de la etiqueta, p. ej. "Nombre (*):"
-     * @param campo componente que recibirá el foco al usar el atajo
+     * texto = texto visible de la etiqueta, p. ej. "Nombre (*):"
+     * campo = componente que recibirá el foco al usar el atajo
      */
     public static JLabel etiqueta(String texto, JComponent campo, int tecla) {
         JLabel etiqueta = new JLabel(texto);
@@ -158,7 +158,7 @@ public final class Accesibilidad {
      * Elige para la etiqueta la primera letra del texto que ningún otro control use todavía, sin
      * distinguir mayúsculas ni tildes (la "Ó" de "Descripción" cuenta como "O"). La marca como usada.
      *
-     * @return la tecla (KeyEvent.VK_*) o 0 si ya se usaron todas las letras del texto
+     * Devuelve: la tecla (KeyEvent.VK_*) o 0 si ya se usaron todas las letras del texto
      */
     static int teclaLibre(String texto, Set<Integer> usados) {
         String sinTildes = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toUpperCase();

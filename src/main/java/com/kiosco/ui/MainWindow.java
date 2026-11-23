@@ -658,10 +658,10 @@ public class MainWindow extends JFrame {
     /**
      * Un ítem de navegación del sidebar.
      *
-     * @param atajo texto del atajo de teclado a mostrar a la derecha (ej. "F1"), o
+     * atajo = texto del atajo de teclado a mostrar a la derecha (ej. "F1"), o
      * null si no tiene. El registro real de la tecla lo hace
      * construirAtajosTeclado() aparte — esto es solo la etiqueta visual.
-     * @param marcarActivoAlInicio si hay que dejarlo resaltado
+     * marcarActivoAlInicio = si hay que dejarlo resaltado
      * apenas se arma el sidebar (Punto de Venta: es la pantalla
      * con la que arranca la ventana).
      */

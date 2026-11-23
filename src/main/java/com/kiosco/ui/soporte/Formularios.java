@@ -44,7 +44,7 @@ public final class Formularios {
     /**
      * Revisa el campo al salir de él, pero solo si la persona escribió algo en él.
      *
-     * @param validador recibe el texto sin espacios en los extremos y lanza
+     * validador = recibe el texto sin espacios en los extremos y lanza
      * IllegalArgumentException con el motivo si no es válido
      * (por ejemplo, un método de ValidationUtils)
      */
@@ -97,7 +97,7 @@ public final class Formularios {
      * mensaje. Un campo de texto vuelve a la normalidad cuando se escribe en él y se sale; un
      * combo, cuando se elige algo.
      *
-     * @return true si todos tienen algo; false si alguno quedó marcado
+     * Devuelve: true si todos tienen algo; false si alguno quedó marcado
      */
     public static boolean marcarObligatoriosVacios(JComponent... campos) {
         boolean completos = true;
@@ -141,7 +141,7 @@ public final class Formularios {
         }
     }
 
-    /** @return true si el campo está marcado con error (lo usan las pruebas). */
+    /** true si el campo está marcado con error (lo usan las pruebas). */
     public static boolean tieneError(JComponent campo) {
         return "error".equals(campo.getClientProperty(PROP_BORDE));
     }

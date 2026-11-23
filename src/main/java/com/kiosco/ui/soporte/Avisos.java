@@ -21,8 +21,8 @@ public final class Avisos {
      * Confirma que una acción salió bien ("Cliente guardado"): ventana con "Aceptar", igual
      * que los demás avisos. Sin pantalla (pruebas automáticas) no muestra nada.
      *
-     * @param padre componente desde el que se pide (puede ser null)
-     * @param mensaje texto corto
+     * padre = componente desde el que se pide (puede ser null)
+     * mensaje = texto corto
      */
     public static void exito(Component padre, String mensaje) {
         if (GraphicsEnvironment.isHeadless()) return;

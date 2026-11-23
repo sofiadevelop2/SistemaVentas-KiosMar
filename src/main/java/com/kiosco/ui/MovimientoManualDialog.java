@@ -49,8 +49,7 @@ import javax.swing.SwingUtilities;
  * - conectarEventos: Conecta los eventos.
  * - aceptarMovimiento: Valida el formulario, pide confirmación y registra el movimiento.
  * - cancelarMovimiento: Cierra el diálogo sin registrar nada.
- * - isAceptado: @return true si el movimiento se registró; false si se canceló o se cerró la
- *   ventana
+ * - isAceptado: true si el movimiento se registró; false si se canceló o se cerró la ventana
  * DISEÑO (cómo se ve):
  * - construirPantalla: Crea los campos y botones.
  * - ubicarComponentes: Acomoda los componentes en una grilla (GridBagLayout); el egreso suma el
@@ -86,10 +85,10 @@ public class MovimientoManualDialog extends JDialog {
     /**
      * Arma el diálogo modal.
      *
-     * @param parent ventana dueña (normalmente MainWindow)
-     * @param titulo título de la ventana
-     * @param esIngreso true para ingreso de efectivo, false para egreso
-     * @param usuario operador que registra el movimiento
+     * parent = ventana dueña (normalmente MainWindow)
+     * titulo = título de la ventana
+     * esIngreso = true para ingreso de efectivo, false para egreso
+     * usuario = operador que registra el movimiento
      */
     public MovimientoManualDialog(Frame parent, String titulo, boolean esIngreso, Usuario usuario) {
         super(parent, titulo, true);
@@ -245,7 +244,7 @@ public class MovimientoManualDialog extends JDialog {
         dispose();
     }
     
-    /** @return true si el movimiento se registró; false si se canceló o se cerró la ventana */
+    /** true si el movimiento se registró; false si se canceló o se cerró la ventana */
     public boolean isAceptado() {
         return aceptado;
     }

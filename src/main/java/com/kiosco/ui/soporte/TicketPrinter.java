@@ -26,8 +26,8 @@ public final class TicketPrinter {
      * Imprime el ticket. La hoja mide 80 mm de ancho y el alto depende de la cantidad de líneas
      * (el rollo térmico no tiene un largo fijo), con márgenes de 2 mm; todo entra en una página.
      *
-     * @param texto ticket completo, con saltos de línea
-     * @throws PrinterException si no hay impresora o falla la impresión
+     * texto = ticket completo, con saltos de línea
+     * Error si no hay impresora o falla la impresión
      */
     public static void imprimirTexto(String texto) throws PrinterException {
         String[] lineas = texto.split("\n", -1);

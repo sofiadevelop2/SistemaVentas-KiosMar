@@ -23,8 +23,8 @@ public final class CuadroDeTotales {
     /**
      * Saldo pendiente a la izquierda (rojo si es mayor a cero, gris si es cero) y total a la derecha.
      *
-     * @param saldoPendiente lo que falta pagar (cero si no se debe nada)
-     * @param total el total
+     * saldoPendiente = lo que falta pagar (cero si no se debe nada)
+     * total = el total
      */
     public static JPanel lineas(BigDecimal saldoPendiente, BigDecimal total) {
         BigDecimal saldo = saldoPendiente == null ? BigDecimal.ZERO : saldoPendiente;

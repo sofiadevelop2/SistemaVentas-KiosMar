@@ -145,7 +145,7 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
      * 2) Calcular activos e inactivos.
      * 3) Solo activos: el número; si hay inactivos: "5  (+3 inactivos)".
      *
-     * @param conteo {activos, total} de la categoría, o null si no tiene productos
+     * conteo = {activos, total} de la categoría, o null si no tiene productos
      */
     private String textoProductos(int[] conteo) {
         // 1) Sin productos.

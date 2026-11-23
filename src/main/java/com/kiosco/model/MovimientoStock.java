@@ -63,10 +63,10 @@ public class MovimientoStock extends EntidadBase {
     /**
      * Arma un movimiento completo listo para guardar. La fecha no se pasa: la pone la base.
      *
-     * @param stockAnterior stock del producto antes del cambio
-     * @param stockNuevo stock del producto después del cambio
-     * @param referenciaId id del documento de origen, o null si no hay (ej. ajuste manual)
-     * @param referenciaTipo tipo del documento de origen (constantes de ReferenciaTipo)
+     * stockAnterior = stock del producto antes del cambio
+     * stockNuevo = stock del producto después del cambio
+     * referenciaId = id del documento de origen, o null si no hay (ej. ajuste manual)
+     * referenciaTipo = tipo del documento de origen (constantes de ReferenciaTipo)
      */
     public MovimientoStock(Producto producto, String tipoMovimiento, Integer cantidad,
                            Integer stockAnterior, Integer stockNuevo, String motivo,

@@ -65,9 +65,9 @@ public class VentaPago extends EntidadBase {
      * Crea el pago persistible a partir del objeto de pantalla, copiando forma, monto y datos del medio.
      * Lo llama la capa de datos al guardar la venta, dentro de su transacción.
      *
-     * @param pago pago ingresado en pantalla
-     * @param venta venta a la que se asocia
-     * @param usuario usuario que cobró
+     * pago = pago ingresado en pantalla
+     * venta = venta a la que se asocia
+     * usuario = usuario que cobró
      */
     public static VentaPago desdePago(Pago pago, Venta venta, Usuario usuario) {
         VentaPago nuevo = new VentaPago();

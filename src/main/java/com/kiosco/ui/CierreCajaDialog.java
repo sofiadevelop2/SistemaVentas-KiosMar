@@ -40,8 +40,8 @@ import javax.swing.event.DocumentListener;
  * - calcularDiferencia: Calcula y muestra la diferencia entre lo contado y lo esperado.
  * - actualizarResumen: Rearma el panel de resumen con el turno activo y sus totales.
  * - cerrarTurno: Acción de "Cerrar Turno".
- * - isTurnoCerrado: @return true si el turno quedó cerrado desde este diálogo; false si se canceló
- *   o falló.
+ * - isTurnoCerrado: true si el turno quedó cerrado desde este diálogo; false si se canceló o
+ *   falló.
  * DISEÑO (cómo se ve):
  * - construirPantalla: Crea los campos, botones y el panel de resumen.
  * - ubicarComponentes: Ubica los componentes con GridBagLayout: resumen, monto físico, diferencia,
@@ -80,8 +80,8 @@ public class CierreCajaDialog extends JDialog {
      * 2) Calcular el efectivo esperado del turno activo.
      * 3) Armar la pantalla y mostrar la diferencia inicial (vacía).
      *
-     * @param parent ventana sobre la que se centra
-     * @param usuario quien cierra el turno; sus permisos los verifica el service al confirmar
+     * parent = ventana sobre la que se centra
+     * usuario = quien cierra el turno; sus permisos los verifica el service al confirmar
      */
     public CierreCajaDialog(Frame parent, Usuario usuario) {
         // 1) Ventana modal, usuario y service.
@@ -301,7 +301,7 @@ public class CierreCajaDialog extends JDialog {
         }
     }
     
-    /** @return true si el turno quedó cerrado desde este diálogo; false si se canceló o falló. */
+    /** true si el turno quedó cerrado desde este diálogo; false si se canceló o falló. */
     public boolean isTurnoCerrado() {
         return turnoCerrado;
     }

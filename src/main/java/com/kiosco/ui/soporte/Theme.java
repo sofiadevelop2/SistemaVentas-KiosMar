@@ -384,8 +384,8 @@ public final class Theme {
      * Se pinta el color de forma explícita porque Swing no lo toma solo de las claves del
      * UIManager para los botones.
      *
-     * @param btn botón a estilar
-     * @param variant nombre de la variante (ver lista)
+     * btn = botón a estilar
+     * variant = nombre de la variante (ver lista)
      */
     public static void applyButtonStyle(AbstractButton btn, String variant) {
         if (variant == null || "secondary".equals(variant)) return; // se deja el estilo nativo (no cambia tamaño ni aspecto)
@@ -454,8 +454,8 @@ public final class Theme {
      * lo que cualquier texto que incluya "cobrar" cae en primary. El orden de las reglas importa:
      * las más específicas van primero.
      *
-     * @param text texto visible del botón (puede ser null)
-     * @return destructive, lila, warning, positive, primary,
+     * text = texto visible del botón (puede ser null)
+     * Devuelve: destructive, lila, warning, positive, primary,
      * info o secondary
      */
     public static String variantForText(String text) {
@@ -561,7 +561,7 @@ public final class Theme {
      * pagado, normal, recibida), amarillo (vencido, por vencer, stock bajo, pago parcial), azul (cuenta
      * corriente, confirmado). Cualquier otro valor queda gris neutro.
      *
-     * @return arreglo de dos colores: posición 0 fondo, posición 1 texto
+     * Devuelve: arreglo de dos colores: posición 0 fondo, posición 1 texto
      */
     public static Color[] coloresPara(Object value) {
         if (value instanceof Boolean) {
@@ -597,7 +597,7 @@ public final class Theme {
     /**
      * JSpinner (campo con flechas) de fecha con formato dd/MM/yyyy (flechas para ajustar; sin escribir todo).
      *
-     * @param inicial fecha que muestra al abrirse; si es null queda la fecha y hora actuales
+     * inicial = fecha que muestra al abrirse; si es null queda la fecha y hora actuales
      */
     public static JSpinner dateSpinner(LocalDate inicial) {
         JSpinner selector = new JSpinner(new SpinnerDateModel());
@@ -629,10 +629,10 @@ public final class Theme {
      * Se actualiza solo cuando el modelo cambia (alta o baja de filas, nuevo resultado de
      * búsqueda) mediante un TableModelListener, sin llamarlo de nuevo tras cada recarga.
      *
-     * @param tabla la JTable a envolver.
-     * @param titulo primera línea del mensaje (ej. "No hay proveedores todavía").
-     * @param subtitulo segunda línea, más chica (ej. "Creá el primero con \"Nuevo Proveedor\"").
-     * @return panel contenedor que se agrega a la pantalla en lugar del JScrollPane
+     * tabla = la JTable a envolver.
+     * titulo = primera línea del mensaje (ej. "No hay proveedores todavía").
+     * subtitulo = segunda línea, más chica (ej. "Creá el primero con \"Nuevo Proveedor\"").
+     * Devuelve: panel contenedor que se agrega a la pantalla en lugar del JScrollPane
      */
     public static JPanel tablaConEstadoVacio(JTable tabla, String titulo, String subtitulo) {
         JScrollPane scroll = new JScrollPane(tabla);

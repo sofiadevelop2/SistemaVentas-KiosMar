@@ -45,7 +45,7 @@ public final class CarritoDeProductos {
      * Tarjeta PRODUCTOS: título, la fila buscador · Nuevo (+) · Limpiar carrito, el encabezado de
      * columnas y los renglones (con barra de desplazamiento).
      *
-     * @param renglones panel vacío donde la pantalla agrega los renglones (queda en columna)
+     * renglones = panel vacío donde la pantalla agrega los renglones (queda en columna)
      */
     public static JPanel tarjeta(JTextField buscador, JButton nuevo, JButton limpiar, JPanel renglones) {
         JPanel card = ColumnaDeCobro.tarjeta();
@@ -102,10 +102,10 @@ public final class CarritoDeProductos {
     /**
      * Un renglón: nombre, − cantidad +, precio unitario, subtotal y X.
      *
-     * @param menos al tocar "−" (la pantalla decide si con una unidad quita el renglón)
-     * @param mas al tocar "+"
-     * @param escribirCantidad al escribir una cantidad y pulsar Enter (un texto que no es número se ignora)
-     * @param quitar al tocar la X
+     * menos = al tocar "−" (la pantalla decide si con una unidad quita el renglón)
+     * mas = al tocar "+"
+     * escribirCantidad = al escribir una cantidad y pulsar Enter (un texto que no es número se ignora)
+     * quitar = al tocar la X
      */
     public static JPanel renglon(String nombre, int cantidad, BigDecimal precioUnitario, BigDecimal subtotal,
                                  Runnable menos, Runnable mas, IntConsumer escribirCantidad, Runnable quitar) {

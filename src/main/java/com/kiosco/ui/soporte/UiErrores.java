@@ -29,11 +29,11 @@ public final class UiErrores {
     /**
      * La operación que el usuario pidió no se completó.
      *
-     * @param padre componente sobre el que centrar el diálogo (puede ser null)
-     * @param accion qué se estaba intentando, en infinitivo y en minúscula:
+     * padre = componente sobre el que centrar el diálogo (puede ser null)
+     * accion = qué se estaba intentando, en infinitivo y en minúscula:
      * "guardar el cliente", "cerrar la caja". Se usa tal cual en
      * el mensaje y en el log, así que tiene que leerse solo.
-     * @param e la excepción atrapada; si es de falta de permiso se muestra como tal
+     * e = la excepción atrapada; si es de falta de permiso se muestra como tal
      */
     public static void operacion(Component padre, String accion, Exception e) {
         if (e instanceof SinPermisoException) {
@@ -64,9 +64,9 @@ public final class UiErrores {
      * Falló una carga secundaria y la aplicación sigue operando: un combo que
      * quedó vacío, una tabla que no se refrescó, un total que no se recalculó.
      *
-     * @param queSeCargaba qué no se pudo traer: "los proveedores", "el detalle
+     * queSeCargaba = qué no se pudo traer: "los proveedores", "el detalle
      * de la compra".
-     * @param e la excepción atrapada; si es de falta de permiso se muestra como tal
+     * e = la excepción atrapada; si es de falta de permiso se muestra como tal
      */
     public static void carga(Component padre, String queSeCargaba, Exception e) {
         if (e instanceof SinPermisoException) {

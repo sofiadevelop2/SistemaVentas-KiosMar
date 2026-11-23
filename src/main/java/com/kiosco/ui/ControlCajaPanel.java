@@ -86,7 +86,7 @@ public class ControlCajaPanel extends JPanel {
     /**
      * Arma el panel y lo llena con el estado actual de la caja.
      *
-     * @param usuario usuario logueado, quien figura en las operaciones que se hagan desde el panel
+     * usuario = usuario logueado, quien figura en las operaciones que se hagan desde el panel
      */
     public ControlCajaPanel(Usuario usuario) {
         this.usuarioActual = usuario;
@@ -234,7 +234,7 @@ public class ControlCajaPanel extends JPanel {
      * Abre el diálogo para registrar un movimiento manual de efectivo en el turno abierto
      * (plata que entra o sale del cajón sin ser una venta, por ejemplo el dueño que deja cambio).
      *
-     * @param esIngreso true para un ingreso (entra plata al cajón), false para un retiro (sale plata)
+     * esIngreso = true para un ingreso (entra plata al cajón), false para un retiro (sale plata)
      */
     private void nuevoMovimientoUI(boolean esIngreso) {
         MovimientoManualDialog dialogo = new MovimientoManualDialog((Frame)SwingUtilities.getWindowAncestor(this), 
@@ -359,13 +359,13 @@ public class ControlCajaPanel extends JPanel {
      * con Formato.moneda ("$1.000,00"): el toString() de un BigDecimal ("1000.00") no tiene
      * separador de miles y en la pantalla donde se cuenta el efectivo facilita leer mal un cero.
      *
-     * @param color null para el color de texto por defecto
+     * color = null para el color de texto por defecto
      */
     private String recuadro(String titulo, String valor, Color color) {
         return recuadro(titulo, valor, color, null);
     }
 
-    /** @param pie línea chica debajo del valor, o null */
+    /** Un recuadro de arriba. pie = la línea chica debajo del valor, o null. */
     private String recuadro(String titulo, String valor, Color color, String pie) {
         String tag = color == null ? "" :
             " color='" + String.format("#%06x", color.getRGB() & 0xFFFFFF) + "'";

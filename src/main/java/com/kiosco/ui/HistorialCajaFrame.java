@@ -135,7 +135,7 @@ public class HistorialCajaFrame extends JInternalFrame {
      * 2) Armar la pantalla en cuatro pasos.
      * 3) Cargar los turnos del rango que muestran los selectores de fecha.
      *
-     * @param usuarioActual usuario logueado; el service valida con él el permiso de caja
+     * usuarioActual = usuario logueado; el service valida con él el permiso de caja
      */
     public HistorialCajaFrame(Usuario usuarioActual) {
         // 1) Ventana, service y usuario.

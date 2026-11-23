@@ -150,7 +150,7 @@ public class AuditoriaService {
      * previo, un ajuste masivo de precios mal tipeado (500% en vez de 5%) solo podría
      * deshacerse recalculando producto por producto a mano.
      *
-     * @param valoresAnteriores texto libre con el estado previo; para un ajuste
+     * valoresAnteriores = texto libre con el estado previo; para un ajuste
      * masivo, la lista id:precio de cada producto afectado.
      */
     public void registrarAccion(Usuario usuario, AccionAuditoria accion, String tabla,

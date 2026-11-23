@@ -70,9 +70,9 @@ public class DetalleTurnoDialog extends JDialog {
      * 2) Guardar el turno y el service.
      * 3) Armar la pantalla, cargar los datos, y fijar tamaño y posición.
      *
-     * @param parent ventana sobre la que se centra y a la que bloquea mientras está abierta
-     * @param turno turno a mostrar
-     * @param cajaService service de caja (movimientos y resumen)
+     * parent = ventana sobre la que se centra y a la que bloquea mientras está abierta
+     * turno = turno a mostrar
+     * cajaService = service de caja (movimientos y resumen)
      */
     public DetalleTurnoDialog(Window parent, CajaTurno turno, CajaService cajaService) {
         // 1) Título con la fecha de apertura, no el id del turno: así se sabe cuál es sin tener

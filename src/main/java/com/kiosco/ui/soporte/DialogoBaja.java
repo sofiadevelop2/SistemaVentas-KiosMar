@@ -31,12 +31,12 @@ public final class DialogoBaja {
      * Muestra el diálogo modal (bloquea la ventana hasta que se responda) y devuelve la elección.
      * El nombre del registro y la aclaración se escapan antes de armar el HTML del mensaje.
      *
-     * @param padre ventana sobre la que se centra el diálogo
-     * @param entidad qué es, en minúscula y singular: "producto", "cliente".
-     * @param nombre cómo se llama el registro, para que se vea cuál se eligió.
-     * @param quePasa qué implica eliminar en ESTA entidad, en una línea; null si
+     * padre = ventana sobre la que se centra el diálogo
+     * entidad = qué es, en minúscula y singular: "producto", "cliente".
+     * nombre = cómo se llama el registro, para que se vea cuál se eligió.
+     * quePasa = qué implica eliminar en ESTA entidad, en una línea; null si
      * no hay nada particular que aclarar.
-     * @return la opción elegida; Opcion.CANCELAR si se cerró el diálogo sin elegir
+     * Devuelve: la opción elegida; Opcion.CANCELAR si se cerró el diálogo sin elegir
      */
     public static Opcion preguntar(Component padre, String entidad, String nombre, String quePasa) {
         String extra = (quePasa == null || quePasa.isBlank())

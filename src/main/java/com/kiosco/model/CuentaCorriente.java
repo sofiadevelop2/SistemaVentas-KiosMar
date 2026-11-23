@@ -102,11 +102,11 @@ public class CuentaCorriente extends EntidadBase {
      * queda saldada, la fecha se borra. Si debe pero no tiene fecha (deuda anterior a esta regla),
      * se completa con hoy + plazoDias.
      *
-     * @param saldoAnterior saldo antes del movimiento
-     * @param saldoNuevo saldo después del movimiento
-     * @param vencimientoActual fecha guardada hasta ahora (puede ser null)
-     * @param plazoDias días de plazo de fiado de la configuración
-     * @return la fecha que debe quedar guardada (null si la cuenta no debe nada)
+     * saldoAnterior = saldo antes del movimiento
+     * saldoNuevo = saldo después del movimiento
+     * vencimientoActual = fecha guardada hasta ahora (puede ser null)
+     * plazoDias = días de plazo de fiado de la configuración
+     * Devuelve: la fecha que debe quedar guardada (null si la cuenta no debe nada)
      */
     public static LocalDate vencimientoTrasMovimiento(BigDecimal saldoAnterior, BigDecimal saldoNuevo,
                                                       LocalDate vencimientoActual, int plazoDias) {
@@ -120,8 +120,8 @@ public class CuentaCorriente extends EntidadBase {
      * Recalcula la fecha de vencimiento de esta cuenta con el saldo que tiene ahora, según
      * vencimientoTrasMovimiento. Se llama justo después de cambiar saldoDeuda.
      *
-     * @param saldoAnterior saldo que tenía la cuenta antes del movimiento
-     * @param plazoDias días de plazo de fiado de la configuración
+     * saldoAnterior = saldo que tenía la cuenta antes del movimiento
+     * plazoDias = días de plazo de fiado de la configuración
      */
     public void actualizarVencimiento(BigDecimal saldoAnterior, int plazoDias) {
         this.fechaVencimiento = vencimientoTrasMovimiento(saldoAnterior, this.saldoDeuda, this.fechaVencimiento, plazoDias);

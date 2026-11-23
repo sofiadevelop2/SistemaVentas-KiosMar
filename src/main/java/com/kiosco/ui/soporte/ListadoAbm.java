@@ -239,7 +239,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
 
     /**
      * Agrega un botón que actúa sobre la fila elegida: gris hasta que haya una.
-     * @return el botón, por si la pantalla necesita guardarlo
+     * Devuelve: el botón, por si la pantalla necesita guardarlo
      */
     protected final JButton accionDeFila(String texto, Accion<T> accion) {
         JButton boton = new JButton(texto);

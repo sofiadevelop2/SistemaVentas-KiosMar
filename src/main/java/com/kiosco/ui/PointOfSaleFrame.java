@@ -1002,7 +1002,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
      * tipeando, y el clic sobre un elemento igual funciona. Se cierra con Escape o al salir del campo.
      * Muestra hasta 8 filas. Es genérica: sirve para clientes y productos.
      *
-     * @param <T> tipo de elemento sugerido
+     * T = tipo de elemento sugerido
      */
     private class Autocomplete<T> {
         private final JWindow win;

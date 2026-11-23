@@ -90,8 +90,8 @@ public class AperturaCajaDialog extends JDialog {
      * 2) Guarda quién la abre y con qué service trabaja.
      * 3) Arma la pantalla en cinco pasos y al final mira si ya hay caja abierta.
      *
-     * @param parent ventana sobre la que se centra y a la que bloquea mientras está abierto
-     * @param usuario quien abre el turno; sus permisos los verifica el service al confirmar
+     * parent = ventana sobre la que se centra y a la que bloquea mientras está abierto
+     * usuario = quien abre el turno; sus permisos los verifica el service al confirmar
      */
     public AperturaCajaDialog(Frame parent, Usuario usuario) {
         // 1) Ventana sobre "parent", con este título; true = modal.
@@ -222,7 +222,7 @@ public class AperturaCajaDialog extends JDialog {
      *    de más.
      * Si escribieron letras (NumberFormatException), lo informa como "no es un formato numérico".
      *
-     * @throws IllegalArgumentException con el mensaje para el usuario; también si no confirma el monto alto
+     * Error (IllegalArgumentException): con el mensaje para el usuario; también si no confirma el monto alto
      */
     private void validarCampos() {
         String montoStr = txtMontoApertura.getText().trim();

@@ -35,10 +35,10 @@ public final class TareaEnSegundoPlano {
      * Corre la consulta en segundo plano. Los errores se muestran con UiErrores: falta
      * de permiso como tal, y cualquier otro (incluida la base caída) como una carga fallida.
      *
-     * @param dueno componente de la pantalla que pide la carga (para el cursor y los avisos)
-     * @param queSeCarga qué se está cargando, para el aviso de error: "el historial de ventas"
-     * @param consulta lo que se ejecuta fuera de la pantalla (sin tocar componentes)
-     * @param mostrar lo que se hace con el resultado, en la pantalla
+     * dueno = componente de la pantalla que pide la carga (para el cursor y los avisos)
+     * queSeCarga = qué se está cargando, para el aviso de error: "el historial de ventas"
+     * consulta = lo que se ejecuta fuera de la pantalla (sin tocar componentes)
+     * mostrar = lo que se hace con el resultado, en la pantalla
      */
     public static <T> void ejecutar(JComponent dueno, String queSeCarga, Callable<T> consulta, Consumer<T> mostrar) {
         ejecutar(dueno, consulta, mostrar, e -> {
@@ -51,7 +51,7 @@ public final class TareaEnSegundoPlano {
      * Igual, con un manejo de errores propio (recibe la causa original, no la envoltura del
      * SwingWorker).
      *
-     * @return false si ya había una carga en curso para ese dueño y esta se ignoró
+     * Devuelve: false si ya había una carga en curso para ese dueño y esta se ignoró
      */
     public static <T> boolean ejecutar(JComponent dueno, Callable<T> consulta, Consumer<T> mostrar,
                                        Consumer<Exception> alFallar) {
