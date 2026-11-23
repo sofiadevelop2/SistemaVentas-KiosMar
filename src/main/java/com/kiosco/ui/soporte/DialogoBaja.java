@@ -5,29 +5,15 @@ import java.awt.Component;
 import javax.swing.JOptionPane;
 
 /**
- * Diálogo único para "dar de baja": desactivar o eliminar definitivamente. Lo usan las
- * pantallas de categorías, clientes, productos, proveedores y usuarios, así la pregunta es la
- * misma en todo el sistema.
- *
- * Esta clase sólo pregunta y devuelve la elección (Opcion); quien la llama (la pantalla
- * y su service) es quien desactiva o elimina de verdad y valida los permisos.
- *
- * Desactivar marca el registro como inactivo y conserva el historial (ventas, compras, etc.
- * que lo mencionan); eliminar lo borra de la base.
- *
- * Cada botón dice literalmente lo que ejecuta, para que la elección no dependa de
- * recordar qué significa "Sí" o "No":
- *
+ * La pregunta de "dar de baja", igual en categorías, clientes, productos, proveedores y usuarios.
  * [ Desactivar ] [ Eliminar definitivamente ] [ Cancelar ]
- *
- * Decisiones deliberadas:
- *
- * - El foco arranca en "Desactivar", la opción reversible: si alguien confirma
- *   de memoria con Enter, hace lo recuperable.
- * - Cerrar con la X o con Escape devuelve Opcion.CANCELAR, nunca una acción
- *   destructiva.
- * - No hay segunda confirmación encadenada: apretar "Eliminar definitivamente" ya es
- *   una decisión explícita, y repetir la pregunta entrena a confirmar sin leer.
+ * - Desactivar: queda guardado (con su historia) pero no se usa más. Se puede volver atrás.
+ * - Eliminar: se borra de la base.
+ * Solo pregunta y devuelve la elección; dar de baja de verdad lo hace la pantalla con su service.
+ * Detalles pensados:
+ * - El cursor arranca en "Desactivar" (lo que se puede deshacer): un Enter de memoria no borra nada.
+ * - Cerrar con la X o con Escape = Cancelar.
+ * - No pregunta dos veces: repetir la pregunta acostumbra a confirmar sin leer.
  */
 public final class DialogoBaja {
 

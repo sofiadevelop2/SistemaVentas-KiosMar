@@ -25,12 +25,10 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
 /**
- * El carrito de productos, igual en el Punto de Venta y en Nueva Compra: la tarjeta PRODUCTOS con
- * el buscador, "Nuevo (+)" y "Limpiar carrito", un encabezado de columnas y un renglón por producto
- * (nombre, − cantidad +, precio unitario, subtotal y X).
- *
- * Solo arma lo visual. Qué pasa al tocar cada botón lo decide cada pantalla: el Punto de Venta
- * pasa por su presenter (que controla el stock) y Nueva Compra suma o resta en su lista.
+ * El carrito de productos, igual en Ventas y en Nueva Compra: el buscador, "Nuevo (+)",
+ * "Limpiar carrito" y una fila por producto (nombre, − cantidad +, precio, subtotal y X).
+ * Ejemplo de fila: "Helado palito frutilla   − 2 +   $1.500   $3.000   X".
+ * Solo arma lo que se ve: qué pasa al tocar cada botón lo decide cada pantalla.
  */
 public final class CarritoDeProductos {
 

@@ -19,32 +19,22 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
 /**
- * Molde común de las pantallas de ABM (alta, baja y modificación): Categorías, Proveedores,
- * Usuarios, Clientes y Productos. Todo lo que esas pantallas hacen igual está acá, una sola vez;
- * cambiar un texto, el orden de los botones o cómo se pregunta una baja es tocar este archivo.
+ * El molde de las pantallas ABM (alta, baja y modificación): Categorías, Proveedores, Usuarios,
+ * Clientes y Productos. Lo que hacen igual está acá, una sola vez.
+ * Ejemplo: en Clientes, "Buscar: ana" filtra solo al escribir; doble clic en una fila la edita.
  *
- * Es el patrón Template Method: esta clase arma la pantalla y maneja los eventos, y en
- * los pasos que cambian según la pantalla llama a métodos abstractos que cada subclase completa
- * (qué columnas tiene, cómo busca, qué hace "nuevo", cómo se desactiva...).
+ * Es el patrón Template Method: esta clase arma la pantalla y en los pasos que cambian llama a
+ * métodos que cada pantalla completa (qué columnas, cómo busca, qué hace "Nuevo"...).
  *
- * Qué resuelve la base:
- * - Fila de filtros: "Buscar:" (filtra solo al escribir), Limpiar y "Mostrar Inactivos" (y lo propio de cada
- *   pantalla con filtrosExtra(JPanel)).
- * - Botonera: "Nuevo ...", Eliminar (o Reactivar si la fila elegida está inactiva), la ayuda
- *   "(doble clic en una fila para editar)" y las acciones propias de cada pantalla
- *   (accionDeFila y accionDePantalla).
- * - Tabla: id oculto, columna Estado como etiqueta Activo/Inactivo, filas inactivas con
- *   tinte, botones de fila grises hasta elegir una fila y doble clic para editar.
- * - Orden: lo último cargado arriba (id de mayor a menor). Después de crear o editar, la
- *   fila queda elegida y a la vista, sin tener que buscarla.
- * - Baja: el diálogo único DialogoBaja (desactivar o eliminar) y el mismo manejo de
- *   errores en todas: sin permiso, regla de negocio o falla.
- * Las reglas de negocio no están acá: siguen en los services, que la subclase llama.
- *
- * La subclase completa sus campos (por ejemplo el service) en su constructor y después
- * llama a construir().
- *
- * @param <T> lo que se lista (Categoria, Cliente, ...)
+ * Lo que arma:
+ * - Filtros: "Buscar:", Limpiar y "Mostrar Inactivos" (y lo propio de cada pantalla).
+ * - Botones: "Nuevo ...", Eliminar (o Reactivar si la fila está inactiva) y los de cada pantalla.
+ * - Tabla: columna Estado como etiqueta Activo/Inactivo, filas inactivas con otro color, lo
+ *   último cargado arriba, y después de guardar la fila queda elegida y a la vista.
+ * - Baja: el mismo DialogoBaja y el mismo manejo de errores en todas.
+ * Las reglas no están acá: están en los services.
+ * La pantalla carga sus datos (por ejemplo, su service) en el constructor y después llama a construir().
+ * T = lo que se lista. Ejemplo: ListadoAbm<Cliente>.
  */
 public abstract class ListadoAbm<T> extends JInternalFrame {
 

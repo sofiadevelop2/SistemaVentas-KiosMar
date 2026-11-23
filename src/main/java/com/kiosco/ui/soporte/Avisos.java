@@ -6,18 +6,12 @@ import java.awt.GraphicsEnvironment;
 import javax.swing.JOptionPane;
 
 /**
- * Punto único para los avisos al usuario que no son errores del sistema.
- *
- * Las pantallas llaman acá en lugar de armar cada una su JOptionPane, así todos los
- * avisos se ven igual y el criterio queda en un solo lugar:
- * - exito: confirma que algo salió bien ("Cliente guardado"), en una ventana
- *   con "Aceptar".
- * - info: información que la persona tiene que leer con calma (una ruta de
- *   archivo, una diferencia de caja). Es un diálogo que espera a que se cierre.
- * - advertencia: el usuario tiene que corregir algo (dato faltante o inválido,
- *   regla del negocio). Diálogo con ícono de advertencia.
- * - error: algo salió mal. Para fallas de la operación conviene
- *   UiErrores, que además deja el detalle en el log.
+ * Los avisos al usuario que no son fallas, todos con el mismo aspecto.
+ * Ejemplo: Avisos.exito(this, "Cliente guardado.").
+ * - exito: salió bien.
+ * - info: algo para leer con calma (una carpeta, una diferencia de caja).
+ * - advertencia: hay que corregir algo (dato que falta o una regla).
+ * - error: algo salió mal (para fallas conviene UiErrores, que además lo anota en el registro).
  */
 public final class Avisos {
 

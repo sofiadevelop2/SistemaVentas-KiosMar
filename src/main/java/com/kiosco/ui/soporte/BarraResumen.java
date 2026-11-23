@@ -4,14 +4,10 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * Barra de acciones de los listados, igual en todas, justo arriba de la tabla: a la izquierda
- * los botones que actúan sobre la fila elegida (en el orden en que se agregan) y en la esquina
- * derecha los datos del listado ("1019 ventas · Facturado $4.659.700,00") con la misma letra
- * que el conteo de Auditoría / Logs y, si hay algo que revisar, una etiqueta con fondo de color
- * ("13 anuladas"). Así la pantalla queda con todo arriba y la tabla debajo, sin un pie aparte.
- *
- * Los botones usan FilaDeControles: tienen el mismo alto que los de la fila de
- * filtros y, si la pantalla es angosta, bajan a otro renglón sin pisar los datos.
+ * La barra de arriba de cada listado: a la izquierda los botones de la fila elegida y a la
+ * derecha los datos del listado.
+ * Ejemplo: [Ver detalle] [Anular]          1019 ventas · Facturado $4.659.700,00  [13 anuladas]
+ * Los botones usan FilaDeControles: mismo alto que los filtros, y si no entran bajan de renglón.
  */
 public class BarraResumen extends JPanel {
 

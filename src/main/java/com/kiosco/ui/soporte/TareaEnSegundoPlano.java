@@ -14,21 +14,15 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 
 /**
- * Corre una consulta fuera del hilo de la pantalla y muestra el resultado al terminar.
- *
- * Swing dibuja y atiende clics en un único hilo (el EDT). Si una consulta a la base corre
- * ahí, la ventana se congela mientras dura: con años de datos en un historial o un reporte, o
- * con la base caída (varios segundos por consulta), no se puede ni mover. Con este ayudante:
- * - la consulta corre en otro hilo (SwingWorker) y la ventana sigue respondiendo;
- * - el resultado se vuelca en la pantalla desde el EDT, el único que puede tocar los
- *   componentes;
- * - mientras dura, la ventana muestra el cursor de espera, y un segundo pedido (doble clic
- *   en "Buscar") se ignora en lugar de lanzar otra consulta igual;
- * - los errores se muestran como en el resto de la aplicación (UiErrores), con el
- *   aviso de conexión si la base no responde.
- *
- * Regla para quien lo usa: dentro de consulta no se tocan componentes de Swing
- * (solo services y cálculos); dentro de mostrar sí.
+ * Hace una consulta sin trabar la pantalla y muestra el resultado al terminar.
+ * Ejemplo: en Historial de Ventas, "Buscar" de un año entero no congela la ventana.
+ * Swing dibuja y atiende los clics en un solo hilo (el EDT). Si una consulta corre ahí, la
+ * ventana se congela mientras dura. Con este ayudante:
+ * 1) La consulta corre en otro hilo (SwingWorker) y la ventana sigue respondiendo.
+ * 2) Mientras tanto, cursor de espera; un segundo clic en "Buscar" se ignora.
+ * 3) El resultado se muestra desde el EDT (el único que puede tocar la pantalla).
+ * 4) Si falla, se avisa como en el resto del programa (UiErrores).
+ * Regla: dentro de "consulta" no se toca la pantalla (solo services y cuentas); dentro de "mostrar", sí.
  */
 public final class TareaEnSegundoPlano {
 

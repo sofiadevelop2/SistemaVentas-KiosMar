@@ -9,32 +9,15 @@ import java.awt.Component;
 import javax.swing.JOptionPane;
 
 /**
- * Punto único para avisarle al usuario que algo falló.
- *
- * Las pantallas atrapan las excepciones que suben desde los services y llaman acá en lugar
- * de armar su propio JOptionPane; así todos los errores se ven y se registran igual.
- *
- * Centraliza, para la capa de pantallas (UI, interfaz de usuario), qué diálogo se muestra
- * y con qué severidad se registra en el log (SLF4J, biblioteca de logging), de modo que
- * ambas cosas coincidan y el formato del mensaje se cambie en un solo lugar.
- *
- * La severidad se elige según la consecuencia real:
- * - operacion → ERROR. Lo que el usuario pidió no se hizo por una falla. Si en
- *   cambio se rechazó por una regla de negocio (IllegalArgumentException: dato
- *   inválido; IllegalStateException: no se puede hacer ahora), se muestra como
- *   aviso amarillo con el motivo, sin registrarlo como falla.
- * - carga → WARN. Falló algo secundario y la pantalla sigue usable.
- * - sinPermiso → INFO. No es una falla del sistema.
- * Una falta de permiso no es ninguna de las dos primeras: el sistema funcionó como debía.
- * Por eso operacion() y carga() la detectan y la desvían a
- * sinPermiso(), así un catch genérico no puede presentarla como si el programa se
- * hubiera roto.
- *
- * Si la causa es una base de datos inalcanzable, el mensaje técnico se reemplaza por uno en
- * lenguaje llano (ver MensajesDeError.siEsFalloDeConexion). Cualquier otra falla técnica
- * se muestra como "No se pudo …" sin el texto de la excepción, que no le sirve al usuario y puede
- * nombrar tablas o el usuario de la base. El detalle completo, con el rastro de la excepción,
- * queda siempre en el log.
+ * Avisa al usuario que algo falló, siempre igual, y lo anota en el registro (kiosco.log).
+ * Ejemplo: UiErrores.operacion(this, "guardar el cliente", e) → "No se pudo guardar el cliente."
+ * - operacion: lo pedido no se hizo por una falla → se anota como ERROR. Si en realidad fue una
+ *   regla (dato mal cargado, "no se puede ahora"), se muestra el motivo en amarillo y no se anota
+ *   como falla.
+ * - carga: falló algo secundario y la pantalla sigue andando → WARN.
+ * - sinPermiso: no tiene permiso; no es una falla → INFO. operacion y carga lo detectan solas.
+ * Si la base no responde, se muestra "Revisá que MySQL esté iniciado..." en vez del texto
+ * técnico. Otra falla técnica: "No se pudo ..." sin el detalle (que queda en el registro).
  */
 public final class UiErrores {
 

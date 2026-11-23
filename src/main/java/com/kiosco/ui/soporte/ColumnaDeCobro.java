@@ -19,11 +19,9 @@ import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 
 /**
- * Piezas de la columna de cobro (total, formas de pago, abonado, saldo y botón principal).
- *
- * La usan el Punto de Venta y Nueva Compra, así las dos pantallas se ven igual sin copiar
- * código: una tarjeta blanca, títulos chicos en mayúscula, importes en negrita a la derecha y
- * una fila "Forma [monto] X" por cada forma de pago elegida.
+ * Las piezas de la columna de cobro (total, formas de pago, abonado, saldo y el botón principal),
+ * iguales en Ventas y en Nueva Compra.
+ * Ejemplo de fila de pago: "Efectivo [ 1.000,00 ] X".
  */
 public final class ColumnaDeCobro {
 

@@ -17,22 +17,12 @@ import javax.swing.table.TableCellRenderer;
 import com.formdev.flatlaf.FlatLightLaf;
 
 /**
- * Sistema visual central de KiosMar: paleta de colores, fuentes, estilos de botones y
- * de badges (etiquetas de estado coloreadas) para toda la interfaz Swing, más algunos
- * componentes de apoyo (selector de fecha, estado vacío de tablas).
- *
- * Swing es la biblioteca de Java para armar ventanas; el UIManager es su tabla central de
- * "claves de estilo" (por ejemplo Table.background) que consultan todos los
- * componentes al dibujarse. Esta clase carga esa tabla con la paleta del sistema, de modo
- * que las pantallas no definen colores propios: los piden acá. Así un cambio de color se
- * hace en un solo lugar y toda la aplicación se ve como un único producto.
- *
- * Orden de uso en main(): primero installLookAndFeel() (aspecto visual),
- * después install(), y recién entonces crear ventanas.
- * Botones: applyButtonStyle(AbstractButton, String). Badges: badgeRenderer().
- *
- * Los textos de color cuidan el contraste (relación de luminosidad entre texto y fondo) para
- * que se lean bien: ver las notas de BORDER_INPUT y TEXT_INACTIVE.
+ * Los colores, letras y estilos de botones y etiquetas de toda la interfaz.
+ * Ejemplo: Theme.applyButtonStyle(botonGuardar, "primary") → el color principal, igual que todos los "Guardar".
+ * Las pantallas no definen colores propios: los piden acá. Así un cambio de color se hace en un
+ * solo lugar y todo se ve parejo. Carga la paleta en el UIManager (la tabla de estilos de Swing).
+ * Orden en main(): installLookAndFeel(), después install(), y recién entonces abrir ventanas.
+ * Los colores de texto cuidan el contraste con el fondo, para que se lean bien.
  */
 public final class Theme {
 

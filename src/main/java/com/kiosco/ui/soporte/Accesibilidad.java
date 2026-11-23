@@ -22,20 +22,13 @@ import javax.swing.JTable;
 import javax.swing.text.JTextComponent;
 
 /**
- * Utilidades de accesibilidad para que los formularios Swing sean usables con teclado y
- * lector de pantalla: la etiqueta queda asociada a su campo (setLabelFor), el
- * campo recibe un nombre accesible y Alt+letra (mnemónico) lleva el foco.
- *
- * - Nombre accesible: el texto que un lector de pantalla (programa que lee en voz alta lo
- *   que hay en la ventana) dice al llegar a un campo. Sin él, un campo de texto es "mudo".
- * - Mnemónico: la letra subrayada de una etiqueta; con Alt+letra el foco salta al campo
- *   asociado, útil para cargar datos sin usar el mouse.
- * - Hay dos formas de uso: armar cada etiqueta con etiqueta, o llamar una sola vez a
- *   asociarEtiquetas(Container) cuando la pantalla ya está armada.
- *
- * Es una clase de utilidades: no guarda estado ni se instancia. La usan los diálogos y ventanas
- * del sistema (caja, cuentas corrientes, punto de venta, productos, etc.). Sólo corre en el hilo de
- * la interfaz (EDT, "Event Dispatch Thread", el único hilo desde el que Swing permite tocar componentes).
+ * Hace que los formularios se puedan usar con el teclado y con un lector de pantalla.
+ * Ejemplo: etiqueta "Nombre:" con la N subrayada → Alt+N lleva el cursor al campo Nombre.
+ * - Nombre accesible: lo que un lector de pantalla (programa que lee en voz alta) dice al llegar
+ *   a un campo. Sin él, el campo es "mudo".
+ * - Mnemónico: la letra subrayada; Alt+letra salta al campo.
+ * Dos formas de usarla: armar cada etiqueta con etiqueta(...), o llamar una vez a
+ * asociarEtiquetas(panel) con la pantalla ya armada. Corre solo en el hilo de la pantalla (EDT).
  */
 public final class Accesibilidad {
 

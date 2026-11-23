@@ -10,13 +10,10 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 /**
- * Distribución de las barras de arriba de los listados (filtros y acciones): los controles van
- * de izquierda a derecha como en un FlowLayout, pero con dos diferencias.
- * - Mismo alto: botones, campos, fechas y combos de un renglón toman el alto del más
- *   alto, así no quedan escalonados. Las etiquetas de texto (JLabel) conservan su
- *   alto y se centran.
- * - Baja de renglón si no entra (pantalla angosta) y avisa el alto que necesita, en
- *   lugar de cortar los últimos botones como hace FlowLayout.
+ * Acomoda los controles de las barras de arriba de los listados (filtros y botones) de
+ * izquierda a derecha, con dos mejoras:
+ * - Todos del mismo alto (botones, campos, fechas, listas), así no quedan escalonados.
+ * - Si no entran (pantalla angosta), bajan de renglón en vez de cortarse.
  */
 public class FilaDeControles implements LayoutManager {
 

@@ -12,11 +12,9 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 /**
- * La línea de totales, igual en el Detalle de Venta, el Detalle de Compra, el historial del
- * proveedor y el detalle de caja. Va dentro del recuadro de abajo, debajo de su tabla, en una sola
- * línea: a la izquierda el saldo pendiente (con la letra de la línea de datos de arriba) y a la
- * derecha el total, en negrita y 2 puntos más grande.
- *   Saldo pendiente: $1.200,00 Total: $1.500,00
+ * La línea de totales de abajo de una tabla de detalle (venta, compra, proveedor, caja).
+ * Ejemplo:  Saldo pendiente: $1.200,00                    Total: $1.500,00
+ * A la izquierda lo que se debe; a la derecha el total, en negrita y más grande.
  */
 public final class CuadroDeTotales {
 

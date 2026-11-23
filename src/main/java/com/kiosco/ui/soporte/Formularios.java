@@ -15,16 +15,11 @@ import javax.swing.event.DocumentListener;
 import javax.swing.text.JTextComponent;
 
 /**
- * Comportamiento común de los formularios de alta y edición (clientes, proveedores, categorías,
- * usuarios), para que todos se manejen igual con el teclado:
- * - preparar: al abrir, el cursor queda en el primer campo y la tecla Enter
- *   aprieta "Guardar", así se carga un registro sin tocar el mouse.
- * - validarAlSalir: cuando la persona termina de escribir un campo y pasa al
- *   siguiente, se revisa lo escrito. Si está mal, el campo se marca en rojo y el motivo
- *   aparece al pasar el mouse. Es una ayuda: la validación que cuenta sigue siendo la de
- *   "Guardar", que no se reemplaza.
- * Un campo que la persona no tocó no se marca (no se avisa "obligatorio" a quien solo está
- * pasando de largo con Tab).
+ * Lo que tienen igual los formularios de alta y edición (clientes, proveedores, categorías, usuarios).
+ * - preparar: al abrir, el cursor va al primer campo y Enter aprieta "Guardar".
+ * - validarAlSalir: al pasar al campo siguiente se revisa lo escrito; si está mal, el campo se
+ *   pone rojo y el motivo aparece al pasar el mouse. Ejemplo: DNI "12.345" → rojo, "solo números".
+ * Es una ayuda: la revisión que vale es la de "Guardar". Un campo que no se tocó no se marca.
  */
 public final class Formularios {
 
