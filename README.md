@@ -98,7 +98,7 @@ java -cp target\sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herram
 mvnw.cmd clean test
 ```
 
-Corre 410 pruebas contra una base H2 en memoria, sin tocar MySQL. Los reportes de ventas
+Corre 412 pruebas contra una base H2 en memoria, sin tocar MySQL. Los reportes de ventas
 (consultas propias de MySQL) se revisan a mano.
 
 ## Datos y privacidad
