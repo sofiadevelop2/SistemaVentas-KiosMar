@@ -48,7 +48,7 @@ Reglas que sigue el código de KiosMar y la forma de trabajar en él.
 - **Iteraciones cortas ("tandas"):** de hasta 5 archivos de producción cada una.
 - **Después de cada cambio:** `mvn -q clean compile`.
 - **Al cerrar una tanda que toca `service` o `dao`:** se corre la suite completa.
-  - La suite tiene 409 tests y corre contra H2 en memoria (`-Dkiosco.env=test`).
+  - La suite tiene 410 tests y corre contra H2 en memoria (`-Dkiosco.env=test`).
   - Incluye pruebas de punta a punta de los services.
   - Los tests de `ui/` necesitan pantalla. Sin entorno gráfico, se corren con
     `xvfb-run -a mvn test -Dkiosco.env=test`.
