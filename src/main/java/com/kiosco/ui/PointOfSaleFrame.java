@@ -465,7 +465,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         boolean cubierto = armado != null && armado.esValido();
 
         lblAbonado.setText(Formato.moneda(suma));
-        boolean sobraSinEfectivo = !falta && armado != null && !cubierto;
+        // "SOBRA" solo si de verdad sobra plata (no con todo en $0, como con el carrito vacío).
+        boolean sobraSinEfectivo = diferencia.signum() > 0 && armado != null && !cubierto;
         lblTituloVuelto.setText(falta ? "FALTA" : sobraSinEfectivo ? "SOBRA" : "VUELTO");
         lblVuelto.setText(Formato.moneda(diferencia.abs()));
         lblVuelto.setForeground(falta || sobraSinEfectivo ? Theme.TEXT_DANGER : Theme.TEXT_OK);
@@ -909,10 +910,10 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
         // Lo que pide cada medio sale de lo que declara en MedioPago, no de su nombre.
         if (medio.pideReferencia()) {
-            // CBU/alias y banco de la configuración, para dictárselos al cliente. Son opcionales:
-            // un cobro con QR o Mercado Pago no los necesita.
-            String cbuMostrar = !cbuConfig.isEmpty() ? cbuConfig : aliasConfig;
-            if (!cbuMostrar.isEmpty()) panel.add(datoChico("CBU/Alias: " + cbuMostrar));
+            // CBU, alias y banco de Configuración, para dictárselos al cliente (los que estén cargados;
+            // un cobro con QR no los necesita).
+            if (!cbuConfig.isEmpty()) panel.add(datoChico("CBU: " + cbuConfig));
+            if (!aliasConfig.isEmpty()) panel.add(datoChico("Alias: " + aliasConfig));
             if (!bancoConfig.isEmpty()) panel.add(datoChico("Banco: " + bancoConfig));
             metodo.txtReferencia = new JTextField(10);
             panel.add(filaExtra("Referencia (opcional):", metodo.txtReferencia));
