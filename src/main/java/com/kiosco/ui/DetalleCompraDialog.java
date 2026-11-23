@@ -28,30 +28,20 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Ventana emergente (diálogo) que muestra el detalle de una compra hecha a un
- * proveedor. Es de solo lectura: no permite modificar nada.
- * - Cabecera: proveedor, número de factura, fecha y el estado como badge de color.
- * - Productos: un renglón por producto comprado, con cantidad, costo unitario y subtotal.
- * - Pagos: cada pago con fecha, forma, monto y referencia (el inicial y los que se
- *   registraron después en Cuentas a Pagar), y debajo, en el mismo recuadro, el saldo
- *   pendiente y el total, igual que en el Detalle de Venta.
- *   Así se entiende una compra "Mixto" o una que quedó en parte "A cuenta".
- * - Se cierra con la X de la ventana.
- * Se abre desde HistorialComprasFrame y MovimientosStockFrame. Es "modal":
- * mientras está abierta bloquea la ventana de atrás. Los ítems se piden a
- * CompraService y los pagos a CuentaPagarService; si una lectura falla, se
- * avisa con un mensaje y esa tabla queda vacía. No exige un permiso propio: lo controla la
- * pantalla que la abre.
+ * La ventana con el detalle de una compra: cabecera, productos y pagos. Solo para mirar.
+ * Ejemplo: Compra #7 · Distribuidora Norte · factura A-0001-123 → 24 helados a $1.500 y un pago
+ * de $10.000 en efectivo; abajo "Saldo pendiente: $26.000 · Total: $36.000".
+ * Se abre desde Historial de Compras y Movimientos de Stock. Mientras está abierta, la ventana de
+ * atrás espera (es "modal"). El permiso lo revisa la pantalla que la abre.
  *
- * Mapa del archivo, en el orden en que aparece:
- * - DetalleCompraDialog: Arma y deja lista la ventana (todavía no la muestra: quien la crea llama
+ * Mapa del archivo:
+ * - DetalleCompraDialog: Arma la ventana de la compra (todavía no la muestra: quien la crea llama
  *   a setVisible(true)).
  * LÓGICA (lo que hace la pantalla):
- * - valor: Dato de la cabecera; "-" si viene nulo o vacío (p.
- * - moneda: Muestra un BigDecimal como plata ("$992,00"), a la derecha; el modelo guarda el
- *   número.
- * - cargarDetalles: Lee los ítems de la compra y los vuelca en la tabla de productos.
- * - cargarPagos: Lee los pagos de la compra; si ninguno tiene referencia, oculta esa columna.
+ * - valor: Un dato de la cabecera; "-" si está vacío.
+ * - moneda: Muestra un número como plata, a la derecha.
+ * - cargarDetalles: Trae los productos de la compra y los pone en la tabla.
+ * - cargarPagos: Trae los pagos de la compra y los pone en la tabla.
  * DISEÑO (cómo se ve):
  * - construirPantalla: Arma la interfaz: cabecera en una línea, productos y pagos (con saldo y
  *   total).
@@ -78,11 +68,8 @@ public class DetalleCompraDialog extends JDialog {
     private DefaultTableModel modelPagos;
 
     /**
-     * Arma y deja lista la ventana (todavía no la muestra: quien la crea llama a
-     * setVisible(true)).
-     *
-     * @param parent ventana sobre la que se centra y a la que bloquea mientras está abierta
-     * @param compra compra a mostrar; se usan sus datos de cabecera y su id para buscar ítems y pagos
+     * Arma la ventana de la compra (todavía no la muestra: quien la crea llama a setVisible(true)).
+     * 1) Arma la pantalla. 2) Carga los productos. 3) Carga los pagos.
      */
     public DetalleCompraDialog(Window parent, Compra compra) {
         super(parent, "Detalle de Compra #" + compra.getId(), ModalityType.APPLICATION_MODAL);
@@ -105,12 +92,12 @@ public class DetalleCompraDialog extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Dato de la cabecera; "-" si viene nulo o vacío (p. ej. una compra sin número de factura). */
+    /** Un dato de la cabecera; "-" si está vacío. Ejemplo: compra sin factura → "-". */
     private static String valor(String texto) {
         return texto == null || texto.isBlank() ? "-" : texto;
     }
 
-    /** Muestra un BigDecimal como plata ("$992,00"), a la derecha; el modelo guarda el número. */
+    /** Muestra un número como plata, a la derecha. Ejemplo: 992 → "$992,00". */
     private static DefaultTableCellRenderer moneda() {
         return new DefaultTableCellRenderer() {
             @Override protected void setValue(Object valor) {
@@ -120,26 +107,33 @@ public class DetalleCompraDialog extends JDialog {
         };
     }
 
-    /** Lee los ítems de la compra y los vuelca en la tabla de productos. */
+    /**
+     * Trae los productos de la compra y los pone en la tabla.
+     * Ejemplo: "Helado palito frutilla · 24 · $1.500 · $36.000". Si falla, avisa y la tabla queda vacía.
+     */
     private void cargarDetalles() {
         try {
             List<CompraDetalle> detalles = compraService.getDetallesDeCompra(compra.getId());
             model.setRowCount(0);
             for (CompraDetalle detalle : detalles) {
-                // Nombre a mostrar: el del producto; si no está cargado, su id.
+                // El nombre del producto; si no vino, su id.
                 String nombreProducto = detalle.getProducto() != null ? detalle.getProducto().getNombre() : "ID: " + detalle.getProductoId();
                 model.addRow(new Object[]{nombreProducto, detalle.getCantidad(), detalle.getPrecioUnitario(), detalle.getSubtotal()});
             }
         } catch (Exception e) {
+            // No se pudieron leer: aviso y tabla vacía.
             UiErrores.carga(this, "el detalle de la compra", e);
         }
     }
 
     /**
-     * Lee los pagos de la compra; si ninguno tiene referencia, oculta esa columna.
+     * Trae los pagos de la compra y los pone en la tabla.
+     * 1) Trae los pagos (fecha, forma, monto, referencia). Si falla, avisa.
+     * 2) Si ningún pago tiene referencia, esconde esa columna (vacía confunde).
      */
     private void cargarPagos() {
         try {
+            // 1) Traer los pagos.
             List<CompraPago> pagos = cuentaPagarService.getPagosDeCompra(compra.getId());
             modelPagos.setRowCount(0);
             for (CompraPago pago : pagos) {
@@ -151,9 +145,10 @@ public class DetalleCompraDialog extends JDialog {
                 });
             }
         } catch (Exception e) {
+            // No se pudieron leer: aviso y tabla vacía.
             UiErrores.carga(this, "los pagos de la compra", e);
         }
-        // "Referencia" (dato opcional del pago) se oculta si ningún pago la tiene: vacía confunde.
+        // 2) ¿Alguno tiene referencia? Si no, se esconde la columna.
         boolean hayReferencia = false;
         for (int i = 0; i < modelPagos.getRowCount(); i++) {
             Object referencia = modelPagos.getValueAt(i, 3);

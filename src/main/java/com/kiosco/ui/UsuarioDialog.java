@@ -29,41 +29,25 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
 /**
- * Diálogo para dar de alta o editar un usuario del sistema (usuario, rol, datos
- * personales y, sólo en el alta, la contraseña), con validación de los campos.
+ * La ventana para crear o editar un usuario: usuario, nombre, apellido, email, rol y "Activo".
+ * Ejemplo: "Nuevo Usuario" → lucia, Lucía Gómez, rol VENDEDOR, contraseña inicial → Guardar.
+ * - Al crear, pide la contraseña y su repetición. Al editar no se muestran (para cambiarla, el
+ *   botón "Reset Pass" de Usuarios).
+ * - La contraseña queda solo en memoria (passwordIngresado): la huella BCrypt la calcula
+ *   UsuarioService al guardar.
+ * No va a la base: lo guarda UsuariosFrame con UsuarioService (permiso, repetidos y Logs).
  *
- * - Modo alta (se crea con usuario == null): pide usuario, contraseña y su
- *   repetición, nombre, apellido, email y rol. Modo edición (se recibe un
- *   Usuario): carga sus datos y no muestra los campos de contraseña; para
- *   cambiarla existe el reseteo de contraseña en UsuariosFrame.
- * - Es modal: bloquea el resto de la aplicación hasta que se guarda o se cierra con la X.
- * - Este diálogo solo valida el formato y reúne los datos; no guarda en la base.
- *   Quien lo abre (UsuariosFrame) lee isConfirmed(),
- *   getUsuario() y getPasswordIngresado() y llama a
- *   UsuarioService.save, que exige el permiso USUARIOS_GESTION,
- *   repite las validaciones, controla duplicados, aplica las reglas de cambio de
- *   rol, hashea la contraseña con BCrypt (algoritmo de hash con sal pensado para
- *   contraseñas) y registra la auditoría.
- * - Las validaciones del diálogo existen para dar un mensaje inmediato al usuario;
- *   la garantía final está en el service.
- * - Atajos: Alt+G guarda, Alt+L limpia los campos, Alt+V tilda "Activo" y cada campo
- *   tiene su letra subrayada (U usuario, C contraseña, R repetir, N nombre,
- *   A apellido, E email, O rol).
- *
- * Mapa del archivo, en el orden en que aparece:
- * - UsuarioDialog: ventana sobre la que se centra el diálogo.
+ * Mapa del archivo:
+ * - UsuarioDialog: Abre la ventana.
  * LÓGICA (lo que hace la pantalla):
- * - limpiarCampos: Alta: deja el formulario en blanco.
- * - cargarDatos: En modo edición vuelca al formulario los datos del usuario y selecciona en el
- *   combo su rol actual (se busca por id porque son objetos distintos de la base).
- * - guardarUsuario: Acción del botón Guardar.
- * - validar: Comprueba el formulario en este orden y se detiene en el primer error.
- * - getUsuario: El usuario con los datos del formulario; solo es confiable si isConfirmed() es
- *   true.
- * - getPasswordIngresado: Contraseña en texto plano tipeada por el admin, para que el Service la
- *   hashee.
- * - isConfirmed: true si el usuario apretó Guardar con datos válidos; false si cerró el diálogo
- *   sin guardar.
+ * - limpiarCampos: Botón "Limpiar Campos".
+ * - cargarDatos: Al editar, pone los datos del usuario y elige su rol en la lista (se busca por
+ *   id).
+ * - guardarUsuario: Botón "Guardar".
+ * - validar: Revisa los campos en orden y para en el primer error.
+ * - getUsuario: El usuario con los datos cargados (sirve solo si isConfirmed() es true).
+ * - getPasswordIngresado: La contraseña escrita al crear, para que el service calcule su huella.
+ * - isConfirmed: true si se guardó; false si se cerró con la X.
  * DISEÑO (cómo se ve):
  * - construirPantalla: Crea los campos y botones, y carga los roles disponibles en el combo.
  * - ubicarComponentes: Acomoda el formulario en una grilla de dos columnas (etiqueta y campo).
@@ -100,11 +84,7 @@ public class UsuarioDialog extends JDialog {
      */
     private String passwordIngresado = "";
     
-    /**
-     * @param parent ventana sobre la que se centra el diálogo
-     * @param title título de la ventana ("Nuevo Usuario" o "Editar Usuario")
-     * @param usuario el usuario a editar, o null para crear uno nuevo
-     */
+    /** Abre la ventana. usuario = el que se edita, o null para uno nuevo. */
     public UsuarioDialog(Window parent, String title, Usuario usuario) {
         super(parent, title, ModalityType.APPLICATION_MODAL);
         this.usuario = usuario;
@@ -122,9 +102,8 @@ public class UsuarioDialog extends JDialog {
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /**
-     * Alta: deja el formulario en blanco. Edición: descarta lo tipeado y vuelve a mostrar los
-     * datos guardados del usuario; no se vacía porque un Guardar posterior sobrescribiría a ese
-     * mismo usuario con otros datos. En ambos casos el objeto Usuario no cambia hasta guardar.
+     * Botón "Limpiar Campos". Al crear: deja todo en blanco. Al editar: vuelve a mostrar los datos
+     * guardados (no lo vacía: un Guardar después le pondría otros datos a ese mismo usuario).
      */
     private void limpiarCampos() {
         if (isEditMode) {
@@ -144,9 +123,8 @@ public class UsuarioDialog extends JDialog {
     }
     
     /**
-     * En modo edición vuelca al formulario los datos del usuario y selecciona en el combo
-     * su rol actual (se busca por id porque son objetos distintos de la base). En el
-     * alta no hace nada: el formulario queda con "Activo" tildado por defecto.
+     * Al editar, pone los datos del usuario y elige su rol en la lista (se busca por id). Al crear no
+     * hace nada ("Activo" ya viene tildado).
      */
     private void cargarDatos() {
         if(isEditMode) {
@@ -168,25 +146,26 @@ public class UsuarioDialog extends JDialog {
     }
     
     /**
-     * Acción del botón Guardar.
-     *
-     * - Valida el formulario; si algo está mal muestra el motivo y el diálogo sigue abierto.
-     * - Copia los datos a la entidad Usuario (nueva en el alta), sin espacios
-     *   sobrantes en los extremos.
-     * - En el alta, guarda la contraseña escrita en un campo aparte (no en la entidad).
-     * - Marca el diálogo como confirmado y lo cierra.
-     * El guardado en la base lo hace quien abrió el diálogo, después de cerrarlo.
+     * Botón "Guardar".
+     * Ejemplo: contraseña "kiosco123" → "Esa contraseña es demasiado fácil de adivinar."
+     * 1) Obligatorios (al crear, también la contraseña y su repetición); los vacíos, en rojo.
+     * 2) Revisa todo (validar).
+     * 3) Pasa los datos al objeto (si es nuevo, lo crea), sin espacios de más.
+     * 4) Al crear, guarda la contraseña aparte (no en el objeto).
+     * 5) Marca "confirmado" y cierra.
      */
     private void guardarUsuario(ActionEvent e) {
-        // En el alta también son obligatorias la contraseña y su repetición.
+        // 1) Obligatorios.
         boolean completos = isEditMode
             ? Formularios.completos(this, txtUsername, txtNombre, txtApellido, cmbRol)
             : Formularios.completos(this, txtUsername, txtPassword, txtConfirmPassword, txtNombre,
                 txtApellido, cmbRol);
         if (!completos) return;
         try {
+            // 2) Revisar.
             validar();
             
+            // 3) Pasar al objeto.
             if(usuario == null) usuario = new Usuario();
             
             usuario.setUsername(txtUsername.getText().trim());
@@ -196,28 +175,27 @@ public class UsuarioDialog extends JDialog {
             usuario.setRol((Rol)cmbRol.getSelectedItem());
             usuario.setActivo(chkActivo.isSelected());
             
+            // 4) Contraseña aparte: la huella la calcula el service.
             if(!isEditMode) {
-                // Se guarda aparte y no en la entidad: el hash BCrypt lo calcula el Service.
                 passwordIngresado = new String(txtPassword.getPassword());
             }
 
+            // 5) Listo.
             confirmed = true;
             dispose();
         } catch(IllegalArgumentException ex) {
+            // Dato mal cargado: se muestra el motivo y la ventana sigue abierta.
             Avisos.advertencia(this, ex.getMessage());
         }
     }
     
     /**
-     * Comprueba el formulario en este orden y se detiene en el primer error.
-     * Lanza IllegalArgumentException con un mensaje listo para mostrar.
-     * - Usuario, nombre y apellido obligatorios (nombre y apellido solo con letras).
-     * - Formato del usuario (3 a 20 caracteres: letras, números y guión bajo).
-     * - Rol elegido.
-     * - Email opcional (el sistema no manda correos); si se carga, con formato válido.
-     * - Solo en el alta: contraseña obligatoria, que cumpla la política
-     *   (PasswordPolicy: largo mínimo, no ser el usuario ni una clave
-     *   demasiado común) y que coincida con su repetición.
+     * Revisa los campos en orden y para en el primer error.
+     * 1) Usuario, nombre y apellido obligatorios (nombre y apellido, solo letras).
+     * 2) Usuario: de 3 a 20 letras, números o _.
+     * 3) Un rol elegido.
+     * 4) Email opcional; si se carga, con su forma.
+     * 5) Al crear: contraseña con las reglas de PasswordPolicy e igual a la repetición.
      */
     private void validar() {
         String username = txtUsername.getText().trim();
@@ -225,23 +203,23 @@ public class UsuarioDialog extends JDialog {
         String apellido = txtApellido.getText().trim();
         String email = txtEmail.getText().trim();
         
-        // 1. Campos obligatorios
+        // 1) Obligatorios.
         ValidationUtils.validarObligatorio(username, "Usuario");
         ValidationUtils.validarCampoObligatorioLetras(nombre, "Nombre");
         ValidationUtils.validarCampoObligatorioLetras(apellido, "Apellido");
         
-        // 2. Validar formato username
+        // 2) Forma del usuario.
         ValidationUtils.validarUsername(username, "Usuario");
         
-        // 3. Validar rol seleccionado
+        // 3) Rol.
         if (cmbRol.getSelectedItem() == null) {
             throw new IllegalArgumentException("Debe seleccionar un Rol.");
         }
         
-        // 4. Email opcional (decisión de Sofia, igual que en UsuarioService); si viene, con formato
+        // 4) Email, si se cargó.
         if (!email.isEmpty()) ValidationUtils.validarEmail(email, "Email");
         
-        // 5. Validar contraseñas solo para usuarios nuevos
+        // 5) Contraseña, solo al crear.
         if (!isEditMode) {
             String password = new String(txtPassword.getPassword());
             String confirmacion = new String(txtConfirmPassword.getPassword());
@@ -252,17 +230,16 @@ public class UsuarioDialog extends JDialog {
         }
     }
     
-    /** El usuario con los datos del formulario; solo es confiable si isConfirmed() es true. */
+    /** El usuario con los datos cargados (sirve solo si isConfirmed() es true). */
     public Usuario getUsuario() { return usuario; }
 
     /**
-     * Contraseña en texto plano tipeada por el admin, para que el Service la hashee.
-     * Cadena vacía si no se ingresó ninguna (siempre, en modo edición) → el Service
-     * lo interpreta como "mantener la contraseña actual".
+     * La contraseña escrita al crear, para que el service calcule su huella. Vacía al editar: el
+     * service entiende "dejar la que tenía".
      */
     public String getPasswordIngresado() { return passwordIngresado; }
 
-    /** true si el usuario apretó Guardar con datos válidos; false si cerró el diálogo sin guardar. */
+    /** true si se guardó; false si se cerró con la X. */
     public boolean isConfirmed() { return confirmed; }
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════

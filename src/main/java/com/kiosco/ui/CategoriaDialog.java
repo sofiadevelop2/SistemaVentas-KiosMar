@@ -24,28 +24,21 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
 /**
- * Diálogo modal de alta y edición de una categoría de productos (nombre, descripción y estado activa).
- * Una categoría agrupa productos (bebidas, golosinas, etc.) para ordenarlos y filtrarlos.
+ * La ventana para crear o editar una categoría: nombre, descripción y "Activa".
+ * Ejemplo: "Nueva Categoría" → se escribe "Helados" → Guardar → CategoriasFrame la guarda.
+ * "Guardar" (Alt+G) revisa los datos; "Limpiar Campos" (Alt+L) vacía todo; para salir sin guardar, la X.
+ * No va a la base: solo arma el objeto. Lo guarda CategoriasFrame con CategoriaService (que revisa
+ * el permiso y que el nombre no se repita) si isConfirmed() es true.
  *
- * Qué ve el usuario: nombre (obligatorio), descripción (opcional) y la casilla "Activa". Con una
- * categoría nueva el formulario arranca vacío y activa; al editar se cargan los datos existentes.
- * "Guardar" (Alt+G) valida; "Limpiar Campos" (Alt+L) vacía el formulario. No hay "Cancelar": para
- * salir sin guardar se usa la X de la ventana.
- *
- * Sólo valida y arma el objeto Categoria; no accede a la base. Quien lo abre (CategoriasFrame)
- * lo persiste con el service si isConfirmed() es true. El permiso CATEGORIAS_GESTION
- * y la verificación de nombres repetidos las hace CategoriaService.save.
- *
- * Mapa del archivo, en el orden en que aparece:
- * - CategoriaDialog: ventana sobre la que se centra.
+ * Mapa del archivo:
+ * - CategoriaDialog: Abre la ventana centrada sobre "parent".
  * LÓGICA (lo que hace la pantalla):
  * - limpiarCampos: Deja el formulario en blanco, listo para cargar otra categoría.
  * - cargarDatos: En una edición vuelca los datos de la categoría en el formulario; en un alta no
  *   hace nada.
- * - guardarCategoria: Acción de "Guardar".
- * - getCategoria: la categoría con los datos del formulario (válida solo si isConfirmed() es
- *   true).
- * - isConfirmed: true si el usuario guardó; false si cerró la ventana sin confirmar.
+ * - guardarCategoria: Botón "Guardar".
+ * - getCategoria: La categoría con los datos cargados (sirve solo si isConfirmed() es true).
+ * - isConfirmed: true si se guardó; false si se cerró con la X.
  * DISEÑO (cómo se ve):
  * - construirPantalla: Crea el formulario (nombre, descripción, activa) y los botones.
  */
@@ -62,9 +55,7 @@ public class CategoriaDialog extends JDialog {
     private boolean confirmado = false;
     
     /**
-     * @param parent ventana sobre la que se centra
-     * @param title título ("Nueva Categoría" o "Editar Categoría")
-     * @param categoria categoría a editar, o null para crear una nueva
+     * Abre la ventana centrada sobre "parent". categoria = la que se edita, o null para una nueva.
      */
     public CategoriaDialog(Window parent, String title, Categoria categoria) {
         super(parent, title, ModalityType.APPLICATION_MODAL);
@@ -95,21 +86,22 @@ public class CategoriaDialog extends JDialog {
     }
     
     /**
-     * Acción de "Guardar".
-     *
-     * Pasos: 1) recortar espacios, 2) validar nombre (obligatorio, letras, números y signos habituales, hasta 100
-     * caracteres) y descripción (opcional, hasta 500, que es el largo de la columna), 3) volcar los
-     * datos al objeto Categoria (se crea si era un alta), 4) marcar confirmado y cerrar.
-     * Si algo no es válido muestra el motivo y deja el diálogo abierto. El nombre repetido no se
-     * revisa acá sino en el service, que consulta la base.
+     * Botón "Guardar".
+     * Ejemplo: nombre "x" → aviso "debe tener al menos 2 letras" y la ventana sigue abierta.
+     * 1) Nombre obligatorio (si falta, se marca en rojo).
+     * 2) Revisa: nombre con al menos 2 letras y hasta 100; descripción hasta 500.
+     * 3) Pasa los datos al objeto (si es nueva, lo crea).
+     * 4) Marca "confirmado" y cierra.
+     * Si algo está mal, muestra el motivo. El nombre repetido lo revisa el service.
      */
     private void guardarCategoria(ActionEvent e) {
+        // 1) ¿Hay nombre?
         if (!Formularios.completos(this, txtNombre)) return;
         try {
             String nombre = txtNombre.getText().trim();
             String descripcion = txtDescripcion.getText().trim();
 
-            // Validar campos obligatorios
+            // 2) Revisar.
             ValidationUtils.validarNombreDeCategoria(nombre, "Nombre");
             ValidationUtils.validarLongitudMaxima(nombre, "Nombre", 100);
 
@@ -118,22 +110,25 @@ public class CategoriaDialog extends JDialog {
                 ValidationUtils.validarLongitudMaxima(descripcion, "Descripción", 500);
             }
 
+            // 3) Pasar al objeto.
             if (categoria == null) categoria = new Categoria();
             categoria.setNombre(nombre);
             categoria.setDescripcion(descripcion);
             categoria.setActiva(chkActiva.isSelected());
             
+            // 4) Listo.
             confirmado = true;
             dispose();
             
         } catch (IllegalArgumentException ex) {
+            // Dato mal cargado: se muestra el motivo y la ventana sigue abierta.
             Avisos.advertencia(this, ex.getMessage());
         }
     }
     
-    /** @return la categoría con los datos del formulario (válida solo si isConfirmed() es true). */
+    /** La categoría con los datos cargados (sirve solo si isConfirmed() es true). */
     public Categoria getCategoria() { return categoria; }
-    /** @return true si el usuario guardó; false si cerró la ventana sin confirmar. */
+    /** true si se guardó; false si se cerró con la X. */
     public boolean isConfirmed() { return confirmado; }
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════

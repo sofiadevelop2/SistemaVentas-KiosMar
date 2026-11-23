@@ -22,35 +22,27 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 /**
- * Diálogo modal de alta y edición de un cliente (la persona a la que se le vende y, eventualmente,
- * se le fía en cuenta corriente). Valida los datos y completa el objeto Cliente; quien lo
- * abre (ClientesFrame) lo guarda con el service si isConfirmed() es true.
+ * La ventana para crear o editar un cliente.
+ * Ejemplo: "Nuevo Cliente" → Ana, Pérez, DNI 30123456, tel 376 412-3456 → Guardar → ClientesFrame lo guarda.
+ * Reglas de la pantalla:
+ * - Nombre y apellido obligatorios, solo letras.
+ * - DNI obligatorio, 7 u 8 números sin puntos.
+ * - Teléfono o email: al menos uno, y el que se cargue con su forma correcta.
+ * - Dirección opcional, hasta 200.
+ * "Guardar" (Alt+G), "Limpiar Campos" (Alt+L); para salir sin guardar, la X.
+ * No va a la base: el permiso y los repetidos (mismo DNI o mismo nombre) los revisa ClienteService.
  *
- * Qué ve el usuario: nombre, apellido, documento, teléfono, email, dirección y la casilla "Activo".
- * "Guardar" (Alt+G) valida; "Limpiar Campos" (Alt+L) vacía el formulario. No hay "Cancelar": para
- * salir sin guardar se usa la X de la ventana. Cada campo tiene una tecla Alt+letra y un nombre
- * accesible para lectores de pantalla.
- *
- * Reglas de pantalla:
- * - Nombre y apellido: obligatorios, solo letras.
- * - Documento: obligatorio, 7 u 8 dígitos sin puntos (DNI argentino, Documento Nacional
- *   de Identidad; los más antiguos tienen 7).
- * - Teléfono o email: al menos uno; el que se cargue debe tener formato válido.
- * - Dirección: opcional, hasta 200 caracteres.
- * No accede a la base: el permiso CLIENTES_GESTION y la detección de duplicados (mismo
- * documento o mismo nombre y apellido) los resuelve ClienteService.save, que vuelve a validar.
- *
- * Mapa del archivo, en el orden en que aparece:
- * - ClienteDialog: ventana sobre la que se centra.
+ * Mapa del archivo:
+ * - ClienteDialog: Abre la ventana centrada sobre "parent".
  * LÓGICA (lo que hace la pantalla):
  * - limpiarCampos: Deja el formulario en blanco, listo para cargar otro cliente.
  * - cargarDatos: Carga el formulario: si el cliente ya existe (tiene id) muestra sus datos; si es
  *   nuevo deja los campos vacíos y la casilla "Activo" marcada.
- * - guardarCliente: Acción de "Guardar": valida y, si todo está bien, vuelca los campos (sin
- *   espacios sobrantes) al objeto Cliente, marca el diálogo como confirmado y lo cierra.
- * - validarCampos: Valida el formulario en orden y se detiene en el primer error.
- * - isConfirmed: true si el usuario guardó; false si cerró la ventana sin confirmar.
- * - getCliente: el cliente con los datos del formulario (válidos solo si isConfirmed() es true).
+ * - guardarCliente: Botón "Guardar".
+ * - validarCampos: Revisa los campos en orden y para en el primer error (las reglas están en
+ *   ValidationUtils).
+ * - isConfirmed: true si se guardó; false si se cerró con la X.
+ * - getCliente: El cliente con los datos cargados (sirve solo si isConfirmed() es true).
  * DISEÑO (cómo se ve):
  * - construirPantalla: Arma el formulario con sus campos, la nota sobre teléfono o email, y los
  *   botones.
@@ -73,9 +65,7 @@ public class ClienteDialog extends JDialog {
     private boolean confirmed = false;
     
     /**
-     * @param parent ventana sobre la que se centra
-     * @param title título ("Nuevo Cliente" o "Editar Cliente")
-     * @param cliente objeto a completar; sin id se trata como alta (no puede ser null)
+     * Abre la ventana centrada sobre "parent". cliente sin id = alta; con id = edición (nunca null).
      */
     public ClienteDialog(Window parent, String title, Cliente cliente) {
         super(parent, title, ModalityType.APPLICATION_MODAL);
@@ -120,11 +110,15 @@ public class ClienteDialog extends JDialog {
     }
     
     /**
-     * Acción de "Guardar": valida y, si todo está bien, vuelca los campos (sin espacios sobrantes)
-     * al objeto Cliente, marca el diálogo como confirmado y lo cierra. Ante un dato inválido
-     * muestra el motivo y deja el diálogo abierto, sin modificar el cliente.
+     * Botón "Guardar".
+     * Ejemplo: sin teléfono ni email → los dos en rojo y "Completá los campos marcados en rojo."
+     * 1) Marca en rojo los obligatorios vacíos (teléfono y email solo si faltan los dos).
+     * 2) Revisa cada campo (validarCampos).
+     * 3) Pasa los datos, sin espacios de más, al objeto Cliente.
+     * 4) Marca "confirmado" y cierra.
      */
     private void guardarCliente() {
+        // 1) Obligatorios vacíos, en rojo.
         boolean completos = Formularios.marcarObligatoriosVacios(txtNombre, txtApellido, txtDocumento);
         // Teléfono o email: alcanza con uno. Si faltan los dos, se marcan los dos.
         if (txtTelefono.getText().trim().isEmpty() && txtEmail.getText().trim().isEmpty()) {
@@ -135,9 +129,10 @@ public class ClienteDialog extends JDialog {
             return;
         }
         try {
+            // 2) Revisar.
             validarCampos();
             
-            // Con los datos válidos se vuelcan los campos al objeto Cliente
+            // 3) Pasar al objeto.
             cliente.setNombre(txtNombre.getText().trim());
             cliente.setApellido(txtApellido.getText().trim());
             cliente.setDocumento(txtDocumento.getText().trim());
@@ -146,22 +141,20 @@ public class ClienteDialog extends JDialog {
             cliente.setDireccion(txtDireccion.getText().trim());
             cliente.setActivo(chkActivo.isSelected());
             
+            // 4) Listo.
             confirmed = true;
             dispose();
             
         } catch (IllegalArgumentException ex) {
+            // Dato mal cargado: se muestra el motivo y la ventana sigue abierta.
             Avisos.advertencia(this, ex.getMessage());
         }
     }
     
     /**
-     * Valida el formulario en orden y se detiene en el primer error.
-     *
-     * Las reglas de formato viven en ValidationUtils, compartidas por todas las pantallas
-     * para que los mensajes sean uniformes. El service repite la validación, así que esta es la
-     * primera barrera para avisar rápido sin consultar la base.
-     *
-     * @throws IllegalArgumentException con el mensaje listo para mostrar al usuario
+     * Revisa los campos en orden y para en el primer error (las reglas están en ValidationUtils).
+     * Ejemplo: DNI "12.345.678" → "debe contener solo números, sin puntos."
+     * El service vuelve a revisar: esto es para avisar rápido, sin ir a la base.
      */
     private void validarCampos() {
         String nombre = txtNombre.getText().trim();
@@ -171,34 +164,34 @@ public class ClienteDialog extends JDialog {
         String mail = txtEmail.getText().trim();
         String dir = txtDireccion.getText().trim();
         
-        // 1. Campos obligatorios: Nombre, Apellido, Documento
+        // 1) Nombre y apellido.
         ValidationUtils.validarCampoObligatorioLetras(nombre, "Nombre");
         ValidationUtils.validarCampoObligatorioLetras(apellido, "Apellido");
-        // 2. Documento: DNI argentino, 7 u 8 números
+        // 2) DNI: 7 u 8 números.
         ValidationUtils.validarDni(dni, "Documento");
         
-        // 3. Regla: Teléfono O Email (uno de los dos obligatorio)
+        // 3) Teléfono o email: al menos uno.
         ValidationUtils.validarAlMenosUno(tel, mail, "Teléfono", "Email");
         
-        // 4. Formato del teléfono, si fue cargado
+        // 4) Teléfono, si se cargó.
         if (!tel.isEmpty()) {
             ValidationUtils.validarTelefono(tel, "Teléfono");
         }
         
-        // 5. Formato del email, si fue cargado
+        // 5) Email, si se cargó.
         if (!mail.isEmpty()) {
             ValidationUtils.validarEmail(mail, "Email");
         }
         
-        // 6. Longitud máxima de la dirección (opcional)
+        // 6) Dirección: hasta 200.
         if (!dir.isEmpty()) {
             ValidationUtils.validarLongitudMaxima(dir, "Dirección", 200);
         }
     }
     
-    /** @return true si el usuario guardó; false si cerró la ventana sin confirmar. */
+    /** true si se guardó; false si se cerró con la X. */
     public boolean isConfirmed() { return confirmed; }
-    /** @return el cliente con los datos del formulario (válidos solo si isConfirmed() es true). */
+    /** El cliente con los datos cargados (sirve solo si isConfirmed() es true). */
     public Cliente getCliente() { return cliente; }
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════

@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 341: ui (diálogos chicos): comentarios simples con ejemplos, pasos numerados y mapa rearmado en 9 pantallas (solo comentarios).
 - 340: ui/soporte: comentarios de clase simples con ejemplos en los 15 archivos (solo comentarios).
 - 339: herramientas: comentarios simples con ejemplos y el comando de Windows en cada una (solo comentarios).
 - 338: model: comentarios de clase simples con ejemplos en los 26 archivos; se marcan los campos de tarjeta que ya no se usan (solo comentarios).

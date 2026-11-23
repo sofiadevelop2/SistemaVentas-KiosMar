@@ -22,32 +22,19 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Diálogo modal de solo lectura con el historial de cuenta de un proveedor. Se abre desde la pantalla
- * de proveedores (ProveedoresFrame) para responder "qué le compré y cuánto le debo".
+ * La ventana con todas las compras a un proveedor y los pagos de la que se elija.
+ * Ejemplo: Distribuidora Norte → 5 compras; se elige la del 10/11 → abajo sus pagos y "Saldo
+ * pendiente: $26.000 · Total: $36.000". Sin elegir ninguna, abajo se ve lo que se le debe en total.
+ * Solo para mirar: las dos tablas no se editan. Se cierra con la X.
  *
- * Qué ve el usuario:
- * - Arriba, "Proveedor: nombre". La pantalla se arma igual que los detalles de venta y compra.
- * - Una tabla con todas sus compras (fecha, factura, total, saldo, vencimiento y un solo estado,
- *   en letras de color igual que en los detalles; el saldo pendiente en rojo).
- * - Debajo, los pagos de la compra que se elija (fecha, forma de pago, monto, referencia y quién
- *   lo registró) y, en el mismo recuadro, el saldo pendiente y el total. Al abrir no hay
- *   ninguna elegida, como en las demás pantallas, y esos dos importes son los del proveedor
- *   completo (lo que se le debe y lo comprado, sin las canceladas); al elegir una compra
- *   pasan a ser los de esa compra.
- *
- * No modifica nada: solo lee. Las compras las trae CompraService y los pagos
- * CuentaPagarService (cuentas a pagar: lo que el kiosco le debe a sus proveedores). Los pagos
- * se registran y anulan en otra pantalla, no acá. El diálogo no pide permiso propio; el acceso lo
- * controla quien lo abre.
- *
- * Mapa del archivo, en el orden en que aparece:
- * - ProveedorHistorialDialog: Arma el diálogo y carga los datos del proveedor desde la base.
+ * Mapa del archivo:
+ * - ProveedorHistorialDialog: Arma la ventana y carga las compras del proveedor.
  * LÓGICA (lo que hace la pantalla):
- * - cargar: Lee las compras del proveedor y llena la tabla.
- * - cargarPagos: Llena la tabla de pagos con los de la compra seleccionada.
- * - mostrarTotalesDelProveedor: Sin compra elegida, abajo se ve el total del proveedor: todo lo
- *   que se le debe y todo lo comprado.
- * - mostrarTotales: Rearma el saldo pendiente y el total que se ven debajo de los pagos.
+ * - cargar: Trae las compras del proveedor y llena la tabla.
+ * - cargarPagos: Muestra los pagos de la compra elegida.
+ * - mostrarTotalesDelProveedor: Abajo, el total del proveedor: todo lo que se le debe y todo lo
+ *   comprado.
+ * - mostrarTotales: Rearma la línea de abajo.
  * DISEÑO (cómo se ve):
  * - construirPantalla: Construye la interfaz: encabezado, tabla de compras y tabla de pagos (se
  *   cierra con la X).
@@ -82,12 +69,7 @@ public class ProveedorHistorialDialog extends JDialog {
     private static final int COL_SALDO = 3;
     private static final int COL_ESTADO = 5;
 
-    /**
-     * Arma el diálogo y carga los datos del proveedor desde la base.
-     *
-     * @param parent ventana sobre la que se centra
-     * @param proveedor proveedor a consultar (no puede ser null: su nombre va en el título)
-     */
+    /** Arma la ventana y carga las compras del proveedor. */
     public ProveedorHistorialDialog(Window parent, Proveedor proveedor) {
         super(parent, "Historial del proveedor", ModalityType.APPLICATION_MODAL);
         this.proveedor = proveedor;
@@ -100,19 +82,20 @@ public class ProveedorHistorialDialog extends JDialog {
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /**
-     * Lee las compras del proveedor y llena la tabla.
-     *
-     * - 1) Pide al service las compras del proveedor (más recientes primero).
-     * - 2) Por cada una agrega una fila con su saldo pendiente (un saldo nulo cuenta como cero).
-     * - 3) Muestra abajo lo que se le debe y lo comprado en total.
-     * - 4) Deja la tabla sin compra elegida; si no hay ninguna compra, muestra el aviso.
-     * Si la consulta falla, se informa el error y el diálogo queda vacío.
+     * Trae las compras del proveedor y llena la tabla.
+     * 1) Pide las compras (la más nueva primero).
+     * 2) Una fila por compra: fecha, factura, total, lo que se debe, vencimiento y estado.
+     * 3) Abajo, lo que se le debe y lo comprado en total.
+     * 4) Sin compra elegida; si no hay ninguna compra, muestra el aviso.
+     * Si falla, avisa y la ventana queda vacía.
      */
     private void cargar() {
         try {
+            // 1) Las compras.
             compras = compraService.findByProveedor(proveedor.getId());
             comprasModel.setRowCount(0);
 
+            // 2) Una fila por compra.
             for (Compra compra : compras) {
                 BigDecimal saldo = compra.getSaldoPendienteOCero();
                 comprasModel.addRow(new Object[]{
@@ -125,10 +108,10 @@ public class ProveedorHistorialDialog extends JDialog {
                 });
             }
 
-            // Al abrir ya se ve lo que se le debe al proveedor, sin tener que elegir una compra.
+            // 3) Totales del proveedor (se ven sin elegir una compra).
             mostrarTotalesDelProveedor();
 
-            // Sin compra elegida: los pagos aparecen al elegir una, como en Cuentas a Pagar.
+            // 4) Sin compra elegida (los pagos aparecen al elegir una). ¿Ninguna compra? Aviso.
             lblSinCompras.setVisible(comprasModel.getRowCount() == 0);
         } catch (Exception ex) {
             UiErrores.carga(this, "el historial del proveedor", ex);
@@ -136,10 +119,11 @@ public class ProveedorHistorialDialog extends JDialog {
     }
 
     /**
-     * Llena la tabla de pagos con los de la compra seleccionada. Primero la vacía; si no hay fila
-     * seleccionada no muestra pagos y el saldo y el total son los del proveedor completo; si hay, muestra el saldo
-     * pendiente (cero si está cancelada) y el total de esa compra. Si el pago no tiene fecha se muestra "-", y si no tiene usuario
-     * asociado se muestra "Sistema". Si la consulta falla, se informa el error.
+     * Muestra los pagos de la compra elegida.
+     * 1) Vacía la tabla de pagos.
+     * 2) Sin compra elegida: abajo, los totales del proveedor.
+     * 3) Con una elegida: sus pagos (sin fecha → "-"; sin usuario → "Sistema"), y abajo lo que se
+     *    debe de esa compra (cero si está cancelada) y su total.
      */
     private void cargarPagos() {
         int row = tblCompras.getSelectedRow();
@@ -149,7 +133,7 @@ public class ProveedorHistorialDialog extends JDialog {
             return;
         }
         Compra compra = compras.get(row);
-        // Una compra cancelada ya no se debe, aunque conserve un saldo viejo.
+        // Cancelada: ya no se debe, aunque haya quedado un saldo viejo.
         mostrarTotales(EstadoCompra.CANCELADA.equals(compra.getEstadoCompra()) ? BigDecimal.ZERO : compra.getSaldoPendienteOCero(),
             compra.getTotalCompra());
         try {
@@ -169,8 +153,7 @@ public class ProveedorHistorialDialog extends JDialog {
     }
 
     /**
-     * Sin compra elegida, abajo se ve el total del proveedor: todo lo que se le debe y todo lo
-     * comprado. Las compras canceladas no suman: ya no se deben, aunque conserven un saldo viejo.
+     * Abajo, el total del proveedor: todo lo que se le debe y todo lo comprado. Las canceladas no suman.
      */
     private void mostrarTotalesDelProveedor() {
         BigDecimal saldoTotal = BigDecimal.ZERO;
@@ -185,7 +168,7 @@ public class ProveedorHistorialDialog extends JDialog {
         mostrarTotales(saldoTotal, totalComprado);
     }
 
-    /** Rearma el saldo pendiente y el total que se ven debajo de los pagos. */
+    /** Rearma la línea de abajo. Ejemplo: "Saldo pendiente: $26.000 · Total: $36.000". */
     private void mostrarTotales(BigDecimal saldo, BigDecimal total) {
         pie.removeAll();
         pie.add(CuadroDeTotales.lineas(saldo, total), BorderLayout.CENTER);

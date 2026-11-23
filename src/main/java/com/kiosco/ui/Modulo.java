@@ -8,13 +8,11 @@ import java.util.function.Function;
 import javax.swing.JInternalFrame;
 
 /**
- * Las pantallas del menú principal, en el orden en que aparecen. Cada una dice en qué grupo
- * va, qué texto y atajo muestra, qué permiso hace falta, qué encabezado lleva al abrirse y
- * cómo se crea.
- *
- * MainWindow arma el menú, los atajos y los encabezados recorriendo esta lista:
- * agregar una pantalla es una línea acá, sin tocar MainWindow (principio
- * Abierto/Cerrado).
+ * Las pantallas del menú principal, en el orden en que aparecen.
+ * Ejemplo: PUNTO_DE_VENTA va en "Operación diaria", se abre con F1 y pide VENTAS_NUEVA.
+ * Cada una dice: grupo del menú, texto, atajo, permiso, título al abrirse y cómo se crea.
+ * MainWindow arma el menú recorriendo esta lista: agregar una pantalla es agregar una línea acá,
+ * sin tocar MainWindow.
  */
 public enum Modulo {
 
@@ -48,6 +46,7 @@ public enum Modulo {
     private final String encabezado;
     private final Function<Usuario, JInternalFrame> creador;
 
+    /** Guarda los datos de cada pantalla. */
     Modulo(String grupo, String titulo, String atajo, String permiso, String encabezado,
            Function<Usuario, JInternalFrame> creador) {
         this.grupo = grupo;
@@ -58,27 +57,27 @@ public enum Modulo {
         this.creador = creador;
     }
 
-    /** Título del grupo del menú (por ejemplo "Catálogo"). */
+    /** El grupo del menú. Ejemplo: "Catálogo". */
     public String getGrupo() { return grupo; }
 
-    /** Texto del ítem en el menú. */
+    /** El texto en el menú. Ejemplo: "Productos". */
     public String getTitulo() { return titulo; }
 
-    /** Tecla de acceso directo ("F1") o null si no tiene. */
+    /** La tecla de atajo (ejemplo "F1") o null si no tiene. */
     public String getAtajo() { return atajo; }
 
-    /** Permiso que tiene que tener el rol para ver y abrir la pantalla. */
+    /** El permiso que hace falta para ver y abrir la pantalla. */
     public String getPermiso() { return permiso; }
 
-    /** Texto de la franja superior de la pantalla abierta. */
+    /** El título de arriba de la pantalla abierta. Ejemplo: "Ventas". */
     public String getEncabezado() { return encabezado; }
 
-    /** Crea la pantalla para ese usuario, lista para mostrarse. */
+    /** Crea la pantalla para ese usuario. */
     public JInternalFrame crearPantalla(Usuario usuario) {
         return creador.apply(usuario);
     }
 
-    /** Control de Caja es un panel: se lo pone dentro de una ventana interna como las demás. */
+    /** Control de Caja es un panel: se pone dentro de una ventana como las demás. */
     private static JInternalFrame ventanaControlDeCaja(Usuario usuario) {
         JInternalFrame ventana = new JInternalFrame("Control de Caja", true, true, true, true);
         ventana.setContentPane(new ControlCajaPanel(usuario));
