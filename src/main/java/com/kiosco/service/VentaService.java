@@ -25,42 +25,30 @@ import java.util.List;
 import javax.persistence.EntityManager;
 
 /**
- * Reglas de negocio de las ventas del POS (punto de venta, la pantalla de cobro).
- * Es el corazón del sistema: una venta toca varias tablas a la vez (venta, detalles,
- * pagos, stock, caja y cuenta corriente) y este service garantiza que queden coherentes.
+ * Las ventas: cobrar, anular, devolver y ver el historial. Es el corazón del sistema.
+ * Ejemplo: se venden 2 Helados palito frutilla ($3.000), Ana Pérez paga $1.000 en efectivo y fía
+ * $2.000 → el stock baja 2, entran $1.000 a la caja, Ana debe $2.000 más y sale el ticket.
  *
- * Qué resuelve:
- * - Registro de ventas con pagos mixtos (por ejemplo, parte en efectivo y parte
- *   fiado) y con descuento, con tope según la configuración y el rol.
- * - Venta a cuenta corriente ("fiado": el cliente se lleva la mercadería y paga
- *   después), con control del límite de crédito.
- * - Anulación de una venta entera y devolución de ítems sueltos.
- * - Armado del texto del ticket y consulta del historial.
+ * Una venta toca muchas tablas a la vez (venta, renglones, pagos, stock, caja y fiado). Por eso
+ * todo se guarda junto en una transacción: o queda todo o nada (nunca stock descontado sin venta).
  *
- * Reglas generales:
- * - Permisos: VENTAS_NUEVA (vender), VENTAS_HISTORIAL (ver el
- *   historial), VENTAS_ANULAR y DEVOLVER_VENTAS. Si falta alguno se
- *   lanza SinPermisoException.
- * - Todo se valida acá y no solo en la pantalla: cualquier otro llamador que se
- *   salte la interfaz no podría registrar, por ejemplo, una cantidad negativa.
- * - Las escrituras en varias tablas corren en UNA transacción JPA (JPA es la API
- *   estándar de acceso a base de datos). Una transacción es todo o nada: si algo
- *   falla se hace rollback, es decir, se deshace todo lo hecho hasta ese punto, y no
- *   queda, por ejemplo, stock descontado sin venta.
- * - Las acciones relevantes quedan en la auditoría (AuditoriaService).
- * - Colabora con los DAO (clases que leen y escriben cada tabla), con
- *   CajaService (turno de caja abierto) y con UsuarioService (permisos).
+ * Reglas:
+ * - Permisos: VENTAS_NUEVA (vender), VENTAS_HISTORIAL (ver), VENTAS_ANULAR (anular) y
+ *   DEVOLVER_VENTAS (devolver).
+ * - Todo se revisa acá, no solo en la pantalla.
+ * - El descuento tiene un tope para quien no es administrador (lo fija Configuración).
+ * - Fiar: el cliente no puede pasar su tope de fiado.
+ * - Todo queda en Logs.
  *
- * Mapa del archivo (los métodos públicos, en el orden en que aparecen, con sus ayudantes):
+ * Mapa del archivo (en el orden en que aparecen):
  * - Tope de descuento: porcentajeDescuentoMaximo, descuentoMaximoPermitido.
- * - Validaciones antes de cobrar: validarPrevioATransaccion y sus partes (validarRenglones,
+ * - Revisar antes de cobrar: validarPrevioATransaccion y sus partes (validarRenglones,
  *   validarDeudaPrevia, validarDescuento, validarPagos, validarStockSuficiente,
  *   validarCuentaCorriente).
  * - COBRAR: procesarVentaCompleta → guardarEnTransaccion (prepararCabecera,
  *   guardarRenglonYDescontarStock, leerCuentaCorrienteBloqueada, registrarPagos).
  * - Ticket e historial: generarTextoTicket, findByFecha, getDetallesDeVenta.
- * - ANULAR: anularVenta (validarQueSePuedaAnular, revertirPagosDeLaVenta,
- *   devolverStockDeLaVenta).
+ * - ANULAR: anularVenta (validarQueSePuedaAnular, revertirPagosDeLaVenta, devolverStockDeLaVenta).
  * - DEVOLVER: devolverItem (validarRenglonADevolver, registrarDevueltoYReponerStock,
  *   recalcularTotal, repartirReembolso, reembolsar).
  */
@@ -104,8 +92,8 @@ public class VentaService {
 
     // === VALIDACIONES PREVIAS A LA TRANSACCIÓN ===
     /**
-     * Tope de descuento (% del subtotal) vigente, leído de la configuración y acotado entre
-     * 0 y 100. Es protected para poder fijarlo en tests sin base de configuración.
+     * El tope de descuento de Configuración (entre 0 y 100). Ejemplo: 10 → hasta el 10% del subtotal.
+     * Es protected para que los tests lo puedan fijar sin base.
      */
     protected int porcentajeDescuentoMaximo() {
         int porcentaje = new ConfiguracionService().getInt(
@@ -115,12 +103,9 @@ public class VentaService {
     }
 
     /**
-     * Monto máximo de descuento que usuario puede aplicar sobre subtotal,
-     * o null si no tiene tope (administrador, o tope configurado en 100 %).
-     * Misma cuenta y redondeo que usa la pantalla para convertir un porcentaje en monto,
-     * así un descuento "10 %" con tope 10 % nunca queda 1 centavo por encima.
-     * Se usa BigDecimal (decimal exacto) y redondeo HALF_UP (0,5 sube) a 2 decimales.
-     * El administrador queda exento: puede dar descuentos sin tope.
+     * Cuánto puede descontar este usuario en esta venta, en pesos; null si no tiene tope.
+     * Ejemplo: tope 10%, subtotal $1.000 → rocio: $100; el administrador: null (sin tope).
+     * Misma cuenta que la pantalla (redondeo a centavos), así "10%" nunca da un centavo de más.
      */
     public BigDecimal descuentoMaximoPermitido(Usuario usuario, BigDecimal subtotal) {
         boolean esAdmin = usuario != null && usuario.isAdmin();
@@ -129,7 +114,7 @@ public class VentaService {
         return Montos.porcentaje(subtotal, BigDecimal.valueOf(pct));
     }
 
-    /** Porcentaje de tope que rige para este usuario (100 = sin tope), para mostrarlo en mensajes. */
+    /** El tope de este usuario en %, para los mensajes (100 = sin tope). Ejemplo: rocio → 10. */
     public int porcentajeTopeParaMostrar(Usuario usuario) {
         return descuentoMaximoPermitido(usuario, BigDecimal.ONE) == null ? 100 : porcentajeDescuentoMaximo();
     }
@@ -148,8 +133,8 @@ public class VentaService {
      * Estas reglas se repiten bajo transacción donde hay riesgo de concurrencia (ver el
      * descuento de stock en procesarVentaCompleta).
      *
-     * @throws IllegalArgumentException si los datos de la venta son inválidos
-     * @throws IllegalStateException si no hay caja abierta, no alcanza el stock o la cuenta corriente no lo permite
+     * Error si los datos de la venta son inválidos
+     * Error si no hay caja abierta, no alcanza el stock o la cuenta corriente no lo permite
      */
     private void validarPrevioATransaccion(Venta venta, Usuario usuario) throws SQLException {
         // 1) Que haya productos y que cada renglón sea válido.
@@ -285,8 +270,8 @@ public class VentaService {
      * 3) Si queda negativo: un administrador puede seguir (por ejemplo, vendió algo que
      *    todavía no se cargó); cualquier otro rol recibe un error con el stock actual.
      *
-     * @throws IllegalArgumentException si el producto no existe
-     * @throws IllegalStateException si no alcanza el stock y el usuario no es administrador
+     * Error si el producto no existe
+     * Error si no alcanza el stock y el usuario no es administrador
      */
     private void validarStockSuficiente(VentaDetalle detalle, Usuario usuario) throws SQLException {
         // 1) Leer el producto.
@@ -319,8 +304,8 @@ public class VentaService {
      * 3) Lo que se fía (la suma de los pagos a fiado) no puede superar el crédito disponible
      *    (límite menos deuda actual). Un límite en cero significa "sin tope".
      *
-     * @throws IllegalArgumentException si no se eligió cliente
-     * @throws IllegalStateException si no tiene cuenta, está inactiva o se supera el límite
+     * Error si no se eligió cliente
+     * Error si no tiene cuenta, está inactiva o se supera el límite
      */
     private void validarCuentaCorriente(Venta venta) throws SQLException {
         // 1) Que haya cliente.
@@ -354,35 +339,24 @@ public class VentaService {
     }
     
     /**
-     * Si la base responde ahora. El punto de venta lo pregunta antes de cobrar: sin base,
-     * avisa al instante en lugar de esperar consulta por consulta (y de terminar con un
-     * engañoso "no tiene permiso", porque el permiso tampoco se puede leer).
+     * ¿La base responde ahora? Ventas lo pregunta antes de cobrar: sin base, avisa enseguida en vez
+     * de esperar consulta por consulta (y de mostrar un falso "no tiene permiso").
      */
     public boolean hayConexion() {
         return HibernateUtil.baseResponde();
     }
 
     /**
-     * Registra la venta completa y devuelve el texto del ticket, o null si la
-     * venta se guardó pero el ticket no se pudo armar. Mostrarlo es decisión de
-     * la UI: este método no abre ninguna ventana.
-     *
-     * Es el patrón de todo service: permiso, validar, transacción y auditoría.
-     * 1) Permiso: VENTAS_NUEVA; si además cobra deuda vieja, también CAJA_MOVIMIENTOS.
-     * 2) Validar todo antes de tocar la base (validarPrevioATransaccion).
-     * 3) Asociar la venta al turno de caja abierto.
-     * 4) Guardar todo en una sola transacción (guardarEnTransaccion): la venta, sus
-     *    renglones, el stock que baja, los pagos (el efectivo suma a la caja, el fiado suma
-     *    deuda) y el cobro de deuda vieja. Si algo falla no queda nada guardado.
-     * 5) Armar el ticket, ya con la venta guardada (si falla, la venta no se deshace).
-     * 6) Dejar PROCESAR_VENTA en Logs.
-     *
-     * @param venta venta armada por la pantalla, con detalles, pagos, descuento y cliente opcional
-     * @param usuario quien vende; queda como vendedor de la venta
-     * @return el texto del ticket, o null si no se pudo armar
-     * @throws SinPermisoException si el usuario no tiene el permiso VENTAS_NUEVA
-     * @throws IllegalArgumentException si los datos de la venta no son válidos
-     * @throws IllegalStateException si no hay caja abierta, no alcanza el stock o falla la regla de cuenta corriente
+     * COBRAR: guarda la venta completa y devuelve el texto del ticket (null si la venta se guardó
+     * pero el ticket no se pudo armar). No abre ventanas: mostrar el ticket lo hace la pantalla.
+     * Ejemplo: 2 helados ($3.000), pago en efectivo $3.000 → venta V-000124 y su ticket.
+     * 1) Permiso VENTAS_NUEVA (si además cobra deuda vieja, también CAJA_MOVIMIENTOS).
+     * 2) Revisar todo antes de tocar la base (validarPrevioATransaccion).
+     * 3) La venta va al turno de caja abierto.
+     * 4) Guardar todo junto (guardarEnTransaccion): venta, renglones, stock, pagos (efectivo a la
+     *    caja, fiado a la deuda) y cobro de deuda vieja. Si algo falla, no queda nada.
+     * 5) Armar el ticket (si falla, la venta igual quedó guardada).
+     * 6) Logs.
      */
     public String procesarVentaCompleta(Venta venta, Usuario usuario) throws SQLException {
         // 1) Permiso para vender.
@@ -441,8 +415,6 @@ public class VentaService {
      */
     private void guardarEnTransaccion(Venta venta, Usuario usuario, CajaTurno turnoActual,
                                       boolean esAdmin) throws SQLException {
-        // EntityManager: objeto de JPA que representa la "conversación" con la base; la
-        // transacción se abre sobre él y se cierra siempre en el finally.
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             // 1) Abrir la transacción.
@@ -688,22 +660,13 @@ public class VentaService {
     }
 
     /**
-     * Devuelve el texto del ticket de una venta ya registrada (para reimprimirlo o verlo
-     * desde el historial). Lee la venta con su vendedor, cliente y renglones, y reconstruye
-     * los pagos desde la tabla de pagos guardados.
-     *
-     * La capa de negocio solo devuelve el texto; es la UI la que decide qué hacer con él
-     * (por ejemplo mostrar la vista previa).
+     * El ticket de una venta ya guardada (para verlo o reimprimirlo desde el historial).
+     * Ejemplo: generarTextoTicket(124, admin) → el mismo ticket de la venta V-000124.
      * 1) Permiso VENTAS_HISTORIAL y que se haya elegido una venta.
-     * 2) Leer la venta con su vendedor, cliente y renglones en una sola consulta.
-     * 3) Leer los pagos guardados y pasarlos al formato del ticket.
+     * 2) Leer la venta con su vendedor, cliente y renglones, de una vez.
+     * 3) Leer los pagos guardados.
      * 4) Armar el texto con TicketTexto.
-     *
-     * @param ventaId id de la venta
-     * @param usuario se usa como vendedor del ticket solo si la venta no tiene uno registrado
-     * @throws SinPermisoException si el usuario no tiene el permiso VENTAS_HISTORIAL
-     * @throws IllegalArgumentException si no se indica la venta
-     * @throws SQLException si la venta no existe o falla la lectura.
+     * Solo devuelve el texto: qué hacer con él lo decide la pantalla.
      */
     public String generarTextoTicket(Integer ventaId, Usuario usuario) throws SQLException {
         // 1) Permiso y venta elegida.
@@ -785,8 +748,10 @@ public class VentaService {
             "Fiado en Venta #" + venta.getNumeroVenta(), usuario, em);
     }
 
-    /** Texto con que se registra en la cuenta corriente el cobro de deuda vieja hecho junto con una venta (lo sigue el número de venta). */
-    /** Ver TipoMovimientoCC.DESC_COBRO_DEUDA_PREVIA: el texto vive allá, en un solo lugar. */
+    /**
+     * El texto del movimiento de fiado cuando se paga deuda vieja junto con una venta, seguido del
+     * número de venta. El texto está en TipoMovimientoCC (un solo lugar).
+     */
     private static final String DESCRIPCION_COBRO_DEUDA_PREVIA = TipoMovimientoCC.DESC_COBRO_DEUDA_PREVIA;
 
     /**
@@ -801,9 +766,8 @@ public class VentaService {
     }
 
     /**
-     * Ventas entre dos fechas (inclusive), para el historial.
-     *
-     * @throws SinPermisoException si el usuario no tiene VENTAS_HISTORIAL (ver findAll).
+     * Las ventas entre dos fechas (las dos incluidas), para el historial. Pide VENTAS_HISTORIAL.
+     * Ejemplo: findByFecha(1/11, 23/11, admin) → las ventas de noviembre.
      */
     public List<Venta> findByFecha(java.time.LocalDate desde, java.time.LocalDate hasta, Usuario usuario)
             throws SQLException {
@@ -813,11 +777,8 @@ public class VentaService {
     }
 
     /**
-     * Pagos de varias ventas a la vez (una sola consulta), agrupados por venta. Lo usa el
-     * historial para mostrar la forma de pago principal de cada fila. Pasa por el service, y
-     * no directo al DAO, para que se exija el mismo permiso que el historial.
-     *
-     * @throws SinPermisoException si el usuario no tiene VENTAS_HISTORIAL
+     * Los pagos de muchas ventas a la vez (una sola consulta), {id de venta → sus pagos}.
+     * Lo usa el historial para mostrar la forma de pago de cada fila. Pide el mismo permiso que el historial.
      */
     public java.util.Map<Integer, List<VentaPago>> pagosPorVentas(List<Integer> ventaIds, Usuario usuario)
             throws SQLException {
@@ -827,10 +788,9 @@ public class VentaService {
     }
 
     /**
-     * Renglones de una venta, en orden. Incluye cantidad_devuelta (cuántas unidades ya
-     * se devolvieron) y el producto, que se carga junto con el renglón (EAGER: carga
-     * inmediata, sin esperar a que se lo pida). No exige permiso: la pantalla de historial
-     * ya llegó hasta acá con VENTAS_HISTORIAL.
+     * Los renglones de una venta, en orden, con su producto y cuántas unidades ya se devolvieron.
+     * Ejemplo: [2 × Helado palito frutilla, 1 × Coca 500 (1 devuelta)].
+     * No pide permiso: el historial ya lo pidió para llegar hasta acá.
      */
     public List<VentaDetalle> getDetallesDeVenta(Integer ventaId) throws SQLException {
         return BaseDeDatos.leer("Error al cargar detalles de la venta", em ->
@@ -841,29 +801,21 @@ public class VentaService {
     }
 
     /**
-     * Anula la venta entera: devuelve el stock, revierte el movimiento de caja y la deuda si fue fiado.
-     * Todo en una transacción; la venta no se borra, queda en estado ANULADA con su motivo y
-     * quién la anuló, y no entra en los reportes de ventas.
-     *
-     * 1) Datos y permiso: venta, usuario y permiso VENTAS_ANULAR.
+     * ANULAR la venta entera: vuelve el stock y la plata. La venta no se borra: queda ANULADA, con
+     * el motivo y quién la anuló, y no cuenta en los reportes.
+     * Devuelve un resumen de qué pasó con la plata.
+     * Ejemplo: venta de $3.000 (pagó $1.000 en efectivo y fió $2.000) → salen $1.000 de la caja,
+     * Ana debe $2.000 menos y vuelven los 2 helados al stock.
+     * 1) Datos y permiso VENTAS_ANULAR.
      * 2) Abrir la transacción y leer la venta.
-     * 3) Controlar que se pueda anular (validarQueSePuedaAnular): no anulada, de un turno de
-     *    caja abierto y sin ítems devueltos.
-     * 4) Devolver la plata de cada pago (revertirPagosDeLaVenta): el efectivo sale de la caja
-     *    y el fiado baja la deuda. Si con la venta se cobró deuda vieja, se restituye.
-     * 5) Marcarla ANULADA, con el motivo y quién la anuló.
-     * 6) Devolver al stock lo vendido (devolverStockDeLaVenta).
-     * 7) Logs, en la misma transacción: si no se puede registrar, no se anula.
-     * 8) Confirmar y devolver el resumen de qué pasó con la plata.
-     * Si falla una regla: rollback y el aviso llega tal cual a la pantalla. Si falla la base:
-     * rollback y SQLException. Siempre: cerrar la conexión.
-     *
-     * @param motivo texto libre que explica por qué se anula
-     * @throws SinPermisoException si el usuario no tiene el permiso VENTAS_ANULAR
-     * @throws IllegalArgumentException si falta el id de la venta o el usuario, o la venta no existe
-     * @throws IllegalStateException si la venta ya estaba anulada, es de un turno cerrado o
-     * tiene ítems devueltos; se hace rollback y no cambia nada
-     * @throws SQLException si falla la base; se hace rollback y no cambia nada
+     * 3) ¿Se puede? No anulada, de un turno abierto y sin ítems devueltos.
+     * 4) Devolver la plata de cada pago: el efectivo sale de la caja, el fiado baja la deuda. Si se
+     *    cobró deuda vieja con la venta, esa deuda vuelve.
+     * 5) Marcarla ANULADA, con el motivo y quién.
+     * 6) Devolver lo vendido al stock.
+     * 7) Logs, junto con todo (si no se puede anotar, no se anula).
+     * 8) Confirmar y devolver el resumen.
+     * Si algo falla, se deshace todo.
      */
     public String anularVenta(Integer ventaId, Usuario usuario, String motivo) throws SQLException {
         // 1) Datos y permiso.
@@ -920,7 +872,7 @@ public class VentaService {
      * tiene permiso para anular (Encargado y Administrador). El Vendedor devuelve únicamente
      * ventas del turno abierto (decisión de Sofia, diagnóstico R2-04).
      *
-     * @throws SinPermisoException si la venta es de un turno cerrado y el usuario no puede anular
+     * Error de permiso si la venta es de un turno cerrado y el usuario no puede anular
      */
     private void exigirPuedeDevolverEsteTurno(Venta venta, Usuario usuario) {
         CajaTurno turnoVenta = venta.getCajaTurno();
@@ -939,8 +891,8 @@ public class VentaService {
      *    la caja abierta. Para ventas de turnos cerrados se usa "Devolver".
      * 3) No tiene ítems devueltos: sus pagos no reflejan lo ya devuelto y se pagaría de más.
      *
-     * @throws IllegalArgumentException si la venta no existe
-     * @throws IllegalStateException si no se cumple alguna de las otras reglas
+     * Error si la venta no existe
+     * Error si no se cumple alguna de las otras reglas
      */
     private static void validarQueSePuedaAnular(Venta venta, Integer ventaId) {
         // 1) Existe y no está anulada.
@@ -981,7 +933,7 @@ public class VentaService {
      * 4) Si con la venta se cobró deuda vieja, se la vuelve a cargar al cliente.
      * 5) Armar el resumen de qué pasó con la plata.
      *
-     * @return qué pasó con la plata, para que el cajero sepa qué devolver
+     * Devuelve: qué pasó con la plata, para que el cajero sepa qué devolver
      */
     private String revertirPagosDeLaVenta(Venta venta, Usuario usuario, EntityManager em) {
         // Revertir el DINERO de cada pago (contempla pago mixto: efectivo + fiado), con el
@@ -1094,37 +1046,28 @@ public class VentaService {
             "Anulación - restituye deuda previa - Venta #" + venta.getNumeroVenta(), usuario, em);
     }
 
-    /** Texto de los reembolsos por devolución (lo sigue el número de venta); sirve para sumar lo ya reembolsado. */
-    /** Ver TipoMovimientoCC.DESC_DEVOLUCION: el texto vive allá, en un solo lugar. */
+    /**
+     * El texto del reembolso por devolución, seguido del número de venta (sirve para sumar lo que
+     * ya se devolvió). El texto está en TipoMovimientoCC (un solo lugar).
+     */
     private static final String DESCRIPCION_DEVOLUCION_ITEM = TipoMovimientoCC.DESC_DEVOLUCION;
 
     /**
-     * Devolución parcial de un ítem: revierte stock, marca cantidad_devuelta,
-     * recalcula el total de la venta y reembolsa (primero a la CC lo fiado, el resto por caja).
-     * Todo en una sola transacción JPA.
-     *
+     * DEVOLVER una parte de una venta (algunas unidades de un renglón).
+     * Devuelve un resumen de qué pasó con la plata.
+     * Ejemplo: de 2 helados ($1.500 c/u) se devuelve 1 → vuelve 1 al stock, la venta pasa a $1.500
+     * y se devuelven $1.500 (primero baja lo fiado; el resto sale en efectivo de la caja).
      * 1) Cantidad mayor a cero y permiso DEVOLVER_VENTAS.
-     * 2) Abrir la transacción, leer el renglón y controlar que se pueda devolver: es de esa
-     *    venta, la venta no está anulada y no se devuelve más de lo que queda. Si la venta es
-     *    de un turno cerrado, solo puede quien tiene VENTAS_ANULAR (el Vendedor devuelve
-     *    solo ventas del turno abierto).
+     * 2) Leer el renglón y revisar: es de esa venta, no está anulada y no se devuelve más de lo que
+     *    queda. Si la venta es de un turno ya cerrado, solo puede quien tiene VENTAS_ANULAR.
      * 3) Sumar lo devuelto al renglón y reponer el stock.
-     * 4) Recalcular el total de la venta y cuánto se devuelve: lo que realmente se pagó por
-     *    esas unidades (con su descuento y la parte del descuento general).
-     * 5) Devolver la plata, fiado primero: baja la deuda (sin dejarla negativa); el resto sale
-     *    en efectivo de la caja, y lo pagado por transferencia se devuelve por transferencia.
-     * 6) Logs (DEVOLUCION_ITEM), en la misma transacción.
-     * 7) Confirmar y devolver el resumen de qué pasó con la plata.
-     * Si algo falla: rollback y se re-lanza el error. Siempre: cerrar la conexión.
-     *
-     * @param ventaId venta a la que pertenece el ítem
-     * @param detalleId renglón de la venta que se devuelve
-     * @param cantidadADevolver unidades a devolver
-     * @throws SinPermisoException si el usuario no tiene el permiso DEVOLVER_VENTAS, o si la
-     * venta es de un turno cerrado y no tiene VENTAS_ANULAR
-     * @throws IllegalArgumentException si la cantidad es inválida o el renglón no existe
-     * @throws IllegalStateException si la venta está anulada, la cantidad excede lo disponible
-     * o falta caja abierta para un reembolso en efectivo
+     * 4) Recalcular el total y cuánto se devuelve: lo que de verdad se pagó por esas unidades
+     *    (con sus descuentos).
+     * 5) Devolver la plata: primero baja lo fiado (sin quedar negativo); el resto en efectivo; lo
+     *    pagado por transferencia se devuelve por transferencia.
+     * 6) Logs, junto con todo.
+     * 7) Confirmar y devolver el resumen.
+     * Si algo falla, se deshace todo.
      */
     public String devolverItem(Integer ventaId, Integer detalleId, Integer cantidadADevolver,
                              Usuario usuario) throws SQLException {
