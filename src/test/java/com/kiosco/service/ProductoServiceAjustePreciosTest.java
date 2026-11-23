@@ -198,7 +198,7 @@ public class ProductoServiceAjustePreciosTest {
 
     /**
      * Si la auditoría no se puede escribir, ningún precio cambia: sin los precios anteriores
-     * el ajuste no se podría deshacer (diagnóstico F3-01). La falla se provoca en la base con
+     * el ajuste no se podría deshacer. La falla se provoca en la base con
      * una restricción CHECK que rechaza esa acción.
      */
     @Test

@@ -23,7 +23,7 @@ import static org.junit.Assert.*;
 /**
  * Las operaciones que mueven plata (anulación, devolución, cierre de caja, ingresos y retiros)
  * guardan su auditoría en la MISMA transacción: o quedan la operación y su registro en Logs, o
- * ninguno (diagnóstico F3-01).
+ * ninguno.
  * <p>
  * Para que la auditoría falle de verdad en la base, cada test le agrega a la tabla una
  * restricción CHECK que rechaza esa acción, y se verifica que la operación no se hizo.

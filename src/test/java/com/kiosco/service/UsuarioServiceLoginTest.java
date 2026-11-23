@@ -302,7 +302,7 @@ public class UsuarioServiceLoginTest {
         assertFalse(releido.isDebeCambiarPassword());
     }
 
-    /** El bloqueo por contraseñas incorrectas queda en Logs, una sola vez (diagnóstico R2-16). */
+    /** El bloqueo por contraseñas incorrectas queda en Logs, una sola vez. */
     @Test
     public void bloqueoPorIntentosFallidos_quedaEnLogs() throws Exception {
         crear("bloqueable_logs", PasswordUtils.hashear("clave-buena-77"), true, false);

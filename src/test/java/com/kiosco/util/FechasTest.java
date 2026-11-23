@@ -40,7 +40,7 @@ public class FechasTest {
         try { Fechas.leerFechaHora("1/10/2026 25:00"); fail(); } catch (IllegalArgumentException e) { /* ok */ }
     }
 
-    /** Un día que no existe se rechaza, en vez de "corregirlo" al último día del mes (R2-13). */
+    /** Un día que no existe se rechaza, en vez de "corregirlo" al último día del mes. */
     @Test
     public void unDiaQueNoExiste_seRechaza() {
         for (String imposible : new String[] {"31/02/2027", "29/02/2027", "31/04/2027"}) {

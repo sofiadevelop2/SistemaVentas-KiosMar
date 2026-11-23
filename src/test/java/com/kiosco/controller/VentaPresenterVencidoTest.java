@@ -17,7 +17,7 @@ import static org.junit.Assert.*;
 
 /**
  * Un producto vencido no se bloquea en el punto de venta, pero el cajero tiene que confirmarlo
- * antes de que entre al carrito; se pregunta una sola vez (decisión de Sofia, R2-12).
+ * antes de que entre al carrito; se pregunta una sola vez.
  */
 public class VentaPresenterVencidoTest {
 

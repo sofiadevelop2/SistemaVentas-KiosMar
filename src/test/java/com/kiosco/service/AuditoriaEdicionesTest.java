@@ -17,8 +17,8 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 /**
- * Al editar un cliente, proveedor, categoría o usuario, Logs dice qué cambió, de cuánto a cuánto
- * (diagnóstico R2-15). Lo que no cambió no se repite, y la contraseña nunca aparece.
+ * Al editar un cliente, proveedor, categoría o usuario, Logs dice qué cambió, de cuánto a cuánto.
+ * Lo que no cambió no se repite, y la contraseña nunca aparece.
  */
 public class AuditoriaEdicionesTest {
 

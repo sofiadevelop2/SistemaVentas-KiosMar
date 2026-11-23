@@ -840,7 +840,7 @@ public class VentaServiceDevolucionTest {
 
     /**
      * El Vendedor devuelve solo ventas del turno abierto; una de un turno ya cerrado la devuelve
-     * quien puede anular (Encargado)..
+     * quien puede anular (Encargado).
      */
     @Test
     public void vendedor_noDevuelveVentasDeUnTurnoCerrado_elEncargadoSi() throws Exception {
@@ -868,7 +868,7 @@ public class VentaServiceDevolucionTest {
 
     /**
      * El Vendedor cobra deuda de fiado desde la pantalla de Fiado (igual que desde el punto de
-     * venta), pero no cambia el límite de crédito..
+     * venta), pero no cambia el límite de crédito.
      */
     @Test
     public void vendedor_cobraFiado_peroNoCambiaElLimite() throws Exception {

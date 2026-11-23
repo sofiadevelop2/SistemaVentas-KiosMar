@@ -323,7 +323,7 @@ public class ProductoServiceEdicionTest {
 
     /**
      * Un producto que venció con el paso de los días se puede editar y dar de baja; lo que no
-     * se puede es cargarle una fecha pasada nueva (diagnóstico R2-11).
+     * se puede es cargarle una fecha pasada nueva.
      */
     @Test
     public void productoVencido_seEditaYSeDaDeBaja_peroNoAceptaOtraFechaPasada() throws Exception {
@@ -372,7 +372,7 @@ public class ProductoServiceEdicionTest {
         }
     }
 
-    /** Al editar, Logs dice qué cambió y de cuánto a cuánto (diagnóstico R2-15). */
+    /** Al editar, Logs dice qué cambió y de cuánto a cuánto. */
     @Test
     public void editar_dejaEnLogsElAntesYElAhoraDeLoQueCambio() throws Exception {
         Usuario admin = crearAdmin();

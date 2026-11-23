@@ -1270,7 +1270,7 @@ public class VentaServiceTest {
 
     /**
      * Tope de descuento configurado en 10 %: el vendedor da hasta 10 %, más se rechaza, y el
-     * administrador no tiene tope (diagnóstico R2-10). Al final se vuelve a 100 % (sin tope)
+     * administrador no tiene tope. Al final se vuelve a 100 % (sin tope)
      * para no afectar a los demás tests.
      */
     @Test
