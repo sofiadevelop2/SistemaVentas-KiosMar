@@ -7,67 +7,57 @@ import com.kiosco.model.Pago;
 import com.kiosco.model.VentaDetalle;
 
 /**
- * Contrato entre el presenter de ventas (VentaPresenter) y la pantalla del punto de
- * venta (POS, "point of sale": la caja donde se cobra). Lista lo que el presenter necesita
- * pedirle a la pantalla (mostrar mensajes, actualizar el carrito, los totales, el cliente y
- * los pagos) sin saber nada de Swing.
+ * Lo que el presenter de ventas (VentaPresenter) le puede pedir a la pantalla de ventas.
+ * Ejemplo: el presenter dice view.mostrarError("El carrito está vacío.") y la pantalla lo muestra.
  *
- * - El presenter decide QUÉ pasa (agregar un producto, validar el pago, registrar la venta).
- *   La pantalla sólo decide CÓMO se muestra.
- * - Los métodos son órdenes del presenter a la pantalla; las acciones del usuario (botones,
- *   teclas) hacen el camino inverso: la pantalla llama al presenter.
- * - Los métodos de consulta (confirmarAccion, preguntarPagarDeudaAnterior)
- *   devuelven la respuesta del usuario: true si aceptó.
+ * - El presenter decide QUÉ pasa (agregar un producto, validar el pago, guardar la venta).
+ * - La pantalla decide CÓMO se ve.
+ * - Al revés, cuando el usuario toca un botón, la pantalla llama al presenter.
  *
- * Existe para poder probar la lógica de la venta con una vista simulada, sin abrir ventanas.
- * La única implementación real es ui.PointOfSaleFrame.
- *
- * Está en el paquete controller y no en ui porque la interfaz la define el
- * presenter (es lo que él necesita de una pantalla). Así la pantalla depende del controller
- * y no al revés.
+ * Es una interfaz (una lista de métodos sin código). La pantalla real que la cumple es
+ * PointOfSaleFrame; en los tests se usa una pantalla falsa, sin abrir ventanas.
+ * Está en controller y no en ui porque la define el presenter: lo que él necesita de una pantalla.
  */
 public interface VentaView {
-    // --- MENSAJES AL USUARIO ---
-    /** Aviso informativo (por ejemplo, "Venta registrada con éxito"). */
+    // ─── Mensajes al usuario ───
+    /** Un aviso. Ejemplo: "Venta registrada con éxito." */
     void mostrarMensaje(String mensaje);
-    /** Error que impidió una acción (validación, falta de stock, falla de base de datos). */
+    /** Un error que no dejó hacer algo. Ejemplo: "Sin Stock: Coca 500". */
     void mostrarError(String error);
-    /** Aviso que no frena la operación (por ejemplo, la venta quedó registrada pero dejó stock negativo). */
+    /** Un aviso que no frena. Ejemplo: "La venta se registró, pero dejó stock negativo en: ...". */
     void mostrarAdvertencia(String advertencia);
-    /** Pregunta de sí/no; devuelve true si el usuario confirma. */
+    /** Una pregunta de sí o no. Ejemplo: "¿Venderlo igual?" → true si dice que sí. */
     boolean confirmarAccion(String mensaje);
 
-    /**
-     * Muestra el ticket ya armado. El texto lo produce el Service (capa de lógica de negocio);
-     * abrir la ventana es responsabilidad de la vista, para que el negocio no dependa de Swing.
-     */
+    /** Muestra el ticket. El texto lo arma VentaService; la pantalla solo abre la ventana. */
     void mostrarTicket(String textoTicket);
     
-    // --- CARRITO (Izquierda/Centro) ---
-    /** Redibuja la tabla del carrito con las líneas de la venta en curso. */
+    // ─── Carrito (izquierda y centro) ───
+    /** Vuelve a dibujar la tabla del carrito. */
     void actualizarCarrito(List<VentaDetalle> detalles);
-    /** Devuelve el cursor al campo de búsqueda/código de barras para cargar el siguiente producto. */
+    /** Pone el cursor en el buscador, para cargar el próximo producto. */
     void enfocarBusquedaProducto();
     
-    // --- CLIENTE Y TOTALES (Derecha) ---
-    // Muestra el nombre del cliente y, si tiene deuda, la resalta en rojo
+    /** Muestra el cliente y, si debe, la deuda en rojo. Ejemplo: "Ana Pérez — debe $3.500,00". */
     void mostrarInfoCliente(String nombre, BigDecimal deudaActual);
-    // Pregunta si se quiere sumar la deuda anterior (fiado o cuenta corriente) al total de esta compra
+    /**
+     * Pregunta si quiere pagar ahora lo que debía. Ejemplo: "Debe $3.500. ¿Lo paga ahora?" → true si sí.
+     */
     boolean preguntarPagarDeudaAnterior(BigDecimal deuda);
     
     /**
-     * Refresca los importes del panel derecho: subtotal de los productos, deuda anterior que se
-     * cobra en esta misma operación, total final, lo ya pagado y lo que falta para cubrir el total.
+     * Actualiza los importes de la derecha.
+     * Ejemplo: subtotal $1.000 + deuda que paga ahora $500 = total $1.500; pagado $1.000; falta $500.
      */
     void actualizarTotales(BigDecimal subtotalVenta, BigDecimal deudaAPagarAhora, BigDecimal totalFinal, BigDecimal pagado, BigDecimal faltante);
     
-    // --- PAGOS (Derecha Abajo) ---
-    /** Redibuja la lista de pagos cargados (efectivo, tarjeta, fiado, etc.) para la venta en curso. */
+    // ─── Pagos (derecha abajo) ───
+    /** Vuelve a dibujar la lista de pagos cargados (efectivo, transferencia, fiado). */
     void actualizarListaPagos(List<Pago> pagos);
-    /** Vacía el campo del monto para poder cargar el siguiente pago. */
+    /** Vacía el campo del monto, para cargar otro pago. */
     void limpiarCampoMontoPago();
     
-    // --- LIMPIEZA GENERAL ---
-    /** Deja la pantalla lista para una venta nueva: carrito, cliente, totales y pagos en blanco. */
+    // ─── Venta nueva ───
+    /** Deja todo en blanco para una venta nueva: carrito, cliente, totales y pagos. */
     void resetearVista();
 }
