@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 339: herramientas: comentarios simples con ejemplos y el comando de Windows en cada una (solo comentarios).
 - 338: model: comentarios de clase simples con ejemplos en los 26 archivos; se marcan los campos de tarjeta que ya no se usan (solo comentarios).
 - 337: dao: comentarios simples con ejemplos en los 19 archivos (solo comentarios).
 - 336: VentaService: comentarios más simples con ejemplos; se juntan dos pares de Javadoc repetidos (solo comentarios).

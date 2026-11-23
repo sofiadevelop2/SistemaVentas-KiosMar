@@ -44,45 +44,42 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Herramienta de línea de comandos que llena una base de PRUEBA con un mes de movimiento de un
- * kiosco, como si se hubiera usado de verdad: categorías, proveedores, productos, clientes con
- * fiado, vendedores, compras (en efectivo, por transferencia y a crédito), pagos a proveedores,
- * ventas de todos los días con las tres formas de pago, descuentos, anulaciones, devoluciones,
- * cobros de deuda, gastos de caja y cierres de caja con su arqueo.
+ * Llena una base de PRUEBA con un mes de movimiento, como si el kiosco se hubiera usado de verdad.
+ * Ejemplo: después de correrla hay 30 días de ventas, compras, fiados, cobros, devoluciones,
+ * gastos y cierres de caja con su arqueo.
  *
- * Todo se registra con los mismos services que usa la aplicación (no con SQL a mano), así
- * la caja, el stock, las cuentas corrientes y las cuentas a pagar quedan coherentes entre sí.
- * Lo único que se hace con SQL es "fechar": los services guardan la fecha y hora actuales, y
- * después de cada operación se les pone la del día simulado (para que historial, reportes y
- * vencimientos muestren un mes real). El día de hoy queda con la caja abierta y algunas ventas.
+ * ¿Cómo? Usa los mismos services que el programa (no SQL a mano), así la caja, el stock, el
+ * fiado y las cuentas a pagar quedan coherentes. Lo único con SQL es la fecha: después de cada
+ * operación se le pone la del día simulado (si no, todo tendría la fecha de hoy).
  *
- * Requisitos: una base vacía (recién creada con schema.sql o vaciada con
- * database/limpiar_datos_de_prueba.sql). Se niega a correr si ya hay productos, ventas, compras
- * o turnos de caja, para no ensuciar nunca una base en uso.
+ * 1) Revisa que la base esté vacía (si ya tiene productos, ventas, compras o turnos, no corre:
+ *    nunca ensucia una base en uso). Para vaciarla: database/limpiar_datos_de_prueba.sql.
+ * 2) Carga el catálogo, los clientes y los usuarios.
+ * 3) Simula cada día (simularDia): compras, ventas, devoluciones, cobros, gastos y cierre.
+ * 4) Hoy: caja abierta con algunas ventas. Con --hasta-ayer, hoy queda limpio para la demo en
+ *    vivo (docs/GUION-DEMO.md).
  *
- * Cómo correrla (desde la raíz del proyecto, con el .jar ya compilado):
- *   java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar ^
- *        com.kiosco.herramientas.CargarDatosDemo
- * Con --hasta-ayer carga la historia hasta ayer, con todas las cajas cerradas y nada de hoy:
- * es la base para la demo en vivo (docs/GUION-DEMO.md), que abre la caja de hoy desde cero.
- * Los usuarios que crea (una encargada y nueve vendedores) entran con la contraseña
- * PASSWORD_VENDEDORES; como todo usuario nuevo, en su primer ingreso deben cambiarla.
+ * Cómo correrla en Windows, desde la carpeta del proyecto:
+ *   mvnw.cmd -q package -DskipTests
+ *   java -cp target\sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.CargarDatosDemo --hasta-ayer
+ * Los usuarios que crea (una encargada y nueve vendedores) entran con PASSWORD_VENDEDORES y la
+ * tienen que cambiar la primera vez.
  */
 public final class CargarDatosDemo {
 
     private CargarDatosDemo() {}
 
-    /** Días de historia hacia atrás (hoy no cuenta: queda con la caja abierta). */
+    /** Cuántos días hacia atrás se simulan: 30 (hoy aparte). */
     private static final int DIAS = 30;
     static final String PASSWORD_VENDEDORES = "Kiosco.Demo26";
     private static final BigDecimal APERTURA = new BigDecimal("20000.00");
 
-    /** Si es false (opción --hasta-ayer), hoy no se abre la caja ni se vende: queda para la demo. */
+    /** false con --hasta-ayer: hoy no se abre la caja ni se vende (queda para la demo). */
     private boolean conVentasDeHoy = true;
 
-    /** Semilla fija: dos corridas sobre bases vacías dan los mismos datos. */
+    /** El azar con semilla fija (2026): dos corridas sobre bases vacías dan los mismos datos. */
     private final Random rnd = new Random(2026);
-    /** Todo lo guardado desde este momento tiene fecha "de hoy" y se lleva al día simulado. */
+    /** Desde cuándo empezó la carga: lo guardado después de esto se lleva al día simulado. */
     private final LocalDateTime inicio = LocalDateTime.now().withNano(0).minusSeconds(2);
     private final int plazoFiado = Math.max(0, new ConfiguracionService().getInt(
         ConfiguracionService.DIAS_PLAZO_FIADO, ConfiguracionService.DIAS_PLAZO_FIADO_DEFAULT));
@@ -104,7 +101,9 @@ public final class CargarDatosDemo {
     private int numeroFactura = 1520;
     private int ventasHechas, anuladas, devueltas, cobros, comprasHechas, pagosProveedor;
 
-    /** Un producto del catálogo con su proveedor y qué tanto se vende (peso relativo). */
+    /**
+     * Un producto del catálogo con su proveedor y qué tanto se vende. Ejemplo: Coca 500, Norte, popularidad 9.
+     */
     private static final class Articulo {
         Producto producto;
         int proveedor;
@@ -170,6 +169,10 @@ public final class CargarDatosDemo {
 
     // ═══════════════════════════ Un día de kiosco ═══════════════════════════
 
+    /**
+     * Un día de kiosco. Ejemplo: el sábado 14/11 → compras si hace falta, unas 60 ventas, algún cobro y el cierre.
+     * Pasos marcados abajo: compras, ventas (más el fin de semana), cobros de fiado y cierre de caja.
+     */
     private void simularDia(LocalDate dia, boolean primero) throws Exception {
         System.out.println("  " + dia + "...");
         caja.abrirCaja(admin, APERTURA);
@@ -242,7 +245,9 @@ public final class CargarDatosDemo {
         sql("UPDATE caja_turnos SET fecha_cierre = ? WHERE id = ?", cierre, turno.getId());
     }
 
-    /** Una venta de 1 a 4 artículos con stock, cobrada como se cobra en un kiosco. Devuelve su id. */
+    /**
+     * Una venta de 1 a 4 productos con stock, cobrada como en un kiosco (efectivo, transferencia o fiado). Devuelve su id.
+     */
     private Integer venderAlgo(Usuario vendedor) throws Exception {
         Venta venta = new Venta();
         int renglones = 1 + (rnd.nextInt(10) < 6 ? 0 : rnd.nextInt(4));
@@ -301,6 +306,7 @@ public final class CargarDatosDemo {
         return venta.getId();
     }
 
+    /** Devuelve una unidad de un renglón de esa venta (si se puede). true si devolvió. */
     private boolean devolverUno(Integer ventaId) throws Exception {
         Object id = valor("SELECT id FROM venta_detalles WHERE venta_id = " + ventaId + " ORDER BY id");
         Object estado = valor("SELECT estado_venta FROM ventas WHERE id = " + ventaId);
@@ -309,6 +315,7 @@ public final class CargarDatosDemo {
         return true;
     }
 
+    /** Algún ingreso o gasto de caja del día. Ejemplo: EGRESO $800 "Bolsas". */
     private void movimientosDeCaja(LocalDate dia, LocalTime hora) throws Exception {
         CajaTurno turno = caja.getTurnoActivo();
         BigDecimal disponible = caja.calcularEfectivoEsperado(turno);
@@ -327,6 +334,7 @@ public final class CargarDatosDemo {
         }
     }
 
+    /** Un cliente que debe viene a pagar: todo o una parte redonda. */
     private void cobrarDeuda(LocalDateTime cuando) throws Exception {
         List<Cliente> deudores = new ArrayList<>();
         for (Cliente cliente : clientesConFiado) {
@@ -348,6 +356,7 @@ public final class CargarDatosDemo {
 
     // ═══════════════════════════ Compras ═══════════════════════════
 
+    /** ¿Algún producto de este proveedor está en el mínimo o por debajo? */
     private boolean necesitaReponer(int proveedor) throws Exception {
         for (Articulo articulo : catalogo) {
             if (articulo.proveedor == proveedor && stock(articulo.producto.getId()) <= articulo.producto.getStockMinimo()) return true;
@@ -355,6 +364,10 @@ public final class CargarDatosDemo {
         return false;
     }
 
+    /**
+     * Una compra a un proveedor: la inicial (grande) o una reposición. Se paga en efectivo, por
+     * transferencia o una parte y el resto a crédito.
+     */
     private void comprarA(int proveedor, LocalDateTime cuando, boolean inicial) throws Exception {
         Compra compra = new Compra();
         compra.setProveedor(proveedores.get(proveedor));
@@ -399,6 +412,7 @@ public final class CargarDatosDemo {
         fechar(cuando);
     }
 
+    /** Arma un pago a proveedor. Ejemplo: pago("TRANSFERENCIA", 15000). */
     private static CompraPago pago(String forma, BigDecimal monto) {
         CompraPago pago = new CompraPago();
         pago.setFormaPago(forma);
@@ -423,11 +437,12 @@ public final class CargarDatosDemo {
     private static final int ROL_VENDEDOR = 2;
     private static final int ROL_ENCARGADO = 3;
 
+    /** Crea el vendedor si no existe. Ejemplo: asegurarVendedor("lucia", "Lucía", "Gómez"). */
     private Usuario asegurarVendedor(String username, String nombre, String apellido) throws Exception {
         return asegurarUsuario(username, nombre, apellido, ROL_VENDEDOR);
     }
 
-    /** Crea el usuario con ese rol si no existe (pasa por UsuarioService, con sus validaciones). */
+    /** Crea el usuario con ese rol si no existe (pasa por UsuarioService, con sus reglas). */
     private Usuario asegurarUsuario(String username, String nombre, String apellido, int rolId) throws Exception {
         Usuario usuario = new UsuarioDAO().findByUsername(username);
         if (usuario != null) return usuario;
@@ -446,6 +461,7 @@ public final class CargarDatosDemo {
         return new UsuarioDAO().findByUsername(username);
     }
 
+    /** Carga categorías, proveedores y productos, cada uno con su código de barras y su costo. */
     private void cargarCatalogo() throws Exception {
         CategoriaService categorias = new CategoriaService();
         String[] nombresCat = {"Bebidas", "Golosinas", "Cigarrillos", "Almacén", "Lácteos",
@@ -534,6 +550,7 @@ public final class CargarDatosDemo {
         }
     }
 
+    /** Carga los clientes; a los que fían se les pone un tope en su cuenta. */
     private void cargarClientes() throws Exception {
         ClienteService service = new ClienteService();
         // nombre, apellido, documento, teléfono, límite de fiado (0 = sin cuenta corriente)
@@ -566,6 +583,7 @@ public final class CargarDatosDemo {
         }
     }
 
+    /** Elige un producto al azar, más seguido los populares. */
     private Articulo elegirArticulo() {
         int total = 0;
         for (Articulo articulo : catalogo) total += articulo.popularidad;
@@ -580,8 +598,8 @@ public final class CargarDatosDemo {
     // ═══════════════════════════ Fechas y SQL ═══════════════════════════
 
     /**
-     * Lleva al momento cuando todo lo que los services guardaron con la fecha actual
-     * desde que arrancó la carga (ventas, pagos, caja, fiado, stock, compras, auditoría...).
+     * Le pone la fecha del día simulado a todo lo que se guardó desde el inicio de la carga (ventas,
+     * pagos, caja, fiado, stock, compras, Logs...). Ejemplo: fechar(14/11 10:30).
      */
     private void fechar(LocalDateTime cuando) {
         // Se pasan como LocalDateTime/LocalDate, igual que las guardan las entidades: así la
@@ -608,6 +626,7 @@ public final class CargarDatosDemo {
         }
     }
 
+    /** Corre un UPDATE/INSERT de SQL con sus parámetros. */
     private static void sql(String sentencia, Object... parametros) {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -622,6 +641,7 @@ public final class CargarDatosDemo {
         }
     }
 
+    /** Corre una consulta que devuelve un solo valor. */
     private static Object valor(String consulta) {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
@@ -632,22 +652,26 @@ public final class CargarDatosDemo {
         }
     }
 
+    /** Corre un COUNT y devuelve el número. */
     private static long contar(String consulta) {
         return ((Number) valor(consulta)).longValue();
     }
 
+    /** El stock actual de un producto. */
     private static int stock(Integer productoId) {
         return ((Number) valor("SELECT stock_actual FROM productos WHERE id = " + productoId)).intValue();
     }
 
-    /** Agrega el dígito verificador EAN-13 a 12 dígitos. */
+    /**
+     * Agrega el último dígito de un código de barras EAN-13. Ejemplo: "779123456789" → "7791234567893".
+     */
     static String ean13(String doce) {
         int suma = 0;
         for (int i = 0; i < 12; i++) suma += (doce.charAt(i) - '0') * (i % 2 == 0 ? 1 : 3);
         return doce + ((10 - suma % 10) % 10);
     }
 
-    /** Arma un CUIT con dígito verificador válido, buscando el primer número que no dé 10. */
+    /** Arma un CUIT con su último dígito correcto (busca el primer número que no dé 10). */
     static String cuitValido(int prefijo, int numero) {
         int[] pesos = {5, 4, 3, 2, 7, 6, 5, 4, 3, 2};
         while (true) {
@@ -661,6 +685,7 @@ public final class CargarDatosDemo {
         }
     }
 
+    /** Muestra en la consola qué se cargó (cuántas ventas, compras, etc.). */
     private void imprimirResumen() throws Exception {
         CajaTurno turno = caja.getTurnoActivo();
         System.out.println();

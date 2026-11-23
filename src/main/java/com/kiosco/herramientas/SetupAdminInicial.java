@@ -8,56 +8,34 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Herramienta de línea de comandos para habilitar la cuenta admin en una
- * instalación recién hecha desde database/schema.sql.
- *
- * POR QUÉ EXISTE: schema.sql no trae una contraseña inicial conocible. El hash que
- * incluye no corresponde a ninguna contraseña real, así que nadie puede loguearse como
- * admin hasta que se corra esta herramienta UNA vez.
- *
- * CUÁNDO CORRERLA: una sola vez, recién instalado el sistema en la máquina
- * del cliente, después de aplicar schema.sql y antes de entregarle el
- * sistema. Se niega a correr si la cuenta ya tiene una contraseña real
- * (ver comprobación más abajo), para no pisarla por accidente ni usarla como
- * forma de "resetear" el admin.
- *
- * CÓMO CORRERLA (desde la raíz del proyecto, con el .jar ya compilado):
- * java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar ^
- * com.kiosco.herramientas.SetupAdminInicial
- *
- * Imprime la contraseña generada UNA sola vez por consola — no queda
- * guardada en ningún archivo. Copiarla y dársela a quien va a usar el
- * sistema; el login ya la va a obligar a cambiarla en el primer ingreso
- * (debe_cambiar_password queda en TRUE).
- *
- * Colabora con UsuarioDAO (lee la cuenta admin y le guarda el hash) y con
- * PasswordUtils (genera la contraseña temporal y calcula su hash BCrypt, un
- * algoritmo que convierte la contraseña en un texto del que no se puede recuperar el
- * original). Si algo falla informa el error y termina con código 1.
+ * Prepara la cuenta "admin" en una instalación nueva.
+ * schema.sql trae a admin con una huella que no corresponde a ninguna contraseña: nadie puede
+ * entrar como admin hasta correr esto UNA vez.
+ * Ejemplo, en Windows desde la carpeta del proyecto:
+ *   java -cp target\sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.SetupAdminInicial
+ *   → muestra la contraseña (por ejemplo K7XM3PQA) una sola vez; al entrar hay que cambiarla.
+ * Cuándo: una sola vez, recién instalado, después de cargar schema.sql.
+ * Si admin ya tiene una contraseña real, no hace nada (no sirve para "resetear" al admin: para
+ * eso está ResetPasswordEmergencia).
  */
 public final class SetupAdminInicial {
 
     private SetupAdminInicial() {}
 
-    // Mismo valor que el hash del placeholder (marcador de posición) en database/schema.sql. Si el hash
-    // guardado no es exactamente este, la cuenta ya se configuró (o se cambió a
-    // mano) y esta herramienta se niega a tocarla.
+    // La huella "de mentira" que trae schema.sql. Si la guardada no es exactamente esta, la cuenta
+    // ya se configuró y no se toca.
     private static final String HASH_PLACEHOLDER_SCHEMA =
         "$2a$10$Evt3hdWGPuekGHVAIVs33eMNoKq2hoMlMfxeH/298CFdHJlnwfs9e";
 
     /**
-     * Punto de entrada de la consola; no recibe argumentos.
-     * - Busca el usuario admin; si no existe, avisa que probablemente no se aplicó
-     *   schema.sql.
-     * - Si su hash no es el placeholder de schema.sql, se niega a tocarla.
-     * - Genera una contraseña temporal, guarda su hash con la marca de "debe cambiarla" y
-     *   la imprime una sola vez.
+     * Lo que corre la consola (sin datos).
+     * 1) Busca a admin; si no está, seguramente no se cargó schema.sql.
+     * 2) Si su huella no es la de schema.sql, no la toca.
+     * 3) Genera una contraseña provisoria, guarda su huella con la marca "cambiarla al entrar" y la
+     *    muestra una vez.
      */
     public static void main(String[] args) {
-        // System.out usa la codificación por defecto del sistema operativo, que en Windows
-        // puede no ser UTF-8 (depende de la página de códigos de la consola); sin esto, las
-        // tildes y la ñ de los mensajes podrían verse como "?". Se fuerza UTF-8 para no
-        // depender de que quien instale el sistema ejecute "chcp 65001" antes.
+        // UTF-8 para que las tildes y la ñ se vean bien en la consola de Windows.
         System.setOut(new PrintStream(System.out, true, StandardCharsets.UTF_8));
         System.setErr(new PrintStream(System.err, true, StandardCharsets.UTF_8));
 
