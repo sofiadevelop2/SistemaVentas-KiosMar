@@ -46,45 +46,28 @@ import javax.swing.table.TableColumn;
 import javax.swing.table.TableRowSorter;
 
 /**
- * Pantalla de logs de actividad (auditoría): la bitácora de quién hizo qué y cuándo en el
- * sistema. Sirve para revisar altas, bajas, cambios de contraseña, aperturas de caja, ventas, etc.,
- * y detectar acciones sospechosas o reconstruir qué pasó ante un faltante.
+ * Logs: quién hizo qué y cuándo. Sirve para revisar cambios y reconstruir qué pasó (por ejemplo,
+ * ante un faltante en la caja).
+ * Ejemplo: "rocio · Anular venta · ventas · Rocío Gómez anuló una venta · Motivo: ... · 23/11 18:30".
+ * Columnas: Usuario, Acción, Tabla, Detalle (una frase en castellano), Datos (lo que anotó el
+ * service) y Fecha. Arriba: buscador, filtros de acción y usuario, y fechas (por defecto, el
+ * último mes). La acción va en rojo si es una baja y en ámbar si es de contraseñas.
+ * Pide el permiso AUDITORIA_VER (lo revisa AuditoriaService).
  *
- * Qué ve el usuario: una tabla con Usuario, Acción, Tabla, Detalle (una frase en castellano,
- * por ejemplo "Juan editó al cliente"), Datos (el texto crudo que dejó el service) y Fecha. Arriba
- * hay un buscador de texto libre y filtros por acción, usuario y rango de fechas (por defecto, los
- * último mes). Las filas de baja se pintan en rojo y las de contraseña en amarillo.
- *
- * Reglas:
- * - Permiso: AUDITORIA_VER. El menú de MainWindow solo muestra esta pantalla
- *   a quien lo tiene, y además AuditoriaService lo vuelve a verificar en cada consulta.
- * - El service devuelve como máximo AuditoriaService.MAX_LOGS registros (los más
- *   recientes); para ver registros más viejos se achica el rango de fechas.
- * - La pantalla es de solo lectura: nunca modifica la auditoría.
- *
- * Colabora con AuditoriaService (consulta de logs) y UsuarioService (lista de
- * usuarios para el filtro). Es un JInternalFrame: una ventana interna que vive dentro del
- * escritorio de MainWindow.
- *
- * Mapa del archivo, en el orden en que aparece:
- * - LogsActividadFrame: Construye la pantalla y carga los registros del rango por defecto (último
- *   mes).
+ * Mapa del archivo:
+ * - LogsActividadFrame: Arma la pantalla y carga Logs del último mes.
  * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Buscar, limpiar y cambiar un filtro recargan los datos; Enter en el texto
- *   también busca.
- * - cargarDatos (2 versiones): Recarga la tabla con el texto actual del campo de búsqueda y los
- *   filtros vigentes.
- * - contiene: Indica si campo contiene textoLower, sin distinguir mayúsculas.
- * - actualizarBotones: Deja habilitados los botones Buscar y Limpiar (no dependen de ninguna
- *   selección).
- * - buscarRegistros: Evento del botón Buscar (y de Enter en el campo de texto): recarga los datos.
- * - limpiarFiltros: Evento del botón Limpiar: borra texto y filtros, vuelve al rango por defecto y
- *   recarga.
- * - alCambiarFiltroDeAccion: Evento del combo de acción: recarga con el nuevo filtro.
- * - alCambiarFiltroDeUsuario: Evento del combo de usuario: recarga con el nuevo filtro.
- * - accionAmigable: El nombre de la acción como se muestra en el combo y en la columna Acción.
- * - descripcionLegible: Arma una frase legible de lo ocurrido (por ejemplo, "Juan editó al
- *   cliente"), a partir del usuario y del código de la acción.
+ * - conectarEventos: Buscar, Limpiar y cambiar un filtro recargan; Enter en el buscador también
+ *   busca.
+ * - cargarDatos: Recarga con el texto y los filtros de ahora.
+ * - contiene: ¿El campo tiene el texto?
+ * - actualizarBotones: Deja prendidos Buscar y Limpiar (no dependen de nada elegido).
+ * - buscarRegistros: Botón Buscar (y Enter): recarga.
+ * - limpiarFiltros: Botón Limpiar: borra texto y filtros, vuelve al último mes y recarga.
+ * - alCambiarFiltroDeAccion: Al elegir otra acción, recarga.
+ * - alCambiarFiltroDeUsuario: Al elegir otro usuario, recarga.
+ * - accionAmigable: El nombre de la acción para la pantalla.
+ * - descripcionLegible: La frase de la columna Detalle, con el usuario y la acción.
  * DISEÑO (cómo se ve):
  * - construirPantalla: Arma toda la interfaz: búsqueda, filtros, tabla con orden y renderer,
  *   totales y eventos.
@@ -127,12 +110,8 @@ public class LogsActividadFrame extends JInternalFrame {
     private JSpinner spnDesde;
     private JSpinner spnHasta;
     
-  /**
-   * Construye la pantalla y carga los registros del rango por defecto (último mes).
-   *
-   * @param usuarioActual usuario logueado; se pasa a los services para que verifiquen su permiso
-   */
-  public LogsActividadFrame(Usuario usuarioActual) {
+    /** Arma la pantalla y carga Logs del último mes. */
+    public LogsActividadFrame(Usuario usuarioActual) {
         this.usuarioActual = usuarioActual;
         this.auditoriaService = new AuditoriaService();
         this.usuarioService = new UsuarioService();
@@ -144,7 +123,7 @@ public class LogsActividadFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Buscar, limpiar y cambiar un filtro recargan los datos; Enter en el texto también busca. */
+    /** Buscar, Limpiar y cambiar un filtro recargan; Enter en el buscador también busca. */
     private void conectarEventos() {
         btnBuscar.addActionListener(this::buscarRegistros);
         btnLimpiar.addActionListener(this::limpiarFiltros);
@@ -155,25 +134,21 @@ public class LogsActividadFrame extends JInternalFrame {
         txtBuscar.addActionListener(this::buscarRegistros);
     }
 
-    /** Recarga la tabla con el texto actual del campo de búsqueda y los filtros vigentes. */
+    /** Recarga con el texto y los filtros de ahora. */
     private void cargarDatos() {
         cargarDatos(txtBuscar.getText());
     }
     
     /**
-     * Consulta los registros del rango de fechas (con los filtros de acción y
-     * usuario aplicados en la consulta) y luego filtra en memoria por el texto
-     * libre. Avisa cuando el resultado llegó al tope de registros.
-     *
-     * Pasos: 1) leer filtros y fechas de la pantalla; 2) pedir los registros al service
-     * (que verifica el permiso AUDITORIA_VER); 3) descartar los que no contienen el texto
-     * buscado; 4) cargar cada fila con su frase legible; 5) actualizar el contador y el aviso de tope.
-     *
-     * Errores: un rango inválido (hasta anterior a desde) se informa como
-     * advertencia de validación; un fallo de base de datos o la falta de permiso se informan con
-     * los mensajes estándar de UiErrores.
-     *
-     * @param filtro texto libre (puede ser null o vacío, y no distingue mayúsculas)
+     * Trae Logs y llena la tabla.
+     * 1) Lee los filtros y las fechas.
+     * 2) Pide los registros a AuditoriaService (que revisa el permiso). La acción y el usuario se
+     *    filtran en la base: si se filtraran después del máximo de 500, buscarían solo entre los
+     *    últimos 500 y no en todo el rango.
+     * 3) Saca los que no tienen el texto buscado (en los datos, la tabla, la acción, el usuario o la IP).
+     * 4) Pone cada fila con su frase en castellano.
+     * 5) Actualiza el contador y avisa si llegó al máximo.
+     * "Hasta" antes que "desde" → aviso para corregir. Sin permiso o falla de base → el aviso de siempre.
      */
     private void cargarDatos(String filtro) {
         try {
@@ -186,10 +161,7 @@ public class LogsActividadFrame extends JInternalFrame {
             LocalDate desde = Theme.spinnerDate(spnDesde);
             LocalDate hasta = Theme.spinnerDate(spnHasta);
 
-            // Acción y usuario se filtran en la consulta (query), no en el bucle: si se
-            // filtraran después del tope de filas, "buscar por acción" significaría
-            // buscar solo entre los últimos MAX_LOGS registros y no en todo el rango.
-            // El texto libre sí se filtra en memoria, porque no se puede indexar de forma simple.
+            // 2) Pedir los registros (acción y usuario filtrados en la base).
             List<Auditoria> auditorias = auditoriaService.buscar(
                 desde, hasta, accionFiltro,
                 usuarioFiltro != null ? usuarioFiltro.getId() : null,
@@ -199,10 +171,7 @@ public class LogsActividadFrame extends JInternalFrame {
                 String nombreUsuario = (auditoria.getUsuario() != null)
                     ? auditoria.getUsuario().getNombreCompleto() : "(desconocido)";
 
-                // Búsqueda de texto libre. Se mira el texto crudo del service (valores_nuevos, que es
-                // lo que se ve en la columna Datos), la tabla, el código de acción, el usuario y la IP.
-                // Ojo: la frase de la columna Detalle se arma a partir de la acción, por lo que se
-                // encuentra buscando por esos mismos datos y no por las palabras de la frase.
+                // 3) El texto: se busca en los datos, no en la frase de Detalle (esa frase se arma con la acción).
                 if (!texto.isEmpty()) {
                     boolean match =
                         contiene(auditoria.getValoresNuevos(), texto) ||
@@ -227,7 +196,7 @@ public class LogsActividadFrame extends JInternalFrame {
             }
 
         } catch (IllegalArgumentException ex) {
-            // Rango inválido ('hasta' anterior a 'desde'): es una corrección del usuario, no una falla del sistema.
+            // Fechas al revés: hay que corregirlas (no es una falla).
             Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
             UiErrores.carga(this, "los logs de actividad", ex);
@@ -237,25 +206,24 @@ public class LogsActividadFrame extends JInternalFrame {
     }
 
     /**
-     * Indica si campo contiene textoLower, sin distinguir mayúsculas.
-     * Tolera null (devuelve false). textoLower ya debe venir en minúsculas.
+     * ¿El campo tiene el texto? (sin mayúsculas; null → false). Ejemplo: contiene("Ana Pérez", "ana") → true.
      */
     private static boolean contiene(String campo, String textoLower) {
         return campo != null && campo.toLowerCase().contains(textoLower);
     }
     
-    /** Deja habilitados los botones Buscar y Limpiar (no dependen de ninguna selección). */
+    /** Deja prendidos Buscar y Limpiar (no dependen de nada elegido). */
     private void actualizarBotones() {
         btnBuscar.setEnabled(true);
         btnLimpiar.setEnabled(true);
     }
     
-    /** Evento del botón Buscar (y de Enter en el campo de texto): recarga los datos. */
+    /** Botón Buscar (y Enter): recarga. */
     private void buscarRegistros(ActionEvent e) {
         cargarDatos();
     }
     
-    /** Evento del botón Limpiar: borra texto y filtros, vuelve al rango por defecto y recarga. */
+    /** Botón Limpiar: borra texto y filtros, vuelve al último mes y recarga. */
     private void limpiarFiltros(ActionEvent e) {
         txtBuscar.setText("");
         cmbAccionFiltro.setSelectedItem(null);
@@ -267,20 +235,19 @@ public class LogsActividadFrame extends JInternalFrame {
         cargarDatos();
     }
     
-    /** Evento del combo de acción: recarga con el nuevo filtro. */
+    /** Al elegir otra acción, recarga. */
     private void alCambiarFiltroDeAccion(ActionEvent e) {
         cargarDatos();
     }
     
-    /** Evento del combo de usuario: recarga con el nuevo filtro. */
+    /** Al elegir otro usuario, recarga. */
     private void alCambiarFiltroDeUsuario(ActionEvent e) {
         cargarDatos();
     }
     
     /**
-     * El nombre de la acción como se muestra en el combo y en la columna Acción.
-     * Ejemplo: "CC_PAGO" se muestra "Cobro de fiado"; "ABRIR_CAJA" se muestra "Abrir caja".
-     * Es solo presentación: lo que se filtra y se guarda sigue siendo el código original.
+     * El nombre de la acción para la pantalla. Ejemplo: "CC_PAGO" → "Cobro de fiado";
+     * "REGISTRAR_COMPRA" → "Registrar compra". Lo que se filtra y se guarda sigue siendo el código.
      */
     private static String accionAmigable(String raw) {
         if (raw == null) return "";
@@ -306,15 +273,8 @@ public class LogsActividadFrame extends JInternalFrame {
     }
 
     /**
-     * Arma una frase legible de lo ocurrido (por ejemplo, "Juan editó al cliente"),
-     * a partir del usuario y del código de la acción. Sirve para reconstruir
-     * rápidamente quién hizo qué sin interpretar códigos como "EDITAR_CLIENTE".
-     *
-     * El código original se conserva en la columna "Acción" (que es la que se
-     * usa para filtrar).
-     *
-     * @param registro registro de auditoría; si es null devuelve texto vacío
-     * @return "quién" + "verbo de la acción", por ejemplo "Ana Pérez abrió la caja"
+     * La frase de la columna Detalle, con el usuario y la acción.
+     * Ejemplo: Rocío Gómez + EDITAR_CLIENTE → "Rocío Gómez editó al cliente".
      */
     private static String descripcionLegible(Auditoria registro) {
         if (registro == null) return "";

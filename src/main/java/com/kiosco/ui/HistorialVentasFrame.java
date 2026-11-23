@@ -50,45 +50,32 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
 /**
- * Pantalla de historial de ventas. Es una ventana interna del escritorio de la aplicación
- * que se abre desde el menú con el permiso VENTAS_HISTORIAL.
- * - Lista las ventas de un rango de fechas (por defecto, el último mes) y
- *   permite buscar por texto en varias columnas.
- * - "Anular" (permiso VENTAS_ANULAR): pide motivo y confirmación, anula la
- *   venta y deja constancia en la auditoría.
- * - "Ver Detalle / Devolver" (permiso DEVOLVER_VENTAS): abre
- *   DetalleVentaDialog, donde se devuelven ítems.
- * - "Ver Ticket": muestra el comprobante de la venta en texto.
- * Colabora con VentaService (consulta, anulación con su registro en la auditoría, y
- * ticket) y UsuarioService (permisos). Los botones sobre una
- * fila se habilitan solo cuando hay una venta seleccionada; el permiso se vuelve a
- * verificar al apretar el botón y también lo exige el service.
+ * El historial de ventas: buscar, ver el ticket, ver el detalle (y devolver) y anular.
+ * Ejemplo: del 1/11 al 23/11, buscar "ana" → "V-000124 · 23/11 18:30 · Ana Pérez · $3.000 · Mixto · rocio".
+ * - Las fechas se piden a la base; el texto filtra al escribir, sobre lo ya traído.
+ * - Los botones de una venta se prenden solo con una fila elegida; el permiso se revisa al
+ *   apretar y también en el service.
+ * - "Anular" solo aparece para quien tiene VENTAS_ANULAR.
+ * Se abre con el permiso VENTAS_HISTORIAL.
  *
- * Mapa del archivo, en el orden en que aparece:
- * - HistorialVentasFrame: Construye la pantalla y carga las ventas del período por defecto (último
- *   mes).
+ * Mapa del archivo:
+ * - HistorialVentasFrame: Arma la pantalla (partes, lugar, botones y ventana) y carga las ventas
+ *   del último mes.
  * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Conecta los botones y habilita Anular y Ver Ticket solo cuando hay una venta
- *   seleccionada.
- * - verTicketSeleccionado: Muestra el ticket (comprobante en texto) de la venta seleccionada en
- *   una vista previa.
- * - verDetalleSeleccionado: Abre el diálogo de detalle y devolución de la venta seleccionada
- *   (requiere el permiso DEVOLVER_VENTAS).
- * - cargarDatos: Carga las ventas del rango de fechas que muestran los selectores de fecha, sin
- *   filtro de texto previo.
- * - formaPagoParaMostrar: Texto de la columna "Pago": la forma de pago si es una sola; "Mixto" si
- *   la venta se pagó con más de una (por ejemplo efectivo y transferencia), igual que en Historial
- *   de Compras; "-" si no hay pagos.
- * - ventaConId: La venta mostrada con ese id, o null si ya no está en la tabla.
- * - filtrarEnMemoria: Aplica el texto de búsqueda sobre lo ya traído por fecha, sin tocar la base
- *   (búsqueda instantánea).
- * - mostrarEnTabla: Vuelca en la tabla las ventas, con sus pagos.
- * - buscarVentas: Consulta las ventas del rango de fechas (en SQL) y luego filtra en memoria por
- *   el texto de búsqueda general (número, cliente, total, estado, forma de pago o usuario).
- * - filtrar: Filtra por texto (sin distinguir mayúsculas) en lo que se ve en la tabla: número,
- *   cliente, total, estado, forma de pago (incluido "Mixto") y usuario.
- * - limpiarFiltros: Borra el texto de búsqueda, restablece el rango (último mes) y recarga.
- * - anularSeleccionada: Anula la venta seleccionada (requiere el permiso VENTAS_ANULAR).
+ * - conectarEventos: Conecta los botones.
+ * - verTicketSeleccionado: "Ver Ticket": muestra el ticket de la venta elegida.
+ * - verDetalleSeleccionado: "Ver Detalle / Devolver": abre el detalle de la venta elegida.
+ * - cargarDatos: Carga las ventas de las fechas elegidas.
+ * - formaPagoParaMostrar: El texto de la columna "Pago": la forma si hay una sola ("Efectivo"),
+ *   "Mixto" si hubo varias, "-" si no hay pagos.
+ * - ventaConId: La venta de la tabla con ese id, o null si ya no está.
+ * - filtrarEnMemoria: Aplica el texto del buscador sobre lo ya traído, sin ir a la base.
+ * - mostrarEnTabla: Pone las ventas en la tabla, con su forma de pago.
+ * - buscarVentas: Botón "Buscar".
+ * - filtrar: Filtra por texto (sin mayúsculas) en lo que se ve: número, cliente, total, estado,
+ *   forma de pago (también "Mixto") y usuario.
+ * - limpiarFiltros: Borra el texto, vuelve al último mes y recarga.
+ * - anularSeleccionada: Botón "Anular".
  * DISEÑO (cómo se ve):
  * - construirPantalla: Crea filtros, botones y la tabla.
  * - ubicarComponentes: Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones
@@ -131,17 +118,12 @@ public class HistorialVentasFrame extends JInternalFrame {
     private List<Venta> ventasDelRango = new ArrayList<>();
     private Map<Integer, List<VentaPago>> pagosDelRango = new HashMap<>();
 
-    /**
-     * Construye la pantalla y carga las ventas del período por defecto (último mes).
-     *
-     * @param usuarioActual usuario logueado; define qué acciones puede hacer y se pasa a los services
-     */
+    /** Arma la pantalla (partes, lugar, botones y ventana) y carga las ventas del último mes. */
     public HistorialVentasFrame(Usuario usuarioActual) {
         this.usuarioActual = usuarioActual;
         this.usuarioService = new UsuarioService();
         this.ventaService = new VentaService();
 
-        // Se arma en pasos: componentes, distribución, eventos y ventana; al final se cargan los datos.
         construirPantalla();
         ubicarComponentes();
         conectarEventos();
@@ -150,7 +132,10 @@ public class HistorialVentasFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Conecta los botones y habilita Anular y Ver Ticket solo cuando hay una venta seleccionada. */
+    /**
+     * Conecta los botones. Al escribir en el buscador se filtra lo ya traído (espera 200 ms después
+     * de la última tecla, sin ir a la base).
+     */
     private void conectarEventos() {
         btnBuscar.addActionListener(e -> buscarVentas());
         btnLimpiar.addActionListener(e -> limpiarFiltros());
@@ -176,9 +161,8 @@ public class HistorialVentasFrame extends JInternalFrame {
     }
 
     /**
-     * Muestra el ticket (comprobante en texto) de la venta seleccionada en una vista previa.
-     * El texto lo arma VentaService leyendo la venta, sus ítems y sus pagos de la
-     * base; esta pantalla solo lo muestra. Si falla la lectura, informa el error.
+     * "Ver Ticket": muestra el ticket de la venta elegida. El texto lo arma VentaService; esta
+     * pantalla solo lo muestra. Si falla, avisa.
      */
     private void verTicketSeleccionado() {
         int row = tblVentas.getSelectedRow();
@@ -202,9 +186,8 @@ public class HistorialVentasFrame extends JInternalFrame {
     }
 
     /**
-     * Abre el diálogo de detalle y devolución de la venta seleccionada (requiere el
-     * permiso DEVOLVER_VENTAS). Al cerrarse el diálogo recarga la lista, porque
-     * una devolución cambia el total de la venta.
+     * "Ver Detalle / Devolver": abre el detalle de la venta elegida. Al cerrarlo recarga la lista
+     * (una devolución cambia el total).
      */
     private void verDetalleSeleccionado() {
         if (!usuarioService.tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS)) {
@@ -231,15 +214,14 @@ public class HistorialVentasFrame extends JInternalFrame {
         buscarVentas();
     }
 
-    /** Carga las ventas del rango de fechas que muestran los selectores de fecha, sin filtro de texto previo. */
+    /** Carga las ventas de las fechas elegidas. */
     private void cargarDatos() {
         buscarVentas(); // carga acotada por el rango de fechas por defecto
     }
 
     /**
-     * Texto de la columna "Pago": la forma de pago si es una sola; "Mixto" si la venta se pagó
-     * con más de una (por ejemplo efectivo y transferencia), igual que en Historial de Compras;
-     * "-" si no hay pagos. El detalle de cada forma está en el ticket.
+     * El texto de la columna "Pago": la forma si hay una sola ("Efectivo"), "Mixto" si hubo varias,
+     * "-" si no hay pagos.
      */
     static String formaPagoParaMostrar(List<VentaPago> pagos) {
         if (pagos == null || pagos.isEmpty()) return "-";
@@ -250,7 +232,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         return formas.size() > 1 ? FormaPago.etiqueta(FormaPago.MIXTO) : FormaPago.etiqueta(formas.iterator().next());
     }
 
-    /** La venta mostrada con ese id, o null si ya no está en la tabla. */
+    /** La venta de la tabla con ese id, o null si ya no está. */
     private Venta ventaConId(Integer id) {
         for (Venta venta : ventasMostradas) {
             if (venta != null && id.equals(venta.getId())) return venta;
@@ -258,17 +240,16 @@ public class HistorialVentasFrame extends JInternalFrame {
         return null;
     }
 
-    /**
-     * Vuelca las ventas en la tabla. Los pagos llegan ya leídos (una consulta por lote, en
-     * segundo plano) para mostrar la forma de pago principal.
-     */
-    /** Aplica el texto de búsqueda sobre lo ya traído por fecha, sin tocar la base (búsqueda instantánea). */
+    /** Aplica el texto del buscador sobre lo ya traído, sin ir a la base. */
     private void filtrarEnMemoria() {
         String busqueda = txtBusquedaGeneral.getText().trim().toLowerCase();
         mostrarEnTabla(filtrar(ventasDelRango, pagosDelRango, busqueda), pagosDelRango);
     }
 
-    /** Vuelca en la tabla las ventas, con sus pagos. */
+    /**
+     * Pone las ventas en la tabla, con su forma de pago. Si falta un dato, un valor por defecto:
+     * sin fecha → "Sin Fecha"; sin usuario → "Desconocido"; sin cliente → "Consumidor Final".
+     */
     private void mostrarEnTabla(List<Venta> ventas,
                              Map<Integer, List<VentaPago>> pagosPorVenta) {
         ventasMostradas = ventas;
@@ -311,22 +292,20 @@ public class HistorialVentasFrame extends JInternalFrame {
     }
 
     /**
-     * Consulta las ventas del rango de fechas (en SQL) y luego filtra en memoria por
-     * el texto de búsqueda general (número, cliente, total, estado, forma de pago o usuario).
-     * El texto no distingue mayúsculas de minúsculas. Si el usuario no tiene permiso de
-     * historial, el service rechaza la consulta y se muestra el aviso correspondiente.
-     *
-     * La consulta, el filtrado y la lectura de pagos corren en segundo plano
-     * (com.kiosco.ui.soporte.TareaEnSegundoPlano): con un año de ventas la ventana sigue
-     * respondiendo. Los filtros se leen antes, en la pantalla.
+     * Botón "Buscar".
+     * 1) Lee las fechas y el texto en la pantalla.
+     * 2) En otro hilo (TareaEnSegundoPlano), así la ventana no se traba con un año de ventas: pide
+     *    las ventas de esas fechas a la base y sus pagos (el texto busca también por forma de pago).
+     * 3) Filtra por el texto y muestra.
+     * Sin permiso, el service no deja y se avisa.
      */
     private void buscarVentas() {
-        // El rango de fechas se acota en SQL (no se trae todo a memoria); el texto se filtra después.
+        // 1) Las fechas se piden a la base; el texto se filtra después.
         LocalDate desde = Theme.spinnerDate(spnDesde);
         LocalDate hasta = Theme.spinnerDate(spnHasta);
         TareaEnSegundoPlano.ejecutar(this, "el historial de ventas",
             () -> {
-                // Primero los pagos de todas las ventas del rango: el texto también busca por forma de pago.
+                // 2) Las ventas y sus pagos.
                 List<Venta> delRango = ventaService.findByFecha(desde, hasta, usuarioActual);
                 Map<Integer, List<VentaPago>> pagos;
                 try {
@@ -346,9 +325,9 @@ public class HistorialVentasFrame extends JInternalFrame {
     }
 
     /**
-     * Filtra por texto (sin distinguir mayúsculas) en lo que se ve en la tabla: número, cliente,
-     * total, estado, forma de pago (incluido "Mixto") y usuario. No busca por el id interno, que no
-     * se muestra: con él, escribir "5" traía ventas sin relación aparente.
+     * Filtra por texto (sin mayúsculas) en lo que se ve: número, cliente, total, estado, forma de
+     * pago (también "Mixto") y usuario. Ejemplo: "fiado" → las ventas con algún pago fiado.
+     * No busca por el id interno (no se ve, y "5" traería ventas sin relación aparente).
      */
     static List<Venta> filtrar(List<Venta> todas, Map<Integer, List<VentaPago>> pagos, String busquedaLower) {
         if (busquedaLower.isEmpty()) return todas;
@@ -367,7 +346,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         return filtradas;
     }
 
-    /** Borra el texto de búsqueda, restablece el rango (último mes) y recarga. */
+    /** Borra el texto, vuelve al último mes y recarga. */
     private void limpiarFiltros() {
         txtBusquedaGeneral.setText("");
         spnDesde.setValue(Date.from(LocalDate.now().minusMonths(1).atStartOfDay(ZoneId.systemDefault()).toInstant()));
@@ -377,17 +356,18 @@ public class HistorialVentasFrame extends JInternalFrame {
     }
 
     /**
-     * Anula la venta seleccionada (requiere el permiso VENTAS_ANULAR).
-     *
-     * Pasos: 1) verificar permiso y selección, 2) rechazar si ya está anulada,
-     * 3) pedir el motivo, 4) pedir confirmación, 5) llamar a VentaService.anularVenta,
-     * que también deja la anulación en la auditoría (en la misma transacción), y 6) recargar
-     * la lista.
-     * El service es quien aplica las reglas de fondo: repone el stock, revierte el dinero
-     * (caja o deuda del cliente) y solo permite anular ventas de un turno de caja abierto
-     * y sin ítems devueltos. Si alguna regla falla, se muestra el motivo y la venta queda igual.
+     * Botón "Anular".
+     * Ejemplo: motivo "se equivocó de producto" → "Se anuló: salen $1.000 de la caja y Ana debe $2.000 menos."
+     * 1) Permiso VENTAS_ANULAR y una venta elegida.
+     * 2) Si ya está anulada, avisa.
+     * 3) Pide el motivo (si cancela, no hace nada).
+     * 4) Pide confirmación.
+     * 5) VentaService.anularVenta: vuelve el stock y la plata, y deja Logs.
+     * 6) Recarga y muestra qué pasó con la plata.
+     * El service solo deja anular ventas del turno abierto y sin devoluciones; si no, muestra el motivo.
      */
     private void anularSeleccionada() {
+        // 1) Permiso y venta elegida.
         if (!usuarioService.tienePermiso(usuarioActual, Permisos.VENTAS_ANULAR)) {
             Avisos.advertencia(this, "No tiene permiso para anular ventas.");
             return;
@@ -403,24 +383,26 @@ public class HistorialVentasFrame extends JInternalFrame {
         Integer ventaId = (Integer) modelVentas.getValueAt(modelRow, 0);
         String estado = (String) modelVentas.getValueAt(modelRow, 5);
 
+        // 2) ¿Ya anulada?
         if (EstadoVenta.etiqueta(EstadoVenta.ANULADA).equals(estado)) { // la tabla muestra la etiqueta
             Avisos.advertencia(this, "La venta ya está anulada.");
             return;
         }
 
+        // 3) El motivo.
         String motivo = JOptionPane.showInputDialog(this, "Motivo de anulación:", "Anular venta", JOptionPane.QUESTION_MESSAGE);
         if (motivo == null) {
             return;
         }
 
         int option = JOptionPane.showConfirmDialog(this, "¿Confirmar anulación de la venta #" + ventaId + "?", "Confirmar", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        // 4) ¿Seguro?
         if (option != JOptionPane.YES_OPTION) {
             return;
         }
 
         try {
-            // anularVenta deja la constancia en la auditoría (la regla vive en el service).
-            // El resumen dice qué pasó con la plata (qué sale de la caja, qué baja de la deuda).
+            // 5) Anular (el service deja Logs). El resumen dice qué sale de la caja y qué baja de la deuda.
             String resumen = ventaService.anularVenta(ventaId, usuarioActual, motivo);
             buscarVentas();
             Avisos.exito(this, resumen);

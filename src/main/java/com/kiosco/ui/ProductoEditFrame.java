@@ -39,51 +39,39 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 /**
- * Formulario completo para crear o editar un producto. Es un diálogo modal: mientras está abierto no
- * se puede usar el resto de la aplicación. Si recibe un producto lo edita; si recibe null
- * arranca vacío para dar de alta uno nuevo.
+ * La ficha completa de un producto, para crearlo o editarlo.
+ * Ejemplo: "Nuevo Producto" → código 7791234567893, Helado palito frutilla, categoría Helados,
+ * venta $1.500, costo $1.000, stock 24, mínimo 10 → Guardar.
+ * Campos: código de barras, nombre, categoría, proveedor, precios, stock actual y mínimo,
+ * vencimiento (opcional) y "Activo". Los "+" al lado de categoría y proveedor crean uno sin salir.
+ * Al guardar:
+ * 1) La pantalla revisa lo obligatorio y que el nombre no se repita.
+ * 2) Arma el producto con lo escrito.
+ * 3) ProductoService.save revisa el permiso y las reglas, y guarda todo junto (producto,
+ *    movimiento de stock y Logs).
+ * Si algo falla, avisa y la ficha queda abierta. Se cierra con la X. Avisa a la pantalla que la
+ * abrió con ProductoEditCallback.
  *
- * Campos: código de barras, nombre, categoría, proveedor, precio de venta, precio de costo, stock
- * actual y mínimo, vencimiento (opcional) y estado activo. Los botones "+" junto a categoría y
- * proveedor permiten crear una al vuelo sin salir del formulario.
- *
- * Flujo al guardar: 1) la pantalla valida lo obligatorio y que el nombre no esté repetido, 2) arma el
- * Producto con los datos del formulario, 3) lo entrega a ProductoService.save, que exige
- * el permiso PRODUCTOS_GESTION, vuelve a validar, guarda en una transacción (EntityManager de
- * JPA: o se graba todo o no se graba nada) y deja registrado el movimiento de stock y la auditoría.
- * Si algo falla se informa en un mensaje y el formulario queda abierto para corregir.
- *
- * Colabora con CategoriaService y ProveedorService (listas de los combos y alta
- * rápida). Avisa a la pantalla que lo abrió mediante ProductoEditCallback. No tiene botón
- * "Cancelar": se cierra con la X de la ventana. Atajos: Alt + la letra subrayada de cada etiqueta
- * y de los botones.
- *
- * Mapa del archivo, en el orden en que aparece:
- * - ProductoEditFrame: Arma el formulario y lo centra respecto de la ventana madre.
+ * Mapa del archivo:
+ * - ProductoEditFrame: Arma la ficha centrada.
  * LÓGICA (lo que hace la pantalla):
- * - agregarFila: Agrega en la fila indicada la etiqueta (columna 0) y su campo (columna 1).
- * - conectarEventos: Conecta los botones y la casilla "Controla Vencimiento": solo tildada se
- *   habilita el campo de fecha.
- * - cargarDatos: Carga los combos y, si se está editando, vuelca los datos del producto en los
- *   campos.
- * - confirmaVentaAPerdida: Si el precio de venta es menor que el de costo, pregunta antes de
- *   guardar.
- * - preciosMayoresACero: Marca en rojo el precio de venta o de costo que valga 0 o menos (el
- *   service exige los dos mayores a cero) y avisa.
- * - guardarProducto: Botón Guardar: marca en rojo lo que falta, arma el producto y lo guarda con
- *   ProductoService.
- * - enteroOCero: Convierte el texto de un campo de stock a entero.
- * - armarProductoDelFormulario: Construye el Producto a guardar con lo escrito en el formulario.
- * - limpiarCampos: Deja el formulario con los mismos valores iniciales de un alta (incluido Activo
- *   tildado).
- * - refrescarCombos: Vuelve a leer categorías y proveedores desde la base y recarga los dos
- *   combos.
- * - seleccionarOAgregar: Deja seleccionada la categoría o proveedor que ya tiene el producto.
- * - setCallback: Registra quién será avisado cuando se guarde el producto.
- * - crearCategoria: Abre el diálogo de categoría, la guarda con CategoriaService.save y recarga
- *   los combos para que aparezca.
- * - crearProveedor: Igual que la categoría, pero con el diálogo de proveedor y
- *   ProveedorService.save, que exige el permiso PROVEEDORES_GESTION.
+ * - agregarFila: Agrega una fila: la etiqueta a la izquierda y su campo a la derecha.
+ * - conectarEventos: Conecta los botones.
+ * - cargarDatos: Carga las listas y, si se edita, pone los datos del producto.
+ * - confirmaVentaAPerdida: Si el precio de venta es menor que el costo, pregunta "¿Guardar igual?"
+ *   (se perdería plata en cada unidad).
+ * - preciosMayoresACero: Marca en rojo el precio de venta o de costo que sea 0 o menos, y avisa.
+ * - guardarProducto: Botón "Guardar".
+ * - enteroOCero: Pasa un campo de stock a número.
+ * - armarProductoDelFormulario: Arma el producto con lo escrito.
+ * - limpiarCampos: Deja la ficha como para un producto nuevo (con "Activo" tildado).
+ * - refrescarCombos: Vuelve a leer categorías y proveedores y recarga las listas (al abrir y
+ *   después de crear uno con "+").
+ * - seleccionarOAgregar: Elige en la lista la categoría o el proveedor del producto.
+ * - setCallback: Quién se entera cuando se guarda (normalmente, la pantalla Productos).
+ * - crearCategoria: Botón "+" de categoría: abre CategoriaDialog, la guarda (pide
+ *   CATEGORIAS_GESTION) y recarga las listas.
+ * - crearProveedor: Botón "+" de proveedor: igual, con ProveedorDialog (pide PROVEEDORES_GESTION).
  * DISEÑO (cómo se ve):
  * - construirPantalla: Crea los campos y botones, con sus atajos de teclado (mnemónicos) y nombres
  *   para lectores de pantalla.
@@ -128,14 +116,7 @@ public class ProductoEditFrame extends JDialog {
     private JButton btnNuevaCategoria;
     private JButton btnNuevoProveedor;
     
-    /**
-     * Arma el formulario y lo centra respecto de la ventana madre.
-     *
-     * @param parent ventana sobre la que se centra y de la que depende el diálogo modal
-     * @param producto producto a editar, o null para crear uno nuevo (cambia el título y
-     * los valores iniciales de los campos)
-     * @param usuario usuario logueado, usado para permisos y auditoría al guardar
-     */
+    /** Arma la ficha centrada. producto = el que se edita, o null para uno nuevo. */
     public ProductoEditFrame(Window parent, Producto producto, Usuario usuario) {
         super(parent, producto == null ? "Nuevo Producto" : "Editar Producto", ModalityType.APPLICATION_MODAL);
         this.producto = producto;
@@ -157,7 +138,7 @@ public class ProductoEditFrame extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Agrega en la fila indicada la etiqueta (columna 0) y su campo (columna 1). */
+    /** Agrega una fila: la etiqueta a la izquierda y su campo a la derecha. */
     private static void agregarFila(JPanel form, GridBagConstraints ubicacion, int fila, JComponent etiqueta, JComponent campo) {
         ubicacion.gridx = 0; ubicacion.gridy = fila;
         form.add(etiqueta, ubicacion);
@@ -166,9 +147,8 @@ public class ProductoEditFrame extends JDialog {
     }
     
     /**
-     * Conecta los botones y la casilla "Controla Vencimiento": solo tildada se habilita el campo de
-     * fecha. El campo arranca deshabilitado y cargarDatos lo habilita si el producto ya controlaba
-     * vencimiento.
+     * Conecta los botones. La fecha de vencimiento se puede escribir solo si "Controla Vencimiento"
+     * está tildado.
      */
     private void conectarEventos() {
         btnGuardar.addActionListener(this::guardarProducto);
@@ -181,10 +161,8 @@ public class ProductoEditFrame extends JDialog {
     }
     
     /**
-     * Carga los combos y, si se está editando, vuelca los datos del producto en los campos.
-     *
-     * Si el producto no tiene precio de costo se muestra "0.00". Para un alta se proponen valores
-     * iniciales: stock 0, mínimo 5 y precios en 0.00.
+     * Carga las listas y, si se edita, pone los datos del producto.
+     * Para uno nuevo: stock 0, mínimo 5 y precios vacíos (así, si no se completan, se marcan en rojo).
      */
     private void cargarDatos() {
         refrescarCombos();
@@ -216,23 +194,8 @@ public class ProductoEditFrame extends JDialog {
     }
     
     /**
-     * Valida, arma y guarda el producto.
-     *
-     * - 1) Obligatorios en pantalla: nombre, precio de venta y código de barras.
-     * - 2) Nombre repetido: consulta al service excluyendo al propio producto cuando se edita (si no,
-     *   siempre chocaría consigo mismo).
-     * - 3) Armado y guardado con armarProductoDelFormulario y ProductoService.save.
-     * - 4) Si salió bien: avisa al callback, muestra confirmación y cierra el diálogo.
-     * Errores: los datos inválidos (IllegalArgumentException) se muestran como advertencia de
-     * validación; la falta de permiso con el aviso de permisos; cualquier otra falla (por ejemplo, la
-     * base de datos) como error de la operación. En todos los casos el formulario queda abierto.
-     */
-    /**
-     * Si el precio de venta es menor que el de costo, pregunta antes de guardar. No se prohíbe
-     * (puede ser una liquidación a propósito), pero casi siempre es un error de tipeo y vender
-     * así es perder plata en cada unidad. Es un aviso de la pantalla, no una regla del service.
-     *
-     * @return true si se puede seguir guardando
+     * Si el precio de venta es menor que el costo, pregunta "¿Guardar igual?" (se perdería plata en
+     * cada unidad). Ejemplo: venta $900, costo $1.000 → pregunta. Devuelve true si se puede guardar.
      */
     private boolean confirmaVentaAPerdida(Producto producto) {
         if (producto.getPrecioCompra() == null || producto.getPrecioVenta() == null
@@ -248,11 +211,8 @@ public class ProductoEditFrame extends JDialog {
     }
 
     /**
-     * Marca en rojo el precio de venta o de costo que valga 0 o menos (el service exige los dos
-     * mayores a cero) y avisa. Un texto que no es número lo deja pasar: ese error lo informa
-     * el armado del producto con su propio mensaje.
-     *
-     * @return true si los dos son mayores a cero
+     * Marca en rojo el precio de venta o de costo que sea 0 o menos, y avisa. (Si no es un número, lo
+     * avisa después el armado del producto.)
      */
     private boolean preciosMayoresACero() {
         boolean ok = true;
@@ -272,25 +232,24 @@ public class ProductoEditFrame extends JDialog {
         return ok;
     }
 
-    /** Botón Guardar: marca en rojo lo que falta, arma el producto y lo guarda con ProductoService. */
+    /**
+     * Botón "Guardar".
+     * Ejemplo: sin código de barras → el campo en rojo (en esta pantalla es obligatorio: en Ventas se
+     * vende con lector, y sin código habría que buscarlo a mano cada vez).
+     * 1) Obligatorios vacíos en rojo: código, nombre, categoría y los dos precios (y que no sean 0).
+     * 2) Que el nombre no se repita (sin contarse a sí mismo al editar).
+     * 3) Arma el producto; si venta < costo, pregunta.
+     * 4) ProductoService.save.
+     * 5) Bien: avisa a quien la abrió, muestra "guardado" y cierra.
+     * Dato mal cargado → aviso; sin permiso → aviso de permiso; falla de base → error. La ficha queda abierta.
+     */
     private void guardarProducto(ActionEvent e) {
-        // Todos los obligatorios vacíos en rojo de una vez (el detalle de cada regla lo da el service).
+        // 1) Obligatorios en rojo, todos de una vez.
         if (!Formularios.completos(this, txtCodigoBarras, txtNombre, cmbCategoria, txtPrecioVenta, txtPrecioCompra)) return;
         // Un precio en 0 tampoco sirve: se marca en rojo igual que uno vacío.
         if (!preciosMayoresACero()) return;
         try {
-            // ── Obligatorios ────────────────────────────────────────────────
-            //
-            // NOMBRE, PRECIO DE VENTA, CATEGORÍA y PRECIO DE COSTO los exige ProductoService (este
-            // último mayor a cero), así que valen también para el alta rápida.
-            //
-            // CÓDIGO DE BARRAS es obligatorio por una REGLA DEL NEGOCIO de esta pantalla: el POS
-            // vende con lector, y un producto sin código obliga al cajero a buscarlo a mano en
-            // cada venta. No debe quitarse "para emparejar con el Service".
-            //
-            // Proveedor y Stock actual/mínimo son opcionales: a veces se compra en el súper, y el
-            // stock arranca en 0. armarProductoDelFormulario() tolera los vacíos (código → null,
-            // costo → ZERO, que el service rechaza con su mensaje).
+            // Proveedor y stock son opcionales (a veces se compra en el súper; el stock arranca en 0).
             if (txtNombre.getText().trim().isEmpty()) {
                 throw new IllegalArgumentException("El nombre es obligatorio.");
             }
@@ -303,7 +262,7 @@ public class ProductoEditFrame extends JDialog {
                   + "vender con el lector y hay que buscarlo a mano en cada venta.");
             }
 
-            // Validar Nombre Repetido
+            // 2) ¿Nombre repetido?
             String nombre = txtNombre.getText().trim();
             Integer idExcluir = (producto != null) ? producto.getId() : null;
             if (productoService.existeNombre(nombre, idExcluir)) {
@@ -332,9 +291,7 @@ public class ProductoEditFrame extends JDialog {
     }
     
     /**
-     * Convierte el texto de un campo de stock a entero. Vacío vale 0; si tiene texto debe ser un entero,
-     * y si no, Integer.parseInt lanza NumberFormatException, que quien llama traduce a
-     * un mensaje para el usuario.
+     * Pasa un campo de stock a número. Vacío → 0; "abc" → error (quien llama muestra el mensaje).
      */
     private int enteroOCero(String texto) {
         String recortado = texto == null ? "" : texto.trim();
@@ -342,20 +299,12 @@ public class ProductoEditFrame extends JDialog {
     }
 
     /**
-     * Construye el Producto a guardar con lo escrito en el formulario.
-     *
-     * Si se está editando, modifica el mismo objeto recibido (conserva su id, de modo que el guardado
-     * actualiza en vez de insertar); si no, crea uno nuevo. Reglas:
-     * - Los precios aceptan coma o punto decimal y se guardan como BigDecimal, el tipo
-     *   exacto para dinero (con double aparecerían errores de redondeo). El costo vacío vale
-     *   cero.
-     * - El stock debe ser entero y no negativo; el mínimo vacío vale 0.
-     * - La fecha de vencimiento solo se toma si está tildado "Controla Vencimiento" y tiene
-     *   texto, en formato dd/MM/yyyy; en otro caso queda en null.
-     * - El producto siempre se marca como que controla stock.
-     *
-     * @throws IllegalArgumentException si algún precio, el stock o la fecha no son válidos, con el
-     * mensaje que se le muestra al usuario
+     * Arma el producto con lo escrito. Al editar cambia el mismo objeto (conserva su id); si no, uno nuevo.
+     * - Precios con coma o punto, como BigDecimal (exacto para la plata). Costo vacío → 0.
+     * - Stock entero y no negativo; vacío → 0.
+     * - Vencimiento solo si "Controla Vencimiento" está tildado (dd/MM/yyyy; 31/02 se rechaza).
+     * - Siempre controla stock.
+     * Si un dato está mal, lanza un error con el mensaje para mostrar.
      */
     private Producto armarProductoDelFormulario() {
         Producto aGuardar = (producto != null) ? producto : new Producto();
@@ -365,7 +314,7 @@ public class ProductoEditFrame extends JDialog {
         aGuardar.setCategoria((Categoria) cmbCategoria.getSelectedItem());
         aGuardar.setProveedor((Proveedor) cmbProveedor.getSelectedItem());
         
-        // Parseos seguros
+        // Precios.
         try {
             aGuardar.setPrecioVenta(Formato.parsearImporte(txtPrecioVenta.getText()));
         } catch (Exception e) { throw new IllegalArgumentException("Precio inválido"); }
@@ -391,8 +340,7 @@ public class ProductoEditFrame extends JDialog {
         // Fecha
         aGuardar.setControlaVencimiento(chkControlaVencimiento.isSelected());
         if (chkControlaVencimiento.isSelected() && !txtFechaVencimiento.getText().trim().isEmpty()) {
-            // Fechas.leerFecha rechaza un día que no existe (31/02) en vez de corregirlo sin avisar,
-            // y acepta "1/3/2027" igual que el resto del sistema (diagnóstico R2-13).
+            // Fechas.leerFecha rechaza un día que no existe (31/02) y acepta "1/3/2027".
             aGuardar.setFechaVencimiento(Fechas.leerFecha(txtFechaVencimiento.getText()));
         } else {
             aGuardar.setFechaVencimiento(null);
@@ -404,7 +352,7 @@ public class ProductoEditFrame extends JDialog {
         return aGuardar;
     }
     
-    /** Deja el formulario con los mismos valores iniciales de un alta (incluido Activo tildado). */
+    /** Deja la ficha como para un producto nuevo (con "Activo" tildado). */
     private void limpiarCampos() {
         txtCodigoBarras.setText("");
         txtNombre.setText("");
@@ -417,16 +365,14 @@ public class ProductoEditFrame extends JDialog {
         if (cmbProveedor.getItemCount() > 0) cmbProveedor.setSelectedIndex(0);
         chkControlaVencimiento.setSelected(false);
         txtFechaVencimiento.setEnabled(false);
-        // "Limpiar" también restablece Activo al valor con el que arranca el formulario (tildado):
-        // si no, tras editar un producto inactivo el próximo alta nacería inactiva sin pedirlo.
+        // También "Activo": si no, después de editar uno inactivo, el siguiente nacería inactivo.
         chkActivo.setSelected(true);
     }
     
     // Auxiliares
     /**
-     * Vuelve a leer categorías y proveedores desde la base y recarga los dos combos. El primer ítem de
-     * cada combo es null (sin categoría / sin proveedor), porque ambos datos son opcionales.
-     * Se llama al abrir y después de crear una categoría o proveedor con los botones "+".
+     * Vuelve a leer categorías y proveedores y recarga las listas (al abrir y después de crear uno con
+     * "+"). La primera opción es vacía; la categoría igual es obligatoria al guardar.
      */
     public void refrescarCombos() {
         try {
@@ -441,9 +387,8 @@ public class ProductoEditFrame extends JDialog {
     }
     
     /**
-     * Deja seleccionada la categoría o proveedor que ya tiene el producto. El combo ofrece solo
-     * los activos; si el del producto fue desactivado, se lo agrega para este producto, así
-     * guardar la ficha no se lo cambia sin que nadie lo vea. Las entidades se comparan por id.
+     * Elige en la lista la categoría o el proveedor del producto. Si estaba desactivado (no aparece
+     * en la lista), se agrega solo para este producto, así guardar no se lo cambia sin que se vea.
      */
     private static <T> void seleccionarOAgregar(JComboBox<T> combo, T actual) {
         if (actual == null) return;
@@ -455,15 +400,13 @@ public class ProductoEditFrame extends JDialog {
         combo.setSelectedItem(actual);
     }
     
-    /** Registra quién será avisado cuando se guarde el producto. */
+    /** Quién se entera cuando se guarda (normalmente, la pantalla Productos). */
     public void setCallback(ProductoEditCallback callback) { this.callback = callback; }
     
     // Botones "+"
     /**
-     * Abre el diálogo de categoría, la guarda con CategoriaService.save y recarga los combos
-     * para que aparezca. Ese guardado exige el permiso CATEGORIAS_GESTION (distinto del de
-     * productos) y deja auditoría; si el usuario no lo tiene, se informa el error. Al guardar avisa al callback
-     * (alCrearCategoria) para que la pantalla de productos actualice su filtro de categorías.
+     * Botón "+" de categoría: abre CategoriaDialog, la guarda (pide CATEGORIAS_GESTION) y recarga las
+     * listas. Avisa a quien abrió la ficha (alCrearCategoria).
      */
     private void crearCategoria(ActionEvent e) {
         CategoriaDialog dialog = new CategoriaDialog(this, "Nueva Categoría", null);
@@ -479,8 +422,7 @@ public class ProductoEditFrame extends JDialog {
         }
     }
     /**
-     * Igual que la categoría, pero con el diálogo de proveedor y ProveedorService.save, que exige
-     * el permiso PROVEEDORES_GESTION. Al guardar avisa al callback (alCrearProveedor).
+     * Botón "+" de proveedor: igual, con ProveedorDialog (pide PROVEEDORES_GESTION). Avisa con alCrearProveedor.
      */
     private void crearProveedor(ActionEvent e) {
         ProveedorDialog dialog = new ProveedorDialog(this, "Nuevo Proveedor", null);
@@ -590,8 +532,8 @@ public class ProductoEditFrame extends JDialog {
     }
     
     /**
-     * Canal de aviso hacia la pantalla que abrió el formulario, para que se refresque.
-     * El que implementa decide qué hacer en cada caso (normalmente, recargar su tabla o sus combos).
+     * Para avisarle a la pantalla que abrió la ficha qué pasó, así se refresca.
+     * Ejemplo: Productos recarga su tabla en alGuardarProducto.
      */
     public interface ProductoEditCallback {
         /** Se llama después de guardar el producto con éxito. */
