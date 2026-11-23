@@ -26,4 +26,14 @@ public final class EstadoVenta {
         if (ANULADA.equalsIgnoreCase(estado)) return "Anulada";
         return estado != null ? estado : "-";
     }
+
+    /**
+     * Igual, pero con el total de la venta: una venta vigente que quedó en $0 es porque se
+     * devolvió todo (una venta no se puede cobrar en $0), y se muestra "Devuelta".
+     * Ejemplo: ("ACTIVA", 0) → "Devuelta"; ("ACTIVA", 1500) → "Vigente"; ("ANULADA", 0) → "Anulada".
+     */
+    public static String etiqueta(String estado, java.math.BigDecimal total) {
+        if (ACTIVA.equalsIgnoreCase(estado) && total != null && total.signum() == 0) return "Devuelta";
+        return etiqueta(estado);
+    }
 }

@@ -261,7 +261,7 @@ public class DetalleVentaDialog extends JDialog {
         JPanel datos = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         datos.setOpaque(false);
         datos.add(new JLabel("<html>" + dato("Cliente", cliente) + "&nbsp;&nbsp;&nbsp;<b>Estado:</b></html>"));
-        datos.add(Theme.badge(EstadoVenta.etiqueta(venta.getEstadoVenta())));
+        datos.add(Theme.badge(EstadoVenta.etiqueta(venta.getEstadoVenta(), venta.getTotalVenta())));
         pHeader.add(datos, BorderLayout.WEST);
         btnDevolver = new JButton("Devolver ítem seleccionado");
         Theme.primary(btnDevolver); // la acción de esta ventana, oscura como "Ver Ticket" o COBRAR

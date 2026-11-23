@@ -12,5 +12,9 @@ public class EstadoVentaTest {
         assertEquals("Vigente", EstadoVenta.etiqueta(EstadoVenta.ACTIVA));
         assertEquals("Anulada", EstadoVenta.etiqueta(EstadoVenta.ANULADA));
         assertEquals("-", EstadoVenta.etiqueta(null));
+        // Vigente en $0: se devolvió todo.
+        assertEquals("Devuelta", EstadoVenta.etiqueta(EstadoVenta.ACTIVA, java.math.BigDecimal.ZERO));
+        assertEquals("Vigente", EstadoVenta.etiqueta(EstadoVenta.ACTIVA, new java.math.BigDecimal("1500")));
+        assertEquals("Anulada", EstadoVenta.etiqueta(EstadoVenta.ANULADA, java.math.BigDecimal.ZERO));
     }
 }

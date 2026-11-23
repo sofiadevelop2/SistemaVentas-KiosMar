@@ -284,7 +284,7 @@ public class HistorialVentasFrame extends JInternalFrame {
                 fechaStr,
                 clienteStr,
                 totalStr,
-                EstadoVenta.etiqueta(venta.getEstadoVenta()), // "Vigente" / "Anulada"
+                EstadoVenta.etiqueta(venta.getEstadoVenta(), venta.getTotalVenta()), // "Vigente" / "Anulada" / "Devuelta"
                 formaPagoParaMostrar(pagosPorVenta.get(venta.getId())),
                 usuarioStr
             });
@@ -337,7 +337,7 @@ public class HistorialVentasFrame extends JInternalFrame {
             if ((venta.getNumeroVenta() != null && venta.getNumeroVenta().toLowerCase().contains(busquedaLower)) ||
                 (venta.getClienteNombre() != null && venta.getClienteNombre().toLowerCase().contains(busquedaLower)) ||
                 (venta.getTotalVenta() != null && Formato.moneda(venta.getTotalVenta()).contains(busquedaLower)) ||
-                EstadoVenta.etiqueta(venta.getEstadoVenta()).toLowerCase().contains(busquedaLower) ||
+                EstadoVenta.etiqueta(venta.getEstadoVenta(), venta.getTotalVenta()).toLowerCase().contains(busquedaLower) ||
                 pago.contains(busquedaLower) ||
                 (venta.getUsuario() != null && venta.getUsuario().getNombreCompleto().toLowerCase().contains(busquedaLower))) {
                 filtradas.add(venta);

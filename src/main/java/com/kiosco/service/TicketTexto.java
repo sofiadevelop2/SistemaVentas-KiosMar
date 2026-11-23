@@ -15,7 +15,7 @@ import java.time.format.DateTimeFormatter;
  *
  * Es texto con letra de ancho fijo: las columnas se alinean con espacios.
  * Orden: 1) datos del negocio, 2) datos de la venta, 3) productos, 4) descuento y total,
- * 5) pagos y vuelto, 6) pie.
+ * 5) pagos y vuelto, 6) pie y la leyenda "NO VALIDO COMO FACTURA" (no es un ticket fiscal).
  *
  * Está en service porque qué total y qué vuelto se muestran es una regla del negocio.
  * La pantalla solo lo muestra (TicketPreviewDialog) y la impresora solo lo imprime
@@ -86,6 +86,8 @@ public final class TicketTexto {
         // 6) Pie
         agregarSiTieneTexto(ticket, "", configuracion.getString("ticket_pie", ""));
         agregarLinea(ticket, centrar("Gracias por su compra!"));
+        // Este ticket no sale de un controlador fiscal: en Argentina tiene que decirlo.
+        agregarLinea(ticket, centrar("NO VALIDO COMO FACTURA"));
 
         return ticket.toString();
     }
@@ -150,11 +152,11 @@ public final class TicketTexto {
     }
 
     /**
-     * El importe con símbolo y 2 decimales; null cuenta como cero.
-     * Ejemplo: ("$", 4500) → "$4.500,00" en una PC configurada en español.
+     * El importe con símbolo y 2 decimales, como se escribe en Argentina; null cuenta como cero.
+     * Ejemplo: ("$", 4500) → "$4.500,00" (igual en cualquier PC).
      */
     private static String importe(String moneda, BigDecimal valor) {
-        return moneda + String.format("%,.2f", ceroSiFalta(valor));
+        return moneda + com.kiosco.util.Formato.numero(ceroSiFalta(valor));
     }
 
     /** Corta el texto si es más largo. Ejemplo: cortar("Alfajor triple", 7) → "Alfajor". */

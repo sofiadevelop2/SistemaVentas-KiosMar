@@ -36,8 +36,14 @@ public class TicketTextoTest {
     @Test
     public void dosUnidades_muestraElPrecioUnitario() {
         String ticket = TicketTexto.armar(ventaDe(2), null);
-        // Mismo formato que usa el ticket, para no depender del idioma de la PC.
-        assertTrue(ticket, ticket.contains("2 x $" + String.format("%,.2f", new BigDecimal("500.00"))));
+        // Formato argentino, sin depender del idioma de la PC.
+        assertTrue(ticket, ticket.contains("2 x $500,00"));
+    }
+
+    @Test
+    public void ticket_diceQueNoEsFactura() {
+        String ticket = TicketTexto.armar(ventaDe(1), null);
+        assertTrue(ticket, ticket.contains("NO VALIDO COMO FACTURA"));
     }
 
     @Test
