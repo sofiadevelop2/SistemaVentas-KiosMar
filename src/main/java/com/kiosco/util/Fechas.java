@@ -7,29 +7,32 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 
 /**
- * Lee las fechas que se tipean en los filtros, como se escriben en Argentina: día, mes y año,
- * con uno o dos dígitos (1/10/2026 o 01/10/2026) y con barra o guion. Antes
- * los filtros exigían 01/10/2026 y rechazaban (o, en Cuentas Corrientes, ignoraban
- * sin avisar) la forma habitual.
- *
- * La validación es estricta: una fecha que no existe, como 31/02/2026, no se acepta.
+ * Lee las fechas que se escriben en los filtros, como en Argentina: día/mes/año.
+ * Ejemplos que acepta: 1/10/2026, 01/10/2026, 1-10-2026. Con hora: 1/10/2026 8:30.
+ * Una fecha que no existe, como 31/02/2026, se rechaza con un mensaje que trae un ejemplo.
  */
 public final class Fechas {
 
     private Fechas() {}
 
-    // "uuuu" (año) y no "yyyy" (año de la era): con ResolverStyle.STRICT, "yyyy" exige la era.
+    /**
+     * Los moldes de fecha ("d/M/uuuu") y de fecha con hora ("d/M/uuuu H:mm").
+     * STRICT = estricto, rechaza fechas que no existen. Se usa "uuuu" (año) porque con STRICT
+     * "yyyy" pediría además la era (antes o después de Cristo).
+     */
     private static final DateTimeFormatter FECHA =
         DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter FECHA_HORA =
         DateTimeFormatter.ofPattern("d/M/uuuu H:mm").withResolverStyle(ResolverStyle.STRICT);
 
-    /** Ejemplo para los mensajes de error. */
+    /** Ejemplos que se muestran en los mensajes de error. */
     public static final String EJEMPLO_FECHA = "1/10/2026";
     public static final String EJEMPLO_FECHA_HORA = "1/10/2026 8:30";
 
     /**
-     * @throws IllegalArgumentException si el texto no es una fecha válida (el mensaje trae un ejemplo)
+     * Convierte el texto en una fecha.
+     * Ejemplo: leerFecha("1/10/2026") → 1 de octubre de 2026.
+     * Si no es una fecha válida: error "Fecha inválida... Escribila como 1/10/2026".
      */
     public static LocalDate leerFecha(String texto) {
         try {
@@ -41,7 +44,9 @@ public final class Fechas {
     }
 
     /**
-     * @throws IllegalArgumentException si el texto no es una fecha y hora válida (el mensaje trae un ejemplo)
+     * Convierte el texto en fecha y hora.
+     * Ejemplo: leerFechaHora("1/10/2026 8:30") → 1 de octubre de 2026 a las 8:30.
+     * Si no es válida: error con el ejemplo "1/10/2026 8:30".
      */
     public static LocalDateTime leerFechaHora(String texto) {
         try {
@@ -52,7 +57,10 @@ public final class Fechas {
         }
     }
 
-    /** Recorta espacios, junta los repetidos y acepta guion como separador de la fecha. */
+    /**
+     * Limpia el texto antes de leerlo: saca espacios de más y cambia "-" por "/".
+     * Ejemplo: " 1-10-2026 " → "1/10/2026".
+     */
     private static String normalizar(String texto) {
         return texto.trim().replaceAll("\\s+", " ").replace('-', '/');
     }

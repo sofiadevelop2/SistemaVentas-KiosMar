@@ -5,32 +5,31 @@ import java.text.Normalizer;
 import java.util.Set;
 
 /**
- * Reglas para las contraseñas NUEVAS (alta de usuario y cambio de la propia).
+ * Las reglas para una contraseña nueva (al crear un usuario o al cambiar la propia).
+ * Ejemplos: "kiosco123" → rechazada (muy común); "mi perro se llama toto" → aceptada.
  *
- * - Mínimo 8 caracteres. El largo es lo que más pesa contra un ataque de fuerza bruta.
- * - Máximo 72 bytes (UTF-8): BCrypt ignora en silencio todo lo que pasa de 72 bytes, así que
- *   permitir más daría la falsa impresión de que una frase larga entera cuenta. Con 72 caben
- *   frases largas, que son fáciles de recordar. BCrypt es el algoritmo de hash con
- *   sal pensado para guardar contraseñas.
- * - No puede ser el nombre de usuario ni una de las contraseñas más comunes (lista corta,
- *   incluye las que se le ocurrirían a alguien de un kiosco), ni un mismo carácter repetido.
+ * Reglas:
+ * - Al menos 8 caracteres: el largo es lo que más protege.
+ * - Hasta 72 bytes: BCrypt (la forma de guardar contraseñas) no tiene en cuenta lo que pasa de ahí.
+ * - No puede ser igual al usuario, ni una muy común (la lista COMUNES), ni un solo carácter
+ *   repetido ("aaaaaaaa").
  *
- * Deliberadamente NO exige mezclar mayúsculas, números y símbolos: obliga a escribir
- * "Kiosco2026!" en un papel pegado al monitor. Las contraseñas ya existentes no se
- * validan con estas reglas: siguen funcionando hasta que su dueño las cambie.
- *
- * Las reglas se comprueban en UsuarioService (al crear un usuario y al cambiar la propia
- * contraseña), que es la que cuenta, y también en UsuarioDialog para avisar antes de enviar el formulario.
- * Esta clase no guarda ni cifra nada: sólo acepta o rechaza el texto.
+ * A propósito NO pide mayúsculas, números y símbolos: eso hace que la gente la anote en un
+ * papel pegado al monitor. Las contraseñas viejas siguen andando hasta que se cambien.
+ * La revisan UsuarioService (la que vale) y UsuarioDialog (para avisar antes). No guarda nada.
  */
 public final class PasswordPolicy {
 
-    /** Cantidad mínima de caracteres (se cuentan letras, no bytes). */
+    /** Mínimo de caracteres: 8 (se cuentan letras, no bytes). */
     public static final int MINIMO = 8;
-    /** Tope en bytes UTF-8: es lo máximo que BCrypt tiene en cuenta (una letra con tilde ocupa 2 bytes). */
+    /**
+     * Máximo: 72 bytes, lo que BCrypt tiene en cuenta. Una letra común ocupa 1 byte; una con tilde o la ñ, 2.
+     */
     public static final int MAXIMO_BYTES = 72;
 
-    // Contraseñas demasiado típicas, en minúscula y sin tildes (se compara contra el texto normalizado).
+    /**
+     * Contraseñas demasiado fáciles, en minúscula y sin tildes. Ejemplos: "12345678", "kiosco123", "boca1234".
+     */
     private static final Set<String> COMUNES = Set.of(
         "12345678", "123456789", "1234567890", "87654321", "11111111", "00000000", "12341234",
         "password", "password1", "password123", "contrasena", "contrasena1", "contrasena123",
@@ -41,35 +40,41 @@ public final class PasswordPolicy {
     private PasswordPolicy() {}
 
     /**
-     * Valida una contraseña nueva contra las reglas de la clase.
-     *
-     * @param password la contraseña propuesta (en texto plano)
-     * @param username usuario al que se le asigna, para rechazar "igual al usuario"; puede ser null
-     * @throws IllegalArgumentException con el motivo, listo para mostrar. Se rechaza si está vacía,
-     * tiene menos de MINIMO caracteres, pasa de MAXIMO_BYTES bytes, es igual
-     * al usuario o a una contraseña común, o repite un único carácter
+     * Revisa una contraseña nueva. Si no cumple, lanza un error con el motivo, listo para mostrar.
+     * Ejemplo: validar("rocio", "rocio") → "La contraseña debe tener al menos 8 caracteres."
+     * 1) Obligatoria.
+     * 2) Al menos 8 caracteres.
+     * 3) No más de 72 bytes.
+     * 4) Se compara sin mayúsculas ni tildes ("Contraseña" = "contrasena"): no igual al usuario.
+     * 5) No una común, ni un solo carácter repetido.
      */
     public static void validar(String password, String username) {
+        // 1) Obligatoria.
         if (password == null || password.isEmpty())
             throw new IllegalArgumentException("La contraseña es obligatoria.");
+        // 2) Mínimo 8.
         if (password.codePointCount(0, password.length()) < MINIMO)
             throw new IllegalArgumentException("La contraseña debe tener al menos " + MINIMO + " caracteres.");
+        // 3) Máximo 72 bytes.
         if (password.getBytes(StandardCharsets.UTF_8).length > MAXIMO_BYTES)
             throw new IllegalArgumentException(
                 "La contraseña es demasiado larga (máximo " + MAXIMO_BYTES
                 + " bytes: una letra común ocupa 1 y las tildes o la ñ ocupan 2).");
 
-        // Para comparar con el usuario y la lista de comunes se ignoran mayúsculas, tildes y
-        // espacios de los extremos: "Contraseña" y "contrasena" se consideran la misma.
+        // 4) Sin mayúsculas ni tildes, y distinta del usuario.
         String normal = normalizar(password);
         if (username != null && !username.isBlank() && normal.equals(normalizar(username)))
             throw new IllegalArgumentException("La contraseña no puede ser igual al nombre de usuario.");
+        // 5) Ni común ni repetida.
         if (COMUNES.contains(normal) || password.chars().distinct().count() == 1)
             throw new IllegalArgumentException(
                 "Esa contraseña es demasiado fácil de adivinar. Elegí otra (una frase larga funciona bien).");
     }
 
-    /** Pasa a minúscula, quita espacios de los extremos y elimina las tildes (descompone con NFD y descarta las marcas). */
+    /**
+     * La deja en minúscula, sin espacios a los costados y sin tildes, para comparar.
+     * Ejemplo: " Contraseña " → "contrasena".
+     */
     private static String normalizar(String texto) {
         return Normalizer.normalize(texto.trim(), Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase();
     }

@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 332: util: comentarios simples con ejemplos y pasos numerados (solo comentarios).
 - 331: infra y session: comentarios simples con ejemplos y pasos numerados (solo comentarios).
 - 330: constants con comentarios simples y ejemplos; se sacan las constantes que el sistema nunca guarda (RETIRO, PAGO_PROVEEDOR, COMPRA del fiado, DEBITO, TARJETA, CONTADO, OTRO). 409 tests.
 - 329: Logs: se sacan las 6 acciones viejas que ya no se usaban (INSERT, UPDATE, DELETE, APERTURA_CAJA_NOTAS, AJUSTE_STOCK, ELIMINAR_CC); AccionAuditoria queda con un solo constructor y comentarios simples con ejemplos. 409 tests.

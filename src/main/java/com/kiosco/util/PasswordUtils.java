@@ -4,29 +4,29 @@ import java.security.SecureRandom;
 import org.mindrot.jbcrypt.BCrypt;
 
 /**
- * Utilidades para el manejo seguro de contraseñas usando BCrypt (algoritmo de hash
- * lento y con sal, pensado para guardar contraseñas).
+ * Guarda y revisa contraseñas de forma segura, con BCrypt.
+ * Ejemplo: hashear("mi perro toto") → "$2a$12$Xy..." (eso es lo que se guarda en la base).
  *
- * Un hash es una huella de la contraseña que no se puede volver a convertir en el texto
- * original: en la base de datos nunca se guarda la contraseña, sólo su hash. Para
- * comprobar un ingreso se calcula el hash de lo tipeado y se lo compara con el guardado.
+ * En la base nunca se guarda la contraseña, sino su hash: una "huella" de la que no se puede
+ * volver al texto original. Para revisar un ingreso, se calcula la huella de lo tipeado y se
+ * compara con la guardada.
+ * La sal es un dato al azar que se mezcla antes, para que dos personas con la misma
+ * contraseña no tengan la misma huella. BCrypt la guarda dentro de la propia huella.
  *
- * La sal (salt) es un dato aleatorio que se mezcla con la contraseña antes de calcular el
- * hash, para que dos usuarios con la misma contraseña no tengan el mismo hash. BCrypt
- * genera la sal y la guarda dentro del propio hash resultante, por lo que no hace falta
- * almacenarla por separado.
- *
- * Colaboran con esta clase UsuarioService (login y cambio de contraseña),
- * com.kiosco.herramientas.SetupAdminInicial y com.kiosco.herramientas.ResetPasswordEmergencia.
+ * Mapa del archivo:
+ * - hashear: contraseña → huella. verificar: ¿esta contraseña corresponde a esta huella?
+ * - necesitaRehash: ¿la huella es vieja (más débil) y conviene rehacerla?
+ * - gastarTiempoDeVerificacion: para que un usuario inexistente tarde lo mismo.
+ * - generarTemporal: una contraseña provisoria al azar.
+ * Lo usan UsuarioService, SetupAdminInicial y ResetPasswordEmergencia.
  */
 public final class PasswordUtils {
 
     /**
-     * Costo de BCrypt (2^COSTO rondas). Con 12, calcular un hash es unas 4 veces más lento
-     * que con el valor por defecto (10): imperceptible para quien inicia sesión (~0,3 s) pero
-     * encarece lo mismo un ataque de fuerza bruta contra un hash robado.
-     * Los hashes con costo menor siguen validando y se recalculan solos en el próximo
-     * ingreso correcto (ver necesitaRehash).
+     * Qué tan lento es calcular la huella: 12 (BCrypt repite 2^12 veces).
+     * Al entrar casi no se nota (unos 0,3 segundos), pero a alguien que robe una huella y pruebe
+     * millones de contraseñas le cuesta muchísimo más. Las huellas viejas con un número menor se
+     * rehacen solas al próximo ingreso correcto.
      */
     public static final int COSTO = 12;
 
@@ -35,33 +35,27 @@ public final class PasswordUtils {
     }
 
     /**
-     * Hash de una contraseña que nadie tiene, para gastar el mismo tiempo cuando el usuario no existe.
-     * Está en una clase interna para que se calcule recién la primera vez que se necesita
-     * (calcular un hash de costo 12 tarda unos décimos de segundo) y no al cargar la clase.
+     * Una huella falsa, de una contraseña que nadie tiene (señuelo = algo para despistar).
+     * Se calcula recién la primera vez que se usa, porque tarda unos décimos de segundo.
      */
     private static final class Senuelo {
         static final String HASH = BCrypt.hashpw("senuelo-sin-dueno", BCrypt.gensalt(COSTO));
     }
 
     /**
-     * Verifica contra un hash señuelo y descarta el resultado. Se llama cuando el usuario no
-     * existe (o está inactivo) para que la respuesta tarde lo mismo que con un usuario real:
-     * si no, la diferencia de tiempo delata qué nombres de usuario existen.
-     *
-     * @param passwordPlano lo que tipeó la persona; si es null no se hace nada
+     * Se usa cuando el usuario no existe: hace la misma cuenta contra la huella falsa y descarta
+     * el resultado. Así la respuesta tarda lo mismo que con un usuario real.
+     * ¿Por qué? Si tardara menos, alguien podría adivinar qué usuarios existen midiendo el tiempo.
      */
     public static void gastarTiempoDeVerificacion(String passwordPlano) {
         if (passwordPlano != null) BCrypt.checkpw(passwordPlano, Senuelo.HASH);
     }
 
     /**
-     * Indica si el hash es BCrypt de un costo menor al vigente (COSTO) y por lo tanto
-     * hay que recalcularlo en el próximo ingreso correcto, que es cuando se conoce la
-     * contraseña en texto plano.
-     *
-     * El costo está escrito en el propio hash: un hash BCrypt tiene la forma
-     * $2a$12$..., y los caracteres 4 y 5 son el costo. Devuelve false si el texto no
-     * es BCrypt, es demasiado corto o el costo no es un número.
+     * ¿La huella se hizo con un COSTO menor al actual? Entonces conviene rehacerla al próximo
+     * ingreso correcto (es el único momento en que se tiene la contraseña).
+     * Ejemplo: "$2a$10$..." → true (10 es menor que 12); "$2a$12$..." → false.
+     * El costo está escrito en la huella: son los caracteres 4 y 5. Si no es BCrypt → false.
      */
     public static boolean necesitaRehash(String hash) {
         if (!esHashBCrypt(hash) || hash.length() < 7 || hash.charAt(3) != '$') return false;
@@ -73,13 +67,10 @@ public final class PasswordUtils {
     }
 
     /**
-     * Genera un hash BCrypt a partir de una contraseña en texto plano.
-     * Cada llamada produce un resultado distinto, porque la sal es aleatoria; por eso el
-     * resultado se compara siempre con verificar y nunca con equals.
-     *
-     * @param passwordPlano La contraseña en texto plano
-     * @return El hash BCrypt de la contraseña (con la sal y el costo incluidos)
-     * @throws IllegalArgumentException si la contraseña es null o vacía
+     * Convierte una contraseña en su huella BCrypt (con la sal y el costo adentro).
+     * Ejemplo: hashear("mi perro toto") → "$2a$12$...".
+     * Cada vez da una huella distinta (la sal es al azar), por eso se compara con verificar y
+     * nunca con equals. Vacía o null → error.
      */
     public static String hashear(String passwordPlano) {
         if (passwordPlano == null || passwordPlano.isEmpty()) {
@@ -89,12 +80,9 @@ public final class PasswordUtils {
     }
 
     /**
-     * Verifica si una contraseña en texto plano coincide con un hash guardado.
-     * Toma la sal y el costo del propio hash guardado, vuelve a calcular y compara.
-     *
-     * @param passwordPlano La contraseña en texto plano ingresada por el usuario
-     * @param hashGuardado El hash BCrypt almacenado en la base de datos
-     * @return true si coinciden; false si no coinciden o si alguno de los dos es null
+     * ¿La contraseña tipeada corresponde a la huella guardada?
+     * Ejemplo: verificar("mi perro toto", huellaDeRocio) → true; verificar("otra", huellaDeRocio) → false.
+     * Toma la sal y el costo de la huella, vuelve a calcular y compara. Si falta alguno → false.
      */
     public static boolean verificar(String passwordPlano, String hashGuardado) {
         if (passwordPlano == null || hashGuardado == null) return false;
@@ -102,30 +90,17 @@ public final class PasswordUtils {
     }
 
     /**
-     * Verifica si un hash está en formato BCrypt (comienza con $2).
-     * Sirve para distinguir un hash válido de un valor guardado en otro formato, que no se
-     * puede verificar con BCrypt.
-     *
-     * @param hash El hash a verificar
-     * @return true si empieza con $2; false si es null o tiene otro formato
+     * ¿Es una huella BCrypt? Lo son las que empiezan con "$2". Ejemplo: "$2a$12$..." → true; null → false.
      */
     public static boolean esHashBCrypt(String hash) {
         return hash != null && hash.startsWith("$2");
     }
 
     /**
-     * Contraseña temporal de 8 caracteres, con SecureRandom (no java.util.Random,
-     * que es predecible: conocida o adivinada su semilla, se reproduce la secuencia
-     * entera — inaceptable para algo que es literalmente una credencial de acceso).
-     *
-     * El alfabeto excluye O/0, I/1/L y similares porque esta contraseña se dicta o
-     * se escribe en un papel: la confusión visual genera llamados al soporte, no
-     * seguridad. Se compensa con 8 caracteres en vez de 6.
-     *
-     * Se centraliza acá porque la usan UsuarioService, com.kiosco.herramientas.SetupAdminInicial y
-     * com.kiosco.herramientas.ResetPasswordEmergencia (ver database/schema.sql: el admin nace con un hash
-     * inválido a propósito). Las dos herramientas de línea de comandos la dejan marcada como
-     * obligatoria de cambiar en el próximo ingreso.
+     * Una contraseña provisoria de 8 caracteres al azar. Ejemplo: "K7XM3PQA".
+     * Usa SecureRandom (azar seguro), no Random, que se puede predecir.
+     * No usa letras que se confunden (O y 0, I, 1 y L), porque se dicta o se anota en un papel.
+     * Al usarla, la persona tiene que cambiarla en el próximo ingreso.
      */
     public static String generarTemporal() {
         String chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";

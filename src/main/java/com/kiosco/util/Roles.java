@@ -1,18 +1,16 @@
 package com.kiosco.util;
 
 /**
- * Constantes de roles del sistema. Coinciden con la tabla roles de la base de datos.
- * Conviene usarlas en lugar de textos escritos a mano para evitar errores de tipeo.
- *
- * Un rol agrupa permisos (qué puede hacer quien lo tiene); cada usuario tiene un solo rol.
- * Esta clase sólo da nombres; quién puede qué lo resuelve GestorDePermisos con las
- * tablas de la base.
+ * Los nombres de los roles, iguales a los de la tabla roles de la base.
+ * Ejemplo: Roles.ADMINISTRADOR en vez de escribir "ADMINISTRADOR" a mano (evita errores de tipeo).
+ * Un rol junta permisos; cada usuario tiene uno. Qué puede hacer cada rol lo decide
+ * GestorDePermisos con la base; acá solo están los nombres.
  */
 public final class Roles {
 
-    /** Rol de administración (gestión de usuarios y tareas de control). */
+    /** El dueño o encargado: maneja usuarios y controla todo. */
     public static final String ADMINISTRADOR = "ADMINISTRADOR";
-    /** Rol de operación diaria: vender y atender el mostrador. */
+    /** El que atiende el mostrador y vende. */
     public static final String VENDEDOR      = "VENDEDOR";
 
     private Roles() {
@@ -20,14 +18,10 @@ public final class Roles {
     }
 
     /**
-     * Verifica si el nombre de rol corresponde a administrador.
-     *
-     * La comparación es EXACTA (sin distinguir mayúsculas) y no por "contiene ADMIN": un
-     * rol llamado "ADMINISTRATIVO", con permisos de vendedor, no debe tratarse como
-     * administrador (por ejemplo, para poder vender sin stock).
-     *
-     * @param nombreRol nombre del rol del usuario; se ignoran espacios en los extremos
-     * @return true sólo si es exactamente ADMINISTRADOR; false si es otro rol o null
+     * ¿Este rol es el de administrador?
+     * Ejemplos: "administrador" → true; "ADMINISTRATIVO" → false; null → false.
+     * Se compara el nombre exacto (sin importar mayúsculas), no "contiene ADMIN": si no, un rol
+     * "ADMINISTRATIVO" con permisos de vendedor pasaría por administrador.
      */
     public static boolean esAdministrador(String nombreRol) {
         return nombreRol != null && nombreRol.trim().equalsIgnoreCase(ADMINISTRADOR);

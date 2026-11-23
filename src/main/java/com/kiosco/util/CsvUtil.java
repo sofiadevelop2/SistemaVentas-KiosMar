@@ -7,75 +7,76 @@ import java.nio.file.Path;
 import java.util.regex.Pattern;
 
 /**
- * Armado y escritura de archivos CSV (valores separados por comas, legibles en Excel).
- * Punto único para las tres exportaciones (Reportes, Exportación / Backup y Reporte de
- * Stock), de modo que todas escapan igual:
+ * Arma archivos CSV (tablas en texto, separadas por comas) que se abren con Excel.
+ * Ejemplo: fila("Coca 500", 1500) → "Coca 500,1500" y un salto de línea.
+ * Lo usan las tres exportaciones: Reportes, Exportación / Backup y Reporte de Stock.
  *
- * - Inyección de fórmulas: Excel ejecuta una celda que empieza con
- *   = + - @ (o tabulación) al abrir el archivo; por ejemplo, un cliente o
- *   producto llamado =HYPERLINK(...). Esas celdas se prefijan con
- *   ' para que se lean como texto.
- * - Codificación: UTF-8 con BOM (marca de orden de bytes), que Excel
- *   necesita para mostrar bien las tildes al abrir el archivo con doble clic.
- * - Escapado: comillas, separadores, saltos de línea y valores null se
- *   tratan de forma consistente.
+ * Mapa del archivo:
+ * - celda: un valor listo para el CSV (seguro y con comillas si hace falta).
+ * - fila: una línea entera.
+ * - escribir: guarda el archivo para que Excel muestre bien las tildes.
  *
- * Los números negativos legítimos (-1500.00, -1.234,56) y los teléfonos
- * internacionales (+54 376 4123456) NO se prefijan, para que Excel los siga leyendo
- * como número o como teléfono.
+ * Cuidados que tiene:
+ * - Fórmulas: si una celda empieza con = + - @, Excel la ejecuta como fórmula al abrir.
+ *   Ejemplo: un cliente llamado "=HYPERLINK(...)". A esas se les pone ' adelante y quedan
+ *   como texto.
+ * - Pero no se toca un negativo ("-1500,00") ni un teléfono ("+54 376 4123456").
+ * - Tildes: el archivo se guarda en UTF-8 con una marca al principio (BOM) que Excel necesita.
  */
 public final class CsvUtil {
 
-    /** Separador de columnas. Un solo lugar para cambiarlo (p. ej. a ';' para Excel en español, que usa la coma como decimal). */
+    /**
+     * El separador de columnas (la coma). Si hiciera falta ";" para Excel en español, se cambia solo acá.
+     */
     public static final char SEPARADOR = ',';
 
-    /** Los tres bytes iniciales que identifican al archivo como UTF-8 para Excel. */
+    /** La marca de 3 bytes al principio del archivo que le dice a Excel "esto es UTF-8". */
     private static final byte[] BOM_UTF8 = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
 
     /**
-     * Número con signo menos, con o sin separador de miles y decimales: -5, -1500.00, -1.234,56.
-     * Sirve para distinguir un importe negativo legítimo de un texto que empieza con "-".
+     * Reconoce un número negativo de verdad. Ejemplos: -5, -1500.00, -1.234,56.
+     * Sirve para no confundirlo con un texto peligroso que empieza con "-".
      */
     private static final Pattern NUMERO_NEGATIVO =
         Pattern.compile("^-(\\d+|\\d{1,3}([.,]\\d{3})+)([.,]\\d+)?$");
 
     /**
-     * Teléfono internacional: "+" seguido de dígitos, espacios, paréntesis y puntos ("+54 376 4123456",
-     * "+54 (376) 412-3456" no entra por el guion). Excel no lo interpreta como fórmula, así que se
-     * deja sin el apóstrofe. El guion queda afuera a propósito: "+54-376-412" sí lo calcula como resta.
+     * Reconoce un teléfono con "+". Ejemplo: "+54 376 4123456".
+     * Con guiones ("+54-376-412") no entra, porque Excel sí lo calcularía como una resta.
      */
     private static final Pattern TELEFONO_INTERNACIONAL = Pattern.compile("^\\+\\d[\\d\\s().]*$");
 
     private CsvUtil() {}
 
     /**
-     * Una celda lista para insertar en una línea: sin fórmulas ejecutables, sin
-     * saltos de línea y entre comillas si hace falta. null es celda vacía.
-     *
-     * Pasos: 1) convierte el valor a texto y cambia los saltos de línea por espacios (una celda
-     * no debe partir la fila); 2) si empieza con = @ o tabulación, con + sin ser un
-     * teléfono internacional, o con - sin ser un número, le antepone '; 3) si contiene coma, punto y coma o comillas, la
-     * encierra entre comillas y duplica las comillas internas, que es la forma de escaparlas en CSV.
+     * Prepara un valor para una celda del CSV.
+     * Ejemplo: celda("=SUMA(A1)") → "'=SUMA(A1)"; celda("Coca, 500") → "\"Coca, 500\"".
+     * 1) null → celda vacía. Los saltos de línea pasan a espacios (no deben partir la fila).
+     * 2) Si empieza con = + - @ o tabulación (y no es teléfono ni negativo), le pone ' adelante.
+     * 3) Si tiene coma, punto y coma o comillas, la encierra entre comillas y duplica las de adentro.
      */
     public static String celda(Object valor) {
+        // 1) Vacío y sin saltos de línea.
         if (valor == null) return "";
         String texto = String.valueOf(valor).replace("\r", " ").replace("\n", " ");
         if (texto.isEmpty()) return "";
 
+        // 2) ¿Empieza como fórmula?
         char primero = texto.charAt(0);
         boolean peligrosa = primero == '=' || (primero == '+' && !TELEFONO_INTERNACIONAL.matcher(texto.trim()).matches())
             || primero == '@' || primero == '\t'
             || (primero == '-' && !NUMERO_NEGATIVO.matcher(texto.trim()).matches());
         if (peligrosa) texto = "'" + texto;
 
+        // 3) ¿Necesita comillas?
         boolean comillas = texto.indexOf(SEPARADOR) >= 0 || texto.indexOf(';') >= 0 || texto.indexOf('"') >= 0;
         texto = texto.replace("\"", "\"\"");
         return comillas ? "\"" + texto + "\"" : texto;
     }
 
     /**
-     * Una línea completa (con salto de línea final) a partir de sus valores, separados por
-     * SEPARADOR; cada valor pasa por celda(Object).
+     * Una línea entera del CSV, con sus valores separados por comas y el salto de línea al final.
+     * Ejemplo: fila("Coca", 2, 1500) → "Coca,2,1500\n". Cada valor pasa por celda.
      */
     public static String fila(Object... valores) {
         StringBuilder sb = new StringBuilder();
@@ -87,10 +88,9 @@ public final class CsvUtil {
     }
 
     /**
-     * Escribe el contenido en UTF-8 con BOM (para que Excel respete las tildes). Reemplaza el
-     * archivo si ya existía.
-     *
-     * @throws IOException si no se puede escribir en el destino (carpeta inexistente, sin permisos, disco lleno)
+     * Guarda el texto en el archivo, con la marca BOM adelante para que Excel muestre bien las
+     * tildes. Si el archivo ya existía, lo reemplaza.
+     * Si no se puede escribir (carpeta que no existe, sin permiso, disco lleno), lanza un error.
      */
     public static void escribir(Path destino, String contenido) throws IOException {
         byte[] cuerpo = contenido.getBytes(StandardCharsets.UTF_8);
