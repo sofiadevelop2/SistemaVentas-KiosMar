@@ -18,9 +18,9 @@ import java.time.LocalDateTime;
  * - El usuario se carga EAGER (junto con la auditoría, en la misma consulta) porque
  *   la UI (interfaz de usuario) muestra su nombre. Con LAZY (carga recién al pedirlo)
  *   fallaría si la sesión ya está cerrada.
- * - 'accion' es VARCHAR(50) y no un ENUM, para admitir INSERT/UPDATE/DELETE y también
- *   acciones largas de los services (CC_PAGO, UPDATE_LIMITE_CC,
- *   EXPORTAR_REPORTE_STOCK_CSV, ...) sin tocar la estructura de la base.
+ * - 'accion' es VARCHAR(50) y no un ENUM de la base: guarda el nombre de la acción
+ *   (ABRIR_CAJA, CC_PAGO, EXPORTAR_REPORTE_STOCK_CSV, ...) y agregar una acción nueva no
+ *   obliga a cambiar la estructura de la base.
  * - 'fecha_accion' la estampa la base de datos (DEFAULT CURRENT_TIMESTAMP), por eso
  *   no es insertable ni actualizable desde JPA.
  * - La columna 'mensaje' de la tabla no se mapea porque el dominio no la usa.

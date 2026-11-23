@@ -1,18 +1,18 @@
 package com.kiosco.constants;
 
 /**
- * Las acciones que quedan en la auditoría, cada una con la frase que se muestra en Logs
- * ("Ana Pérez abrió la caja").
+ * Todas las acciones que quedan en Logs. Cada acción trae su frase.
+ * Ejemplo: ABRIR_CAJA trae "abrió la caja", y en Logs se lee "Ana Pérez abrió la caja".
  *
- * Código y frase viven juntos: una acción nueva es una línea acá, sin tocar los services
- * ni la pantalla de Logs, y el compilador no deja escribir un código que no exista
- * (principio Abierto/Cerrado).
+ * Cómo funciona:
+ * - El constructor guarda la frase de cada acción cuando arranca el programa.
+ * - En la base se guarda el nombre de la acción (por ejemplo "ABRIR_CAJA").
+ * - fraseDe recibe ese nombre, lo busca en la lista con values() y name(), y devuelve su frase.
  *
- * En la base se guarda name(), el mismo texto de siempre: los registros viejos se
- * siguen leyendo.
+ * Para agregar una acción nueva alcanza con agregar una línea en la lista. Y el compilador no
+ * deja usar una acción que no esté acá.
  */
 public enum AccionAuditoria {
-
     // Caja
     ABRIR_CAJA("abrió la caja"),
     CERRAR_CAJA("cerró la caja"),
@@ -84,48 +84,52 @@ public enum AccionAuditoria {
     EXPORTAR_REPORTE_STOCK_CSV("exportó el reporte de stock a CSV"),
     EXPORTAR_REPORTE_STOCK_TXT("exportó el reporte de stock a texto"),
     EXPORTAR_REPORTE_CSV("exportó un reporte a CSV"),
-    IMPRIMIR_REPORTE("imprimió un reporte"),
+    IMPRIMIR_REPORTE("imprimió un reporte");
 
-    // Solo en registros de versiones anteriores del sistema: ya no se escriben, pero las
-    // filas viejas de la base tienen que seguir leyéndose bien en Logs.
-    APERTURA_CAJA_NOTAS("dejó una nota en la apertura de caja"),
-    AJUSTE_STOCK("ajustó el stock"),
-    ELIMINAR_CC("eliminó la cuenta corriente"),
-    INSERT("dio de alta un registro", true),
-    UPDATE("modificó un registro", true),
-    DELETE("dio de baja un registro", true);
-
+    /** La frase de la acción. Ejemplo: "abrió la caja". */
     private final String frase;
-    // Las acciones genéricas de versiones viejas no dicen sobre qué actuaron: se nombra la tabla.
-    private final boolean nombraLaTabla;
 
+    /** Guarda la frase de cada acción. Ejemplo: ABRIR_CAJA("abrió la caja") guarda "abrió la caja". */
     AccionAuditoria(String frase) {
-        this(frase, false);
-    }
-
-    AccionAuditoria(String frase, boolean nombraLaTabla) {
         this.frase = frase;
-        this.nombraLaTabla = nombraLaTabla;
     }
 
-    /** Lo que hizo el usuario, para completar "Ana Pérez ...". */
-    public String frase(String tabla) {
-        return nombraLaTabla ? frase + enTabla(tabla) : frase;
+    /** Devuelve la frase. Ejemplo: ABRIR_CAJA.frase() → "abrió la caja". */
+    public String frase() {
+        return frase;
     }
 
     /**
-     * La frase de un código leído de la base. Si el código no es una acción conocida (por
-     * ejemplo, uno escrito a mano), se muestra legible: "AJUSTE_RARO" queda "ajuste raro".
+     * Recibe el nombre guardado en la base y devuelve la frase. Lo usa la pantalla de Logs.
+     * Ejemplo: fraseDe("ABRIR_CAJA", "caja_turnos") → "abrió la caja".
+     * 1) Limpia el nombre: sin espacios y en mayúsculas.
+     * 2) Si está vacío, devuelve "hizo una acción sin identificar".
+     * 3) Lo busca en la lista y devuelve su frase.
+     * 4) Si no está en la lista (alguien lo escribió a mano en la base), lo muestra legible
+     *    con la tabla al final. Ejemplo: "AJUSTE_RARO" en productos → "ajuste raro en productos".
      */
     public static String fraseDe(String codigo, String tabla) {
+        // 1) Limpiar: "  abrir_caja " queda "ABRIR_CAJA".
         String limpio = codigo == null ? "" : codigo.trim().toUpperCase();
-        if (limpio.isEmpty()) return "hizo una acción sin identificar" + enTabla(tabla);
+
+        // 2) Vacío.
+        if (limpio.isEmpty())
+            return "hizo una acción sin identificar" + enTabla(tabla);
+
+        // 3) Buscarlo: values() es la lista de acciones y name() el nombre de cada una.
         for (AccionAuditoria accion : values()) {
-            if (accion.name().equals(limpio)) return accion.frase(tabla);
+            if (accion.name().equals(limpio))
+                return accion.frase();
         }
+
+        // 4) No está en la lista: legible y con la tabla.
         return limpio.toLowerCase().replace("_", " ") + enTabla(tabla);
     }
 
+    /**
+     * El pedacito que se pega al final cuando la acción es desconocida.
+     * Ejemplo: con "productos" → " en productos". Sin tabla → nada.
+     */
     private static String enTabla(String tabla) {
         return (tabla == null || tabla.isBlank()) ? "" : " en " + tabla;
     }

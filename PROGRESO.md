@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 329: Logs: se sacan las 6 acciones viejas que ya no se usaban (INSERT, UPDATE, DELETE, APERTURA_CAJA_NOTAS, AJUSTE_STOCK, ELIMINAR_CC); AccionAuditoria queda con un solo constructor y comentarios simples con ejemplos. 409 tests.
 - 328: pantallas de ABM (Usuarios, Clientes, Proveedores, Categorías, Productos) como AperturaCajaDialog: pasos numerados en constructor, buscar, nuevo, editar y botones propios; comentario de Reset Pass / Ver Historial puesto en su método. Solo comentarios.
 - 327: pantallas de Caja con pasos numerados enlazados al código (ControlCajaPanel, CierreCajaDialog, MovimientoManualDialog, HistorialCajaFrame, DetalleTurnoDialog). Solo comentarios.
 - 326: mapa del archivo (LÓGICA y DISEÑO) en las 38 pantallas de ui que faltaban, y una línea de comentario en los 115 métodos que no tenían (casi todos los que completan el molde ListadoAbm). Solo comentarios.

@@ -249,7 +249,7 @@ base para la demo en vivo de `docs/GUION-DEMO.md`.
 
 ## Pruebas
 
-`mvn test` corre 410 tests en 66 clases contra una base H2 en memoria
+`mvn test` corre 409 tests en 66 clases contra una base H2 en memoria
 (activada con `-Dkiosco.env=test`, ver `src/test/resources/db-test.properties`),
 sin tocar MySQL:
 

@@ -14,12 +14,6 @@ public class AccionAuditoriaTest {
     }
 
     @Test
-    public void accionGenericaVieja_nombraLaTabla() {
-        assertEquals("modificó un registro en ventas", AccionAuditoria.fraseDe("UPDATE", "ventas"));
-        assertEquals("modificó un registro", AccionAuditoria.fraseDe("UPDATE", ""));
-    }
-
-    @Test
     public void accionDesconocida_seMuestraLegible() {
         assertEquals("ajuste raro en productos", AccionAuditoria.fraseDe("AJUSTE_RARO", "productos"));
         assertEquals("hizo una acción sin identificar", AccionAuditoria.fraseDe(null, null));
@@ -28,7 +22,7 @@ public class AccionAuditoriaTest {
     @Test
     public void todaAccion_tieneFrase() {
         for (AccionAuditoria accion : AccionAuditoria.values()) {
-            assertFalse(accion.name() + " sin frase", accion.frase(null).isBlank());
+            assertFalse(accion.name() + " sin frase", accion.frase().isBlank());
         }
     }
 }

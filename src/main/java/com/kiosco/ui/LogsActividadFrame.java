@@ -82,8 +82,7 @@ import javax.swing.table.TableRowSorter;
  *   recarga.
  * - alCambiarFiltroDeAccion: Evento del combo de acción: recarga con el nuevo filtro.
  * - alCambiarFiltroDeUsuario: Evento del combo de usuario: recarga con el nuevo filtro.
- * - accionAmigable: Traduce los códigos genéricos INSERT/UPDATE/DELETE a Alta/Modificación/Baja
- *   para mostrarlos en el combo y en la columna Acción; cualquier otra acción se muestra tal cual.
+ * - accionAmigable: El nombre de la acción como se muestra en el combo y en la columna Acción.
  * - descripcionLegible: Arma una frase legible de lo ocurrido (por ejemplo, "Juan editó al
  *   cliente"), a partir del usuario y del código de la acción.
  * DISEÑO (cómo se ve):
@@ -279,20 +278,16 @@ public class LogsActividadFrame extends JInternalFrame {
     }
     
     /**
-     * Traduce los códigos genéricos INSERT/UPDATE/DELETE a Alta/Modificación/Baja para mostrarlos en
-     * el combo y en la columna Acción; cualquier otra acción se muestra tal cual. Es solo
-     * presentación: el valor que se filtra y se guarda sigue siendo el código original.
+     * El nombre de la acción como se muestra en el combo y en la columna Acción.
+     * Ejemplo: "CC_PAGO" se muestra "Cobro de fiado"; "ABRIR_CAJA" se muestra "Abrir caja".
+     * Es solo presentación: lo que se filtra y se guarda sigue siendo el código original.
      */
     private static String accionAmigable(String raw) {
         if (raw == null) return "";
         switch (raw) {
-            case "INSERT": return "Alta";
-            case "UPDATE": return "Modificación";
-            case "DELETE": return "Baja";
             // Códigos con abreviaturas o en inglés: se les pone un nombre claro.
             case "CC_PAGO": return "Cobro de fiado";
             case "UPDATE_LIMITE_CC": return "Límite de fiado";
-            case "ELIMINAR_CC": return "Eliminar cuenta de fiado";
             case "UPDATE_MASIVO": return "Actualización masiva de precios";
             case "DEVOLUCION_ITEM": return "Devolución de ítem";
             case "ERROR_TICKET": return "Error al imprimir ticket";
@@ -302,7 +297,6 @@ public class LogsActividadFrame extends JInternalFrame {
             case "INICIO_SESION": return "Inicio de sesión";
             case "CIERRE_SESION": return "Cierre de sesión";
             case "ACCESO_DENEGADO": return "Intento sin permiso";
-            case "APERTURA_CAJA_NOTAS": return "Notas de apertura de caja";
             case "EXPORTAR_REPORTE_STOCK_CSV": return "Exportar stock (CSV)";
             case "EXPORTAR_REPORTE_STOCK_TXT": return "Exportar stock (TXT)";
             case "EXPORTAR_REPORTE_CSV": return "Exportar reporte (CSV)";
@@ -559,7 +553,7 @@ public class LogsActividadFrame extends JInternalFrame {
                 componente.setBackground(Theme.ROW_BACKGROUND);
                 Object acc = tabla.getModel().getValueAt(tabla.convertRowIndexToModel(row), COL_ACCION);
                 String accion = acc == null ? "" : acc.toString().toUpperCase();
-                if (modelo == COL_ACCION && (accion.contains("ELIMINAR") || accion.equals("DELETE"))) {
+                if (modelo == COL_ACCION && accion.contains("ELIMINAR")) {
                     componente.setForeground(Theme.BADGE_DANGER_TEXT);
                 } else if (modelo == COL_ACCION && (accion.contains("RESET_PASSWORD") || accion.contains("CAMBIO_PASSWORD"))) {
                     componente.setForeground(Theme.BADGE_WARNING_TEXT);
