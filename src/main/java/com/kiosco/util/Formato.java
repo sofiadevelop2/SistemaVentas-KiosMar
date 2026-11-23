@@ -24,7 +24,7 @@ public final class Formato {
      * Conviene usarlo solo desde la pantalla (no es seguro si dos hilos lo usan a la vez).
      */
     private static final DecimalFormat MONEDA =
-        new DecimalFormat("#,##0.00", new DecimalFormatSymbols(new Locale("es", "AR")));
+        new DecimalFormat("#,##0.00", new DecimalFormatSymbols(Locale.forLanguageTag("es-AR")));
 
     private Formato() {}
 

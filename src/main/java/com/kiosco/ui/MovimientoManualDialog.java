@@ -232,8 +232,9 @@ public class MovimientoManualDialog extends JDialog {
         } catch (SQLException ex) {
             // Si falla la base: avisar.
             UiErrores.operacion(this, "registrar el movimiento de caja", ex);
-        } catch (IllegalStateException ex) {
-            // Si falla una regla del service (por ejemplo, caja cerrada): avisar.
+        } catch (IllegalStateException | IllegalArgumentException ex) {
+            // Si falla una regla del service (caja cerrada, no alcanza el efectivo, monto con más de
+            // 2 decimales o más grande que el máximo): se muestra el motivo.
             Avisos.advertencia(this, ex.getMessage());
         }
     }
