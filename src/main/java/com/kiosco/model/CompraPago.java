@@ -20,7 +20,7 @@ public class CompraPago extends EntidadBase {
     @JoinColumn(name = "compra_id", nullable = false)
     private Compra compra;
 
-    // Medio con que se pagó (constantes de FormaPago: EFECTIVO, DEBITO, TRANSFERENCIA, etc.).
+    // Medio con que se pagó (constantes de FormaPago: EFECTIVO o TRANSFERENCIA).
     @Column(name = "forma_pago", nullable = false, length = 50)
     private String formaPago;
 

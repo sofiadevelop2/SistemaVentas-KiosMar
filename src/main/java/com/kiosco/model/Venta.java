@@ -178,8 +178,7 @@ public class Venta extends EntidadBase {
      * igual que exige el punto de venta (ArmadoPagos) y Cuentas a Pagar. Los importes ya
      * llegan redondeados a 2 decimales (el descuento por porcentaje se redondea en
      * Montos.porcentaje), así que no hace falta tolerancia. Con tolerancia, una venta podía
-     * quedar con un total distinto de sus pagos y su devolución "inventaba" un centavo
-     * (diagnóstico R2-08).
+     * quedar con un total distinto de sus pagos y su devolución "inventaba" un centavo.
      */
     public boolean esPagada() {
         return getTotalFinal().compareTo(getTotalPagado()) == 0;
