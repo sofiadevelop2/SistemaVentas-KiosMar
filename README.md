@@ -108,8 +108,7 @@ cuentas corrientes.
   secundaria y la aplicacion sigue operando.
 - Los mensajes registran el hecho, no los datos del negocio: numero de venta si,
   saldo del cliente no; nombre de usuario si, contrasena nunca. (Pendiente: el
-  aviso de una venta que no se pudo guardar incluye su total; ver
-  `docs/diagnostico/fase-3.md`, F3-05).
+  aviso de una venta que no se pudo guardar incluye su total).
 
 ### Integridad de los datos
 
@@ -245,7 +244,7 @@ java -cp target/sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herram
 ```
 
 Con `--hasta-ayer` carga el mes hasta ayer, con todas las cajas cerradas y nada de hoy: es la
-base para la demo en vivo de `docs/GUION-DEMO.md`.
+base para la demo en vivo.
 
 ## Pruebas
 

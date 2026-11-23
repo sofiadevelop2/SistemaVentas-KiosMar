@@ -190,7 +190,7 @@
 
                 suppressionFile: hibernate-core 5.6.15 trae un falso positivo
                 conocido (CVE-2026-0603, issue ya cerrado por el propio proyecto
-                dependency-check — ver PROGRESO.md, auditoría de seguridad) que si
+                dependency-check) que si
                 no se suprime corta el build por algo que ya se investigó y
                 descartó.
             -->

@@ -3,11 +3,11 @@
     <!--
         hibernate-core 5.6.15.Final: CVE-2026-0603 confirmado FALSO POSITIVO
         (issue ya cerrado en el propio proyecto dependency-check). Ya
-        investigado en la auditoría de seguridad (ver PROGRESO.md). Sin esto,
+        investigado en la auditoría de seguridad. Sin esto,
         el escaneo corta el build por algo que ya se descartó.
     -->
     <suppress>
-        <notes>Falso positivo confirmado, ver PROGRESO.md auditoría de seguridad</notes>
+        <notes>Falso positivo confirmado en la auditoría de seguridad</notes>
         <packageUrl regex="true">^pkg:maven/org\.hibernate/hibernate.*@.*$</packageUrl>
         <cve>CVE-2026-0603</cve>
     </suppress>

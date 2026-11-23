@@ -57,7 +57,7 @@ import java.util.Random;
  * 2) Carga el catálogo, los clientes y los usuarios.
  * 3) Simula cada día (simularDia): compras, ventas, devoluciones, cobros, gastos y cierre.
  * 4) Hoy: caja abierta con algunas ventas. Con --hasta-ayer, hoy queda limpio para la demo en
- *    vivo (docs/GUION-DEMO.md).
+ *    vivo.
  *
  * Cómo correrla en Windows, desde la carpeta del proyecto:
  *   mvnw.cmd -q package -DskipTests

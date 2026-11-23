@@ -58,6 +58,5 @@ Reglas que sigue el código de KiosMar y la forma de trabajar en él.
 - **Git:**
   - cada tanda se trabaja en su propia rama `soso/tanda-N`;
   - a `main` llega solo lo que ya se probó.
-- **Al cerrar una tanda:**
-  - se agrega una línea en "Últimas tandas" de `PROGRESO.md` (el detalle va en el commit);
-  - se arma una checklist para probarla a mano antes de unirla a `main`.
+- **Al cerrar una tanda:** el detalle va en el mensaje del commit y se arma una checklist para
+  probarla a mano antes de unirla a `main`.
