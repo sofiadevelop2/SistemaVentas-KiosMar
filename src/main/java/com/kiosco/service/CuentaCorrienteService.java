@@ -225,7 +225,7 @@ public class CuentaCorrienteService {
      * Corre dentro de la transacción de quien llama.
      * - Bloquea la cuenta hasta el commit y parte de su saldo actual en la base: dos
      *   operaciones simultáneas sobre el mismo cliente no se pisan.
-     * - DEUDA (o COMPRA) suma; PAGO resta. El saldo nunca queda negativo.
+     * - DEUDA suma; PAGO resta. El saldo nunca queda negativo.
      * - Actualiza el vencimiento (empieza al nacer la deuda, se borra al saldarla).
      * - Deja el movimiento con el saldo antes y después.
      *
@@ -237,7 +237,7 @@ public class CuentaCorrienteService {
      */
     CcMovimiento aplicarMovimiento(CuentaCorriente cuenta, String tipo, BigDecimal monto, Venta venta,
                                    String descripcion, Usuario usuario, EntityManager em) {
-        boolean esDeuda = TipoMovimientoCC.DEUDA.equals(tipo) || TipoMovimientoCC.COMPRA.equals(tipo);
+        boolean esDeuda = TipoMovimientoCC.DEUDA.equals(tipo);
         em.flush(); // que el refresh no descarte cambios todavía no enviados de esta transacción
         em.refresh(cuenta, LockModeType.PESSIMISTIC_WRITE);
 

@@ -12,12 +12,10 @@ import static org.junit.Assert.*;
 public class TipoMovimientoCajaTest {
 
     @Test
-    public void ventasEIngresosEntran_retirosEgresosYPagosSalen() {
+    public void ventasEIngresosEntran_egresosSalen() {
         assertTrue(TipoMovimientoCaja.entra(TipoMovimientoCaja.VENTA_EFECTIVO));
         assertTrue(TipoMovimientoCaja.entra(TipoMovimientoCaja.INGRESO));
-        assertTrue(TipoMovimientoCaja.sale(TipoMovimientoCaja.RETIRO));
         assertTrue(TipoMovimientoCaja.sale(TipoMovimientoCaja.EGRESO));
-        assertTrue(TipoMovimientoCaja.sale(TipoMovimientoCaja.PAGO_PROVEEDOR));
     }
 
     /** La apertura es el punto de partida y el cierre una constancia: ni entran ni salen. */

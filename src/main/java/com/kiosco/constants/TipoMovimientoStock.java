@@ -1,32 +1,24 @@
 package com.kiosco.constants;
 
 /**
- * Tipos de movimiento de stock (columna movimientos_stock.tipo_movimiento).
+ * Si un movimiento de stock sube o baja la cantidad. Se guarda en la columna
+ * movimientos_stock.tipo_movimiento.
  *
- * Cada vez que cambia la cantidad de un producto (venta, compra, devolución, ajuste manual)
- * se guarda una fila en movimientos_stock: es el historial que permite explicar por
- * qué el stock tiene el valor que tiene. Esta clase define las dos direcciones posibles:
- * - ENTRADA: el stock sube (por ejemplo, al recibir una compra).
- * - SALIDA: el stock baja (por ejemplo, al vender).
+ * Cada vez que cambia el stock de un producto queda una fila en movimientos_stock, con la
+ * cantidad, el stock de antes y el de después. Así se puede explicar por qué hay lo que hay.
+ * Ejemplo: se compran 24 → ENTRADA de 24; se venden 2 → SALIDA de 2.
  *
- * Son constantes de texto y no un enum porque la columna es un VARCHAR y el valor
- * se guarda tal cual. La clase es final y con constructor privado: no se instancia,
- * solo agrupa los valores.
- *
- * No confundir con los tipos de movimiento de CAJA (VENTA_EFECTIVO, INGRESO, EGRESO…)
- * ni con los de CUENTA CORRIENTE (DEUDA, PAGO, COMPRA): son tres vocabularios distintos
- * sobre columnas distintas, aunque algunos nombres se parezcan.
- *
- * La columna es VARCHAR(50) y solo admite ENTRADA y SALIDA. Un ajuste manual no es
- * un tipo aparte: se registra como ENTRADA o SALIDA según suba o baje el stock, y el
- * motivo queda en la columna motivo y en referencia_tipo
- * (ver ReferenciaTipo.AJUSTE).
+ * Un ajuste a mano también es ENTRADA o SALIDA; que fue un ajuste se ve en referencia_tipo
+ * (ReferenciaTipo.AJUSTE).
  */
 public final class TipoMovimientoStock {
+
+    /** Nadie crea objetos de esta clase: solo guarda los dos valores. */
     private TipoMovimientoStock() {}
 
-    /** El stock del producto aumenta. */
+    /** El stock sube. Ejemplo: una compra, una devolución. */
     public static final String ENTRADA = "ENTRADA";
-    /** El stock del producto disminuye. */
+
+    /** El stock baja. Ejemplo: una venta. */
     public static final String SALIDA  = "SALIDA";
 }

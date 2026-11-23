@@ -289,7 +289,7 @@ public class ReporteDAO {
             // 2) Con esos totales se calcula el efectivo esperado y la diferencia.
             // Efectivo esperado, con la MISMA fórmula que
             // CajaService.calcularEfectivoEsperado (referencia única del cálculo):
-            //   apertura + (VENTA_EFECTIVO + INGRESO) − (RETIRO + EGRESO + PAGO_PROVEEDOR)
+            //   apertura + (VENTA_EFECTIVO + INGRESO) − (EGRESO)
             // La diferencia es lo contado al cierre menos lo esperado.
             BigDecimal esperado = aperturaMonto.add(item.getVentasEfectivo()).add(item.getIngresos()).subtract(item.getRetiros());
             item.setDiferencia(cierreMonto.subtract(esperado));

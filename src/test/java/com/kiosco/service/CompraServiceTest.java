@@ -555,12 +555,12 @@ public class CompraServiceTest {
 
         Compra compra = nuevaCompra(prov, prod, 10, "100.00");
         List<CompraPago> pagos = new ArrayList<>();
-        pagos.add(pago(FormaPago.DEBITO, "1000.00"));
+        pagos.add(pago("DEBITO", "1000.00"));
         try {
             compraService.registrarCompra(compra, pagos, admin);
             fail("Débito ya no se acepta");
         } catch (IllegalArgumentException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("Débito"));
+            assertTrue(e.getMessage(), e.getMessage().contains("DEBITO"));
         }
         assertEquals(0L, contarCompras());
         assertEquals(Integer.valueOf(3), stockDe(prod.getId()));

@@ -1,64 +1,89 @@
 package com.kiosco.constants;
 
 /**
- * Nombres de permisos del sistema. Coinciden 1:1 con la columna permisos.nombre
- * de la base de datos. Usar estas constantes en vez de literales evita errores de tipeo
- * (por ejemplo confundir "ANULAR_VENTAS" con "VENTAS_ANULAR").
- * Un permiso es una autorización puntual (p. ej. anular una venta). Cada permiso se asigna
- * a los roles (Administrador, Encargado, Vendedor) desde la base, y cada usuario tiene un
- * rol. Los Services y las pantallas consultan estas constantes antes de ejecutar la acción;
- * si falta el permiso se lanza SinPermisoException.
+ * Los nombres de los permisos del sistema. Son los mismos que la columna permisos.nombre.
+ *
+ * Cada rol (Administrador, Encargado, Vendedor) tiene una lista de permisos, y cada usuario
+ * tiene un rol. Antes de hacer algo, el service pregunta si el usuario tiene el permiso; si
+ * no, lanza SinPermisoException.
+ * Ejemplo: anular una venta pide VENTAS_ANULAR (lo tienen Administrador y Encargado).
+ *
+ * Se usan estas constantes y no el texto suelto para no equivocarse al escribir: si alguien
+ * pone Permisos.VENTAS_ANULR, no compila.
  */
 public final class Permisos {
+
+    /** Nadie crea objetos de esta clase: solo guarda los nombres. */
     private Permisos() {}
 
-    // Caja
+    // ── Caja ──
+    /** Abrir y cerrar la caja. */
     public static final String CAJA_APERTURA_CIERRE = "CAJA_APERTURA_CIERRE";
+    /** Ingresos y retiros de caja, y cobrar fiado. */
     public static final String CAJA_MOVIMIENTOS     = "CAJA_MOVIMIENTOS";
+    /** Ver el historial de caja. */
     public static final String CAJA_REPORTES        = "CAJA_REPORTES";
 
-    // Ventas
+    // ── Ventas ──
+    /** Vender en el Punto de Venta. */
     public static final String VENTAS_NUEVA         = "VENTAS_NUEVA";
+    /** Anular una venta, y devolver ventas de turnos ya cerrados. */
     public static final String VENTAS_ANULAR        = "VENTAS_ANULAR";
+    /** Ver el historial de ventas. */
     public static final String VENTAS_HISTORIAL     = "VENTAS_HISTORIAL";
+    /** Devolver productos de una venta. */
     public static final String DEVOLVER_VENTAS      = "DEVOLVER_VENTAS";
 
-    // Productos
+    // ── Productos ──
+    /** Crear, editar y dar de baja productos. */
     public static final String PRODUCTOS_GESTION    = "PRODUCTOS_GESTION";
+    /** Actualización masiva de precios (solo Administrador). */
     public static final String PRODUCTOS_PRECIOS    = "PRODUCTOS_PRECIOS";
+    /** Ver los movimientos de stock. */
     public static final String PRODUCTOS_STOCK      = "PRODUCTOS_STOCK";
+    /** Crear, editar y dar de baja categorías. */
     public static final String CATEGORIAS_GESTION   = "CATEGORIAS_GESTION";
 
-    // Compras / Proveedores
+    // ── Compras y proveedores ──
+    /** Registrar una compra. */
     public static final String COMPRAS_NUEVA        = "COMPRAS_NUEVA";
+    /** Ver el historial de compras. */
     public static final String COMPRAS_HISTORIAL    = "COMPRAS_HISTORIAL";
+    /** Anular una compra (solo Administrador). */
     public static final String COMPRAS_ANULAR       = "COMPRAS_ANULAR";
+    /** Crear, editar y dar de baja proveedores. */
     public static final String PROVEEDORES_GESTION  = "PROVEEDORES_GESTION";
+    /** Pagarles a los proveedores (Cuentas a Pagar, solo Administrador). */
     public static final String CUENTAS_PAGAR        = "CUENTAS_PAGAR";
 
-    // Clientes
+    // ── Clientes ──
+    /** Crear y editar clientes, y ver el fiado. Lo tienen los tres roles. */
     public static final String CLIENTES_GESTION     = "CLIENTES_GESTION";
-
-    // Separado de CLIENTES_GESTION a propósito: crear/editar un cliente (corregir un
-    // teléfono, un domicilio) es trabajo diario de cualquier vendedor; desactivarlo o
-    // borrarlo definitivamente es una decisión de más peso (puede ocultar historial de
-    // ventas, o -en el borrado físico- perderlo sin vuelta atrás) y debería quedar
-    // reservada a quien administra el negocio. Solo Administrador y Encargado.
+    /**
+     * Desactivar o eliminar un cliente. Va aparte de CLIENTES_GESTION porque es una decisión
+     * más grave: corregir un teléfono lo hace cualquiera; borrar un cliente, solo Administrador
+     * y Encargado.
+     */
     public static final String CLIENTES_ELIMINAR    = "CLIENTES_ELIMINAR";
-
-    // Cuentas corrientes (fiado). Separado de CLIENTES_GESTION a propósito: editar los
-    // datos de un cliente y perdonarle la deuda / subirle el límite de crédito no son
-    // la misma facultad. Lo tienen Administrador y Encargado, no Vendedor.
-    // No confundir con CUENTAS_PAGAR, que es la deuda A PROVEEDORES (el otro lado).
+    /**
+     * Cambiar el límite de fiado de un cliente (Administrador y Encargado).
+     * No confundir con CUENTAS_PAGAR, que es lo que el kiosco les debe a los proveedores.
+     */
     public static final String CUENTAS_CORRIENTES_GESTION = "CUENTAS_CORRIENTES_GESTION";
 
-    // Reportes
+    // ── Reportes ──
+    /** Ver reportes. */
     public static final String REPORTES_VER         = "REPORTES_VER";
+    /** Exportar e imprimir reportes. */
     public static final String REPORTES_EXPORTAR    = "REPORTES_EXPORTAR";
 
-    // Administración
+    // ── Administración ──
+    /** Crear, editar y dar de baja usuarios (solo Administrador). */
     public static final String USUARIOS_GESTION     = "USUARIOS_GESTION";
+    /** Editar los permisos de cada rol. Existe en la base, pero todavía no hay pantalla que lo use. */
     public static final String ROLES_GESTION        = "ROLES_GESTION";
+    /** Ver Logs. */
     public static final String AUDITORIA_VER        = "AUDITORIA_VER";
+    /** Cambiar la configuración y hacer copias de seguridad (solo Administrador). */
     public static final String CONFIGURACION_SISTEMA = "CONFIGURACION_SISTEMA";
 }

@@ -1,34 +1,38 @@
 package com.kiosco.constants;
 
 /**
- * Origen de un movimiento, en la columna referencia_tipo de
- * caja_movimientos y movimientos_stock. Junto con
- * referencia_id dice de dónde salió el movimiento: qué venta, qué compra,
- * qué cuenta corriente.
+ * De dónde salió un movimiento de caja o de stock. Se guarda en la columna referencia_tipo,
+ * junto con referencia_id (el número de esa venta, compra, etc.).
  *
- * No es lo mismo que el TIPO del movimiento (ver TipoMovimientoCaja y
- * TipoMovimientoStock): un EGRESO de caja puede venir de una ANULACION, de una
- * DEVOLUCION o de una COMPRA, y el tipo por sí solo no lo distingue.
+ * Sirve para saber el porqué de un movimiento, que el tipo solo no dice.
+ * Ejemplo: un EGRESO de caja puede ser por una ANULACION, una DEVOLUCION o una COMPRA.
  *
- * Ojo con CUENTA_CORRIENTE: acá significa "este movimiento vino de un cobro de
- * cuenta corriente", mientras que en FormaPago.CUENTA_CORRIENTE significa "esta
- * venta se pagó fiada". Mismo texto, dos columnas y dos sentidos distintos.
+ * Ojo: CUENTA_CORRIENTE acá quiere decir "vino de un cobro de fiado". En FormaPago, el mismo
+ * texto quiere decir "se pagó fiado". Mismo texto, dos sentidos.
  */
 public final class ReferenciaTipo {
+
+    /** Nadie crea objetos de esta clase: solo guarda los valores. */
     private ReferenciaTipo() {}
 
-    /** Movimiento de caja generado por una venta. */
+    /** Vino de una venta. Ejemplo: el efectivo de la venta V-00000012. */
     public static final String VENTA             = "VENTA";
-    /** Reembolso por anular una venta completa. */
+
+    /** Vino de anular una venta entera (devolver la plata y el stock). */
     public static final String ANULACION         = "ANULACION";
-    /** Reembolso por devolver un ítem de una venta. */
+
+    /** Vino de devolver un producto de una venta. */
     public static final String DEVOLUCION        = "DEVOLUCION";
-    /** Pago a proveedor, o ingreso de stock por una compra. */
+
+    /** Vino de una compra: el pago al proveedor o el stock que entró. */
     public static final String COMPRA            = "COMPRA";
-    /** Reversión de stock al cancelar una compra ya recibida. */
+
+    /** Vino de cancelar una compra (el stock que había entrado vuelve a bajar). */
     public static final String COMPRA_CANCELADA  = "COMPRA_CANCELADA";
-    /** Cobro de deuda de una cuenta corriente. */
+
+    /** Vino de un cobro de fiado. */
     public static final String CUENTA_CORRIENTE  = "CUENTA_CORRIENTE";
-    /** Ajuste manual de stock (inventario o edición de producto), sin documento detrás. */
+
+    /** Ajuste manual de stock (por ejemplo, al contar la mercadería), sin venta ni compra. */
     public static final String AJUSTE            = "AJUSTE";
 }

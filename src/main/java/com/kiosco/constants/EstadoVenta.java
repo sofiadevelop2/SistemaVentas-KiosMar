@@ -1,22 +1,25 @@
 package com.kiosco.constants;
 
 /**
- * Estado de una venta (columna ventas.estado_venta).
+ * Si una venta está vigente o anulada. Se guarda en la columna ventas.estado_venta.
  *
- * ACTIVA: venta vigente, cuenta para reportes y caja. ANULADA: venta dejada sin efecto
- * (se hace desde el historial con el permiso VENTAS_ANULAR); al anular se devuelve el
- * stock, se reintegra el efectivo a la caja y se revierte la deuda si fue fiada. La venta
- * anulada no se borra: queda en el historial para poder auditarla.
+ * Una venta anulada no se borra: queda en el historial, pero no cuenta en los reportes.
+ * Ejemplo: se anula una venta → vuelve el stock, vuelve la plata y queda ANULADA.
  */
 public final class EstadoVenta {
+
+    /** Nadie crea objetos de esta clase: solo guarda los valores. */
     private EstadoVenta() {}
 
-    public static final String ACTIVA  = "ACTIVA";   // vigente: suma a reportes y caja
-    public static final String ANULADA = "ANULADA";  // sin efecto: se conserva solo para consulta y auditoria
+    /** Vigente: cuenta en reportes y en la caja. */
+    public static final String ACTIVA  = "ACTIVA";
+
+    /** Anulada: queda solo para consultar. */
+    public static final String ANULADA = "ANULADA";
 
     /**
-     * Texto para el usuario: "Vigente" (ACTIVA) o "Anulada". En la base se sigue guardando el
-     * código; esto es solo lo que se muestra, en un único lugar (como FormaPago.etiqueta).
+     * Cómo se muestra el estado en pantalla.
+     * Ejemplo: "ACTIVA" → "Vigente"; "ANULADA" → "Anulada"; vacío → "-".
      */
     public static String etiqueta(String estado) {
         if (ACTIVA.equalsIgnoreCase(estado)) return "Vigente";

@@ -261,9 +261,8 @@ public class CajaService {
     }
 
     /**
-     * Egresos del turno (RETIRO + EGRESO + PAGO_PROVEEDOR), calculados en vivo: todo el efectivo que salió del cajón.
-     * Incluye PAGO_PROVEEDOR para que "Retiros" y "Efectivo esperado" cierren entre sí
-     * en el diálogo de cierre.
+     * Egresos del turno, calculados en vivo: todo el efectivo que salió del cajón (retiros,
+     * gastos, pagos a proveedor en efectivo y devoluciones, que se guardan todos como EGRESO).
      */
     public BigDecimal calcularEgresos(CajaTurno turno) throws SQLException {
         if (turno == null) return BigDecimal.ZERO;
@@ -283,7 +282,7 @@ public class CajaService {
     /**
      * Efectivo esperado en caja para un turno: monto de apertura
      * + ingresos en efectivo (VENTA_EFECTIVO + INGRESO)
-     * − egresos (RETIRO + EGRESO + PAGO_PROVEEDOR).
+     * − egresos (EGRESO).
      * FUENTE ÚNICA de verdad: la usan el cierre de caja y el panel de control,
      * para que el número no pueda divergir entre la UI y el service.
      * Es lo que debería haber en el cajón: se compara con lo contado a mano al cerrar.
@@ -293,7 +292,7 @@ public class CajaService {
     public BigDecimal calcularEfectivoEsperado(CajaTurno turno) throws SQLException {
         if (turno == null) return BigDecimal.ZERO;
         BigDecimal ingresos = cajaMovimientoDAO.sumarIngresosPorTurno(turno.getId()); // VENTA_EFECTIVO + INGRESO
-        BigDecimal egresos  = cajaMovimientoDAO.sumarEgresosPorTurno(turno.getId());  // RETIRO + EGRESO + PAGO_PROVEEDOR
+        BigDecimal egresos  = cajaMovimientoDAO.sumarEgresosPorTurno(turno.getId());  // EGRESO
         return turno.getMontoApertura().add(ingresos).subtract(egresos);
     }
 
@@ -476,7 +475,7 @@ public class CajaService {
             ? turno.getMontoApertura() : BigDecimal.ZERO;
 
         // Misma cuenta que calcularEfectivoEsperado, con los sumandos ya traídos:
-        // apertura + (VENTA_EFECTIVO + INGRESO) − (RETIRO + EGRESO + PAGO_PROVEEDOR).
+        // apertura + (VENTA_EFECTIVO + INGRESO) − (EGRESO).
         BigDecimal esperado = apertura.add(ventas).add(ingresos).subtract(egresos);
 
         BigDecimal diferencia = null;

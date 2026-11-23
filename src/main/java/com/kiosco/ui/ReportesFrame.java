@@ -711,8 +711,8 @@ public class ReportesFrame extends JInternalFrame {
         txtCajaHasta.setText(now.withHour(23).withMinute(59).format(DTF));
         btnCajaGenerar = new JButton("Generar");
 
-        // La columna se llama "Egresos($)" porque suma RETIRO + EGRESO +
-        // PAGO_PROVEEDOR, es decir, todo lo que sale del cajón y no solo los retiros.
+        // La columna se llama "Egresos($)" porque es todo lo que sale del cajón (retiros, gastos,
+        // pagos a proveedor y devoluciones), no solo los retiros.
         modelCaja = new DefaultTableModel(new Object[]{"Turno", "Operador", "Apertura", "Cierre", "Apertura($)", "Ventas Ef($)", "Ingresos($)", "Egresos($)", "Cierre($)", "Diferencia($)"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }

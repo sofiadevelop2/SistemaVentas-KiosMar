@@ -34,16 +34,14 @@ public class MedioPagoTest {
     }
 
     @Test
-    public void codigosViejos_noSonMediosActuales_peroSeMuestranBien() {
-        for (String viejo : new String[] {FormaPago.DEBITO, FormaPago.CREDITO, FormaPago.TARJETA,
-                FormaPago.OTRO, FormaPago.MIXTO, FormaPago.CONTADO}) {
-            assertNull(viejo, MedioPago.desdeCodigo(viejo));
-            assertFalse(viejo, MedioPago.afectaCaja(viejo));
-            assertFalse(viejo, MedioPago.generaDeuda(viejo));
+    public void codigosDeCompras_noSonMediosDePago_peroSeMuestranBien() {
+        for (String codigo : new String[] {FormaPago.CREDITO, FormaPago.MIXTO}) {
+            assertNull(codigo, MedioPago.desdeCodigo(codigo));
+            assertFalse(codigo, MedioPago.afectaCaja(codigo));
+            assertFalse(codigo, MedioPago.generaDeuda(codigo));
         }
-        assertEquals("Débito", FormaPago.etiqueta(FormaPago.DEBITO));
         assertEquals("Crédito", FormaPago.etiqueta(FormaPago.CREDITO));
-        assertEquals("Tarjeta", FormaPago.etiqueta(FormaPago.TARJETA));
+        assertEquals("Mixto", FormaPago.etiqueta(FormaPago.MIXTO));
     }
 
     @Test

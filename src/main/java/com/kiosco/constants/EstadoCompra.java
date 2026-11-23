@@ -1,21 +1,22 @@
 package com.kiosco.constants;
 
 /**
- * Estado logístico de una compra a proveedor (columna compras.estado), es decir,
- * si la mercadería ya ingresó. No indica si se pagó: eso se deduce del saldo pendiente de
- * la compra (columna saldo_pendiente, ver Cuentas a Pagar).
+ * Si la mercadería de una compra ya entró. Se guarda en la columna compras.estado.
  *
- * - PENDIENTE: pedida pero sin recibir; todavía no afecta el stock.
- * - RECIBIDA: la mercadería ingresó y el stock ya se sumó. Es el estado con el que
- *   queda toda compra registrada desde la pantalla Nueva Compra.
- * - CANCELADA: anulada; si había sido recibida, se revierte el stock.
+ * No dice si la compra está pagada: eso se ve en el saldo pendiente (Cuentas a Pagar).
+ * Ejemplo: una compra recién registrada queda RECIBIDA aunque se deba toda.
  */
 public final class EstadoCompra {
+
+    /** Nadie crea objetos de esta clase: solo guarda los valores. */
     private EstadoCompra() {}
 
-    // Los valores se guardan como texto en la base; se usan constantes para evitar errores de tipeo.
-
+    /** Valor con el que nace una compra antes de guardarse; al registrarla pasa a RECIBIDA. */
     public static final String PENDIENTE = "PENDIENTE";
+
+    /** La mercadería entró y el stock ya subió. Es el estado de toda compra registrada. */
     public static final String RECIBIDA  = "RECIBIDA";
+
+    /** Anulada: el stock que había subido se vuelve a bajar. */
     public static final String CANCELADA = "CANCELADA";
 }

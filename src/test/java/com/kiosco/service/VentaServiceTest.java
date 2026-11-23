@@ -526,12 +526,12 @@ public class VentaServiceTest {
 
         Venta venta = new Venta();
         venta.agregarDetalle(producto, 1);
-        venta.agregarPago(new Pago(FormaPago.DEBITO, venta.getTotalFinal()));
+        venta.agregarPago(new Pago("DEBITO", venta.getTotalFinal()));
         try {
             ventaService.procesarVentaCompleta(venta, admin);
             fail("Débito ya no se acepta en ventas nuevas");
         } catch (IllegalArgumentException e) {
-            assertTrue(e.getMessage(), e.getMessage().contains("Débito"));
+            assertTrue(e.getMessage(), e.getMessage().contains("DEBITO"));
         }
         assertEquals(0L, contarVentas());
     }
