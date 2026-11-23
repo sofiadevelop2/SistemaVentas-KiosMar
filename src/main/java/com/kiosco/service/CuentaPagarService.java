@@ -20,39 +20,39 @@ import java.sql.SQLException;
 import java.util.List;
 
 /**
- * Cuentas a pagar: lo que el kiosco le debe a sus proveedores por compras hechas a crédito.
- * Permite registrar pagos (parciales o totales) y anularlos.
+ * Cuentas a pagar: lo que el kiosco les debe a los proveedores por compras a crédito.
+ * Ejemplo: se compró a Distribuidora Norte $50.000 a crédito → se le pagan $20.000 en efectivo →
+ * la compra queda debiendo $30.000 y salen $20.000 de la caja.
+ *
+ * Mapa del archivo:
+ * - getComprasPendientes / getAllCompras / getPagosDeCompra: lo que se debe y lo que se pagó.
+ * - registrarPago: pagar una parte o todo.
+ * - anularPago: deshacer un pago.
+ * - registrarMovimientoCaja: la salida (o vuelta) de plata en la caja.
  *
  * Cómo funciona:
- * - Cada operación exige el permiso CUENTAS_PAGAR; si falta, lanza
- *   SinPermisoException. El control está en el service y no en la pantalla
- *   para que valga desde cualquier lugar que lo invoque.
- * - Cada pago o anulación se hace en una única transacción JPA (un bloque de cambios
- *   que se guarda completo o no se guarda: ante cualquier error se hace rollback, es
- *   decir, se deshace todo). Así nunca queda un pago sin su movimiento de caja, ni al revés.
- * - Si el pago es en efectivo, sale plata real de la caja: se asienta un EGRESO en el
- *   turno abierto a través de CajaService. Si se anula, se asienta el INGRESO inverso.
- * - Colabora con CompraDAO, CompraPagoDAO y CajaMovimientoDAO
- *   (DAO: clase que lee y escribe una tabla) y con UsuarioService para los permisos.
+ * - Todo pide el permiso CUENTAS_PAGAR.
+ * - Cada pago o anulación se guarda en una transacción: o se guarda todo (pago, deuda y caja)
+ *   o nada. Así nunca queda un pago sin su movimiento de caja.
+ * - Si se paga en efectivo, sale plata de la caja (EGRESO). Si se anula, vuelve (INGRESO).
  *
- * IMPORTANTE: el pago NO modifica compras.estado. Ese estado es puramente
- * logístico (PENDIENTE/RECIBIDA/CANCELADA); el estado de PAGO se deriva de
- * saldo_pendiente (ver Compra.getEstadoPago()). El saldo pendiente es la
- * única fuente de verdad de la deuda a proveedores.
+ * El pago NO cambia el estado de la compra (PENDIENTE/RECIBIDA/CANCELADA): ese estado dice si
+ * llegó la mercadería. Lo que se debe está en saldo_pendiente.
  */
 public class CuentaPagarService {
 
-    /** Consultas de compras (deudas pendientes e historial). */
+    /** Lee las compras (las que se deben y todas). */
     private final CompraDAO compraDAO;
-    /** Lectura de los pagos ya registrados de una compra. */
+    /** Lee los pagos de una compra. */
     private final CompraPagoDAO compraPagoDAO;
-    /** Informa cuál es el turno de caja abierto, donde se asientan los pagos en efectivo. */
+    /** Para sacar (o devolver) plata de la caja abierta. */
     private final CajaService cajaService;
-    /** Verifica que el usuario tenga el permiso CUENTAS_PAGAR. */
+    /** Para revisar el permiso. */
     private final UsuarioService usuarioService;
-    /** Deja constancia de cada pago a proveedor y de su anulación. */
+    /** Deja en Logs cada pago y cada anulación. */
     private final AuditoriaService auditoriaService;
 
+    /** Crea el service con sus ayudantes. */
     public CuentaPagarService() {
         this.compraDAO = new CompraDAO();
         this.compraPagoDAO = new CompraPagoDAO();
@@ -62,60 +62,50 @@ public class CuentaPagarService {
     }
 
     /**
-     * Compras a crédito con saldo pendiente mayor a cero (sin contar las canceladas).
-     * El DAO las ordena por urgencia de vencimiento: primero las vencidas, luego las que
-     * vencen en la semana y al final las que no tienen vencimiento.
+     * Las compras a crédito que todavía se deben (sin las canceladas).
+     * Primero las vencidas, después las que vencen esta semana y al final las sin vencimiento.
      */
     public List<Compra> getComprasPendientes() throws SQLException {
         return compraDAO.findComprasCreditoPendientes();
     }
 
-    /** Historial completo de compras, para ver también las ya saldadas. */
+    /** Todas las compras, también las ya pagadas. */
     public List<Compra> getAllCompras() throws SQLException {
         return compraDAO.findAll();
     }
 
-    /** Pagos registrados de una compra, para mostrar su historial y poder anular alguno. */
+    /** Los pagos de una compra, para ver el historial y poder anular alguno. */
     public List<CompraPago> getPagosDeCompra(Integer compraId) throws SQLException {
         return compraPagoDAO.findByCompra(compraId);
     }
 
     /**
-     * Registra un pago (parcial o total) de una compra en una única transacción JPA.
-     * Actualiza saldo_pendiente y, si es efectivo, asienta un EGRESO de caja.
-     * NO toca el estado de la compra.
-     *
-     * Validaciones: permiso, monto mayor a cero con hasta 2 decimales y dentro del
-     * máximo, compra existente, y que el monto no supere la deuda pendiente (no se puede
-     * pagar de más).
-     *
-     * @param compraId compra que se paga
-     * @param monto importe del pago, en BigDecimal para no perder centavos
-     * @param formaPago uno de MedioPago.paraCompras(): el efectivo se descuenta de la
-     * caja; la transferencia / QR solo queda en el historial
-     * @param referencia dato libre para identificar el pago (por ejemplo, nro. de transferencia)
-     * @param usuario quien registra el pago; queda guardado en el pago y en el movimiento de caja
-     * @throws SinPermisoException si el usuario no tiene el permiso CUENTAS_PAGAR
-     * @throws IllegalArgumentException si el monto es inválido, la compra no existe o el pago excede la deuda
-     * @throws IllegalStateException si el pago es en efectivo y no hay un turno de caja abierto
+     * Paga una parte o todo lo que se debe de una compra.
+     * Ejemplo: registrarPago(compra 7, 20000, "EFECTIVO", "", admin) → debe $20.000 menos y salen
+     * $20.000 de la caja.
+     * 1) Permiso CUENTAS_PAGAR. Monto mayor a cero, hasta 2 decimales. Forma de pago válida.
+     * 2) Busca la compra y la bloquea (así dos pagos a la vez no pueden pagar de más).
+     *    El pago no puede pasar lo que se debe.
+     * 3) Si es efectivo, sale la plata de la caja (hace falta la caja abierta).
+     * 4) Guarda el pago.
+     * 5) Baja la deuda (el estado de la compra no se toca).
+     * 6) Confirma todo junto y lo deja en Logs.
+     * Si algo falla, se deshace todo.
      */
     public void registrarPago(Integer compraId, BigDecimal monto, String formaPago, String referencia, Usuario usuario) throws SQLException {
+        // 1) Permiso, monto y forma de pago (antes de ir a la base).
         usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_PAGAR,
             "No tiene permiso para registrar pagos a proveedores.");
-        // 1) Validar el importe antes de abrir la transacción: no hace falta tocar la base para saber que no sirve.
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto del pago debe ser mayor a cero.");
         com.kiosco.util.Montos.validarEscalaYMaximo(monto, "El monto del pago", com.kiosco.util.Montos.MAXIMO);
         formaPago = CompraService.exigirMedioDeCompras(formaPago).getCodigo(); // código exacto
 
-        // EntityManager: objeto de JPA que representa una "conversación" con la base;
-        // se abre uno por operación y se cierra siempre en el finally.
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
 
-            // 2) Buscar la compra y comprobar que el pago no supere lo que se debe.
-            // Bloqueada hasta el commit: dos pagos simultáneos no pueden superar entre los dos el saldo.
+            // 2) La compra, bloqueada hasta el final. El pago no puede pasar lo que se debe.
             Compra compra = em.find(Compra.class, compraId, javax.persistence.LockModeType.PESSIMISTIC_WRITE);
             if (compra == null) throw new IllegalArgumentException("La compra no existe");
 
@@ -123,17 +113,16 @@ public class CuentaPagarService {
             if (monto.compareTo(saldo) > 0)
                 throw new IllegalArgumentException("El pago excede la deuda pendiente (" + com.kiosco.util.Formato.moneda(saldo) + ")");
 
-            // Se lee el usuario por id (no merge: pisaría datos que cambiaron desde el login).
+            // El usuario se lee de la base por su id (no se copia el de la sesión, que puede estar viejo).
             Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
 
-            // 3) EGRESO de caja solo si sale dinero real (efectivo).
-            // Si no hay caja abierta se lanza excepción y se deshace todo el pago.
+            // 3) Efectivo: sale de la caja (si no está abierta, error y se deshace todo).
             if (MedioPago.afectaCaja(formaPago)) {
                 registrarMovimientoCaja(em, usuarioGestionado, TipoMovimientoCaja.EGRESO, monto,
                     "Pago Prov. Fac: " + compra.getNumeroFactura(), compraId);
             }
 
-            // 4) Registrar el pago en el historial
+            // 4) Guardar el pago.
             CompraPago pago = new CompraPago();
             pago.setCompra(compra);
             pago.setFormaPago(formaPago);
@@ -142,19 +131,18 @@ public class CuentaPagarService {
             pago.setUsuario(usuarioGestionado);
             em.persist(pago);
 
-            // 5) Actualizar SOLO el saldo (el estado no se toca). El piso en cero es una
-            // defensa extra: la validación de arriba ya impide que el saldo quede negativo.
+            // 5) Bajar la deuda (nunca menos de cero). El estado de la compra no se toca.
             BigDecimal nuevoSaldo = saldo.subtract(monto);
             if (nuevoSaldo.compareTo(BigDecimal.ZERO) < 0) nuevoSaldo = BigDecimal.ZERO;
             compra.setSaldoPendiente(nuevoSaldo);
 
-            // 6) Confirmar: recién acá se guardan juntos pago, saldo y movimiento de caja.
+            // 6) Confirmar todo junto, y Logs.
             em.getTransaction().commit();
             auditoriaService.registrarAccion(usuario, AccionAuditoria.PAGO_PROVEEDOR, "compra_pagos",
                 "Factura " + compra.getNumeroFactura() + " | Monto: " + com.kiosco.util.Formato.moneda(monto)
                 + " | Forma: " + com.kiosco.constants.FormaPago.etiqueta(formaPago));
         } catch (Exception e) {
-            // Ante cualquier error se deshace todo y se re-lanza para que la pantalla lo muestre.
+            // Algo falló: se deshace todo y el error sigue hasta la pantalla.
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw e;
         } finally {
@@ -163,21 +151,18 @@ public class CuentaPagarService {
     }
 
     /**
-     * Anula un pago: devuelve el monto al saldo pendiente, hace un contra-asiento
-     * (INGRESO) en caja si el pago había sido en efectivo, y borra el CompraPago.
-     * Todo en una transacción JPA. NO toca el estado de la compra.
-     *
-     * Se borra el pago en lugar de marcarlo como anulado; la huella de la anulación
-     * queda en la caja, con la descripción "ANULACIÓN Pago Fac: ..." (solo si fue efectivo).
-     *
-     * @param pagoId pago a anular
-     * @param usuario quien anula; se registra en el contra-asiento de caja
-     * @throws SinPermisoException si el usuario no tiene el permiso CUENTAS_PAGAR
-     * @throws IllegalArgumentException si el pago no existe
-     * @throws IllegalStateException si el pago no tiene compra asociada, o si fue en
-     * efectivo y no hay turno de caja abierto
+     * Deshace un pago a un proveedor.
+     * Ejemplo: se anula el pago de $20.000 en efectivo → la compra vuelve a deber $20.000 y entran
+     * $20.000 a la caja ("ANULACIÓN Pago Fac: ...").
+     * 1) Permiso CUENTAS_PAGAR. Busca el pago y su compra (bloqueada).
+     *    Si la compra está cancelada, no se puede (le volvería a poner deuda).
+     * 2) Si fue en efectivo, la plata vuelve a la caja.
+     * 3) La deuda vuelve a ser la de antes del pago.
+     * 4) Borra el pago (lo que queda es el movimiento de caja de la anulación).
+     * 5) Confirma todo junto y lo deja en Logs.
      */
     public void anularPago(Integer pagoId, Usuario usuario) throws SQLException {
+        // 1) Permiso, pago y compra.
         usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_PAGAR,
             "No tiene permiso para anular pagos a proveedores.");
         EntityManager em = HibernateUtil.getEntityManager();
@@ -187,30 +172,29 @@ public class CuentaPagarService {
             CompraPago pago = em.find(CompraPago.class, pagoId);
             if (pago == null) throw new IllegalArgumentException("El pago con ID " + pagoId + " no existe.");
 
-            // Un pago siempre debería tener compra; si no la tiene, los datos están inconsistentes.
+            // Un pago siempre tiene compra; si no, los datos están rotos.
             Compra compra = pago.getCompra();
             if (compra == null) throw new IllegalStateException("Inconsistencia: La compra asociada al pago no existe.");
             em.refresh(compra, javax.persistence.LockModeType.PESSIMISTIC_WRITE);
-            // Una compra cancelada ya no se le debe al proveedor: anular uno de sus pagos le
-            // volvería a poner deuda. Lo pagado lo reintegra el proveedor (ver cancelarCompra).
+            // Compra cancelada: ya no se le debe nada; anular un pago le volvería a poner deuda.
             if (com.kiosco.constants.EstadoCompra.CANCELADA.equals(compra.getEstadoCompra()))
                 throw new IllegalStateException("La compra está cancelada: sus pagos ya no se pueden anular.");
 
             Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
 
-            // 1) Contra-asiento INGRESO si el pago original fue efectivo: la plata vuelve a la caja.
+            // 2) Si fue efectivo, la plata vuelve a la caja.
             if (MedioPago.afectaCaja(pago.getFormaPago())) {
                 registrarMovimientoCaja(em, usuarioGestionado, TipoMovimientoCaja.INGRESO, pago.getMonto(),
                     "ANULACIÓN Pago Fac: " + compra.getNumeroFactura(), compra.getId());
             }
 
-            // 2) Revertir el saldo: la deuda vuelve a ser la de antes del pago (el estado no se toca).
+            // 3) La deuda vuelve a ser la de antes (el estado no se toca).
             compra.setSaldoPendiente(compra.getSaldoPendiente().add(pago.getMonto()));
 
-            // 3) Eliminar el pago del historial.
+            // 4) Borrar el pago.
             em.remove(pago);
 
-            // 4) Confirmar todo junto; si algo falló antes, el catch deshace los cambios.
+            // 5) Confirmar todo junto, y Logs.
             em.getTransaction().commit();
             auditoriaService.registrarAccion(usuarioGestionado, AccionAuditoria.ANULAR_PAGO_PROVEEDOR, "compra_pagos",
                 "Factura " + compra.getNumeroFactura() + " | Monto: " + com.kiosco.util.Formato.moneda(pago.getMonto())
@@ -224,16 +208,11 @@ public class CuentaPagarService {
     }
 
     /**
-     * Registra un movimiento de caja dentro de la transacción del llamador (usa su mismo
-     * EntityManager, por eso se guarda o se deshace junto con el pago).
-     * Todo movimiento de caja, de ingreso o egreso, requiere un turno de caja abierto;
-     * acá se resuelve el turno para cualquier dirección.
-     * El movimiento queda vinculado a la compra (ReferenciaTipo.COMPRA + id) para
-     * poder rastrear de qué compra salió o volvió la plata.
-     *
-     * @param tipo TipoMovimientoCaja.EGRESO o INGRESO
-     * @param descripcion texto que se ve en el detalle de caja
-     * @throws IllegalStateException si no hay turno de caja abierto
+     * Anota la salida (EGRESO, al pagar) o la vuelta (INGRESO, al anular) de plata en la caja abierta.
+     * Ejemplo: EGRESO $20.000 "Pago Prov. Fac: A-0001-123".
+     * Usa la misma transacción que el pago: se guarda o se deshace junto con él.
+     * Queda unido a la compra (COMPRA + id) para saber de dónde salió la plata.
+     * Si no hay caja abierta, lanza un error.
      */
     private void registrarMovimientoCaja(EntityManager em, Usuario usuario, String tipo,
                                          BigDecimal monto, String descripcion, Integer compraId) throws SQLException {

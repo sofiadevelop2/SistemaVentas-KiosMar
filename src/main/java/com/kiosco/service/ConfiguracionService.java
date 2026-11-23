@@ -9,31 +9,28 @@ import com.kiosco.model.Usuario;
 import java.sql.SQLException;
 
 /**
- * Lectura y escritura de los parámetros de configuración del sistema (tabla de pares
- * clave/valor). Define las claves conocidas con su valor por defecto; escribir exige el
- * permiso CONFIGURACION_SISTEMA. Persiste con el DAO de configuración (DAO = clase de
- * acceso a datos).
+ * Lee y guarda las opciones del sistema que se cambian desde la pantalla Configuración.
+ * Ejemplo: getInt("dias_plazo_fiado", 30) → 30 (o lo que haya puesto el dueño).
  *
- * Qué resuelve: hay valores que el kiosco necesita poder ajustar sin tocar el código (plazo
- * del fiado, alerta de stock bajo, descuento máximo, bloqueo por inactividad, ruta del backup).
- * Se guardan como pares clave/valor, siempre como texto, en la tabla de configuración.
- * - Leer (getString, getInt) nunca falla: si la clave no existe, está vacía,
- *   no es un número válido o la base da error, se devuelve el valor por defecto recibido.
- *   Así una configuración ausente o dañada no impide vender.
- * - Escribir (set) exige el permiso CONFIGURACION_SISTEMA y inserta o
- *   actualiza la clave (upsert).
- * - Cada clave conocida tiene una constante con el nombre de la clave y otra con su valor por
- *   defecto, para que pantallas y services usen el mismo nombre y el mismo valor de reserva.
+ * Las opciones están en la tabla configuracion como pares nombre/valor, siempre como texto.
+ * Ejemplos: "dias_plazo_fiado" = "30", "nombre_negocio" = "KiosMar".
+ *
+ * Mapa del archivo:
+ * - Las constantes: el nombre de cada opción y su valor si no está cargada.
+ * - getString / getInt: leer. Nunca fallan: si no está o la base falla, devuelven el valor
+ *   por defecto, así una opción rota no impide vender.
+ * - set: guardar. Pide el permiso CONFIGURACION_SISTEMA y deja el cambio en Logs.
  */
 public class ConfiguracionService {
 
-    /** Acceso a la tabla de configuración. */
+    /** Lee y escribe la tabla configuracion. */
     private final ConfiguracionDAO configuracionDAO;
-    /** Consulta de permisos del usuario. */
+    /** Para revisar el permiso. */
     private final UsuarioService usuarioService;
-    /** Deja constancia de quién cambió cada opción. */
+    /** Para dejar en Logs quién cambió qué. */
     private final AuditoriaService auditoriaService;
 
+    /** Crea el service con sus ayudantes. */
     public ConfiguracionService() {
         this.configuracionDAO = new ConfiguracionDAO();
         this.usuarioService = new UsuarioService();
@@ -41,51 +38,45 @@ public class ConfiguracionService {
     }
 
     /**
-     * Días que se le dan al cliente para saldar el fiado (venta a cuenta corriente)
-     * antes de considerarlo vencido. Es global para todo el kiosco y se edita desde
-     * Configuración. Un único valor para todos los clientes. Se guarda como número entero de días.
+     * Cuántos días tiene un cliente para pagar lo fiado antes de que figure como vencido.
+     * Ejemplo: 30 → lo fiado el 1/10 vence el 31/10. Vale igual para todos los clientes.
      */
     public static final String DIAS_PLAZO_FIADO = "dias_plazo_fiado";
 
-    /** Si la clave no está cargada. Un mes es el plazo habitual de un fiado de kiosco. */
+    /** Si no está cargado: 30 días (un mes, lo habitual en un kiosco). */
     public static final int DIAS_PLAZO_FIADO_DEFAULT = 30;
 
     /**
-     * Porcentaje del stock mínimo a partir del cual se avisa. 100 = avisar al llegar
-     * al mínimo; 150 = avisar a mitad de camino, antes de tocar el mínimo.
-     * (Ejemplo: con mínimo 10 y valor 150, se avisa cuando el stock llega a 15.)
+     * Cuándo avisar "stock bajo", en % del stock mínimo.
+     * Ejemplo: mínimo 10 y valor 150 → avisa al llegar a 15 (antes de tocar el mínimo). 100 = al llegar a 10.
      */
     public static final String STOCK_BAJO_PORCENTAJE = "stock_bajo_porcentaje";
 
-    /** Si la clave no está cargada: avisar al llegar al mínimo. */
+    /** Si no está cargado: 100 (avisar al llegar al mínimo). */
     public static final int STOCK_BAJO_PORCENTAJE_DEFAULT = 100;
 
     /**
-     * Descuento máximo, en % del subtotal de la venta, que puede aplicar cualquier
-     * usuario que NO sea administrador. Lo fija el administrador desde Configuración y
-     * rige para todos los demás usuarios. Se guarda como número entero.
+     * El descuento más grande que puede hacer alguien que NO es administrador, en % del subtotal.
+     * Ejemplo: 10 → en una venta de $1.000, la vendedora puede descontar hasta $100.
      */
     public static final String DESCUENTO_MAXIMO_PORCENTAJE = "descuento_maximo_porcentaje";
 
-    /** Sin la clave cargada, sin tope. 100 = se puede regalar la venta. */
+    /** Si no está cargado: 100 (sin tope). */
     public static final int DESCUENTO_MAXIMO_PORCENTAJE_DEFAULT = 100;
 
     /**
      * Minutos sin usar el sistema antes de bloquear la pantalla y pedir la contraseña.
-     * 0 = nunca bloquear.
+     * Ejemplo: 15 → si nadie toca nada 15 minutos, se bloquea. 0 = nunca.
      */
     public static final String BLOQUEO_INACTIVIDAD_MINUTOS = "bloqueo_inactividad_minutos";
 
-    /** Quince minutos: no molesta entre clientes y tapa el mostrador si alguien se va. */
+    /** Si no está cargado: 15 minutos (no molesta entre clientes y cubre si alguien se va). */
     public static final int BLOQUEO_INACTIVIDAD_MINUTOS_DEFAULT = 15;
 
     /**
-     * Lee un valor de configuración como texto.
-     *
-     * @param clave nombre de la opción
-     * @param defaultValue valor a devolver si la clave no existe, está vacía o falla la lectura
-     * @return el valor guardado, o defaultValue; nunca lanza excepción (un error de
-     * base se trata como "no hay valor" para no frenar la operación del kiosco)
+     * Lee una opción como texto.
+     * Ejemplo: getString("nombre_negocio", "KIOSCO") → "KiosMar"; si no está cargada → "KIOSCO".
+     * Si está vacía o la base falla, devuelve el valor por defecto (nunca corta con un error).
      */
     public String getString(String clave, String defaultValue) {
         try {
@@ -95,17 +86,15 @@ public class ConfiguracionService {
             }
             return valor;
         } catch (SQLException | RuntimeException ex) {
-            // RuntimeException: la base nunca llegó a conectarse (MySQL apagado, falta el .env
-            // o tiene la contraseña de ejemplo). Así la ventana de login abre igual con el
-            // nombre por defecto, y el motivo se muestra al intentar ingresar.
+            // Falla la base (o ni conectó: MySQL apagado, falta el .env). Se usa el valor por
+            // defecto: así el login abre igual y el problema se muestra al intentar entrar.
             return defaultValue;
         }
     }
 
     /**
-     * Lee un valor de configuración como número entero.
-     *
-     * @param defaultValue valor a devolver si la clave no existe o su contenido no es un entero válido
+     * Lee una opción como número entero.
+     * Ejemplo: getInt("dias_plazo_fiado", 30) → 30. Si dice "treinta" (no es número) → 30.
      */
     public int getInt(String clave, int defaultValue) {
         String valor = getString(clave, null);
@@ -118,23 +107,24 @@ public class ConfiguracionService {
     }
 
     /**
-     * Escribe un valor de configuración del sistema.
-     * Si la clave ya existe se actualiza su valor y, si no, se crea.
-     * Este método no valida el contenido del valor. Si el valor cambió, queda en la auditoría
-     * (CAMBIO_CONFIGURACION).
-     *
-     * @param descripcion texto explicativo de la opción que se guarda junto a la clave
-     * @throws SinPermisoException si el usuario no tiene el permiso CONFIGURACION_SISTEMA
+     * Guarda una opción: si ya existe la cambia, si no la crea.
+     * Ejemplo: set("dias_plazo_fiado", "15", "Días de plazo del fiado", admin).
+     * 1) Revisa el permiso CONFIGURACION_SISTEMA.
+     * 2) Lee el valor anterior y guarda el nuevo.
+     * 3) Si cambió, queda en Logs: "dias_plazo_fiado: 30 → 15". Las carpetas no se muestran (llevan
+     *    el nombre de usuario de Windows): solo "(cambiada)".
+     * No revisa si el valor tiene sentido; eso lo hace la pantalla.
      */
     public void set(String clave, String valor, String descripcion, Usuario usuario)
             throws SQLException {
+        // 1) Permiso.
         usuarioService.exigirPermiso(usuario, Permisos.CONFIGURACION_SISTEMA,
             "No tiene permiso para cambiar la configuración del sistema.");
-        // Solo se audita lo que cambió (Guardar escribe todas las opciones, cambien o no).
+        // 2) Valor anterior y guardar. (Guardar escribe todas las opciones, cambien o no.)
         String anterior = getString(clave, null);
         configuracionDAO.upsert(clave, valor, descripcion);
+        // 3) Si cambió, a Logs (las carpetas sin su valor).
         if (!java.util.Objects.equals(anterior, valor)) {
-            // Las rutas de archivos se nombran sin su valor (llevan el usuario de Windows).
             boolean esRuta = clave.contains("path") || clave.contains("ruta") || clave.contains("carpeta");
             auditoriaService.registrarAccion(usuario, AccionAuditoria.CAMBIO_CONFIGURACION, "configuracion",
                 esRuta ? clave + " (cambiada)" : clave + ": " + anterior + " → " + valor);

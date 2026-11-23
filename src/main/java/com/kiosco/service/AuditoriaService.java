@@ -16,42 +16,38 @@ import javax.persistence.EntityManager;
 
 
 /**
- * Consulta y registro de la auditoría: la bitácora de acciones relevantes del sistema
- * (quién hizo qué, sobre qué tabla y cuándo). Se apoya en AuditoriaDAO (DAO = clase de
- * acceso a datos) y exige el permiso AUDITORIA_VER para consultar.
+ * Escribe y lee Logs: la lista de quién hizo qué y cuándo.
+ * Ejemplo: rocio anula la venta V-000123 → queda la fila "rocio · Anuló una venta · ventas · 23/11 18:30".
  *
- * Tiene dos mitades con reglas distintas:
- * - Escritura. No exige permiso. Hay dos formas:
- * - registrarEnLaTransaccion y registrarAnulacionVenta: para lo que
- *   mueve plata (anulación, devolución, cierre de caja, ingresos y retiros, ajuste
- *   masivo). Se escribe en la misma transacción: o quedan la operación y su
- *   registro, o ninguno.
- * - registrarAccion: para el resto. Se escribe después y nunca lanza
- *   excepciones; si no se puede escribir, se deja un error en el log.
- * - Lectura (buscar, getAccionesDistintas): alimenta la pantalla de
- *   logs. Exige AUDITORIA_VER, que se consulta con GestorDePermisos.
+ * Mapa del archivo:
+ * - Escribir (no pide permiso; lo usan todos los services):
+ *   - registrarEnLaTransaccion / registrarAnulacionVenta: para lo que mueve plata (anular,
+ *     devolver, cerrar caja, ingresos y retiros, ajuste de precios). Se guarda junto con la
+ *     operación: o quedan las dos cosas o ninguna.
+ *   - registrarAccion: para el resto. Se guarda después; si falla, no corta nada (solo se anota
+ *     el error en el registro del sistema).
+ * - describirCambios / detalleConCambios / oVacio: arman el texto "antes → ahora".
+ * - Leer (pide el permiso AUDITORIA_VER): buscar y getAccionesDistintas, para la pantalla Logs.
  *
- * La tabla de auditoría sólo crece, por eso las consultas siempre llevan rango de
- * fechas y un tope de filas.
+ * La tabla solo crece, por eso siempre se busca por un rango de fechas y con un máximo de filas.
  */
 public class AuditoriaService {
 
+    /** Para anotar errores en el registro del sistema (kiosco.log). */
     private static final org.slf4j.Logger log =
         org.slf4j.LoggerFactory.getLogger(AuditoriaService.class);
 
-    // Acceso a la tabla de auditoría (inserta filas y las busca por fecha, acción y usuario).
+    /** Escribe y busca en la tabla auditoria. */
     private final AuditoriaDAO auditoriaDAO;
 
+    /** Crea el service. */
     public AuditoriaService() {
         this.auditoriaDAO = new AuditoriaDAO();
     }
 
     /**
-     * Corta la operación si el usuario no tiene el permiso AUDITORIA_VER. La validación
-     * va en el service y no sólo en la pantalla, para que ninguna otra vía pueda leer
-     * la bitácora sin permiso.
-     *
-     * @throws SinPermisoException si el usuario es null o no tiene el permiso
+     * Si el usuario no tiene el permiso AUDITORIA_VER, corta con un error.
+     * Va en el service (no solo en la pantalla) para que nadie pueda leer Logs sin permiso.
      */
     private void exigirVerAuditoria(Usuario usuario) {
         GestorDePermisos.instancia().exigir(usuario, Permisos.AUDITORIA_VER,
@@ -59,48 +55,39 @@ public class AuditoriaService {
     }
     
     /**
-     * Tope de filas que devuelve la consulta de logs. No es paginación: si el rango
-     * elegido tiene más, la pantalla avisa que está truncado y el usuario achica el
-     * rango.
+     * Cuántas filas como máximo trae una búsqueda: 500. Si hay más, la pantalla avisa y el
+     * usuario elige un rango de fechas más corto.
      */
     public static final int MAX_LOGS = 500;
 
     /**
-     * Logs de un rango de fechas, opcionalmente por acción y/o usuario.
-     * Devuelve como mucho MAX_LOGS filas, las más recientes primero.
-     *
-     * @param desde primer día del rango, inclusive
-     * @param hasta último día del rango, inclusive
-     * @param accion null = todas
-     * @param usuarioId null = todos
-     * @param usuario quien consulta (se verifica su permiso)
-     * @throws SinPermisoException si quien consulta no tiene el permiso AUDITORIA_VER
-     * @throws IllegalArgumentException si falta alguna fecha o 'hasta' es anterior a 'desde'
-     * @throws SQLException si falla la lectura en la base
+     * Busca en Logs entre dos fechas (las dos incluidas), y si se pide, de una acción o un usuario.
+     * Ejemplo: buscar(1/11, 23/11, "ANULAR_VENTA", null, admin) → las anulaciones de noviembre.
+     * accion null = todas; usuarioId null = todos. Trae hasta 500, las más nuevas primero.
+     * 1) Permiso AUDITORIA_VER.
+     * 2) Las dos fechas, y "hasta" no antes que "desde".
+     * 3) Busca. A "hasta" se le suma un día, para que el último día entre completo.
      */
     public List<Auditoria> buscar(LocalDate desde, LocalDate hasta,
                                   String accion, Integer usuarioId, Usuario usuario) throws SQLException {
-        // 1) permiso, 2) validar el rango, 3) consultar con tope de filas.
+        // 1) Permiso.
         exigirVerAuditoria(usuario);
+        // 2) Fechas.
         if (desde == null || hasta == null) {
             throw new IllegalArgumentException("Debe especificar fecha desde y hasta.");
         }
         if (hasta.isBefore(desde)) {
             throw new IllegalArgumentException("El rango es inválido: 'hasta' no puede ser anterior a 'desde'.");
         }
-        // 'hasta' es inclusive para el usuario: se pasa el inicio del día siguiente y el
-        // DAO compara con < (mismo criterio que VentaDAO/MovimientoStockDAO).
+        // 3) Buscar. "hasta" incluye todo ese día: se pasa el comienzo del día siguiente.
         return auditoriaDAO.findByFecha(
             desde.atStartOfDay(), hasta.plusDays(1).atStartOfDay(),
             accion, usuarioId, MAX_LOGS);
     }
 
     /**
-     * Valores únicos de la columna 'accion', para poblar el filtro de la pantalla.
-     * Abre su propio EntityManager (la "sesión" con la base) y lo cierra al terminar.
-     *
-     * @throws SinPermisoException si quien consulta no tiene el permiso AUDITORIA_VER
-     * @throws SQLException si falla la consulta
+     * Las acciones que aparecen en Logs, sin repetir, para el filtro de la pantalla.
+     * Ejemplo: ["ANULAR_VENTA", "LOGIN", "PROCESAR_VENTA", ...]. Pide AUDITORIA_VER.
      */
     public List<String> getAccionesDistintas(Usuario usuario) throws SQLException {
         exigirVerAuditoria(usuario);
@@ -111,15 +98,10 @@ public class AuditoriaService {
     }
 
     /**
-     * Deja constancia de la anulación de una venta, DENTRO de la transacción que la anula
-     * (ver registrarEnLaTransaccion). Escribe en la tabla 'ventas' con el id de la
-     * venta, el texto "ANULACION_VENTA: " seguido del detalle recibido, y "localhost" como
-     * dirección (el sistema es de escritorio y no tiene un cliente remoto).
-     *
-     * @param em la transacción abierta de la anulación
-     * @param usuario quien anuló la venta
-     * @param ventaId id de la venta anulada
-     * @param detalles texto libre con el motivo u otros datos de la anulación
+     * Deja en Logs la anulación de una venta, dentro de la misma transacción que la anula.
+     * Ejemplo: registrarAnulacionVenta(em, rocio, 123, "Motivo: se equivocó de producto").
+     * Guarda: tabla "ventas", el id de la venta y "ANULACION_VENTA: " + el detalle.
+     * La dirección es "localhost" porque el sistema corre en la misma PC.
      */
     public void registrarAnulacionVenta(EntityManager em, Usuario usuario, Integer ventaId, String detalles) {
         auditoriaDAO.insert(em, usuario.getId(), "ventas", ventaId,
@@ -127,16 +109,11 @@ public class AuditoriaService {
     }
 
     /**
-     * Registra la acción DENTRO de la transacción de la operación que describe, para las que
-     * mueven plata y no se pueden quedar sin rastro: anulación, devolución, cierre de caja,
-     * ingresos y retiros, y ajuste masivo de precios. Se guardan las dos cosas o ninguna. Si la
-     * auditoría no se puede escribir, la excepción sube y la operación entera se deshace (es
-     * preferible avisar "no se pudo" a que quede una anulación que no figure en Logs).
-     *
-     * El resto de las acciones usa registrarAccion, que escribe aparte y, si falla,
-     * solo deja el error en el log.
-     *
-     * @param em la transacción abierta de la operación; no se hace commit acá
+     * Deja en Logs una acción, dentro de la transacción de la operación. Para lo que mueve plata:
+     * anular, devolver, cerrar caja, ingresos y retiros, ajuste de precios.
+     * Se guardan las dos cosas o ninguna: si Logs no se puede escribir, la operación se deshace.
+     * Es mejor avisar "no se pudo" que tener una anulación que no figure en Logs.
+     * No hace commit: lo hace quien abrió la transacción.
      */
     public void registrarEnLaTransaccion(EntityManager em, Usuario usuario, AccionAuditoria accion,
                                          String tabla, String detalle) {
@@ -148,21 +125,18 @@ public class AuditoriaService {
      * un ajuste masivo, la lista id:precio que permite deshacerlo).
      */
     public void registrarEnLaTransaccion(EntityManager em, Usuario usuario, AccionAuditoria accion,
+                                         /**
+                                          * Igual, pero guardando además cómo estaba antes.
+                                          * Ejemplo: en un ajuste de precios, "12:1500, 13:800" (id:precio anterior), para poder deshacerlo.
+                                          */
                                          String tabla, String detalle, String valoresAnteriores) {
         auditoriaDAO.insert(em, usuario.getId(), tabla, 0, accion.name(), valoresAnteriores, detalle, null);
     }
 
     /**
-     * Registro de auditoría genérico, lo llama cada acción del sistema. Delega en
-     * AuditoriaDAO.insert (JPA, la API estándar de persistencia). Deja valores_anteriores
-     * e ip_address en null y registro_id en 0; fecha_accion la completa la base
-     * (DEFAULT CURRENT_TIMESTAMP).
-     * No lanza excepciones: un fallo de auditoría no debe romper la acción principal.
-     *
-     * @param usuario quien realizó la acción
-     * @param accion qué hizo (por ejemplo AccionAuditoria.PROCESAR_VENTA)
-     * @param tabla tabla afectada
-     * @param detalle texto libre que describe lo ocurrido
+     * Deja en Logs una acción común. La llaman casi todos los services.
+     * Ejemplo: registrarAccion(admin, CREAR_CLIENTE, "clientes", "Cliente: Ana Pérez").
+     * Se guarda aparte y nunca corta con un error: si Logs falla, la acción principal sigue.
      */
     public void registrarAccion(Usuario usuario, AccionAuditoria accion, String tabla, String detalle) {
         escribir(usuario, accion.name(), tabla, detalle, null);
@@ -180,17 +154,19 @@ public class AuditoriaService {
      * masivo, la lista id:precio de cada producto afectado.
      */
     public void registrarAccion(Usuario usuario, AccionAuditoria accion, String tabla,
+                                /**
+                                 * Igual, pero guardando además cómo estaba antes.
+                                 * Sirve cuando se cambian muchos registros a la vez: si alguien ajusta precios un 500% en vez
+                                 * de 5%, con esto se pueden volver a poner como estaban.
+                                 */
                                 String detalle, String valoresAnteriores) {
         escribir(usuario, accion.name(), tabla, detalle, valoresAnteriores);
     }
 
     /**
-     * Arma el texto de lo que cambió en una edición, campo por campo y solo lo que cambió:
-     * "Precio venta: $1.600,00 → $1.700,00 · Stock: 10 → 15". Vacío si no cambió nada.
-     * Así Logs contesta "de cuánto a cuánto", no solo "quién editó qué" (diagnóstico R2-15).
-     *
-     * @param antes valores antes de guardar, en el orden en que se quieren mostrar
-     * @param ahora valores después, con las mismas claves
+     * Arma el texto de lo que cambió en una edición, solo los campos que cambiaron.
+     * Ejemplo: "Precio venta: $1.600,00 → $1.700,00 · Stock: 10 → 15". Vacío si no cambió nada.
+     * Así Logs dice "de cuánto a cuánto", no solo "quién editó".
      */
     public static String describirCambios(java.util.Map<String, String> antes, java.util.Map<String, String> ahora) {
         StringBuilder sb = new StringBuilder();
@@ -203,12 +179,16 @@ public class AuditoriaService {
         return sb.toString();
     }
 
-    /** Un texto para mostrar en "antes → ahora": "(vacío)" si no hay nada cargado. */
+    /** Para mostrar en "antes → ahora": un texto vacío se muestra como "(vacío)". */
     public static String oVacio(String texto) {
         return texto == null || texto.trim().isEmpty() ? "(vacío)" : texto.trim();
     }
 
-    /** "Cliente: Ana Pérez" en un alta; "Cliente: Ana Pérez | Teléfono: … → …" en una edición. */
+    /**
+     * El detalle completo para Logs.
+     * Ejemplo alta: "Cliente: Ana Pérez". Ejemplo edición: "Cliente: Ana Pérez | Teléfono: 376111 → 376222".
+     * Si se guardó sin cambiar nada: "Cliente: Ana Pérez | sin cambios".
+     */
     public static String detalleConCambios(String encabezado, java.util.Map<String, String> antes,
                                            java.util.Map<String, String> ahora) {
         if (antes == null) return encabezado;
@@ -216,18 +196,18 @@ public class AuditoriaService {
         return encabezado + (cambios.isEmpty() ? " | sin cambios" : " | " + cambios);
     }
 
-    /** Guarda la fila de auditoría; si la base falla, solo queda el error en el log. */
+    /**
+     * Guarda la fila en Logs.
+     * Si la base falla, se anota el error en el registro del sistema (qué acción, qué tabla y qué
+     * usuario, pero no el detalle: lleva montos y nombres de clientes) y se sigue.
+     */
     private void escribir(Usuario usuario, String accion, String tabla,
                           String detalle, String valoresAnteriores) {
         try {
             auditoriaDAO.insert(usuario.getId(), tabla, 0, accion, valoresAnteriores, detalle, null);
         } catch (SQLException e) {
-            // Se registra con nivel ERROR: la auditoría no interrumpe la operación principal,
-            // pero que no se escriba es un fallo (queda una acción sin rastro).
-            //
-            // Se loguea QUÉ falló (acción, tabla, usuario) y no el 'detalle', que lleva
-            // datos del negocio (montos, nombres de cliente, saldos) que no conviene
-            // duplicar en un archivo de texto.
+            // No se pudo escribir Logs: se anota como error (quedó una acción sin rastro), sin
+            // el detalle, que lleva datos del negocio.
             log.error("No se pudo registrar la auditoría de '{}' sobre {} (usuario {}): {}",
                     accion, tabla, usuario != null ? usuario.getUsername() : "?", e.getMessage(), e);
         }

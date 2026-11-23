@@ -15,59 +15,49 @@ import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Usuario;
 
 /**
- * Copia de seguridad (backup) de la base completa mediante mysqldump, la herramienta
- * estándar de MySQL que vuelca la base a un archivo .sql. Para el volumen de datos de
- * un kiosco no hace falta nada más elaborado (replicación, snapshots de disco).
+ * Hace la copia de seguridad (backup) de toda la base, con mysqldump.
+ * Ejemplo: ejecutarBackup(carpeta, admin) → crea "kiosco_ventas_2026-11-23_183000.sql".
  *
- * Qué resuelve: si se rompe la PC o se corrompe la base, el kiosco no pierde ventas,
- * stock ni cuentas corrientes, porque queda un archivo .sql con todo el contenido que
- * se puede volver a cargar en MySQL.
+ * ¿Para qué? Si se rompe la PC o la base, no se pierden ventas, stock ni fiados: ese archivo
+ * .sql tiene todo y se puede volver a cargar en MySQL.
+ * mysqldump es el programa de MySQL que pasa la base entera a un archivo .sql.
  *
- * Cómo funciona:
- * - ejecutarBackup(File, String, Usuario) lanza mysqldump como proceso externo,
- *   guarda la salida en un archivo con fecha y hora, y borra los backups más viejos.
- * - generarScriptTareaProgramada(File, String, Usuario) arma un .bat para que el
- *   Programador de Tareas de Windows haga el mismo backup todos los días sin intervención.
- * - Los datos de conexión (host, puerto, base, usuario y contraseña) son los mismos con
- *   los que se conecta la aplicación (~/.kiosco-sistema/.env).
- * Reglas: toda operación exige el permiso CONFIGURACION_SISTEMA (se valida con
- * UsuarioService) y los archivos generados quedan legibles solo para su dueño, porque
- * contienen datos personales de clientes. ConfiguracionService aporta la ruta guardada
- * del ejecutable mysqldump.
+ * Mapa del archivo:
+ * - ejecutarBackup: hace el backup ahora (con el botón).
+ * - generarScriptTareaProgramada: arma un .bat para que Windows lo haga solo todos los días.
+ * - crearCarpetaPrivada / borrarBackupsViejos: la carpeta, y guardar solo los últimos 30.
+ * - leerConexion / opcionesCliente: los datos para conectarse (los mismos del .env).
  *
- * Requiere que mysqldump esté instalado y accesible. Viene con cualquier instalación
- * de MySQL Server, pero en Windows a veces no queda en el PATH si se instaló solo el
- * servidor sin las herramientas de línea de comandos. Por eso el ejecutable es
- * configurable (ver rutaMysqldump).
+ * Reglas: todo pide el permiso CONFIGURACION_SISTEMA, y los archivos quedan para que solo
+ * los abra su dueño (tienen DNI y teléfonos de clientes).
+ * En Windows, mysqldump a veces no se encuentra solo: por eso su ruta se puede configurar.
  */
 public class BackupService {
 
-    /** Formato de fecha y hora que se incluye en el nombre del archivo de backup (ordena cronológicamente). */
+    /**
+     * La fecha y hora en el nombre del archivo. Ejemplo: "2026-11-23_183000" (así quedan ordenados).
+     */
     private static final DateTimeFormatter FORMATO_ARCHIVO =
         DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss");
 
-    /** Cuántos backups se conservan en la carpeta destino antes de borrar los más viejos.
-     * Mismo número que maxHistory en logback.xml: para un kiosco alcanza con un mes
-     * hacia atrás y se evita llenar el disco.
+    /**
+     * Cuántos backups se guardan: 30 (un mes). Los más viejos se borran, para no llenar el disco.
      */
     private static final int RETENCION = 30;
 
-    /** Lee la ruta de mysqldump guardada en la tabla de configuración. */
+    /** Para leer la ruta de mysqldump guardada en Configuración. */
     private final ConfiguracionService configuracionService;
-    /** Se usa solo para consultar si el usuario tiene el permiso requerido. */
+    /** Para revisar el permiso. */
     private final UsuarioService usuarioService;
 
+    /** Crea el service con sus ayudantes. */
     public BackupService() {
         this.configuracionService = new ConfiguracionService();
         this.usuarioService = new UsuarioService();
     }
 
     /**
-     * Corta la operación si el usuario no tiene el permiso CONFIGURACION_SISTEMA.
-     * El chequeo está en el service (y no solo en la pantalla) para que ningún otro camino
-     * de código pueda hacer un backup sin autorización.
-     *
-     * @throws SinPermisoException si el usuario no tiene el permiso
+     * Si el usuario no tiene CONFIGURACION_SISTEMA, corta con un error (nadie hace un backup sin permiso).
      */
     private void exigirConfiguracionSistema(Usuario usuario) {
         usuarioService.exigirPermiso(usuario, Permisos.CONFIGURACION_SISTEMA,
@@ -75,21 +65,14 @@ public class BackupService {
     }
 
     /**
-     * Corre mysqldump y escribe el volcado en carpetaDestino, con nombre
-     * kiosco_ventas_2026-09-16_143022.sql. Borra los backups más viejos que
-     * excedan la retención en esa misma carpeta.
-     *
-     * Pasos: 1) verifica el permiso, 2) prepara la carpeta, 3) lee los datos de conexión
-     * (los del .env), 4) lanza mysqldump con la salida redirigida al archivo,
-     * 5) espera a que termine y revisa el resultado, 6) restringe el archivo a su dueño y
-     * aplica la retención. No modifica la base: solo la lee.
-     *
-     * @param carpetaDestino carpeta donde guardar el .sql (se crea si no existe)
-     * @param rutaMysqldump ruta al ejecutable, o "mysqldump" a secas si está en el PATH
-     * @param usuario quien pide el backup; debe tener CONFIGURACION_SISTEMA
-     * @return el archivo de backup creado
-     * @throws BackupException si mysqldump no se encuentra, falla, o la carpeta no es escribible
-     * @throws SinPermisoException si el usuario no tiene permiso
+     * Hace el backup ahora y devuelve el archivo creado.
+     * Ejemplo: ejecutarBackup(C:/Respaldos, "mysqldump", admin) → C:/Respaldos/kiosco_ventas_2026-11-23_183000.sql
+     * 1) Permiso y carpeta (se crea si no existe; tiene que poder escribirse).
+     * 2) Datos de conexión y nombre del archivo (con fecha y hora, así no se pisan).
+     * 3) La contraseña va en un archivo temporal privado, que se borra al terminar. No va en el
+     *    comando porque se vería en la lista de programas abiertos.
+     * 4) Corre mysqldump (ver correrMysqldump).
+     * Solo lee la base, no la cambia. Si algo falla, lanza BackupException con un mensaje claro.
      */
     public File ejecutarBackup(File carpetaDestino, String rutaMysqldump, Usuario usuario) throws BackupException {
         // 1) Permiso y carpeta de destino.
@@ -105,12 +88,7 @@ public class BackupService {
         String nombreArchivo = "kiosco_ventas_" + LocalDateTime.now().format(FORMATO_ARCHIVO) + ".sql";
         File destino = new File(carpetaDestino, nombreArchivo);
 
-        // 3) Armado del comando. Cada argumento va separado (sin pasar por un shell), por eso
-        //    una ruta rara no puede inyectar comandos. --routines y --triggers incluyen en el
-        //    volcado los procedimientos y disparadores de la base, además de tablas y datos.
-        // La contraseña va en un archivo de opciones temporal, legible solo por este usuario,
-        // que se borra al terminar. No va como argumento (quedaría visible al listar los
-        // procesos) ni por la variable MYSQL_PWD, que MySQL declaró obsoleta y puede sacar.
+        // 3) La contraseña, en un archivo temporal privado.
         File opciones;
         try {
             opciones = File.createTempFile("kiosco_backup_", ".cnf");
@@ -118,6 +96,7 @@ public class BackupService {
         } catch (IOException e) {
             throw new BackupException("No se pudo preparar el respaldo: " + e.getMessage(), e);
         }
+        // 4) Correr mysqldump; al final se borra el archivo temporal.
         try {
             return correrMysqldump(rutaMysqldump, opciones, conexion, destino, carpetaDestino);
         } finally {
@@ -125,12 +104,22 @@ public class BackupService {
         }
     }
 
-    /** Lanza mysqldump con el archivo de opciones ya escrito y valida el resultado. */
+    /**
+     * Corre mysqldump y revisa que el backup haya salido bien.
+     * 1) Arma el comando: cada dato va separado (sin pasar por la consola de Windows), así una
+     *    ruta rara no puede meter otros comandos. --single-transaction copia sin trabar las ventas;
+     *    --routines y --triggers copian también lo que no son tablas.
+     * 2) Lo arranca. Si no encuentra mysqldump, explica cómo configurar la ruta.
+     * 3) Espera que termine. Si salió con error o el archivo quedó vacío, lo borra y avisa
+     *    (un backup vacío daría una falsa tranquilidad).
+     * 4) Deja el archivo privado y borra los backups que pasan de 30.
+     */
     private File correrMysqldump(String rutaMysqldump, File opciones, ConexionInfo conexion,
                                  File destino, File carpetaDestino) throws BackupException {
+        // 1) El comando.
         ProcessBuilder comando = new ProcessBuilder(
             rutaMysqldump,
-            "--defaults-extra-file=" + opciones.getAbsolutePath(), // tiene que ir primero
+            "--defaults-extra-file=" + opciones.getAbsolutePath(), // la contraseña; va primero
             "--host=" + conexion.host,
             "--port=" + conexion.puerto,
             "--user=" + conexion.usuario,
@@ -142,13 +131,12 @@ public class BackupService {
         comando.redirectOutput(destino);      // el volcado SQL va directo al archivo
         comando.redirectErrorStream(false);   // los errores se leen aparte para poder mostrarlos
 
-        // 4) Ejecución. Si el ejecutable no existe, start() falla y se explica cómo configurarlo.
+        // 2) Arrancar.
         Process proceso;
         try {
             proceso = comando.start();
         } catch (IOException e) {
-            // Java crea el archivo de salida antes de lanzar el programa: si no arrancó, queda
-            // un .sql vacío que parecería un respaldo. Se borra.
+            // No se encontró mysqldump: se borra el .sql vacío (parecería un backup) y se explica.
             destino.delete();
             throw new BackupException(
                 "No se encontró mysqldump en \"" + rutaMysqldump + "\". " +
@@ -157,8 +145,7 @@ public class BackupService {
                 "C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysqldump.exe).", e);
         }
 
-        // 5) Espera y verificación. Se lee el canal de errores completo y recién después se
-        //    espera el fin del proceso; código 0 significa éxito.
+        // 3) Esperar y revisar: código 0 = salió bien.
         String errorSalida;
         int codigoSalida;
         try {
@@ -176,24 +163,19 @@ public class BackupService {
                 "mysqldump terminó con error (código " + codigoSalida + "): " + errorSalida.trim());
         }
         if (destino.length() == 0) {
-            // Un archivo vacío daría una falsa sensación de seguridad: se rechaza.
             destino.delete();
             throw new BackupException("mysqldump no escribió ningún dato — el backup habría quedado vacío.");
         }
 
-        // 6) La copia lleva DNI, teléfonos y mails de clientes: solo para quien la generó.
+        // 4) Privado (tiene DNI y teléfonos de clientes) y solo los últimos 30.
         com.kiosco.infra.ArchivosPrivados.restringir(destino.toPath());
         borrarBackupsViejos(carpetaDestino);
         return destino;
     }
 
     /**
-     * Variante que toma la ruta de mysqldump guardada en Configuración (o "mysqldump" si no
-     * hay ninguna), para que la pantalla no tenga que conocerla. Hace el mismo backup que
-     * ejecutarBackup(File, String, Usuario).
-     *
-     * @throws BackupException si el backup falla
-     * @throws SinPermisoException si el usuario no tiene CONFIGURACION_SISTEMA
+     * Lo mismo, pero usando la ruta de mysqldump guardada en Configuración (o "mysqldump" si no hay).
+     * Así la pantalla no necesita saberla.
      */
     public File ejecutarBackup(File carpetaDestino, Usuario usuario) throws BackupException {
         exigirConfiguracionSistema(usuario);
@@ -202,52 +184,32 @@ public class BackupService {
     }
 
     /**
-     * Genera un .bat que corre el mismo backup vía línea de comandos, para
-     * registrar en el Programador de Tareas de Windows — un botón manual no
-     * sirve de nada si depende de que alguien se acuerde de apretarlo todos
-     * los días.
-     *
-     * Genera dos archivos en la carpeta de destino: backup_diario.bat (el script) y
-     * backup_credenciales.cnf (la contraseña). El nombre de cada backup que produzca
-     * el script lleva la fecha y la hora del momento en que corre. A diferencia de
-     * ejecutarBackup(File, String, Usuario), el script no aplica la retención de 30
-     * copias: no borra backups viejos.
-     *
-     * La contraseña NO va en el .bat, porque cualquiera que abriera el archivo (o que
-     * este terminara copiado a un pendrive, un mail o un backup de backups) la vería
-     * en texto plano. Va en un segundo archivo (.cnf, formato "options file" de MySQL)
-     * al que el .bat apunta con --defaults-extra-file. Ese archivo queda con permisos
-     * de lectura restringidos al dueño; no elimina el riesgo del todo (un administrador
-     * con acceso a la carpeta igual puede leerlo), pero evita dejar la contraseña a la
-     * vista en un archivo que se abre con el Bloc de notas.
-     *
-     * @param carpetaDestino carpeta donde quedan el .bat, el .cnf y los backups futuros
-     * @param rutaMysqldump ruta al ejecutable; se valida porque se copia como texto dentro del .bat
-     * @param usuario quien pide el script; debe tener CONFIGURACION_SISTEMA
-     * @return el archivo .bat generado, en la propia carpeta de destino de los backups
-     * @throws BackupException si la ruta tiene caracteres no permitidos o no se pueden escribir los archivos
-     * @throws SinPermisoException si el usuario no tiene permiso
+     * Arma un archivo .bat que hace el backup, para que el Programador de Tareas de Windows lo
+     * corra solo todos los días (un botón no sirve si alguien se olvida de apretarlo).
+     * Crea dos archivos en la carpeta: backup_diario.bat (el programa) y backup_credenciales.cnf
+     * (la contraseña). Este .bat no borra backups viejos.
+     * 1) Permiso, ruta segura, carpeta y datos de conexión.
+     * 2) El archivo de la contraseña, privado desde que se crea.
+     * 3) El .bat. La contraseña NO va adentro: cualquiera que lo abra con el Bloc de notas la vería.
      */
     public File generarScriptTareaProgramada(File carpetaDestino, String rutaMysqldump, Usuario usuario) throws BackupException {
+        // 1) Permiso, ruta, carpeta y conexión.
         exigirConfiguracionSistema(usuario);
         validarRutaParaBat(rutaMysqldump);
         crearCarpetaPrivada(carpetaDestino);
         ConexionInfo conexion = leerConexion();
 
-        // 1) Archivo de credenciales en formato "options file" de MySQL (sección [client]).
+        // 2) El archivo de la contraseña (en el formato de MySQL, sección [client]).
         File credenciales = new File(carpetaDestino, "backup_credenciales.cnf");
         String contenidoCredenciales = opcionesCliente(conexion.password);
         try {
-            // Se crea ya restringido (600 / ACL solo dueño), en vez de escribirlo y
-            // restringirlo después: así no hay un lapso en que otros usuarios puedan leerlo.
             com.kiosco.infra.ArchivosPrivados.escribir(credenciales.toPath(), contenidoCredenciales);
         } catch (IOException e) {
             throw new BackupException("No se pudo escribir el archivo de credenciales: " + e.getMessage(), e);
         }
 
-        // 2) Script .bat. En el texto del script, %%a y similares son variables de la
-        //    herramienta "for" de Windows (el doble % es solo el escape para que Java no
-        //    lo interprete); %FECHA% y %HORA% se completan cuando el script corre.
+        // 3) El .bat. %FECHA% y %HORA% las completa Windows cuando corre; %%a son variables
+        //    del comando "for" de Windows.
         File script = new File(carpetaDestino, "backup_diario.bat");
 
         String contenido =
@@ -258,7 +220,7 @@ public class BackupService {
             "REM La contraseña NO esta en este archivo: esta en backup_credenciales.cnf,\r\n" +
             "REM al lado. No borrar ese archivo ni moverlo a otro lado sin este .bat.\r\n" +
             "\r\n" +
-            // Arma FECHA (año-mes-día) y HORA a partir de los comandos date y time de Windows.
+            // Arma FECHA (año-mes-día) y HORA con los comandos date y time de Windows.
             "for /f \"tokens=1-3 delims=/ \" %%a in ('date /t') do set FECHA=%%c-%%b-%%a\r\n" +
             "for /f \"tokens=1-2 delims=: \" %%a in ('time /t') do set HORA=%%a%%b\r\n" +
             "\r\n" +
@@ -278,11 +240,10 @@ public class BackupService {
     }
 
     /**
-     * Crea la carpeta de respaldos si no existe, y en ese caso la deja privada (solo el dueño). Una carpeta
-     * que YA existía no se toca: puede ser una que el cliente eligió y comparte con otras cosas.
+     * Crea la carpeta de backups si no existe, y la deja privada.
+     * Si ya existía, no se toca: puede ser una carpeta que el dueño usa para otras cosas.
      */
     private void crearCarpetaPrivada(File carpeta) throws BackupException {
-        // Si ya existe se respeta tal cual (ver Javadoc).
         if (carpeta.exists()) return;
         if (!carpeta.mkdirs()) {
             throw new BackupException("No se pudo crear la carpeta de backups: " + carpeta.getAbsolutePath());
@@ -290,16 +251,14 @@ public class BackupService {
         com.kiosco.infra.ArchivosPrivados.restringir(carpeta.toPath());
     }
 
-    /** Clave en la tabla de configuración donde se guarda la carpeta destino de los backups. */
+    /** El nombre de la opción de Configuración con la carpeta de los backups. */
     public static final String CLAVE_CARPETA_BACKUP = "backup_carpeta_destino";
-    /** Clave en la tabla de configuración donde se guarda la ruta del ejecutable mysqldump. */
+    /** El nombre de la opción de Configuración con la ruta de mysqldump. */
     public static final String CLAVE_RUTA_MYSQLDUMP  = "backup_ruta_mysqldump";
 
     /**
-     * Aplica la retención: si en la carpeta hay más de RETENCION backups
-     * (archivos que empiezan con "kiosco_ventas_" y terminan en ".sql"), borra los más
-     * antiguos según su fecha de modificación y deja los RETENCION más recientes.
-     * Solo toca archivos con ese patrón de nombre, nunca otros archivos de la carpeta.
+     * Si hay más de 30 backups en la carpeta, borra los más viejos y deja los 30 más nuevos.
+     * Solo mira los archivos "kiosco_ventas_....sql": nunca toca otros archivos de la carpeta.
      */
     private void borrarBackupsViejos(File carpeta) {
         File[] backups = carpeta.listFiles((dir, nombre) ->
@@ -313,18 +272,17 @@ public class BackupService {
         }
     }
 
-    /** Descompone una URL JDBC como jdbc:mysql://host:puerto/base?opciones en host, puerto y base. */
+    /**
+     * Para sacar de la dirección de la base el servidor, el puerto y el nombre.
+     * Ejemplo: "jdbc:mysql://localhost:3306/kiosco_ventas" → localhost, 3306, kiosco_ventas.
+     */
     private static final Pattern URL_PATTERN = Pattern.compile(
         "jdbc:mysql://([^:/]+):(\\d+)/([^?]+)");
 
     /**
-     * generarScriptTareaProgramada() escribe rutaMysqldump como texto literal dentro
-     * de un .bat, entre comillas ("ruta"). Si el valor trajera una comilla o un salto
-     * de línea, se podría "escapar" de esas comillas e inyectar comandos arbitrarios
-     * en el script — que después ejecuta el Programador de Tareas de Windows, sin
-     * que nadie lo revise antes. ejecutarBackup() no tiene este riesgo (usa
-     * ProcessBuilder con argumentos separados, sin shell de por medio), pero acá sí
-     * porque el valor termina siendo texto de un script.
+     * La ruta de mysqldump se escribe dentro del .bat entre comillas. Si trajera una comilla o un
+     * salto de línea, alguien podría meter otros comandos que Windows correría todos los días sin
+     * que nadie los vea. Por eso esas rutas se rechazan.
      */
     private void validarRutaParaBat(String rutaMysqldump) throws BackupException {
         if (rutaMysqldump != null && (rutaMysqldump.contains("\"")
@@ -336,15 +294,12 @@ public class BackupService {
     }
 
     /**
-     * Toma los datos de conexión de la aplicación (los del .env, vía
-     * HibernateUtil.propiedadesConexion) y extrae host, puerto, base, usuario y contraseña. Host, puerto y base salen de la URL db.url;
-     * si no hay usuario se asume "root" y si no hay contraseña queda vacía.
-     *
-     * @throws BackupException si no se pueden leer los datos o la URL no tiene el formato esperado
+     * Los datos para conectarse: los mismos que usa el programa (el .env). Así el backup nunca
+     * apunta a otra base.
+     * 1) Los lee. 2) Saca servidor, puerto y base de la dirección. 3) Usuario (si no hay, "root") y contraseña.
      */
     private ConexionInfo leerConexion() throws BackupException {
-        // Las mismas credenciales con las que se conecta la aplicación (~/.kiosco-sistema/.env):
-        // el respaldo no tiene configuración propia, así nunca queda apuntando a otra base.
+        // 1) Leer.
         Properties props;
         try {
             props = com.kiosco.infra.HibernateUtil.propiedadesConexion();
@@ -352,6 +307,7 @@ public class BackupService {
             throw new BackupException("No se pudieron leer los datos de conexión: " + e.getMessage(), e);
         }
 
+        // 2) Servidor, puerto y base.
         String url = props.getProperty("db.url", "");
         Matcher coincidencia = URL_PATTERN.matcher(url);
         if (!coincidencia.find()) {
@@ -359,6 +315,7 @@ public class BackupService {
                 "No se pudo interpretar db.url para el backup: \"" + url + "\"");
         }
 
+        // 3) Armar los datos.
         ConexionInfo conexion = new ConexionInfo();
         conexion.host = coincidencia.group(1);
         conexion.puerto = coincidencia.group(2);
@@ -369,21 +326,23 @@ public class BackupService {
     }
 
     /**
-     * Contenido de un archivo de opciones de MySQL con la contraseña. Va entre comillas y con
-     * \ y " escapados: sin comillas, una contraseña con # o espacios
-     * se cortaría (en estos archivos # empieza un comentario).
+     * El texto del archivo de la contraseña para MySQL.
+     * Ejemplo: opcionesCliente("mi#clave") → [client] password="mi#clave"
+     * Va entre comillas porque en estos archivos # empieza un comentario y cortaría la contraseña.
      */
     static String opcionesCliente(String password) {
         String passwordEscapada = password == null ? "" : password.replace("\\", "\\\\").replace("\"", "\\\"");
         return "[client]\r\npassword=\"" + passwordEscapada + "\"\r\n";
     }
 
-    /** Datos de conexión a la base, tal como los necesita mysqldump. */
+    /** Los datos de conexión que necesita mysqldump. */
     private static class ConexionInfo {
         String host, puerto, baseDatos, usuario, password;
     }
 
-    /** Falla de backup — mensaje ya pensado para mostrarse tal cual al usuario. */
+    /**
+     * Un error del backup, con un mensaje listo para mostrar. Ejemplo: "No se encontró mysqldump en ...".
+     */
     public static class BackupException extends Exception {
         public BackupException(String mensaje) { super(mensaje); }
         public BackupException(String mensaje, Throwable causa) { super(mensaje, causa); }

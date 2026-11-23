@@ -20,27 +20,29 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Reportes de gestión: números para que el dueño entienda cómo anda el negocio.
- * - Ventas por día, vendedor, categoría, producto y forma de pago.
- * - Resumen de caja por turno (lo esperado, lo contado y la diferencia).
- * - Deuda de clientes: los mayores morosos y la antigüedad del fiado (ventas a cuenta
- *   corriente, es decir, "anotadas" para pagar después).
+ * Los reportes: números para que el dueño vea cómo anda el negocio.
+ * Ejemplo: ventasPorDia(1/11, 23/11, admin) → [1/11: $45.000 en 38 ventas, 2/11: ...].
  *
- * Todos los reportes exigen el permiso REPORTES_VER: si falta, se lanza
- * SinPermisoException. El control está en el service y no en la pantalla para que
- * valga desde cualquier lugar que lo invoque. Después de controlar permiso y rango de
- * fechas, la consulta la hace ReporteDAO (DAO = clase de acceso a datos). Este
- * service solo lee: no modifica ninguna tabla. Lo muestra ReportesFrame.
+ * Mapa del archivo:
+ * - Ventas: ventasPorDia, ventasPorVendedor, ventasPorCategoria, ventasPorProducto,
+ *   ventasPorFormaPago. No cuentan las ventas anuladas.
+ * - Caja: resumenCajaPorTurno (lo que debía haber, lo contado y la diferencia).
+ * - Fiado: topMorosos (los que más deben) y fiadoAging (cuánto hace que deben).
+ * - exportar / registrarImpresion: guardar a un archivo o imprimir, y dejarlo en Logs.
+ *
+ * Todos piden el permiso REPORTES_VER (lo tiene el administrador, no la vendedora).
+ * Solo lee, no cambia nada. Las consultas las hace ReporteDAO; lo muestra ReportesFrame.
  */
 public class ReporteService {
 
-    /** Ejecuta las consultas de agregación (sumas y conteos) sobre la base. */
+    /** Hace las consultas de sumas y conteos. */
     private final ReporteDAO reporteDAO;
-    /** Verifica los permisos del usuario. */
+    /** Para revisar el permiso. */
     private final UsuarioService usuarioService;
-    /** Deja constancia de cada exportación e impresión. */
+    /** Para dejar en Logs cada exportación e impresión. */
     private final AuditoriaService auditoriaService;
 
+    /** Crea el service con sus ayudantes. */
     public ReporteService() {
         this.reporteDAO = new ReporteDAO();
         this.usuarioService = new UsuarioService();
@@ -48,10 +50,8 @@ public class ReporteService {
     }
 
     /**
-     * Corta la operación con SinPermisoException si el usuario no tiene
-     * REPORTES_VER. Los reportes agregan ventas, caja y deuda de clientes de todo
-     * el negocio y no son parte de la operación diaria de venta: los tienen
-     * Administrador y Encargado, no Vendedor.
+     * Si el usuario no tiene REPORTES_VER, corta con un error. Los reportes muestran las ventas, la
+     * caja y las deudas de todo el negocio: no son para la venta del día a día.
      */
     private void exigirVerReportes(Usuario usuario) {
         usuarioService.exigirPermiso(usuario, Permisos.REPORTES_VER,
@@ -59,12 +59,8 @@ public class ReporteService {
     }
 
     /**
-     * Total vendido y cantidad de ventas de cada día del rango (las ventas anuladas no se cuentan).
-     *
-     * @param desde primer día, inclusive
-     * @param hasta último día, inclusive
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
-     * @throws IllegalArgumentException si falta alguna fecha o "hasta" es anterior a "desde"
+     * Cuánto se vendió cada día, y cuántas ventas. Ejemplo: 2/11 → $52.300 en 41 ventas.
+     * 1) Permiso. 2) Fechas válidas. 3) Consulta.
      */
     public List<ReporteVentaItem> ventasPorDia(LocalDate desde, LocalDate hasta, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
@@ -72,13 +68,7 @@ public class ReporteService {
         return reporteDAO.ventasPorDia(desde, hasta);
     }
 
-    /**
-     * Total vendido por cada vendedor (usuario que registró la venta) en el rango, del que
-     * más vendió al que menos. No cuenta ventas anuladas.
-     *
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
-     * @throws IllegalArgumentException si el rango de fechas es inválido
-     */
+    /** Cuánto vendió cada vendedor, del que más al que menos. Ejemplo: rocio → $380.000. */
     public List<ReporteVentaItem> ventasPorVendedor(LocalDate desde, LocalDate hasta, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
         validarRangoFechas(desde, hasta);
@@ -86,11 +76,7 @@ public class ReporteService {
     }
 
     /**
-     * Total vendido por categoría de producto en el rango; los productos sin categoría
-     * se agrupan como "Sin categoría". No cuenta ventas anuladas.
-     *
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
-     * @throws IllegalArgumentException si el rango de fechas es inválido
+     * Cuánto se vendió de cada categoría. Ejemplo: Bebidas → $210.000. Sin categoría → "Sin categoría".
      */
     public List<ReporteVentaItem> ventasPorCategoria(LocalDate desde, LocalDate hasta, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
@@ -99,26 +85,20 @@ public class ReporteService {
     }
 
     /**
-     * Los productos que más importe generaron en el rango (un "top N"). No cuenta ventas anuladas.
-     *
-     * @param limit cantidad de productos a mostrar; si es nulo o no es mayor a cero se usan 50
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
-     * @throws IllegalArgumentException si el rango de fechas es inválido
+     * Los productos que más plata dejaron (los primeros "limit"; si no se dice, 50).
+     * Ejemplo: ventasPorProducto(1/11, 23/11, 10, admin) → los 10 primeros.
      */
     public List<ReporteVentaItem> ventasPorProducto(LocalDate desde, LocalDate hasta, Integer limit, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
         validarRangoFechas(desde, hasta);
-        // Un límite ausente o inválido no falla: se usa el valor por defecto.
+        // Sin límite o inválido: 50.
         int lim = (limit == null || limit <= 0) ? 50 : limit;
         return reporteDAO.ventasPorProducto(desde, hasta, lim);
     }
 
     /**
-     * Total cobrado por cada forma de pago (efectivo, tarjeta, etc.) en el rango. Una venta
-     * pagada con varias formas suma a cada una. No cuenta ventas anuladas.
-     *
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
-     * @throws IllegalArgumentException si el rango de fechas es inválido
+     * Cuánto se cobró con cada forma de pago. Ejemplo: Efectivo → $300.000, Transferencia → $90.000.
+     * Una venta pagada con dos formas suma a las dos.
      */
     public List<ReporteVentaItem> ventasPorFormaPago(LocalDate desde, LocalDate hasta, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
@@ -127,13 +107,10 @@ public class ReporteService {
     }
 
     /**
-     * Un renglón por turno de caja, con lo esperado, lo contado y la diferencia (el arqueo:
-     * comparar el efectivo que debería haber con el que realmente se contó al cerrar).
-     * El rango se aplica a la fecha y hora de apertura del turno. Acá las fechas llevan
-     * hora, porque un día puede tener varios turnos.
-     *
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
-     * @throws IllegalArgumentException si falta alguna fecha o "hasta" es anterior a "desde"
+     * Un renglón por turno de caja: lo que debía haber, lo que se contó y la diferencia.
+     * Ejemplo: turno del 2/11 a la mañana → esperado $25.000, contado $24.900, diferencia -$100.
+     * Las fechas llevan hora porque un día puede tener varios turnos; cuenta la hora de apertura.
+     * 1) Permiso. 2) Fechas válidas. 3) Consulta.
      */
     public List<ReporteCajaTurnoItem> resumenCajaPorTurno(LocalDateTime desde, LocalDateTime hasta, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
@@ -147,25 +124,19 @@ public class ReporteService {
     }
 
     /**
-     * Clientes ordenados por deuda, de mayor a menor (los "morosos": los que más deben).
-     * No depende de fechas: muestra la deuda actual.
-     *
-     * @param limit cantidad de clientes a mostrar; si es nulo o no es mayor a cero se usan 20
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
+     * Los clientes que más deben, de mayor a menor (los primeros "limit"; si no se dice, 20).
+     * Ejemplo: [Ana Pérez $12.000, Juan Gómez $8.500, ...]. Es la deuda de hoy, sin fechas.
      */
     public List<ReporteMorosoItem> topMorosos(Integer limit, Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
-        // Un límite ausente o inválido no falla: se usa el valor por defecto.
+        // Sin límite o inválido: 20.
         int lim = (limit == null || limit <= 0) ? 20 : limit;
         return reporteDAO.topMorosos(lim);
     }
 
     /**
-     * Deuda de cuenta corriente agrupada por antigüedad ("aging"): cuánto se debe sin
-     * vencer y cuánto está vencido hace 1-30, 31-60, 61-90 o más de 90 días, para saber
-     * qué tan atrasada está la cobranza.
-     *
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_VER
+     * Cuánto hace que deben (en inglés, "aging"): la deuda que todavía no venció y la vencida
+     * hace 1-30, 31-60, 61-90 y más de 90 días. Ejemplo: "61-90 días → $15.000".
      */
     public List<ReporteVentaItem> fiadoAging(Usuario usuario) throws SQLException {
         exigirVerReportes(usuario);
@@ -173,9 +144,8 @@ public class ReporteService {
     }
 
     /**
-     * Corta con SinPermisoException si el usuario no puede exportar. Las pantallas lo
-     * llaman antes de abrir el selector de archivo, para no hacer elegir un destino en vano;
-     * exportar lo vuelve a exigir igual.
+     * Si no tiene permiso para exportar (REPORTES_EXPORTAR), corta con un error. La pantalla lo
+     * pregunta antes de abrir la ventana para elegir el archivo, así no lo elige en vano.
      */
     public void exigirExportar(Usuario usuario) {
         usuarioService.exigirPermiso(usuario, Permisos.REPORTES_EXPORTAR,
@@ -183,46 +153,38 @@ public class ReporteService {
     }
 
     /**
-     * Guarda un reporte en un archivo y deja constancia en la auditoría: quién, qué reporte,
-     * cuántas filas y con qué nombre de archivo. Exportar saca datos del negocio fuera del
-     * sistema, por eso exige REPORTES_EXPORTAR acá y no solo en la pantalla.
-     *
-     * Un .csv se escribe con CsvUtil (UTF-8 con BOM, para que Excel respete
-     * las tildes); cualquier otro archivo, en UTF-8 sin BOM.
-     *
-     * @param accion qué se exportó, para la auditoría (por ejemplo EXPORTAR_REPORTE_CSV)
-     * @param detalle descripción para la auditoría: "Reporte de Ventas - Por día | 31 fila(s)"
-     * @throws SinPermisoException si el usuario no tiene el permiso REPORTES_EXPORTAR
-     * @throws IOException si no se pudo escribir el archivo (en ese caso no se audita)
+     * Guarda un reporte en un archivo y lo deja en Logs.
+     * Ejemplo: detalle "Reporte de Ventas - Por día | 31 fila(s)" → Logs: "... | Archivo: ventas.csv".
+     * 1) Permiso REPORTES_EXPORTAR (exportar saca datos del sistema).
+     * 2) Escribe el archivo: un .csv con CsvUtil (para que Excel muestre las tildes); otro, texto común.
+     * 3) Logs. Si no se pudo escribir el archivo, sale un error y no se anota.
      */
     public void exportar(Usuario usuario, AccionAuditoria accion, String detalle,
                          Path destino, String contenido) throws IOException {
+        // 1) Permiso.
         exigirExportar(usuario);
+        // 2) Escribir.
         if (destino.toString().toLowerCase().endsWith(".csv")) {
             CsvUtil.escribir(destino, contenido);
         } else {
             Files.writeString(destino, contenido, StandardCharsets.UTF_8);
         }
+        // 3) Logs.
         auditoriaService.registrarAccion(usuario, accion, "reportes",
             detalle + " | Archivo: " + destino.getFileName());
     }
 
     /**
-     * Deja constancia de que se imprimió un reporte. Imprimir también saca los datos del
-     * sistema (en papel), así que se registra igual que una exportación. No pide un permiso
-     * aparte: quien puede ver el reporte lo puede imprimir, como hasta ahora.
-     *
-     * @param detalle qué se imprimió: "Reporte de Caja | 12 fila(s)"
+     * Deja en Logs que se imprimió un reporte (imprimir también saca datos, en papel).
+     * Ejemplo: "Reporte de Caja | 12 fila(s)". No pide otro permiso: quien lo ve, lo puede imprimir.
      */
     public void registrarImpresion(Usuario usuario, String detalle) {
         auditoriaService.registrarAccion(usuario, AccionAuditoria.IMPRIMIR_REPORTE, "reportes", detalle);
     }
 
     /**
-     * Valida un rango de días: ambas fechas son obligatorias y "hasta" no puede ser anterior
-     * a "desde". Se hace acá para dar un mensaje claro antes de consultar la base.
-     *
-     * @throws IllegalArgumentException si no se cumple
+     * Las dos fechas son obligatorias y "hasta" no puede ser antes que "desde".
+     * Ejemplo: desde 20/11, hasta 10/11 → "El rango es inválido...".
      */
     private void validarRangoFechas(LocalDate desde, LocalDate hasta) {
         if (desde == null || hasta == null) {

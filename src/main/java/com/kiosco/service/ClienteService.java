@@ -13,29 +13,32 @@ import com.kiosco.model.Usuario;
 import com.kiosco.util.ValidationUtils;
 
 /**
- * Reglas de negocio de los clientes: alta y edición con validación (formato, DNI y nombre
- * duplicados, teléfono o email obligatorio), baja lógica y borrado físico. Exige los
- * permisos CLIENTES_GESTION y CLIENTES_ELIMINAR, y registra los cambios en
- * AuditoriaService. Persiste con ClienteDAO (DAO = clase de acceso a datos).
+ * Las reglas de los clientes: crear, editar, desactivar y borrar.
+ * Ejemplo: save(cliente "Ana Pérez", DNI "30123456", tel "376 412-3456", admin) → la guarda,
+ * le crea su cuenta para fiar y queda en Logs.
  *
- * Los clientes son las personas a las que se les puede vender a cuenta corriente (fiado) y
- * de las que se guardan datos de contacto. Por eso:
- * - Se exige DNI (7 u 8 dígitos) y al menos un medio de contacto (teléfono o email), para poder
+ * Los clientes son a quienes se les puede fiar. Por eso:
+ * - DNI obligatorio (7 u 8 dígitos) y al menos un contacto (teléfono o email), para poder
  *   ubicar a quien debe plata.
- * - No se permiten dos clientes con el mismo DNI ni con el mismo nombre y apellido.
- * - Un cliente con deuda pendiente no puede desactivarse, y uno con historial de ventas o de
- *   cuenta corriente no puede borrarse, para no perder el rastro del dinero.
- * Las lecturas (búsquedas) no exigen permiso. Hay una búsqueda específica para el autocompletado
- * de la pantalla de ventas (POS, punto de venta).
+ * - No puede haber dos con el mismo DNI ni con el mismo nombre y apellido.
+ * - Con deuda no se puede desactivar; con ventas o fiado no se puede borrar (se perdería el
+ *   rastro de la plata).
+ *
+ * Mapa del archivo:
+ * - findByFiltroGlobal / findById / findAll / buscarPorNombreODni: buscar (no piden permiso).
+ * - validarFormato / validarDuplicados: datos válidos y sin repetir.
+ * - save: crear o editar (permiso CLIENTES_GESTION).
+ * - cambiarEstado / deleteFisico: desactivar o borrar (permiso CLIENTES_ELIMINAR).
  */
 public class ClienteService {
-    /** Acceso a la tabla de clientes y a las consultas de deuda e historial. */
+    /** Lee y escribe la tabla clientes (y pregunta si debe o tiene historial). */
     private final ClienteDAO clienteDAO;
-    /** Deja constancia de altas, ediciones, bajas y borrados. */
+    /** Deja en Logs cada cambio. */
     private final AuditoriaService auditoriaService;
-    /** Consulta de permisos del usuario. */
+    /** Para revisar los permisos. */
     private final UsuarioService usuarioService;
     
+    /** Crea el service con sus ayudantes. */
     public ClienteService() {
         this.clienteDAO = new ClienteDAO();
         this.auditoriaService = new AuditoriaService();
@@ -43,27 +46,27 @@ public class ClienteService {
     }
 
     /**
-     * Búsqueda global para la pantalla de clientes: filtra por nombre, apellido, DNI, email o
-     * teléfono. Primero se queda con los activos (o con los inactivos si soloInactivos) y
-     * después aplica el texto. Nombre, apellido y email ignoran mayúsculas; DNI y teléfono se
-     * comparan tal cual. Con texto vacío devuelve todos los del estado pedido.
-     * Filtra en memoria sobre la lista completa: alcanza para el tamaño de una cartera de kiosco.
-     *
-     * @param texto fragmento a buscar (puede ser null o vacío)
-     * @param soloInactivos true para ver los dados de baja, false para ver los activos
+     * La búsqueda de la pantalla Clientes: por nombre, apellido, DNI, email o teléfono.
+     * Ejemplo: findByFiltroGlobal("pérez", false) → los activos que se llaman o apellidan Pérez.
+     * 1) Se queda con los activos (o, si soloInactivos, con los dados de baja).
+     * 2) Si no se escribió nada, devuelve esos.
+     * 3) Si no, los que contienen el texto (nombre, apellido y email sin importar mayúsculas).
+     * Busca en memoria sobre la lista completa: alcanza para los clientes de un kiosco.
      */
     public List<Cliente> findByFiltroGlobal(String texto, boolean soloInactivos) throws SQLException {
         List<Cliente> todos = findAll();
         
-        // Primero se filtra por estado (activo/inactivo)
+        // 1) Por estado.
         List<Cliente> filtradosPorEstado = todos.stream()
             .filter(cliente -> soloInactivos ? !cliente.isActivo() : cliente.isActivo())
             .collect(Collectors.toList());
             
+        // 2) Sin texto.
         if (texto == null || texto.trim().isEmpty()) {
             return filtradosPorEstado;
         }
 
+        // 3) Con texto.
         String lower = texto.toLowerCase();
         return filtradosPorEstado.stream()
             .filter(cliente -> (cliente.getNombre() != null && cliente.getNombre().toLowerCase().contains(lower)) ||
@@ -74,18 +77,17 @@ public class ClienteService {
             .collect(Collectors.toList());
     }
     /**
-     * Baja logica. No se puede desactivar un cliente con deuda pendiente.
-     * La baja lógica solo marca al cliente como inactivo: conserva sus ventas y su cuenta
-     * corriente, y se puede revertir activándolo de nuevo.
-     *
-     * @param activar true para reactivar, false para dar de baja
-     * @throws SinPermisoException si el usuario no tiene el permiso CLIENTES_ELIMINAR
-     * @throws IllegalStateException si se quiere desactivar y tiene saldo de deuda en cuenta corriente
+     * Activa (activar = true) o da de baja (false) un cliente. No se borra: guarda sus ventas y su
+     * cuenta, y se puede volver a activar.
+     * 1) Permiso CLIENTES_ELIMINAR.
+     * 2) Con deuda no se puede dar de baja.
+     * 3) Cambia el estado y lo deja en Logs.
      */
     public void cambiarEstado(Integer id, boolean activar, Usuario usuario) throws SQLException {
+        // 1) Permiso.
         usuarioService.exigirPermiso(usuario, Permisos.CLIENTES_ELIMINAR,
             "No tiene permiso para activar o desactivar clientes.");
-        // Un cliente con deuda pendiente no puede desactivarse
+        // 2) ¿Debe algo?
         if (!activar) {
             if (clienteDAO.tieneDeudaActiva(id)) {
                 throw new IllegalStateException(
@@ -94,6 +96,7 @@ public class ClienteService {
             }
         }
         
+        // 3) Cambiar y Logs.
         Cliente cliente = findById(id);
         if (cliente != null) {
             cliente.setActivo(activar);
@@ -107,54 +110,58 @@ public class ClienteService {
     }
     
     /**
-     * Borrado definitivo, sin vuelta atras. La baja habitual es cambiarEstado().
-     * Sirve para corregir cargas equivocadas (por ejemplo, un cliente duplicado que nunca se usó):
-     * se bloquea si el cliente tiene ventas o movimientos de cuenta corriente.
-     *
-     * @throws SinPermisoException si el usuario no tiene el permiso CLIENTES_ELIMINAR
-     * @throws IllegalStateException si el cliente tiene historial de ventas o de cuenta corriente
+     * Borra el cliente de la base, sin vuelta atrás. Lo normal es darlo de baja (cambiarEstado);
+     * esto es para corregir un error de carga (por ejemplo, un cliente repetido que nunca se usó).
+     * 1) Permiso CLIENTES_ELIMINAR.
+     * 2) Si tiene ventas o fiado, no se puede.
+     * 3) Borra y lo deja en Logs.
      */
     public void deleteFisico(Integer id, Usuario usuario) throws SQLException {
+        // 1) Permiso.
         usuarioService.exigirPermiso(usuario, Permisos.CLIENTES_ELIMINAR,
             "No tiene permiso para eliminar clientes.");
+        // 2) ¿Tiene ventas o fiado?
         if (clienteDAO.tieneHistorial(id)) {
             throw new IllegalStateException(
                 "No se puede eliminar: el cliente tiene historial de ventas " +
                 "o movimientos en cuenta corriente.");
         }
         
+        // 3) Borrar y Logs.
         clienteDAO.delete(id);
         if(usuario != null) auditoriaService.registrarAccion(usuario, AccionAuditoria.ELIMINAR_CLIENTE, "clientes", "ID: " + id);
         
     }
     
-    // --- Validaciones ---
+    // ─── Validaciones ───
 
     /**
-     * Valida el formato de los datos del cliente: nombre y apellido obligatorios y solo letras;
-     * documento (DNI) de 7 u 8 dígitos; y teléfono o email (al menos uno). Si el teléfono
-     * o el email se completan, además se controla su formato.
-     *
-     * @throws IllegalArgumentException con un mensaje apto para mostrar al usuario
+     * Revisa los campos. Si algo está mal, lanza un error con el motivo.
+     * Ejemplo: sin teléfono ni email → "Debe completar al menos uno de los campos: Teléfono o Email".
+     * 1) Que no pasen el largo de la base (nombre 100, apellido 100, teléfono 20, email 100, dirección 200).
+     * 2) Nombre y apellido obligatorios, solo letras.
+     * 3) DNI de 7 u 8 dígitos.
+     * 4) Teléfono o email (al menos uno); el que se cargó, con su forma correcta.
      */
     private void validarFormato(Cliente cliente) {
-        // Largos máximos de las columnas de clientes: así el mensaje nombra el campo en lugar
-        // del error técnico de la base.
+        // 1) Largos.
         ValidationUtils.validarLongitudMaxima(cliente.getNombre(), "Nombre", 100);
         ValidationUtils.validarLongitudMaxima(cliente.getApellido(), "Apellido", 100);
         ValidationUtils.validarLongitudMaxima(cliente.getTelefono(), "Teléfono", 20);
         ValidationUtils.validarLongitudMaxima(cliente.getEmail(), "Email", 100);
         ValidationUtils.validarLongitudMaxima(cliente.getDireccion(), "Dirección", 200);
+        // 2) Nombre y apellido.
         ValidationUtils.validarCampoObligatorioLetras(
             cliente.getNombre(), "Nombre");
         ValidationUtils.validarCampoObligatorioLetras(
             cliente.getApellido(), "Apellido");
+        // 3) DNI.
         ValidationUtils.validarDni(cliente.getDocumento(), "Documento");
         
+        // 4) Teléfono o email.
         String tel = cliente.getTelefono() != null ? cliente.getTelefono().trim() : "";
         String mail = cliente.getEmail() != null ? cliente.getEmail().trim() : "";
         
-        // Teléfono O Email obligatorio
         ValidationUtils.validarAlMenosUno(tel, mail, "Teléfono", "Email");
         
         if (!tel.isEmpty())
@@ -164,21 +171,19 @@ public class ClienteService {
     }
     
     /**
-     * Evita clientes repetidos, por DNI y por nombre y apellido (sin distinguir mayúsculas).
-     * Al editar, el DAO excluye al propio cliente por su id, así puede guardarse sin que
-     * choque consigo mismo.
-     *
-     * @throws IllegalArgumentException si ya existe otro cliente con ese documento o ese nombre completo
+     * Que no haya otro cliente con el mismo DNI, ni con el mismo nombre y apellido.
+     * Ejemplo: ya existe Ana Pérez → "Ya existe un cliente con ese nombre y apellido."
+     * Al editar no se cuenta a sí mismo. 1) DNI. 2) Nombre y apellido.
      */
     private void validarDuplicados(Cliente cliente) throws SQLException {
-        // Duplicado por DNI
+        // 1) DNI repetido.
         if (clienteDAO.existeDocumento(
                 cliente.getDocumento(), cliente.getId())) {
             throw new IllegalArgumentException(
                 "Ya existe un cliente con ese documento.");
         }
         
-        // Duplicado por nombre completo
+        // 2) Nombre y apellido repetidos.
         if (clienteDAO.existeNombreCompleto(
                 cliente.getNombre(), cliente.getApellido(), cliente.getId())) {
             throw new IllegalArgumentException(
@@ -186,24 +191,23 @@ public class ClienteService {
         }
     }
     
-    // --- Guardado con validaciones ---
+    // ─── Guardar ───
 
     /**
-     * Crea o edita un cliente (alta si no tiene id, edición si lo tiene).
-     *
-     * Pasos: 1) verificar el permiso, 2) normalizar los datos (recortar espacios, email en
-     * minúsculas) antes de validar, para que no entren duplicados por un espacio de más,
-     * 3) validar formato, 4) validar duplicados, 5) guardar, 6) auditar como
-     * CREAR_CLIENTE o EDITAR_CLIENTE.
-     *
-     * @return el cliente guardado (con su id si era nuevo)
-     * @throws SinPermisoException si el usuario no tiene el permiso CLIENTES_GESTION
-     * @throws IllegalArgumentException si algún dato es inválido o está duplicado
+     * Crea (si no tiene id) o edita (si tiene id) un cliente.
+     * 1) Permiso CLIENTES_GESTION.
+     * 2) Saca los espacios de más y pasa el email a minúscula (así no entra un repetido por un espacio).
+     * 3) Revisa los campos.
+     * 4) Que no se repita.
+     * 5) Si al editar se destildó "Activo", mismas reglas que dar de baja (permiso y sin deuda).
+     * 6) Guarda. Si es nuevo, se le crea también su cuenta para fiar.
+     * 7) Logs: "Nuevo cliente" o "Editó cliente", con lo que cambió.
      */
     public Cliente save(Cliente cliente, Usuario usuario) throws SQLException {
+        // 1) Permiso.
         usuarioService.exigirPermiso(usuario, Permisos.CLIENTES_GESTION,
             "No tiene permiso para crear o editar clientes.");
-        // 1. Normalización (siempre antes de validar)
+        // 2) Sin espacios de más.
         cliente.setNombre(cliente.getNombre().trim());
         cliente.setApellido(cliente.getApellido().trim());
         if (cliente.getEmail() != null)
@@ -215,16 +219,14 @@ public class ClienteService {
         if (cliente.getDireccion() != null)
             cliente.setDireccion(cliente.getDireccion().trim());
         
-        // 2. Formato
+        // 3) Campos.
         validarFormato(cliente);
         
-        // 3. Duplicados
+        // 4) Sin repetir.
         validarDuplicados(cliente);
         
-        // 4. Persistencia
+        // 5) ¿Se destildó "Activo"? Es dar de baja.
         boolean esNuevo = (cliente.getId() == null);
-        // Destildar "Activo" en la ficha es dar de baja al cliente: mismas reglas que el
-        // botón de baja (permiso propio y sin deuda pendiente).
         if (!esNuevo && !cliente.isActivo()) {
             Cliente enBase = clienteDAO.findById(cliente.getId());
             if (enBase != null && enBase.isActivo()) {
@@ -235,12 +237,11 @@ public class ClienteService {
                         "No se puede desactivar: el cliente tiene deuda pendiente en cuenta corriente.");
             }
         }
-        // Lo que había antes, para que Logs diga qué cambió (diagnóstico R2-15).
+        // 6) Datos de antes (para Logs) y guardar; si es nuevo, también su cuenta para fiar.
         java.util.Map<String, String> antes = esNuevo ? null : datosParaAuditoria(clienteDAO.findById(cliente.getId()));
-        // Al dar de alta, el DAO le crea también su cuenta para fiar (misma transacción).
         clienteDAO.save(cliente, usuario != null ? usuario.getId() : null);
         
-        // 5. Auditoría
+        // 7) Logs.
         if (usuario != null) {
             AccionAuditoria accion = esNuevo ? AccionAuditoria.CREAR_CLIENTE : AccionAuditoria.EDITAR_CLIENTE;
             auditoriaService.registrarAccion(usuario, accion, "clientes", AuditoriaService.detalleConCambios(
@@ -249,12 +250,13 @@ public class ClienteService {
         
         return cliente;
     }
-    /**
-     * @return el cliente, o null si no existe ese id.
-     */
+    /** El cliente con ese id, o null si no existe. */
     public Cliente findById(Integer id) throws SQLException { return clienteDAO.findById(id); }
 
-    /** Los datos del cliente que se muestran en Logs al editarlo. */
+    /**
+     * Los datos del cliente que se comparan en Logs al editarlo.
+     * Ejemplo: {Nombre: Ana, Apellido: Pérez, Documento: 30123456, ...}.
+     */
     private static java.util.Map<String, String> datosParaAuditoria(Cliente cliente) {
         java.util.Map<String, String> datos = new java.util.LinkedHashMap<>();
         datos.put("Nombre", AuditoriaService.oVacio(cliente.getNombre()));
@@ -267,24 +269,17 @@ public class ClienteService {
         return datos;
     }
 
-    /** @return todos los clientes, activos e inactivos, ordenados por apellido y nombre. */
+    /** Todos los clientes, activos e inactivos, por apellido y nombre. */
     public List<Cliente> findAll() throws SQLException { return clienteDAO.findAll(); }
 
-    /** Cuántas coincidencias muestra el autocompletado de cliente del POS. */
+    /** Cuántos clientes muestra como máximo la lista de la pantalla de ventas: 10. */
     private static final int MAX_SUGERENCIAS_POS = 10;
 
     /**
-     * Búsqueda para el POS (punto de venta): clientes activos cuyo nombre, apellido,
-     * nombre completo o documento contengan el texto. Máximo MAX_SUGERENCIAS_POS.
-     *
-     * Filtra en la base y no en memoria, porque se ejecuta en cada tecla del
-     * autocompletado sobre el hilo de Swing (EDT, el hilo que dibuja la pantalla: si se
-     * demora, la ventana se "congela"). El match por nombre completo lo hace el
-     * CONCAT del DAO.
-     * Se limita el resultado para que la lista desplegable sea manejable. Los clientes inactivos
-     * no aparecen, porque no se les puede vender.
-     *
-     * @param texto lo que escribió el cajero; si está vacío devuelve una lista vacía
+     * La búsqueda de la pantalla de ventas, mientras se tipea: clientes activos por nombre,
+     * apellido, nombre completo o DNI. Hasta 10. Ejemplo: "ana pé" → [Ana Pérez].
+     * Busca en la base (no en memoria) porque corre con cada tecla: tiene que ser rápido o la
+     * pantalla se traba. Los inactivos no aparecen (no se les vende). Texto vacío → lista vacía.
      */
     public List<Cliente> buscarPorNombreODni(String texto) throws SQLException {
         if (texto == null || texto.trim().isEmpty()) return List.of();

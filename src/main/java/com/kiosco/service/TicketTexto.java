@@ -10,30 +10,29 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Arma el texto del ticket de una venta, tal como sale en la tickera de 80 mm.
+ * Arma el texto del ticket de una venta, como sale en la tickera de 80 mm.
+ * Ejemplo de una línea: "2   Coca 500                       $3.000,00".
  *
- * Es texto plano en letra de ancho fijo: las columnas y los montos se alinean con espacios.
- * Orden: datos del negocio (de la configuración), datos de la venta, ítems, descuento, total,
- * pagos con el vuelto y pie.
+ * Es texto con letra de ancho fijo: las columnas se alinean con espacios.
+ * Orden: 1) datos del negocio, 2) datos de la venta, 3) productos, 4) descuento y total,
+ * 5) pagos y vuelto, 6) pie.
  *
- * Está en la capa service porque armar el ticket es una regla del negocio (qué total se muestra,
- * cuándo hay vuelto). La pantalla solo lo muestra (TicketPreviewDialog) y la impresora
- * solo lo imprime (TicketPrinter). Así el texto se puede probar sin pantalla ni impresora.
+ * Está en service porque qué total y qué vuelto se muestran es una regla del negocio.
+ * La pantalla solo lo muestra (TicketPreviewDialog) y la impresora solo lo imprime
+ * (TicketPrinter). Así se puede probar sin pantalla ni impresora.
  */
 public final class TicketTexto {
 
-    /** Caracteres que entran en una línea de 80 mm con letra Monospaced de 9 puntos. */
+    /** Cuántas letras entran en una línea del ticket: 42. */
     private static final int ANCHO = 42;
+    /** Cómo se escribe la fecha. Ejemplo: "23/11/2026 18:30". */
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private TicketTexto() {}
 
     /**
-     * Arma el ticket completo.
-     *
-     * @param venta venta con sus ítems y pagos cargados
-     * @param vendedor quien la hizo; si es null no se imprime la línea del vendedor
-     * @return el ticket, con saltos de línea
+     * Arma el ticket completo de la venta, con saltos de línea.
+     * Si vendedor es null, no se imprime la línea del vendedor. Los 6 pasos están marcados abajo.
      */
     public static String armar(Venta venta, Usuario vendedor) {
         ConfiguracionService configuracion = new ConfiguracionService();
@@ -78,7 +77,7 @@ public final class TicketTexto {
             agregarLinea(ticket, montoALaDerecha(nombreLegible(pago.getFormaPago()) + ":", importe(moneda, pago.getMonto())));
         }
         BigDecimal vuelto = ceroSiFalta(venta.getTotalPagado()).subtract(total);
-        // Solo desde un centavo: un redondeo mínimo no debe imprimir "Vuelto: $0,00".
+        // Vuelto solo desde un centavo (no imprimir "Vuelto: $0,00" por un redondeo).
         if (vuelto.compareTo(new BigDecimal("0.01")) >= 0) {
             agregarLinea(ticket, montoALaDerecha("Vuelto:", importe(moneda, vuelto)));
         }
@@ -92,8 +91,8 @@ public final class TicketTexto {
     }
 
     /**
-     * Un renglón por ítem: cantidad, nombre (cortado para que entre) y subtotal. Con 2 o más
-     * unidades, abajo va el precio de cada una ("2 x $500,00").
+     * Una línea por producto: cantidad, nombre (cortado a 25 letras) y subtotal.
+     * Si son 2 o más, abajo va el precio de cada uno. Ejemplo: "    2 x $1.500,00".
      */
     private static void agregarItem(StringBuilder ticket, VentaDetalle item, String moneda) {
         String nombre = item.getProducto() != null ? textoONada(item.getProducto().getNombre()) : "Producto";
@@ -105,8 +104,8 @@ public final class TicketTexto {
     }
 
     /**
-     * Una venta ya guardada muestra el total registrado, así una reimpresión coincide con la
-     * base. Una venta sin guardar (vista previa) muestra el total calculado.
+     * Qué total imprimir. Venta ya guardada → el total guardado (así una reimpresión coincide con
+     * la base). Venta sin guardar → el total calculado.
      */
     private static BigDecimal totalAMostrar(Venta venta) {
         if (venta.getId() != null && venta.getTotalVenta() != null) {
@@ -115,21 +114,25 @@ public final class TicketTexto {
         return venta.getTotalFinal();
     }
 
+    /** Agrega una línea y su salto de línea. */
     private static void agregarLinea(StringBuilder ticket, String linea) {
         ticket.append(linea).append('\n');
     }
 
-    /** Agrega la línea centrada solo si el valor tiene texto (dirección, teléfono y pie son opcionales). */
+    /** Agrega la línea centrada solo si tiene texto (dirección, teléfono y pie son opcionales). */
     private static void agregarSiTieneTexto(StringBuilder ticket, String prefijo, String valor) {
         if (valor == null || valor.isBlank()) return;
         agregarLinea(ticket, centrar(prefijo + valor.trim()));
     }
 
+    /** Una línea de guiones del ancho del ticket: "------...". */
     private static String separador() {
         return "-".repeat(ANCHO);
     }
 
-    /** Centra el texto en el ancho del ticket; si no entra, lo corta. */
+    /**
+     * Centra el texto con espacios adelante; si no entra, lo corta. Ejemplo: "KiosMar" → "                 KiosMar".
+     */
     private static String centrar(String texto) {
         texto = textoONada(texto);
         if (texto.length() >= ANCHO) return texto.substring(0, ANCHO);
@@ -137,33 +140,41 @@ public final class TicketTexto {
         return " ".repeat(espacios) + texto;
     }
 
-    /** "Etiqueta ......... monto", con el monto pegado al borde derecho. */
+    /**
+     * La etiqueta a la izquierda y el monto pegado a la derecha.
+     * Ejemplo: "TOTAL:                          $4.500,00".
+     */
     private static String montoALaDerecha(String etiqueta, String monto) {
         int espacios = Math.max(1, ANCHO - etiqueta.length() - monto.length());
         return etiqueta + " ".repeat(espacios) + monto;
     }
 
-    /** Importe con símbolo, separador de miles y dos decimales; null cuenta como cero. */
+    /**
+     * El importe con símbolo y 2 decimales; null cuenta como cero.
+     * Ejemplo: ("$", 4500) → "$4.500,00" en una PC configurada en español.
+     */
     private static String importe(String moneda, BigDecimal valor) {
         return moneda + String.format("%,.2f", ceroSiFalta(valor));
     }
 
+    /** Corta el texto si es más largo. Ejemplo: cortar("Alfajor triple", 7) → "Alfajor". */
     private static String cortar(String texto, int maximo) {
         return texto.length() <= maximo ? texto : texto.substring(0, maximo);
     }
 
-    /** "TRANSFERENCIA_QR" pasa a "Transferencia qr". */
+    /** El código de la forma de pago, legible. Ejemplo: "TRANSFERENCIA_QR" → "Transferencia qr". */
     private static String nombreLegible(String codigo) {
         String texto = textoONada(codigo).replace('_', ' ').toLowerCase();
         if (texto.isEmpty()) return texto;
         return Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
     }
 
-    /** Para no imprimir la palabra "null". */
+    /** null → "" (para no imprimir la palabra "null"). */
     private static String textoONada(String texto) {
         return texto != null ? texto : "";
     }
 
+    /** null → 0. */
     private static BigDecimal ceroSiFalta(BigDecimal valor) {
         return valor != null ? valor : BigDecimal.ZERO;
     }

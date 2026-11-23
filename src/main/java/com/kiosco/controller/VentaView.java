@@ -38,6 +38,7 @@ public interface VentaView {
     /** Pone el cursor en el buscador, para cargar el próximo producto. */
     void enfocarBusquedaProducto();
     
+    // ─── Cliente y totales (derecha) ───
     /** Muestra el cliente y, si debe, la deuda en rojo. Ejemplo: "Ana Pérez — debe $3.500,00". */
     void mostrarInfoCliente(String nombre, BigDecimal deudaActual);
     /**
