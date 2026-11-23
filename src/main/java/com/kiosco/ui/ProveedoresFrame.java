@@ -15,15 +15,13 @@ import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 
 /**
- * ABM de proveedores (a quienes el kiosco le compra mercadería). La pantalla la arma
- * ListadoAbm; acá va lo propio: columnas, búsqueda por texto libre (nombre, CUIT,
- * teléfono, email o dirección), el diálogo ProveedorDialog y "Ver Historial", que abre
- * ProveedorHistorialDialog con sus compras, pagos y deuda.
+ * La pantalla de proveedores: crear, editar, buscar, dar de baja y "Ver Historial".
+ * Ejemplo: elegir Distribuidora Norte → "Ver Historial" → sus compras, pagos y lo que se le debe.
+ * La pantalla la arma ListadoAbm; acá van las columnas, la búsqueda, ProveedorDialog y el historial.
+ * Reglas (ProveedorService, permiso PROVEEDORES_GESTION): CUIT válido y sin repetir; con compras
+ * sin pagar no se da de baja; con compras o productos no se borra.
  *
- * Reglas (las aplica ProveedorService): permiso PROVEEDORES_GESTION, CUIT válido
- * y sin duplicar; no se desactiva con compras sin pagar ni se elimina con compras o productos.
- *
- * Mapa del archivo, en el orden en que aparece:
+ * Mapa del archivo:
  * - ProveedoresFrame: Arma la pantalla con el molde ListadoAbm.
  * LÓGICA (lo que hace la pantalla):
  * - textoNuevo: Texto del botón de alta.

@@ -33,35 +33,29 @@ import javax.swing.JTextField;
 import javax.swing.Timer;
 
 /**
- * Diálogo modal para abrir el turno de caja. Un turno es el período en que la caja está operativa:
- * empieza con un efectivo inicial (el "fondo de caja" o cambio) y termina con el cierre y arqueo.
+ * La ventana para abrir la caja con el efectivo para dar cambio.
+ * Ejemplo: rocio abre a las 8:00 con $5.000 → "Abrir Caja" → ya se puede vender.
+ * Al abrirse, se fija si ya hay una caja abierta:
+ * - Abierta hoy: lo dice (quién y a qué hora) y se cierra sola a los 3 segundos.
+ * - Abierta de otro día: avisa que primero hay que cerrarla.
+ * - Cerrada: pide el monto.
+ * Reglas: el monto no puede estar vacío ni ser negativo; si pasa de $999.999 pregunta (por si hay
+ * un cero de más). CajaService.abrirCaja revisa el permiso y guarda el turno.
+ * "Abrir Caja" con Alt+A o Enter; se cancela con la X.
  *
- * Qué ve el usuario: la fecha y hora actuales (solo lectura), un campo para el monto de apertura y
- * un aviso de estado. Acción: "Abrir Caja" (Alt+A o Enter en el monto); se cancela con la X.
- *
- * Qué hace al abrirse: consulta a CajaService si ya hay un turno abierto.
- * - Abierto hoy: lo informa (quién y a qué hora), deshabilita el formulario y se cierra solo a
- *   los 3 segundos dando la caja por operativa.
- * - Abierto de un día anterior: avisa que debe cerrarse primero y no deja abrir otra.
- * - Sin turno abierto: pide el monto inicial.
- * Reglas: el monto no puede estar vacío ni ser negativo, y si supera $999.999 pide confirmar
- * (evita un cero de más al tipear). El permiso CAJA_APERTURA_CIERRE, los decimales y el
- * máximo los verifica CajaService.abrirCaja, que además guarda el turno y su movimiento
- * de apertura en una sola transacción. Quien lo invoca (ControlCajaPanel) consulta
- * isCajaAbierta() para saber si quedó una caja operativa.
- *
- * Mapa del archivo, en el orden en que aparece:
- * - Campos y constructor: el constructor arma la ventana llamando a cinco métodos, en orden.
+ * Mapa del archivo:
+ * - AperturaCajaDialog: Arma el diálogo y consulta de inmediato el estado de la caja.
  * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: botón y Enter llaman a confirmarApertura.
- * - verificarEstadoCaja: los tres casos (abierta hoy, abierta de otro día, sin abrir).
- * - confirmarApertura: lo que pasa al apretar "Abrir Caja".
- * - validarCampos: revisa el monto escrito.
- * - dispose: cierra la ventana y frena el reloj.
+ * - conectarEventos: Las dos formas de confirmar llaman al mismo método, confirmarApertura.
+ * - verificarEstadoCaja: Le pregunta a CajaService si ya hay una caja abierta y deja el formulario
+ *   según el caso.
+ * - confirmarApertura: Lo que pasa al apretar "Abrir Caja" (o Enter en el monto).
+ * - validarCampos: Revisa el monto escrito antes de mandarlo al service.
+ * - dispose: Cierra la ventana.
  * DISEÑO (cómo se ve):
- * - construirPantalla: crea los campos, el botón y la etiqueta de estado.
- * - ubicarComponentes: los acomoda en una grilla de 4 filas.
- * - configurarVentana: tamaño, posición y cierre con la X.
+ * - construirPantalla: Crea los campos, el botón y la etiqueta de estado.
+ * - ubicarComponentes: Acomoda las piezas en una grilla (GridBagLayout) de 4 filas y 3 columnas.
+ * - configurarVentana: Tamaño, posición y cierre de la ventana.
  */
 public class AperturaCajaDialog extends JDialog {
 

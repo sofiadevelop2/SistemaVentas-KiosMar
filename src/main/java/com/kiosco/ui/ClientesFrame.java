@@ -14,15 +14,14 @@ import java.util.List;
 import javax.swing.SwingUtilities;
 
 /**
- * ABM de clientes (las personas a las que se les puede fiar). La pantalla la arma
- * ListadoAbm; acá va lo propio: columnas, búsqueda por nombre, apellido, DNI, email o
- * teléfono, y el diálogo ClienteDialog.
+ * La pantalla de clientes: crear, editar, buscar y dar de baja.
+ * Ejemplo: buscar "30123" → Ana Pérez → doble clic para editar su teléfono.
+ * La pantalla la arma ListadoAbm; acá van las columnas, la búsqueda (nombre, apellido, DNI, email
+ * o teléfono) y ClienteDialog.
+ * Reglas (ClienteService): DNI y un contacto obligatorios, sin repetir; al crearlo se le abre su
+ * cuenta de fiado; con deuda no se da de baja; con ventas o fiado no se borra.
  *
- * Reglas (las aplica ClienteService): DNI y un medio de contacto obligatorios, sin
- * duplicar; al darlo de alta se le crea su cuenta de fiado; no se desactiva con deuda pendiente
- * ni se elimina con ventas o movimientos de fiado (para no perder el rastro de la plata).
- *
- * Mapa del archivo, en el orden en que aparece:
+ * Mapa del archivo:
  * - ClientesFrame: Arma la pantalla con el molde ListadoAbm.
  * LÓGICA (lo que hace la pantalla):
  * - textoNuevo: Texto del botón de alta.

@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 347: ui: las 11 pantallas de las tandas 323-328 con comentario de clase simple y ejemplo; mapas de ui rearmados; CONVENCIONES describe el estilo de comentarios (solo comentarios y docs).
 - 346: ui: Nueva Compra y Punto de Venta con comentarios simples, ejemplos y pasos (solo comentarios).
 - 345: ui: Reportes y MainWindow con comentarios simples, ejemplos y pasos (solo comentarios).
 - 344: ui: Cuentas a Pagar y Cuentas Corrientes con comentarios simples, ejemplos y pasos (solo comentarios).

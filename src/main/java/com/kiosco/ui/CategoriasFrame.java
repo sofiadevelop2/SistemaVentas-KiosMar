@@ -15,15 +15,13 @@ import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 
 /**
- * ABM de categorías de productos. La pantalla (filtros, botonera, tabla, baja, errores) la arma
- * ListadoAbm; acá solo va lo propio de las categorías: sus columnas, cómo se buscan y qué
- * service se llama en cada acción.
+ * La pantalla de categorías: crear, editar, buscar y dar de baja.
+ * Ejemplo: "Nueva Categoría" → "Helados" → Guardar → aparece arriba de la lista.
+ * La pantalla la arma ListadoAbm; acá van las columnas, cómo se busca y qué se llama en cada botón.
+ * Reglas (CategoriaService, permiso CATEGORIAS_GESTION): con productos activos no se da de baja;
+ * con productos (activos o no) no se borra.
  *
- * Reglas (las aplica CategoriaService): se exige el permiso CATEGORIAS_GESTION;
- * no se desactiva una categoría con productos activos ni se elimina una con productos asociados
- * (activos o no). Alta y edición se hacen en CategoriaDialog.
- *
- * Mapa del archivo, en el orden en que aparece:
+ * Mapa del archivo:
  * - CategoriasFrame: Arma la pantalla con el molde ListadoAbm.
  * LÓGICA (lo que hace la pantalla):
  * - textoNuevo: Texto del botón de alta.

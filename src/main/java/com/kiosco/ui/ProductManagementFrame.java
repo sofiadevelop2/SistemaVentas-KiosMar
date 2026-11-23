@@ -27,17 +27,16 @@ import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
 /**
- * ABM del catálogo de productos. La pantalla común la arma ListadoAbm; acá va lo propio:
- * - Filtro por categoría, además de buscar por nombre o código de barras.
- * - Columnas con tipo real (precio, stock, vencimiento) para que se ordenen bien, y filas
- *   pintadas por alerta: vencido en rojo, por vencer (7 días) en amarillo y stock bajo en
- *   amarillo claro.
- * - Dos filtros rápidos que funcionan como interruptor ("Stock bajo (N)" y "Por vencer") y
- *   "Actualización Masiva" de precios (PriceUpdateFrame).
- * Alta y edición en ProductoEditFrame. Las reglas (permiso PRODUCTOS_GESTION, no
- * desactivar con stock, no eliminar con ventas o compras) las aplica ProductoService.
+ * La pantalla de productos: el catálogo, con filtros, alertas y ajuste de precios.
+ * Ejemplo: "Stock bajo (8)" → muestra solo los 8 que hay que reponer.
+ * La pantalla la arma ListadoAbm; acá va lo propio:
+ * - Filtro por categoría y búsqueda por nombre o código.
+ * - Columnas con su tipo (precio, stock, vencimiento) para ordenar bien, y colores: vencido en
+ *   rojo, por vencer (7 días) en amarillo, stock bajo en amarillo claro.
+ * - "Stock bajo (N)" y "Por vencer" se prenden y apagan; "Actualización Masiva" abre PriceUpdateFrame.
+ * La ficha es ProductoEditFrame. Las reglas las revisa ProductoService.
  *
- * Mapa del archivo, en el orden en que aparece:
+ * Mapa del archivo:
  * - ProductManagementFrame: Arma la pantalla con el molde ListadoAbm.
  * LÓGICA (lo que hace la pantalla):
  * - textoNuevo: Texto del botón de alta.

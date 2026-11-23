@@ -16,16 +16,13 @@ import java.util.stream.Collectors;
 import javax.swing.*;
 
 /**
- * ABM de usuarios del sistema. La pantalla la arma ListadoAbm; acá va lo propio: columnas
- * (usuario, rol, nombre, email, estado), el diálogo UsuarioDialog y "Reset Pass", que
- * genera una contraseña temporal y la muestra una sola vez.
+ * La pantalla de usuarios: crear, editar, dar de baja y "Reset Pass".
+ * Ejemplo: elegir a Lucía → "Reset Pass" → muestra una contraseña provisoria una sola vez.
+ * La pantalla la arma ListadoAbm; acá van las columnas, UsuarioDialog y "Reset Pass".
+ * Reglas (UsuarioService, permiso USUARIOS_GESTION): nadie se cambia su propio rol ni se borra a
+ * sí mismo; quien tiene historia no se borra (se da de baja: no entra, pero queda su historia).
  *
- * Reglas (las aplica UsuarioService, con el permiso USUARIOS_GESTION): nadie se
- * cambia su propio rol ni se elimina a sí mismo, no se elimina a quien tiene historial (ventas,
- * caja o auditoría), y las contraseñas siguen la política. Desactivar es una baja lógica: el
- * usuario no puede entrar pero conserva su historial.
- *
- * Mapa del archivo, en el orden en que aparece:
+ * Mapa del archivo:
  * - UsuariosFrame: Arma la pantalla con el molde ListadoAbm.
  * LÓGICA (lo que hace la pantalla):
  * - textoNuevo: Texto del botón de alta.

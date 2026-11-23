@@ -21,26 +21,16 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 /**
- * Diálogo modal de cierre de caja con arqueo. El arqueo es el control de fin de turno: se cuenta
- * el efectivo que hay físicamente en el cajón y se compara con el efectivo que el sistema espera
- * (apertura + ventas en efectivo + ingresos manuales - egresos).
+ * La ventana para cerrar la caja contando la plata (arqueo).
+ * Ejemplo: tiene que haber $22.000, se cuentan $21.900 → "Faltan $100" en rojo → "Cerrar Turno"
+ * pregunta y cierra; la diferencia queda anotada.
+ * Muestra el resumen del turno (el mismo de "Ver Detalles" del historial), el campo para lo
+ * contado, la diferencia mientras se escribe (verde si sobra, rojo si falta) y una nota.
+ * Reglas: lo contado es obligatorio y no negativo (puede ser $0). Se puede cerrar con diferencia.
+ * CajaService.cerrarCaja revisa el permiso y guarda el cierre.
+ * "Cerrar Turno" con Alt+T o Enter; "Cancelar" con Alt+C.
  *
- * Qué ve el usuario: el resumen del turno activo (el mismo panel que "Ver Detalles" del historial de
- * caja), un campo para el monto físico contado, la diferencia calculada en vivo (verde si sobra,
- * rojo si falta) y un campo de observaciones. Acciones: "Cerrar Turno" (Alt+T o Enter en el monto)
- * y "Cancelar" (Alt+C).
- *
- * Reglas:
- * - El monto contado es obligatorio y no puede ser negativo (puede ser $0).
- * - Cerrar con sobrante o faltante está permitido: antes de cerrar se muestra el importe y se
- *   pide confirmación; la diferencia queda registrada en el turno.
- * - El permiso CAJA_APERTURA_CIERRE, los decimales y el máximo los verifica
- *   CajaService.cerrarCaja, que cierra el turno y guarda el movimiento de cierre en una
- *   sola transacción.
- * Quien lo invoca (ControlCajaPanel) consulta isTurnoCerrado() para saber si se concretó
- * el cierre y refrescar la pantalla.
- *
- * Mapa del archivo, en el orden en que aparece:
+ * Mapa del archivo:
  * - CierreCajaDialog: El monto esperado en caja se calcula acá, a partir del turno activo, y no lo
  *   recibe quien abre el diálogo: así siempre es el vigente (entre que se abre el panel de caja y
  *   se aprieta "Cerrar Caja" puede haber entrado una venta).
@@ -50,8 +40,8 @@ import javax.swing.event.DocumentListener;
  * - calcularDiferencia: Calcula y muestra la diferencia entre lo contado y lo esperado.
  * - actualizarResumen: Rearma el panel de resumen con el turno activo y sus totales.
  * - cerrarTurno: Acción de "Cerrar Turno".
- * - isTurnoCerrado: true si el turno quedó cerrado desde este diálogo; false si se canceló o
- *   falló.
+ * - isTurnoCerrado: @return true si el turno quedó cerrado desde este diálogo; false si se canceló
+ *   o falló.
  * DISEÑO (cómo se ve):
  * - construirPantalla: Crea los campos, botones y el panel de resumen.
  * - ubicarComponentes: Ubica los componentes con GridBagLayout: resumen, monto físico, diferencia,

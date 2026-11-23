@@ -35,38 +35,22 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
 /**
- * Diálogo para registrar un movimiento manual de caja: ingreso (entra efectivo al cajón) o egreso
- * (retiro). Cubre el efectivo que entra o sale del cajón sin que haya una venta de por medio, por
- * ejemplo dejar cambio, pagar un servicio o retirar plata el dueño. Se abre desde
- * ControlCajaPanel y es modal (bloquea la ventana de atrás hasta cerrarse).
+ * La ventana para meter (ingreso) o sacar (retiro) efectivo de la caja sin una venta.
+ * Ejemplo: retiro de $800, motivo "Bolsas" → confirma → salen $800 de la caja y queda en Logs.
+ * Pide el monto (mayor a cero), un motivo (se puede elegir o escribir) y una descripción opcional
+ * (si queda vacía, se usa el motivo). Antes de guardar, confirma monto y motivo.
+ * Lo guarda CajaService (permiso CAJA_MOVIMIENTOS y caja abierta).
+ * Pagarle a un proveedor no se hace acá: en el retiro hay un botón que lleva a Cuentas a Pagar.
+ * Atajos: Alt+R registrar, Alt+C cancelar; Enter en Monto o Descripción también registra.
  *
- * Qué ve el usuario: el operador, un campo Monto, un combo Motivo (editable, con opciones
- * distintas para ingreso y egreso) y una Descripción opcional. Al aceptar se pide una confirmación
- * con el monto y el motivo. Atajos: Alt+R registrar, Alt+C cancelar, Alt+M monto, Alt+O motivo,
- * Alt+D descripción; Enter en Monto o Descripción también acepta.
- *
- * Reglas:
- * - El monto se lee como BigDecimal (número decimal exacto, sin errores de redondeo,
- *   que es lo correcto para dinero) y debe ser mayor a cero. Solo acepta punto como separador
- *   decimal (por ejemplo 1500.50).
- * - Si la descripción queda vacía se usa el motivo como descripción.
- * - El registro lo hace CajaService.registrarIngreso / registrarEgreso, que exige
- *   el permiso CAJA_MOVIMIENTOS, una caja abierta y un monto válido, y guarda el
- *   movimiento en una transacción propia. Este diálogo solo traduce esas excepciones a mensajes.
- * - El pago a proveedores no se hace acá: en el retiro hay un botón que lleva a Cuentas a Pagar.
- *
- * Después de cerrarse, quien lo abrió consulta isAceptado() para saber si se registró
- * algo y así refrescar sus totales.
- *
- * Mapa del archivo, en el orden en que aparece:
+ * Mapa del archivo:
  * - MovimientoManualDialog: Arma el diálogo modal.
  * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Conecta los eventos: aceptar, cancelar, ir a Cuentas a Pagar (solo en
- *   egreso), Enter en los campos de texto, autocompletado de la descripción con el motivo y
- *   selección automática del monto.
+ * - conectarEventos: Conecta los eventos.
  * - aceptarMovimiento: Valida el formulario, pide confirmación y registra el movimiento.
  * - cancelarMovimiento: Cierra el diálogo sin registrar nada.
- * - isAceptado: true si el movimiento se registró; false si se canceló o se cerró la ventana.
+ * - isAceptado: @return true si el movimiento se registró; false si se canceló o se cerró la
+ *   ventana
  * DISEÑO (cómo se ve):
  * - construirPantalla: Crea los campos y botones.
  * - ubicarComponentes: Acomoda los componentes en una grilla (GridBagLayout); el egreso suma el

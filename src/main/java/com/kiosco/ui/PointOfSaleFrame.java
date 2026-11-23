@@ -92,6 +92,28 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
  *   COBRAR.
  * - cobrar: Botón COBRAR.
  * - construirPago: Arma el pago de una forma que no es efectivo.
+ * - resetearVista: Deja la pantalla como al empezar una venta: carrito, cliente (Consumidor
+ *   Final), importes, descuento y formas de pago en blanco, y el cursor en el buscador de
+ *   productos.
+ * - mostrarMensaje: Muestra un aviso (un instante después: la venta ya terminó y no hay que frenar
+ *   el botón).
+ * - mostrarError: Pedido del presenter (VentaView): muestra un error.
+ * - mostrarAdvertencia: Pedido del presenter (VentaView): muestra una advertencia.
+ * - confirmarAccion: Pedido del presenter (VentaView): pregunta Sí / No y devuelve la respuesta.
+ * - mostrarTicket: Abre la vista previa del ticket (un instante después; la venta ya está
+ *   guardada).
+ * - actualizarCarrito: Vuelve a dibujar el carrito (lo último agregado arriba), actualiza la
+ *   cantidad de unidades y recalcula el cobro.
+ * - enfocarBusquedaProducto: Vacía el buscador de productos y le pone el cursor, listo para el
+ *   próximo producto.
+ * - mostrarInfoCliente: Muestra el cliente de la venta; si debe, en rojo con el monto.
+ * - preguntarPagarDeudaAnterior: Pregunta si suma al total lo que el cliente ya debía, para
+ *   cobrarlo junto.
+ * - actualizarTotales: Actualiza subtotal, descuento, deuda anterior y total, y vuelve a proponer
+ *   los montos no tocados a mano.
+ * - actualizarListaPagos: Guarda cuántos pagos tiene la venta (para sacarlos antes de otro intento
+ *   de cobro).
+ * - limpiarCampoMontoPago: Acá no hay un solo campo de monto: solo se recalcula el cobro.
  * DISEÑO (cómo se ve):
  * - construirPantalla: Divide la ventana en dos zonas: izquierda (cliente, producto, carrito) y
  *   derecha (resumen y cobro).

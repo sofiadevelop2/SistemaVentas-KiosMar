@@ -49,30 +49,20 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
 /**
- * Pantalla de historial de caja. Un "turno" es el período entre que se abre la caja y se
- * cierra. Cada fila de la tabla es un turno, con: operador, fechas de apertura y cierre,
- * la diferencia de arqueo y el estado, igual que Historial de Ventas (lo justo para encontrarlo).
- * El resto de la cuenta (apertura, ventas, ingresos, egresos, esperado y contado) se ve en el
- * detalle, para no repetir los mismos números en las dos pantallas.
- * - Arqueo: control de que el efectivo contado en el cajón coincida con el esperado
- *   (apertura + ventas en efectivo + ingresos - egresos). Diferencia = contado - esperado:
- *   positiva es sobrante y negativa es faltante.
- * - Se consulta por rango de fechas de apertura (por defecto, el último mes). "Limpiar"
- *   amplía el rango hasta el primer turno registrado.
- * - "Solo con diferencia" deja en la tabla solo los turnos cerrados con arqueo no exacto.
- * - Se puede ordenar por cualquier columna; en los importes el primer clic ordena de mayor a menor.
- * - "Ver Detalles" (en la fila de filtros, o doble clic) abre DetalleTurnoDialog: los
- *   movimientos del turno y su resumen.
- * Se abre desde el menú con el permiso CAJA_REPORTES, que también exige
- * CajaService al consultar. Es de solo lectura: no abre ni cierra turnos.
+ * El historial de caja: un renglón por turno, con quién, cuándo, la diferencia y el estado.
+ * Ejemplo: "rocio · 23/11 8:00 · 23/11 16:00 · Faltante $100 · Cerrado" → doble clic → el detalle.
+ * Diferencia = lo contado − lo que tenía que haber (positiva = sobró; negativa = faltó).
+ * - Se busca por fecha de apertura (por defecto, el último mes); "Limpiar" muestra desde el primer turno.
+ * - "Solo con diferencia" deja los turnos que no cerraron justo.
+ * - "Ver Detalles" (o doble clic) abre DetalleTurnoDialog.
+ * Solo para mirar. Pide el permiso CAJA_REPORTES.
  *
- * Mapa del archivo, en el orden en que aparece:
+ * Mapa del archivo:
  * - HistorialCajaFrame: Construye la pantalla y carga el rango por defecto (último mes).
  * LÓGICA (lo que hace la pantalla):
  * - esColumnaDePlata: Indica si la columna es un importe (monto) y no un dato de texto o fecha;
  *   define cuáles ordenan primero de mayor a menor.
- * - conectarEventos: Conecta botones, el filtro de diferencia y el doble clic en una fila (abre el
- *   detalle del turno).
+ * - conectarEventos: Conecta los eventos.
  * - actualizarBotones: Los botones que actúan sobre una fila solo se habilitan con una fila
  *   elegida.
  * - cargarHistorial: Carga la tabla con los turnos del rango de fechas indicado.

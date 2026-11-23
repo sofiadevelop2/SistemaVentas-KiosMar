@@ -28,21 +28,15 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Ventana emergente (diálogo) con el detalle de un turno de caja.
- * - Arriba: operador, apertura, cierre ("En curso" si sigue abierto) y estado en letras de color.
- * - Debajo, en un recuadro "Resumen", la cuenta del efectivo: apertura, ventas en efectivo, ingresos
- *   manuales, retiros y egresos y, si ya se cerró, lo contado al cierre.
- * - Movimientos del turno: fecha y hora, tipo, descripción, monto y el saldo del cajón después
- *   de cada uno (los mismos que muestra Control de Caja).
- * - Al pie, en una línea: la diferencia a la izquierda (sobrante en verde, faltante en rojo),
- *   la nota del cajero en el medio y el efectivo esperado a la derecha.
- * Es de solo lectura y se cierra con la X. Las cifras salen de CajaService (las mismas
- * del cierre de caja); si la lectura falla, se avisa y la ventana queda vacía.
+ * La ventana con el detalle de un turno de caja. Solo para mirar.
+ * Ejemplo: turno de rocio del 23/11 → resumen (apertura $5.000, ventas $20.000, egresos $3.000),
+ * cada movimiento con la plata que quedó, y abajo "Faltante $100 · nota · Esperado $22.000".
+ * Las cifras salen de CajaService (las mismas del cierre). Si falla la lectura, avisa y queda vacía.
  *
- * Mapa del archivo, en el orden en que aparece:
+ * Mapa del archivo:
  * - DetalleTurnoDialog: Arma la ventana y carga los datos del turno (todavía no la muestra).
  * LÓGICA (lo que hace la pantalla):
- * - cargar: Lee los movimientos y el resumen del turno y llena la tabla y el recuadro de abajo.
+ * - cargar: Lee los datos del turno y llena la pantalla.
  * - seg: Un dato de la cuenta: rótulo en negrita (con dos puntos) y el importe sin negrita; todo
  *   en negro.
  * - moneda: Muestra un BigDecimal como plata ("$1.400,00"), a la derecha; el modelo guarda el
