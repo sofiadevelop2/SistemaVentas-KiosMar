@@ -6,21 +6,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Pago realizado a un proveedor por una compra: forma de pago, monto, referencia
- * (ej. número de comprobante o transferencia) y usuario que lo registró. Una compra
- * puede pagarse en varios pagos parciales; cada uno es una fila de esta clase.
- *
- * - Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
- *   mapeada a compra_pagos. Colabora con Compra y Usuario.
- * - Se crea en dos momentos: al registrar la compra con un abono inicial
- *   (CompraService.registrarCompra) y después, cuando se salda deuda desde
- *   Cuentas a Pagar (CuentaPagarService.registrarPago).
- * - Cada pago baja el saldo pendiente de la compra. Solo los pagos en efectivo generan
- *   además un egreso en la caja; los demás medios no mueven efectivo.
- * - Si un pago se anula desde Cuentas a Pagar, la fila se borra y el saldo se restituye.
- * - El monto es BigDecimal (decimales exactos) para no perder centavos.
- *
- * La fecha de pago la asigna la base de datos.
+ * Un pago a un proveedor por una compra. Ejemplo: $10.000 en efectivo, el 23/11, por rocio.
+ * Una compra se puede pagar en varias veces; cada pago baja lo que se debe. Solo el efectivo sale
+ * de la caja. Si se anula desde Cuentas a Pagar, la fila se borra y la deuda vuelve.
+ * Tabla: compra_pagos (la fecha la pone la base).
  */
 @Entity
 @Table(name = "compra_pagos")

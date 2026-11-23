@@ -4,26 +4,12 @@ import javax.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Registro de auditoría: deja constancia de quién hizo qué acción sobre qué
- * registro de qué tabla, con los valores anteriores y nuevos. Es el "libro de
- * actas" del sistema: permite reconstruir quién cambió un precio, anuló una venta
- * o exportó un reporte, y cuándo.
- *
- * Entidad JPA (Java Persistence API, estándar de mapeo objeto-tabla que usa
- * Hibernate) mapeada a la tabla 'auditoria'. Cada instancia es una fila. Las filas
- * las escribe AuditoriaDAO.insert (en su propia transacción) a pedido de los
- * services, y las lee la pantalla de logs a través de AuditoriaService.
- * Colabora con Usuario.
- *
- * - El usuario se carga EAGER (junto con la auditoría, en la misma consulta) porque
- *   la UI (interfaz de usuario) muestra su nombre. Con LAZY (carga recién al pedirlo)
- *   fallaría si la sesión ya está cerrada.
- * - 'accion' es VARCHAR(50) y no un ENUM de la base: guarda el nombre de la acción
- *   (ABRIR_CAJA, CC_PAGO, EXPORTAR_REPORTE_STOCK_CSV, ...) y agregar una acción nueva no
- *   obliga a cambiar la estructura de la base.
- * - 'fecha_accion' la estampa la base de datos (DEFAULT CURRENT_TIMESTAMP), por eso
- *   no es insertable ni actualizable desde JPA.
- * - La columna 'mensaje' de la tabla no se mapea porque el dominio no la usa.
+ * Una fila de Logs: quién hizo qué, sobre qué tabla y fila, y cuándo.
+ * Ejemplo: rocio · ANULAR_VENTA · ventas 124 · "Motivo: se equivocó" · 23/11 18:30.
+ * - El usuario se carga junto (EAGER) porque la pantalla muestra su nombre.
+ * - La acción es texto (no un ENUM de la base): agregar una acción nueva no cambia la tabla.
+ * - La fecha la pone la base.
+ * Tabla: auditoria.
  */
 @Entity
 @Table(name = "auditoria")

@@ -9,29 +9,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Compra de mercadería a un proveedor: es el "encabezado" de la factura que el kiosco
- * recibe cuando repone productos. Guarda el proveedor, el número de factura, el total,
- * la forma de pago, el saldo que todavía se le debe al proveedor, la fecha de
- * vencimiento de esa deuda y el estado de la compra. De ella cuelgan sus líneas
- * (CompraDetalle, un producto por línea) y sus pagos (CompraPago).
- *
- * - Entidad JPA (Java Persistence API: la forma estándar de Java de guardar objetos
- *   en tablas): se mapea a la tabla compras.
- * - Colabora con Proveedor, Usuario (quien registró la compra),
- *   CompraDetalle y CompraPago.
- * - La crea y completa CompraService.registrarCompra, que calcula el total, el
- *   saldo y el estado, y exige el permiso de compras. Los pagos posteriores los
- *   registra CuentaPagarService, que va bajando el saldo pendiente.
- * - El estado de la compra (estadoCompra) es logístico: indica si la mercadería
- *   ingresó. Si la compra está paga o no se deduce del saldo pendiente
- *   (ver getEstadoPago()).
- * - Los importes son BigDecimal (decimales exactos) y no double, para
- *   no arrastrar errores de redondeo al sumar dinero.
- *
- * La columna se llama estado pero el atributo y el getter usan "estadoCompra".
- * fecha_compra es DATE en la base (sin hora): internamente es LocalDate, y
- * getFechaCompra() la expone como LocalDateTime
- * (a las 00:00) para quienes la piden con hora.
+ * Una compra a un proveedor (el encabezado de la factura): proveedor, factura, total, forma de
+ * pago, lo que se debe, el vencimiento y el estado. Tiene sus productos (CompraDetalle) y sus
+ * pagos (CompraPago).
+ * Ejemplo: Distribuidora Norte · factura A-0001-123 · $36.000 · se deben $26.000 · vence 10/12.
+ * - El estado (PENDIENTE, RECIBIDA, CANCELADA) dice si llegó la mercadería. Si está pagada sale
+ *   de lo que se debe (getEstadoPago()).
+ * - La columna se llama "estado" pero en Java es estadoCompra.
+ * - La fecha es solo el día (DATE); getFechaCompra() la da con hora 00:00.
+ * Tabla: compras.
  */
 @Entity
 @Table(name = "compras")

@@ -4,25 +4,12 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 
 /**
- * Línea de una compra: un producto, la cantidad comprada, el precio unitario y el
- * subtotal (cantidad por precio, que se recalcula al cambiar precio o cantidad).
- * Una compra tiene una línea por cada producto distinto que llegó en la factura.
- *
- * - Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
- *   mapeada a compra_detalles. Colabora con Compra y Producto.
- * - Se crean desde la pantalla Nueva Compra y CompraService.registrarCompra
- *   las persiste junto con la compra. Al registrar, el service recalcula el subtotal
- *   de cada línea, suma el total de la compra y aumenta el stock de cada producto.
- * - El precio unitario es el costo de compra: el service lo copia al
- *   precioCompra del producto si cambió.
- * - Los importes son BigDecimal (decimales exactos) para no perder centavos.
- * - Una vez creada la compra, las líneas no se editan (solo se consultan, por ejemplo
- *   con CompraDetalleDAO.findByCompra).
- *
- * productoId no se persiste (la relación ya lo mapea),
- * pero setProductoId() sí guarda el valor: la pantalla Nueva Compra informa solo
- * el id del producto y CompraService lo usa para buscar el producto y validarlo
- * cuando no hay objeto Producto en la línea.
+ * Un producto de una compra: cuántos, a qué precio y el subtotal.
+ * Ejemplo: 24 × Helado palito frutilla a $1.500 = $36.000.
+ * El subtotal se recalcula solo al cambiar cantidad o precio. El precio pasa a ser el costo del
+ * producto. Una vez guardada la compra no se editan.
+ * productoId no es una columna: la pantalla manda solo el id y CompraService busca el producto.
+ * Tabla: compra_detalles.
  */
 @Entity
 @Table(name = "compra_detalles")

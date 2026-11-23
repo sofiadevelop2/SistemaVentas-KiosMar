@@ -4,16 +4,9 @@ import javax.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Cliente del kiosco: datos de contacto, documento (único) y fecha de la última
- * compra.
- *
- * Una venta puede asociarse a un cliente (es opcional) y, si se deja fiada, la deuda
- * se registra en su cuenta corriente (CC, el crédito/fiado). Lo que debe el cliente
- * es el saldo de esa cuenta (CuentaCorriente.saldoDeuda).
- *
- * Entidad JPA (Java Persistence API, mapeo objeto-tabla) mapeada a la tabla 'clientes'.
- * El documento es único: la base rechaza dos clientes con el mismo. Un cliente nuevo
- * nace activo y sin deuda. Colabora con Venta y CuentaCorriente.
+ * Un cliente del kiosco. Ejemplo: Ana Pérez, DNI 30123456, tel 376 412-3456.
+ * Una venta puede tener cliente (es opcional); si fía, la deuda va a su cuenta corriente
+ * (CuentaCorriente). El DNI no se puede repetir. Nace activo y sin deuda. Tabla: clientes.
  */
 @Entity
 @Table(name = "clientes")

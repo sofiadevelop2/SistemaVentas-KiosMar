@@ -7,35 +7,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Venta del POS (punto de venta): cabecera con número, fecha, cliente, totales, descuento,
- * estado y tipo, más sus detalles (productos) y pagos. También hace de carrito mientras
- * se arma la venta en pantalla.
- *
- * Ciclo de vida:
- * - Armado: la pantalla (PointOfSaleFrame, a través de VentaPresenter)
- *   agrega productos con agregarDetalle, un descuento y pagos con
- *   agregarPago. Nada de esto toca la base todavía.
- * - Confirmación: VentaService.procesarVentaCompleta valida y guarda cabecera,
- *   detalles y pagos en una sola transacción (si algo falla se deshace todo), descuenta
- *   stock y registra los movimientos de caja o de cuenta corriente.
- * - Anulación: la venta no se borra; pasa a estado ANULADA con su motivo y el usuario
- *   que la anuló, para poder auditarla.
- *
- * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
- * mapeada a la tabla 'ventas'. Colabora con Usuario (quién vendió), CajaTurno (en qué
- * turno de caja), Cliente (opcional, para ventas fiadas o con nombre), VentaDetalle
- * (líneas) y VentaPago (pagos persistidos).
- *
- * Notas de mapeo:
- * - estadoVenta y tipoVenta se guardan como texto (no con
- *   @Enumerated). Los valores de estado están en EstadoVenta.
- * - deudaPreviaAgregada, cajaTurnoId, advertenciaStockNegativo
- *   y pagos son @Transient (no se guardan): el id repite lo que ya dice
- *   la relación, y los otros son datos de pantalla.
- * - pagos (lista de Pago) es el objeto liviano de pantalla;
- *   ventaPagos (lista de VentaPago) es la relación que sí se guarda.
- * - Los importes son BigDecimal, no double, para que las sumas de
- *   dinero no arrastren errores de redondeo.
+ * Una venta: número, fecha, cliente, totales, descuento, estado, sus renglones y sus pagos.
+ * Mientras se arma en pantalla también hace de carrito.
+ * Ejemplo: V-000124 · Ana Pérez · 2 helados $3.000 · EFECTIVO $1.000 + FIADO $2.000.
+ * 1) Se arma: la pantalla agrega productos (agregarDetalle), descuento y pagos (agregarPago).
+ *    Todavía no toca la base.
+ * 2) Se cobra: VentaService.procesarVentaCompleta guarda todo junto.
+ * 3) Si se anula, no se borra: queda ANULADA con el motivo y quién.
+ * Campos que no se guardan (@Transient): deudaPreviaAgregada, cajaTurnoId,
+ * advertenciaStockNegativo y pagos (los Pago de pantalla; los guardados son ventaPagos).
+ * Tabla: ventas.
  */
 @Entity
 @Table(name = "ventas")

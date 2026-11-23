@@ -4,17 +4,9 @@ import javax.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Proveedor al que el kiosco le compra mercadería: nombre, CUIT (clave única de
- * identificación tributaria en Argentina), datos de contacto y marca de activo.
- *
- * - Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
- *   mapeada a proveedores. Colabora con Producto (cada producto puede
- *   tener un proveedor habitual) y Compra (cada compra se hace a un proveedor).
- * - ProveedorService valida el alta y la edición (nombre, CUIT válido y sin
- *   duplicar, teléfono, email), exige el permiso de gestión de proveedores y deja
- *   registro en la auditoría.
- * - Un proveedor inactivo (baja lógica) no puede recibir compras nuevas. Si ya tiene compras
- *   o productos asignados no se puede eliminar, solo desactivar, para no perder el historial.
+ * Un proveedor: a quien el kiosco le compra. Ejemplo: Distribuidora Norte, CUIT 20-12345678-6.
+ * Tiene nombre, CUIT, contacto y la marca "activo". Dado de baja no recibe compras nuevas; con
+ * compras o productos no se puede borrar. Las reglas están en ProveedorService. Tabla: proveedores.
  */
 @Entity
 @Table(name = "proveedores")

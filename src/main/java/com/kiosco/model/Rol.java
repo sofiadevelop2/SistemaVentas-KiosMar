@@ -12,15 +12,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Rol de usuario (por ejemplo administrador o cajero): un nombre que agrupa los permisos
- * que recibe quien lo tiene asignado. Así los permisos no se dan usuario por usuario,
- * sino que se asigna un rol y el usuario hereda lo que ese rol permite.
- *
- * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
- * mapeada a la tabla 'roles'. Cada Usuario tiene exactamente un rol. Sus permisos
- * están en permisos (tabla intermedia roles_permisos); quien los consulta
- * es GestorDePermisos. La decisión de si un rol es el de administrador la toma
- * Roles.esAdministrador comparando el nombre.
+ * Un rol de usuario: un nombre que junta permisos. Ejemplo: ADMINISTRADOR, VENDEDOR.
+ * Los permisos no se dan persona por persona: se le da un rol y la persona tiene lo que ese rol
+ * permite. Cada usuario tiene un rol. Tabla: roles (y roles_permisos).
  */
 @Entity
 @Table(name = "roles")

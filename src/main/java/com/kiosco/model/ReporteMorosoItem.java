@@ -4,16 +4,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Fila del reporte de morosos: un cliente con deuda en su cuenta corriente, con el
- * saldo adeudado, la fecha de vencimiento y los días de atraso.
- *
- * Cuenta corriente (CC, también "fiado") = el cliente se lleva la mercadería y paga
- * después; queda un saldo de deuda a su nombre. Moroso = cliente que mantiene deuda.
- *
- * DTO (Data Transfer Object: objeto que sólo transporta datos, sin lógica ni tabla
- * propia). Lo arma ReporteDAO.topMorosos, que toma las cuentas activas con
- * saldo mayor a cero ordenadas de mayor a menor deuda, y lo muestra ReportesFrame.
- * No es una entidad JPA, no se guarda en la base.
+ * Una fila del reporte de los que más deben: el cliente, cuánto debe, cuándo vencía y cuántos
+ * días de atraso. Ejemplo: Ana Pérez · $12.000 · 10/11 · 13 días.
+ * No es una tabla: lo arma ReporteDAO.topMorosos y lo muestra ReportesFrame.
  */
 public class ReporteMorosoItem {
     // Id de la cuenta corriente (tabla cuentas_corrientes), no del cliente.

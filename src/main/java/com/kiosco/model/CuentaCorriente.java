@@ -6,21 +6,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * Cuenta corriente (CC) de un cliente: es el "fiado". El kiosco le permite llevarse
- * mercadería sin pagarla en el momento, hasta un límite de crédito, y la cuenta lleva
- * cuánto debe hoy (saldo de deuda) y hasta cuándo tiene para pagar (vencimiento).
- *
- * - Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
- *   mapeada a cuentas_corrientes. Colabora con Cliente, Usuario
- *   y CcMovimiento (cada deuda o pago queda como un movimiento de historial).
- * - El saldo no se modifica a mano: lo actualiza CuentaCorrienteService al
- *   registrar una deuda o un pago, dentro de una transacción (todo o nada), junto con el
- *   movimiento de historial. Ese service también controla que una deuda nueva no
- *   supere el límite y exige el permiso de gestión de cuentas corrientes.
- * - El límite por defecto de una cuenta nueva es 10000 y arranca activa y sin deuda.
- * - Los importes son BigDecimal (decimales exactos) para no perder centavos.
- * - El estado que se muestra (AL DÍA, CON DEUDA, VENCIDA, EXCEDIDA, BLOQUEADA) no se
- *   guarda: se calcula en getEstado() a partir del resto de los datos.
+ * La cuenta de fiado de un cliente: cuánto debe, su tope y hasta cuándo tiene para pagar.
+ * Ejemplo: Ana Pérez debe $3.000, tope $10.000, vence el 10/12.
+ * Lo que debe solo lo cambia CuentaCorrienteService (junto con su movimiento de historial).
+ * El estado que se muestra (AL DÍA, CON DEUDA, VENCIDA, EXCEDIDA, BLOQUEADA) no se guarda: se
+ * calcula en getEstado(). Tabla: cuentas_corrientes.
  */
 @Entity
 @Table(name = "cuentas_corrientes")
@@ -56,7 +46,7 @@ public class CuentaCorriente extends EntidadBase {
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    /** Cuenta nueva: límite 10000, sin deuda y activa. */
+    /** Cuenta nueva: sin deuda y activa. El tope arranca en 10000, pero al dar de alta un cliente ClienteDAO lo deja en 0 (sin tope). */
     public CuentaCorriente() {
         this.limiteCredito = new BigDecimal("10000.00");
         this.saldoDeuda = BigDecimal.ZERO;

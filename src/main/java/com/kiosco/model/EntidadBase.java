@@ -9,12 +9,10 @@ import javax.persistence.MappedSuperclass;
 import org.hibernate.Hibernate;
 
 /**
- * Lo que tienen en común todas las entidades con id autonumérico: el id y la regla de
- * igualdad. Cada entidad hereda de acá en lugar de repetir el mismo código.
- *
- * @MappedSuperclass: JPA lleva el campo id a la tabla de cada subclase
- * (columna id, generada por la base con AUTO_INCREMENT). No hay una tabla
- * "entidad_base".
+ * Lo que tienen todas las tablas con id automático: el id y cómo saber si dos objetos son la
+ * misma fila. Las demás entidades heredan de acá para no repetir ese código.
+ * Ejemplo: dos objetos Producto con id 12 son "iguales" (son la misma fila).
+ * @MappedSuperclass: el id va en la tabla de cada una; no existe una tabla "entidad_base".
  */
 @MappedSuperclass
 public abstract class EntidadBase {

@@ -5,19 +5,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Turno de caja: período en que un usuario opera la caja, desde que la abre con
- * un monto inicial hasta que la cierra con el arqueo (conteo de lo que hay). Toda venta
- * y todo movimiento de dinero quedan atados a un turno, de modo que al cerrar se puede
- * comparar lo que debería haber con lo que se contó.
- *
- * Entidad JPA (Java Persistence API, mapeo objeto-tabla) mapeada a 'caja_turnos'.
- * - El estado es 'ABIERTO' o 'CERRADO' (ver EstadoCaja). Hay como máximo un
- *   turno abierto a la vez; lo abre y lo cierra CajaService.
- * - El usuario se carga EAGER (junto con el turno) porque las pantallas muestran
- *   quién tiene la caja.
- * - Los montos son BigDecimal con 2 decimales: con dinero se evita
- *   double porque acumula errores de redondeo.
- * Colabora con Usuario y CajaMovimiento (los movimientos del turno).
+ * Un turno de caja: desde que alguien abre la caja con el cambio hasta que la cierra y cuenta.
+ * Ejemplo: rocio abre a las 8:00 con $5.000 y cierra a las 16:00 contando $21.900.
+ * Estado ABIERTO o CERRADO; hay uno solo abierto a la vez (lo maneja CajaService). Toda venta
+ * y todo movimiento de plata queda en un turno. El usuario se carga junto (EAGER).
+ * Tabla: caja_turnos.
  */
 @Entity
 @Table(name = "caja_turnos")

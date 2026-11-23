@@ -3,17 +3,11 @@ package com.kiosco.model;
 import java.math.BigDecimal;
 
 /**
- * Fila genérica de un reporte agrupado: una etiqueta, un total en pesos y una cantidad.
- *
- * Una misma clase sirve para varios reportes porque todos tienen la misma forma. La
- * etiqueta cambia según cómo se agrupe: día, forma de pago, vendedor, categoría,
- * producto o tramo de antigüedad de la deuda de clientes (por ejemplo "1-30" días).
- * El significado de cantidad depende del reporte (cantidad de ventas o de pagos, de
- * unidades vendidas o de cuentas).
- *
- * DTO (Data Transfer Object: objeto que sólo transporta datos, sin lógica ni tabla
- * propia). Lo construyen las consultas de ReporteDAO y lo muestra
- * ReportesFrame. No es una entidad JPA, no se guarda en la base.
+ * Una fila de un reporte: un nombre, un total en pesos y una cantidad.
+ * Ejemplo: ("Bebidas", $210.000, 180) o ("2026-11-02", $52.300, 41).
+ * Sirve para varios reportes porque todos tienen esa forma; qué cuenta "cantidad" depende del
+ * reporte (ventas, pagos, unidades o cuentas).
+ * No es una tabla: solo lleva los datos de ReporteDAO a ReportesFrame.
  */
 public class ReporteVentaItem {
     // Nombre del grupo (día, forma de pago, vendedor, categoría, producto o tramo).

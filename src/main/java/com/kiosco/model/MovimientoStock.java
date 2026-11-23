@@ -4,24 +4,12 @@ import javax.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Movimiento de stock: es una línea del "libro de existencias". Registra cada cambio en la
- * cantidad de un producto, con cuánto cambió, el stock antes y después, el motivo, el
- * usuario responsable y, si corresponde, el documento que lo originó (referencia).
- * Sirve para auditar por qué el stock tiene el valor que tiene.
- *
- * - Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
- *   mapeada a movimientos_stock. Colabora con Producto y Usuario.
- * - El tipo se guarda como texto (VARCHAR(50)) y vale ENTRADA o SALIDA (ver
- *   TipoMovimientoStock); un ajuste manual se registra como ENTRADA o SALIDA
- *   según suba o baje el stock, con el motivo en motivo y referencia_tipo AJUSTE.
- * - Lo generan los services en la misma transacción que modifica el stock del producto
- *   (así stock e historial no pueden quedar desparejos): CompraService al
- *   ingresar mercadería o revertir una compra cancelada, ProductoService en
- *   ajustes manuales de stock.
- * - Es un registro histórico: no se edita. La pantalla Movimientos de Stock lo consulta.
- *
- * referenciaId y referenciaTipo (constantes de ReferenciaTipo) dicen de
- * qué documento salió el movimiento, por ejemplo COMPRA con el id de la compra.
+ * Un renglón del "libro de stock": cada cambio en la cantidad de un producto.
+ * Ejemplo: Helado palito frutilla · ENTRADA 24 · 6 → 30 · "Compra #7" · admin.
+ * Tipo ENTRADA o SALIDA (TipoMovimientoStock); un ajuste a mano también es ENTRADA o SALIDA,
+ * con referencia AJUSTE. Se guarda junto con el cambio de stock y nunca se edita.
+ * referenciaId + referenciaTipo dicen de dónde salió (por ejemplo COMPRA y su id).
+ * Tabla: movimientos_stock.
  */
 @Entity
 @Table(name = "movimientos_stock")

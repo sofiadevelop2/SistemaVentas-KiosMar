@@ -6,11 +6,9 @@ import javax.persistence.Table;
 import java.time.LocalDateTime;
 
 /**
- * Una opción de configuración del sistema guardada como par clave-valor (por ejemplo
- * dias_plazo_fiado = 30). Entidad JPA mapeada a la tabla configuracion.
- *
- * El valor siempre es texto: convertirlo a número o decidir un valor por defecto es
- * tarea de ConfiguracionService.
+ * Una opción del sistema como par nombre/valor. Ejemplo: dias_plazo_fiado = "30".
+ * El valor siempre es texto: pasarlo a número o elegir un valor por defecto lo hace
+ * ConfiguracionService. Tabla: configuracion.
  */
 @Entity
 @Table(name = "configuracion")

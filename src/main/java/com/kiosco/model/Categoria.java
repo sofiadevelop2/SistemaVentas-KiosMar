@@ -4,15 +4,9 @@ import javax.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Categoría de productos (ej. bebidas, golosinas) que agrupa el catálogo y permite
- * ordenarlo.
- *
- * Entidad JPA (Java Persistence API, mapeo objeto-tabla) mapeada a la tabla
- * 'categorias'; cada instancia es una fila. Tiene un código rápido corto (hasta 10
- * caracteres) para buscarla y escribirla sin recorrer listas, y una marca de activa:
- * desactivar una categoría la oculta sin borrar los productos que ya tiene. La fecha
- * de creación la asigna la base de datos. Colabora con Producto, y el acceso a la base
- * lo hace CategoriaDAO.
+ * Una categoría de productos. Ejemplo: Bebidas, Golosinas, Helados.
+ * Tiene un código rápido (hasta 10 letras) y la marca "activa": desactivarla la oculta sin
+ * tocar sus productos. Tabla: categorias.
  */
 @Entity
 @Table(name = "categorias")

@@ -5,23 +5,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Movimiento de dinero dentro de un turno de caja: cada entrada o salida de efectivo
- * (apertura, cobro de una venta en efectivo, ingreso o egreso manual, retiro, pago a
- * proveedor, cierre). Con ellos se calcula cuánto efectivo debería haber en la caja al
- * hacer el arqueo (el conteo de lo que hay al cerrar el turno).
- *
- * Entidad JPA (Java Persistence API, mapeo objeto-tabla) mapeada a 'caja_movimientos'.
- * Colabora con CajaTurno y Usuario. Los tipos válidos están en
- * TipoMovimientoCaja y el origen en ReferenciaTipo. Los crean
- * CajaService, VentaService, CompraService,
- * CuentaPagarService y CuentaCorrienteService, siempre dentro de una
- * transacción.
- *
- * Tiene una referencia opcional al documento que lo originó (referenciaId +
- * referenciaTipo): por ejemplo, un EGRESO puede venir de una anulación o de una
- * compra, y el tipo solo no lo distingue. Turno y usuario son LAZY (se cargan recién
- * cuando se piden), porque al listar movimientos casi nunca hace falta el detalle de
- * ambos.
+ * Una entrada o salida de efectivo en un turno de caja.
+ * Ejemplo: VENTA_EFECTIVO $1.500 "Venta V-000124" · EGRESO $800 "Bolsas".
+ * Tipos: APERTURA, VENTA_EFECTIVO, INGRESO, EGRESO y CIERRE (TipoMovimientoCaja).
+ * Puede decir de dónde vino (referenciaId + referenciaTipo): un EGRESO puede ser de una
+ * devolución o de una compra. Tabla: caja_movimientos.
  */
 @Entity
 @Table(name = "caja_movimientos")

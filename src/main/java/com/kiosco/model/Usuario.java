@@ -9,19 +9,10 @@ import javax.persistence.Table;
 import java.time.LocalDateTime;
 
 /**
- * Usuario del sistema (cajero, administrador, etc.): credenciales, datos personales,
- * rol y control de bloqueo por intentos fallidos de inicio de sesión.
- *
- * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
- * mapeada a la tabla 'usuarios'. Colabora con Rol (qué tipo de usuario es) y con
- * GestorDePermisos (qué puede hacer). La contraseña se guarda como hash BCrypt
- * (algoritmo que convierte la contraseña en un texto irreversible y le agrega una "sal"
- * aleatoria), nunca en texto plano: ni siquiera quien mira la base puede leerla.
- *
- * Seguridad del inicio de sesión: tras 5 intentos fallidos seguidos la cuenta queda
- * bloqueada 15 minutos. Los contadores viven en esta entidad y los aplica
- * UsuarioService. El usuario llega a otras entidades (por ejemplo Venta)
- * para saber quién hizo cada operación.
+ * Un usuario del sistema. Ejemplo: rocio, Rocío Gómez, rol VENDEDOR.
+ * La contraseña se guarda como huella BCrypt, nunca el texto: ni mirando la base se puede leer.
+ * Guarda también los intentos fallidos y hasta cuándo está bloqueado (5 errores → 15 minutos;
+ * lo aplica UsuarioService). Tabla: usuarios.
  */
 @Entity
 @Table(name = "usuarios")

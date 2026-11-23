@@ -4,19 +4,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Fila del reporte de turnos de caja: una por turno, con el operador, cuándo abrió y
- * cerró, los montos del turno (efectivo de ventas, ingresos, retiros) y la diferencia
- * del arqueo.
- *
- * Arqueo = contar el efectivo real del cajón al cerrar y compararlo con el que el
- * sistema espera. La diferencia es montoCierre - esperado, con
- * esperado = montoApertura + ventasEfectivo + ingresos - retiros. Un valor
- * negativo es faltante y uno positivo es sobrante.
- *
- * DTO (Data Transfer Object: objeto que sólo transporta datos, sin lógica ni tabla
- * propia). Lo arma ReporteDAO.resumenCajaPorTurno con una consulta SQL y lo
- * muestra la pestaña de caja de ReportesFrame. No es una entidad JPA, no se
- * guarda en la base.
+ * Una fila del reporte de caja: un turno con quién lo abrió, cuándo, los montos y la diferencia.
+ * Ejemplo: rocio · 23/11 8:00 a 16:00 · esperado $22.000 · contado $21.900 · diferencia -$100.
+ * Lo que tenía que haber = apertura + ventas en efectivo + ingresos − retiros.
+ * Diferencia = contado − lo que tenía que haber (negativa = falta; positiva = sobra).
+ * No es una tabla: lo arma ReporteDAO.resumenCajaPorTurno.
  */
 public class ReporteCajaTurnoItem {
     // Id del turno de caja (tabla caja_turnos).
@@ -34,7 +26,7 @@ public class ReporteCajaTurnoItem {
     private BigDecimal ventasEfectivo;
     // Suma de los movimientos de tipo ingreso, o sea efectivo que se agrega al cajón.
     private BigDecimal ingresos;
-    // Suma de todo el efectivo que salió del cajón: retiros, egresos y pagos a proveedores.
+    // Todo el efectivo que salió del cajón (los EGRESO: retiros, gastos, pagos a proveedores, devoluciones).
     private BigDecimal retiros;
     // Efectivo contado por el operador al cerrar el turno.
     private BigDecimal montoCierre;

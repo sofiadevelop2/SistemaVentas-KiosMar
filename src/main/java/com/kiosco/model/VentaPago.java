@@ -5,20 +5,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Pago de una venta guardado en la base: forma de pago, monto y datos del medio
- * (tarjeta, cuotas, banco, CUIT y CBU, esto último en transferencias), más el usuario
- * que cobró.
- *
- * Una venta puede tener varios pagos (pago mixto, por ejemplo parte en efectivo y
- * parte en cuenta corriente). Estos registros son la fuente que usan los reportes por
- * forma de pago, el ticket reimpreso y la anulación, que revierte el dinero de cada
- * pago según su forma (efectivo vuelve a la caja, cuenta corriente baja la deuda).
- *
- * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
- * mapeada a 'venta_pagos'. Pago es el objeto liviano que se arma en pantalla;
- * esta clase es la versión persistida (ver desdePago). Colabora con Venta y
- * Usuario. CUIT es la clave tributaria argentina de 11 dígitos; CBU es el número de
- * 22 dígitos que identifica una cuenta bancaria.
+ * Un pago de una venta, ya guardado. Ejemplo: EFECTIVO $1.000 y FIADO $2.000 de la venta V-000124.
+ * Lo usan los reportes por forma de pago, la reimpresión del ticket y la anulación (que devuelve
+ * cada pago según su forma: el efectivo sale de la caja, el fiado baja la deuda).
+ * Se arma desde un Pago con desdePago. Tabla: venta_pagos.
  */
 @Entity
 @Table(name = "venta_pagos")
@@ -29,8 +19,7 @@ public class VentaPago extends EntidadBase {
     @JoinColumn(name = "venta_id", nullable = false)
     private Venta venta;
 
-    // Forma de pago (efectivo, cuenta corriente, tarjeta, transferencia, etc.), guardada
-    // como texto con los valores de FormaPago.
+    // Forma de pago, como texto (FormaPago). Ejemplo: "EFECTIVO", "TRANSFERENCIA", "FIADO".
     @Column(name = "forma_pago", nullable = false, length = 50)
     private String formaPago;
 
@@ -38,11 +27,11 @@ public class VentaPago extends EntidadBase {
     @Column(name = "monto", nullable = false, precision = 12, scale = 2)
     private BigDecimal monto;
 
-    // Dato de referencia del medio: últimos 4 dígitos de la tarjeta o referencia de la transferencia.
+    // Dato de referencia opcional. Ejemplo: el número de la transferencia.
     @Column(name = "referencia", length = 255)
     private String referencia;
 
-    // Cantidad de cuotas, cuando el pago es con tarjeta de crédito.
+    // Cuotas: quedó de cuando se cobraba con tarjeta. Hoy no se usa (sacar la columna pide una migración).
     @Column(name = "cuotas")
     private Integer cuotas;
 
@@ -50,7 +39,7 @@ public class VentaPago extends EntidadBase {
     @Column(name = "banco", length = 30)
     private String banco;
 
-    // Débito o crédito, cuando el pago es con tarjeta.
+    // Tipo de tarjeta: quedó de cuando se cobraba con tarjeta. Hoy no se usa.
     @Column(name = "tipo_tarjeta", length = 20)
     private String tipoTarjeta;
 
@@ -129,7 +118,7 @@ public class VentaPago extends EntidadBase {
 
     public LocalDateTime getFechaPago() { return fechaPago; }
 
-    /** Texto corto para mostrar el pago (forma, monto y, si existen, tarjeta, referencia, cuotas y CBU). */
+    /** Texto corto del pago, con los datos que tenga. Ejemplo: "TRANSFERENCIA: $2000 ref:4471". */
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder(formaPago + ": $" + monto);

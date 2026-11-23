@@ -4,18 +4,11 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 
 /**
- * Línea de una venta: un producto, la cantidad, el precio unitario, un descuento
- * porcentual opcional y el subtotal resultante. Lleva también cuántas unidades ya
- * fueron devueltas.
- *
- * El precio unitario se guarda en la línea (no se lee del producto) para que la venta
- * conserve el precio con el que se cobró aunque el producto cambie de precio después.
- * El subtotal se recalcula solo cada vez que cambian cantidad, precio o descuento.
- *
- * Entidad JPA (Java Persistence API: estándar de Java para mapear tablas a objetos)
- * mapeada a 'venta_detalles'. Colabora con Venta (a quien pertenece) y Producto (lo
- * vendido). VentaService usa cantidadDevuelta para controlar las
- * devoluciones parciales y para saber qué stock reponer al anular.
+ * Un renglón de una venta: producto, cantidad, precio, descuento y subtotal.
+ * Ejemplo: 2 × Helado palito frutilla a $1.500 = $3.000 (1 devuelta).
+ * El precio se guarda en el renglón: si después el producto cambia de precio, la venta queda con
+ * el precio cobrado. El subtotal se recalcula solo. cantidadDevuelta sirve para las devoluciones.
+ * Tabla: venta_detalles.
  */
 @Entity
 @Table(name = "venta_detalles")

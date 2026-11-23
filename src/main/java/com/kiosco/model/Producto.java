@@ -7,24 +7,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * Producto del catálogo: cada artículo que el kiosco vende. Guarda el código de barras,
- * los precios de compra (costo) y de venta, el stock actual, el mínimo y el máximo, y la
- * fecha de vencimiento. Cada producto decide si controla stock y/o vencimiento.
- *
- * - Entidad JPA (Java Persistence API: guarda objetos Java como filas de tabla)
- *   mapeada a productos. Colabora con Categoria y Proveedor.
- * - Categoría y proveedor se cargan EAGER (junto con el producto) para poder usarlos
- *   después de cerrar el EntityManager (el objeto que representa la sesión de trabajo
- *   con la base); con carga LAZY (diferida) fallarían al pedirlos con la sesión cerrada.
- * - Se puede buscar por código de barras (único). ProductoService valida el alta
- *   y la edición; CompraService suma stock y actualiza el costo al recibir mercadería;
- *   VentaService controla el stock disponible al vender.
- * - Los ajustes manuales y las compras dejan un MovimientoStock por cada cambio de stock.
- * - Si el producto ya tiene ventas o compras, no se puede eliminar: se lo da de baja de
- *   forma lógica con la marca activo, para conservar el historial.
- * - Los precios son BigDecimal (decimales exactos) para no perder centavos.
- * - Los indicadores de estado (isStockBajo(), isVencido(),
- *   isPorVencer()) se calculan al consultarlos; no son columnas.
+ * Un producto que vende el kiosco. Ejemplo: Helado palito frutilla, costo $1.000, venta $1.500,
+ * stock 30, mínimo 10, vence 15/12.
+ * - Cada uno elige si controla stock y vencimiento.
+ * - La categoría y el proveedor se cargan junto (EAGER), para usarlos después de cerrar la conexión.
+ * - El código de barras no se repite.
+ * - Con ventas o compras no se borra: se da de baja (marca activo).
+ * - isStockBajo(), isVencido() e isPorVencer() se calculan al preguntar; no son columnas.
+ * Tabla: productos.
  */
 @Entity
 @Table(name = "productos")
@@ -42,7 +32,7 @@ public class Producto extends EntidadBase {
     @Column(name = "descripcion", columnDefinition = "TEXT")
     private String descripcion;
 
-    // Rubro del producto (bebidas, golosinas...). Opcional.
+    // Categoría (Bebidas, Golosinas...). Al guardar es obligatoria (lo revisa ProductoService).
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "categoria_id")
     private Categoria categoria;

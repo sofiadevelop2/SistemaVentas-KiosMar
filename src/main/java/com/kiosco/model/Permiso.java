@@ -6,11 +6,9 @@ import javax.persistence.Table;
 import java.time.LocalDateTime;
 
 /**
- * Un permiso del catálogo (por ejemplo VENTAS_ANULAR): una acción protegida que
- * se le habilita a un Rol. Entidad JPA mapeada a la tabla permisos.
- *
- * Qué rol tiene qué permiso lo guarda Rol.permisos (tabla
- * roles_permisos); quien lo consulta es GestorDePermisos.
+ * Un permiso: algo que se puede hacer y está protegido. Ejemplo: VENTAS_ANULAR.
+ * Se le da a un Rol (tabla roles_permisos), no a cada usuario. Lo consulta GestorDePermisos.
+ * Tabla: permisos.
  */
 @Entity
 @Table(name = "permisos")

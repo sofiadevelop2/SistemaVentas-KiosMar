@@ -3,36 +3,28 @@ package com.kiosco.model;
 import java.math.BigDecimal;
 
 /**
- * Pago ingresado en el POS (punto de venta, la pantalla de caja donde se cobra) al
- * cobrar una venta: forma de pago, monto y datos opcionales del medio (tarjeta o
- * transferencia). Una venta puede cobrarse con varios pagos (pago mixto, por ejemplo
- * parte en efectivo y parte con tarjeta); cada uno es un objeto de esta clase.
- *
- * - Es un objeto simple, no entidad JPA: vive solo en memoria mientras se arma la venta
- *   (lo crea la pantalla del POS y VentaPresenter).
- * - Al guardar, VentaService lo convierte en VentaPago, que es lo que
- *   queda en la tabla venta_pagos.
- * - Para reimprimir el ticket de una venta ya guardada, el service rearma estos objetos a
- *   partir de los VentaPago persistidos.
- * - El monto es BigDecimal (decimales exactos) para no perder centavos.
- * - Siglas: CUIT (clave única de identificación tributaria), CBU (clave bancaria uniforme,
- *   el número de cuenta bancaria; también se puede informar un alias).
+ * Un pago que se carga en la pantalla de ventas, mientras se arma la venta.
+ * Ejemplo: Pago("EFECTIVO", 1000) y Pago("FIADO", 2000) en una venta de $3.000.
+ * No es una tabla: vive en memoria. Al cobrar, VentaService lo pasa a VentaPago, que sí se guarda.
+ * Los datos extra (referencia, banco, CUIT) son opcionales.
  */
 public class Pago {
-    // Medio de pago (constantes de FormaPago: EFECTIVO, tarjeta, transferencia, cuenta corriente...).
+    // Forma de pago (FormaPago): EFECTIVO, TRANSFERENCIA, FIADO...
     private String formaPago;
     // Importe cobrado con este medio.
     private BigDecimal monto;
 
-    // Datos opcionales del medio de pago: se muestran en el POS y se guardan en venta_pagos.
-    private String referencia;   // últimos 4 díg. de tarjeta o referencia de transferencia
-    private String tipoTarjeta;  // "DEBITO" / "CREDITO"
-    private Integer cuotas;      // sólo crédito
+    // Datos extra opcionales (se muestran en ventas y se guardan en venta_pagos).
+    private String referencia;   // por ejemplo, el número de la transferencia
+    private String tipoTarjeta;  // quedó de cuando se cobraba con tarjeta; hoy no se usa
+    private Integer cuotas;      // ídem
     private String banco;        // transferencia (opcional)
     private String cuit;         // transferencia (opcional)
     private String cbu;          // transferencia: CBU / Alias
 
-    /** Pago con los datos obligatorios; los datos del medio (tarjeta, banco...) se completan con los setters. */
+    /**
+     * Un pago con la forma y el monto. Ejemplo: new Pago("EFECTIVO", 1000). Lo demás, con los setters.
+     */
     public Pago(String formaPago, BigDecimal monto) {
         this.formaPago = formaPago;
         this.monto = monto;
@@ -62,7 +54,7 @@ public class Pago {
     public String getCbu() { return cbu; }
     public void setCbu(String cbu) { this.cbu = cbu; }
 
-    /** Texto corto para logs y listas, con el formato "forma: $monto". */
+    /** Texto corto: "EFECTIVO: $1000". */
     @Override
     public String toString() {
         return formaPago + ": $" + monto;
