@@ -2,7 +2,6 @@ package com.kiosco.service;
 
 import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.Permisos;
-import com.kiosco.constants.SinPermisoException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.stream.Collectors;

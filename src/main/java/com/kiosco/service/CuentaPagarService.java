@@ -5,7 +5,6 @@ import com.kiosco.constants.MedioPago;
 import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
-import com.kiosco.constants.SinPermisoException;
 
 import com.kiosco.dao.CompraDAO;
 import com.kiosco.dao.CompraPagoDAO;

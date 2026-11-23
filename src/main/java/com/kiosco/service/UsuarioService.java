@@ -14,7 +14,6 @@ import com.kiosco.util.PasswordUtils;
 import com.kiosco.infra.GestorDePermisos;
 import com.kiosco.util.ValidationUtils;
 import com.kiosco.constants.Permisos;
-import com.kiosco.constants.SinPermisoException;
 
 /**
  * Los usuarios del sistema (las personas que lo usan): entrar, crear, editar, cambiar la

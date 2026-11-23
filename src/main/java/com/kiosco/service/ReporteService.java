@@ -2,7 +2,6 @@ package com.kiosco.service;
 
 import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.Permisos;
-import com.kiosco.constants.SinPermisoException;
 import com.kiosco.dao.ReporteDAO;
 import com.kiosco.model.ReporteCajaTurnoItem;
 import com.kiosco.model.ReporteMorosoItem;

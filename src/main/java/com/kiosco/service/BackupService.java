@@ -11,7 +11,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.kiosco.constants.Permisos;
-import com.kiosco.constants.SinPermisoException;
 import com.kiosco.model.Usuario;
 
 /**

@@ -6,7 +6,6 @@ import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.TipoMovimientoCC;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
-import com.kiosco.constants.SinPermisoException;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;

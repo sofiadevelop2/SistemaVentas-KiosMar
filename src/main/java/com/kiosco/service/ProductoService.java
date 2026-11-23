@@ -18,7 +18,6 @@ import com.kiosco.infra.HibernateUtil;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
 import com.kiosco.constants.TipoMovimientoStock;
-import com.kiosco.constants.SinPermisoException;
 
 import javax.persistence.EntityManager;
 

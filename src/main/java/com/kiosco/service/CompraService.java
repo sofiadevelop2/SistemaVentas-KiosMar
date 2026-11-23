@@ -20,7 +20,6 @@ import com.kiosco.constants.TipoMovimientoCaja;
 import com.kiosco.constants.Permisos;
 import com.kiosco.constants.ReferenciaTipo;
 import com.kiosco.constants.TipoMovimientoStock;
-import com.kiosco.constants.SinPermisoException;
 
 import javax.persistence.EntityManager;
 import javax.persistence.LockModeType;

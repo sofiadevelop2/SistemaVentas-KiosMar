@@ -2,7 +2,6 @@ package com.kiosco.service;
 
 import com.kiosco.constants.AccionAuditoria;
 import com.kiosco.constants.Permisos;
-import com.kiosco.constants.SinPermisoException;
 import com.kiosco.dao.CategoriaDAO;
 import com.kiosco.model.Categoria;
 import com.kiosco.model.Usuario;
