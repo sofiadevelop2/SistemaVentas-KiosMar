@@ -38,7 +38,7 @@ public class TicketPreviewDialog extends JDialog {
         // Imprimir manda el mismo texto que se ve. Si la impresora falla, se avisa (la ventana sigue).
         btnImprimir.addActionListener(e -> {
             try {
-                TicketPrinter.imprimirTexto(texto);
+                if (TicketPrinter.imprimirTexto(texto)) Avisos.exito(this, "Ticket enviado a la impresora.");
             } catch (Exception ex) {
                 Avisos.advertencia(this, "No se pudo imprimir.\n¿Hay una impresora configurada?\n\nDetalle: " + ex.getMessage());
             }

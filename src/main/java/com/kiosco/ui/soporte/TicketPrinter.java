@@ -10,7 +10,7 @@ import java.awt.print.PrinterException;
 import java.awt.print.PrinterJob;
 
 /**
- * Manda el ticket a la impresora térmica de 80 mm (la impresora por defecto, sin preguntar).
+ * Manda el ticket a la impresora (80 mm de ancho): primero abre la ventana de Windows para elegirla.
  * El texto lo arma TicketTexto; esta clase solo imprime. La letra y el alto de renglón pueden
  * necesitar un ajuste según la impresora real.
  */
@@ -26,10 +26,15 @@ public final class TicketPrinter {
      * Imprime el ticket. La hoja mide 80 mm de ancho y el alto depende de la cantidad de líneas
      * (el rollo térmico no tiene un largo fijo), con márgenes de 2 mm; todo entra en una página.
      *
-     * texto = ticket completo, con saltos de línea
-     * Error si no hay impresora o falla la impresión
+     * 1) Arma la hoja del tamaño del ticket.
+     * 2) Abre la ventana de impresión de Windows para elegir la impresora (la tickera, o
+     *    "Microsoft Print to PDF" para guardarlo como PDF). Si se cancela, no imprime.
+     * 3) Imprime.
+     * texto = ticket completo, con saltos de línea. Devuelve true si imprimió, false si se canceló.
+     * Error si no hay impresora o falla la impresión.
      */
-    public static void imprimirTexto(String texto) throws PrinterException {
+    public static boolean imprimirTexto(String texto) throws PrinterException {
+        // 1) La hoja: 80 mm de ancho y el alto según las líneas.
         String[] lineas = texto.split("\n", -1);
 
         PrinterJob trabajo = PrinterJob.getPrinterJob();
@@ -55,7 +60,11 @@ public final class TicketPrinter {
             return Printable.PAGE_EXISTS;
         }, formato);
 
+        // 2) Elegir la impresora (antes se mandaba directo a la predeterminada, sin mostrar nada).
+        if (!trabajo.printDialog()) return false;
+        // 3) Imprimir.
         trabajo.print();
+        return true;
     }
 
     /** 25,4 mm por pulgada y 72 puntos por pulgada. */

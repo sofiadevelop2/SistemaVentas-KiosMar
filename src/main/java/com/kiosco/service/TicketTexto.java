@@ -84,10 +84,12 @@ public final class TicketTexto {
         agregarLinea(ticket, separador());
 
         // 6) Pie
-        agregarSiTieneTexto(ticket, "", configuracion.getString("ticket_pie", ""));
+        String pie = configuracion.getString("ticket_pie", "");
+        agregarSiTieneTexto(ticket, "", pie);
         agregarLinea(ticket, centrar("Gracias por su compra!"));
-        // Este ticket no sale de un controlador fiscal: en Argentina tiene que decirlo.
-        agregarLinea(ticket, centrar("NO VALIDO COMO FACTURA"));
+        // Este ticket no sale de un controlador fiscal: en Argentina tiene que decirlo. Si el pie de
+        // Configuración ya lo dice (por ejemplo "Documento no válido como factura"), no se repite.
+        if (!pie.toLowerCase().contains("factura")) agregarLinea(ticket, centrar("NO VALIDO COMO FACTURA"));
 
         return ticket.toString();
     }
