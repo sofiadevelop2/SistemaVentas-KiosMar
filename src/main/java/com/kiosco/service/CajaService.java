@@ -24,49 +24,52 @@ import java.util.List;
 import javax.persistence.EntityManager;
 
 /**
- * Reglas de negocio de la caja: apertura y cierre de turnos, ingresos y retiros de
- * efectivo, arqueo (comparar el efectivo esperado contra el contado a mano) y consultas
- * del historial. Hay un único turno abierto a la vez. Los permisos que exige son
- * CAJA_APERTURA_CIERRE, CAJA_MOVIMIENTOS y CAJA_REPORTES, y la apertura y el cierre se
- * auditan en AuditoriaService. Las operaciones de varias tablas corren en una sola
- * transacción JPA (API estándar de persistencia).
+ * La caja: abrirla, cerrarla, meter y sacar efectivo, y saber cuánta plata tiene que haber.
+ * Ejemplo: se abre con $5.000 de cambio, se vende $20.000 en efectivo y se retiran $3.000 →
+ * tiene que haber $22.000. Al cerrar se cuentan $21.900 → faltan $100 (queda anotado).
  *
- * Conceptos:
- * - Turno: período entre que se abre y se cierra la caja (caja_turnos).
- *   Cada turno guarda con cuánto efectivo se abrió y con cuánto se cerró.
- * - Movimiento: cada entrada o salida de efectivo del turno (caja_movimientos):
- *   apertura, venta en efectivo, ingreso manual, retiro, egreso, pago a proveedor y cierre.
- * - Arqueo: contar el efectivo real del cajón y compararlo con el que el sistema
- *   espera. La diferencia (sobrante o faltante) queda registrada al cerrar.
- * Fórmula del efectivo esperado: apertura + ventas en efectivo + ingresos manuales - egresos.
- * Existe una sola implementación de esa cuenta (calcularEfectivoEsperado) y el resto
- * de las pantallas y métodos se apoyan en ella, para que todas muestren el mismo número.
- * Todos los importes son BigDecimal: con double los centavos acumularían
- * errores de redondeo.
+ * Palabras:
+ * - Turno: desde que se abre la caja hasta que se cierra. Hay uno solo abierto a la vez.
+ * - Movimiento: cada entrada o salida de efectivo (apertura, venta, ingreso, egreso, cierre).
+ * - Arqueo: contar la plata del cajón y compararla con la que tendría que haber.
+ *
+ * La cuenta de lo que tiene que haber es siempre la misma:
+ * apertura + ventas en efectivo + ingresos − egresos.
+ * Está en un solo lugar (calcularEfectivoEsperado) y todas las pantallas la usan, así
+ * muestran el mismo número.
+ *
+ * Mapa del archivo:
+ * - abrirCaja / cerrarCaja: abrir y cerrar el turno (permiso CAJA_APERTURA_CIERRE).
+ * - registrarIngreso / registrarEgreso: meter o sacar efectivo a mano (permiso CAJA_MOVIMIENTOS).
+ * - calcular...: ventas, ingresos, egresos y lo que tiene que haber.
+ * - movimientosConSaldo / resumirTurno / resumirTurnos: lo que muestran las pantallas.
+ * - getHistorialTurnos: los turnos viejos (permiso CAJA_REPORTES).
+ * - asentar: el único lugar por donde entra o sale plata de la caja.
  */
 public class CajaService {
 
-    /** Acceso a la tabla de turnos (DAO: clase que encapsula las consultas a una tabla). */
+    /** Lee y escribe los turnos de caja. */
     private final CajaTurnoDAO cajaTurnoDAO;
-    /** Acceso a los movimientos de caja y a sus sumas por turno. */
+    /** Lee y escribe los movimientos, y los suma por turno. */
     private final CajaMovimientoDAO cajaMovimientoDAO;
-    /** Deja constancia de quién abrió y cerró la caja. */
+    /** Deja en Logs quién abrió, cerró, metió o sacó plata. */
     private final AuditoriaService auditoriaService;
 
+    /** Crea el service con sus ayudantes. */
     public CajaService() {
         this.cajaTurnoDAO = new CajaTurnoDAO();
         this.cajaMovimientoDAO = new CajaMovimientoDAO();
         this.auditoriaService = new AuditoriaService();
     }
 
-    /** @return el turno abierto en este momento, o null si la caja está cerrada. */
+    /** El turno abierto ahora, o null si la caja está cerrada. */
     public CajaTurno getTurnoActivo() throws SQLException {
         return cajaTurnoDAO.findTurnoActivo();
     }
 
     /**
-     * @return true si hay un turno abierto (de hoy o de un día anterior que nunca se cerró).
-     * Para saber cuál de los dos, se usa getTurnoActivo() y CajaTurno.seAbrioHoy().
+     * true si hay un turno abierto (de hoy, o de otro día que nunca se cerró).
+     * Para saber de qué día es: getTurnoActivo().seAbrioHoy().
      */
     public boolean hayCajaAbierta() throws SQLException {
         return getTurnoActivo() != null;
@@ -74,47 +77,38 @@ public class CajaService {
     
 
     /**
-     * Valida un importe de caja: rechaza negativos, importes con más de dos decimales
-     * (que se redondearían en silencio) y valores fuera de rango que terminarían en un
-     * error técnico de Hibernate.
-     *
-     * @param permiteCero true para apertura/cierre (una caja puede abrir o contarse en $0)
+     * Revisa un importe de caja: no negativo, hasta 2 decimales y no más del máximo.
+     * permiteCero = true para abrir o cerrar (una caja puede abrirse o contarse en $0).
      */
     private static void validarMonto(BigDecimal monto, String nombre, boolean permiteCero) {
         com.kiosco.util.Montos.validar(monto, nombre, permiteCero);
     }
 
     /**
-     * Abre un turno de caja. Falla si ya hay uno abierto: el sistema admite un único turno activo a la vez.
-     *
-     * Pasos: 1) verificar el permiso, 2) validar el monto inicial (puede ser $0), 3) verificar que
-     * no haya otra caja abierta, 4) en una transacción crear el turno en estado ABIERTO y su
-     * movimiento APERTURA, 5) auditar. El movimiento APERTURA deja el efectivo inicial como primera
-     * fila del listado de movimientos del turno.
-     *
-     * @param montoInicial efectivo con el que arranca el cajón (el "cambio" o fondo de caja)
-     * @throws SinPermisoException si el usuario no tiene el permiso CAJA_APERTURA_CIERRE
-     * @throws IllegalArgumentException si el monto es nulo, negativo, con más de 2 decimales o excede el máximo
-     * @throws IllegalStateException si ya existe una caja abierta
-     * @throws SQLException si falla la base; en ese caso se deshace todo (rollback)
+     * Abre un turno de caja con el efectivo para dar cambio.
+     * Ejemplo: abrirCaja(rocio, 5000) → turno ABIERTO y primer movimiento "Apertura de Caja $5.000".
+     * 1) Permiso CAJA_APERTURA_CIERRE.
+     * 2) Monto válido (puede ser $0).
+     * 3) No puede haber otra caja abierta.
+     * 4) Crea el turno y su movimiento APERTURA, juntos (o los dos o ninguno).
+     * 5) Logs.
      */
     public void abrirCaja(Usuario usuario, BigDecimal montoInicial) throws SQLException {
+        // 1) Permiso.
         GestorDePermisos.instancia().exigir(usuario, Permisos.CAJA_APERTURA_CIERRE,
             "No tiene permiso para abrir caja.");
+        // 2) Monto.
         validarMonto(montoInicial, "El monto de apertura", true);
+        // 3) ¿Ya hay una abierta?
         if (hayCajaAbierta()) {
             throw new IllegalStateException("Ya existe una caja abierta.");
         }
 
-        // Turno + movimiento de apertura en UNA sola transacción JPA (atómica en InnoDB, el motor
-        // de tablas de MySQL que soporta transacciones): se guardan los dos o ninguno, así que si
-        // falla el movimiento el turno no queda ABIERTO sin su registro de apertura.
-        // El EntityManager es la "sesión" de JPA con la base; se abre y se cierra en cada operación.
+        // 4) Turno y movimiento de apertura, juntos.
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
-            // Se lee el usuario por id (no merge): copiar el objeto de la sesión pisaría datos
-            // que cambiaron después del login (activo, contraseña, rol).
+            // El usuario se lee de la base por id (el de la sesión puede estar viejo).
             Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
 
             CajaTurno turno = new CajaTurno();
@@ -123,28 +117,31 @@ public class CajaService {
             turno.setMontoApertura(montoInicial);
             turno.setEstado(EstadoCaja.ABIERTO);
             em.persist(turno);
-            em.flush(); // popula turno.id para el movimiento
+            em.flush(); // ahora el turno tiene su id
 
             cajaMovimientoDAO.save(nuevoMovimiento(turno, TipoMovimientoCaja.APERTURA, montoInicial,
                 "Apertura de Caja", usuarioGestionado, null, null), em);
 
             em.getTransaction().commit();
         } catch (RuntimeException e) {
-            // rollback: deshace lo hecho en la transacción para no dejar datos a medias.
+            // Algo falló: se deshace todo.
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            // Dos aperturas casi al mismo tiempo: la base deja abrir una sola (índice
-            // uq_una_sola_caja_abierta) y la otra llega acá. Es una regla, no una falla.
+            // Dos aperturas a la vez: la base deja abrir una sola y la otra llega acá.
             if (esChoqueDeClaveUnica(e)) throw new IllegalStateException("Ya existe una caja abierta.");
-            // Se envuelve para preservar el contrato throws SQLException que capturan los diálogos
+            // Otra falla de la base: se avisa como SQLException, que es lo que esperan las pantallas.
             throw new SQLException("Error al abrir caja: " + e.getMessage(), e);
         } finally {
             em.close();
         }
 
+        // 5) Logs.
         auditoriaService.registrarAccion(usuario, AccionAuditoria.ABRIR_CAJA, "caja_turnos", "Monto inicial: " + montoInicial);
     }
 
-    /** Indica si el error de la base fue por repetir un valor que tiene que ser único. */
+    /**
+     * ¿El error fue por repetir algo que tiene que ser único en la base? (código SQL "23000")
+     * Ejemplo: dos ventanas abren la caja a la vez → la segunda choca → true.
+     */
     private static boolean esChoqueDeClaveUnica(Throwable error) {
         for (Throwable causa = error; causa != null; causa = causa.getCause()) {
             if (causa instanceof java.sql.SQLIntegrityConstraintViolationException) return true;
@@ -155,25 +152,18 @@ public class CajaService {
     }
     
     /**
-     * Cierra el turno activo con el efectivo contado a mano y deja registrada la diferencia contra lo esperado.
-     *
-     * Pasos: 1) verificar permiso y validar el monto contado, 2) calcular el efectivo esperado con la
-     * fórmula única, 3) obtener los totales de ventas y egresos para guardarlos en el turno, 4) en
-     * una transacción marcar el turno como CERRADO (fecha, monto contado, observaciones con la
-     * diferencia, totales), registrar el movimiento CIERRE y auditar con esperado, contado y
-     * diferencia (todo en la misma transacción: si la auditoría falla, el cierre no se hace).
-     *
-     * La diferencia es contado menos esperado: negativa significa faltante en el cajón y positiva, sobrante.
-     * Cerrar con diferencia no está prohibido; queda asentada para que se pueda revisar después.
-     *
-     * @param montoFisico efectivo contado a mano al cerrar (puede ser $0)
-     * @param observaciones nota opcional del cajero; se le agrega la diferencia calculada
-     * @throws SinPermisoException si el usuario no tiene el permiso CAJA_APERTURA_CIERRE
-     * @throws IllegalArgumentException si el monto contado es inválido
-     * @throws IllegalStateException si no hay una caja abierta
-     * @throws SQLException si falla la base; se deshace todo (rollback)
+     * Cierra el turno con el efectivo contado a mano y anota la diferencia.
+     * Ejemplo: tiene que haber $22.000, se cuentan $21.900 → diferencia -$100 (faltan $100).
+     * Diferencia = contado − lo que tiene que haber: negativa = falta plata; positiva = sobra.
+     * Se puede cerrar con diferencia: queda anotada para revisarla después.
+     * 1) Permiso CAJA_APERTURA_CIERRE, monto válido y que haya caja abierta.
+     * 2) Lee el turno bloqueado y que siga abierto (si se cerró desde otra ventana, avisa).
+     * 3) Calcula lo que tiene que haber y la diferencia.
+     * 4) Guarda en el turno: CERRADO, lo contado, la nota con la diferencia, ventas y egresos.
+     * 5) Movimiento CIERRE y Logs, todo junto (si Logs falla, no se cierra).
      */
     public void cerrarCaja(BigDecimal montoFisico, String observaciones, Usuario usuario) throws SQLException {
+        // 1) Permiso, monto y caja abierta.
         GestorDePermisos.instancia().exigir(usuario, Permisos.CAJA_APERTURA_CIERRE,
             "No tiene permiso para cerrar caja.");
         validarMonto(montoFisico, "El efectivo contado", true);
@@ -185,46 +175,40 @@ public class CajaService {
         BigDecimal saldoEsperado;
         BigDecimal diferencia;
 
-        // UPDATE del turno + movimiento de cierre en UNA sola transacción JPA.
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
             Usuario usuarioGestionado = em.find(Usuario.class, usuario.getId());
 
-            // El turno se relee BLOQUEADO hasta el commit y tiene que seguir abierto: si dos
-            // ventanas cierran el mismo turno, la segunda se rechaza en vez de pisar el primer
-            // cierre; y una venta que llega en el medio espera (también bloquea el turno).
+            // 2) El turno, bloqueado hasta el final. Si dos ventanas cierran a la vez, la segunda
+            //    se rechaza; una venta que llega en el medio espera.
             CajaTurno managed = em.find(CajaTurno.class, turno.getId(), javax.persistence.LockModeType.PESSIMISTIC_WRITE);
             if (!EstadoCaja.ABIERTO.equals(managed.getEstado()))
                 throw new IllegalStateException("La caja ya fue cerrada (quizás desde otra ventana).");
 
-            // 1. Efectivo esperado: fuente única (calcularEfectivoEsperado), para no contar dos
-            //    veces. Se calcula con el turno ya bloqueado, así no queda afuera nada.
+            // 3) Lo que tiene que haber (con el turno ya bloqueado, no se escapa nada) y la diferencia.
             saldoEsperado = calcularEfectivoEsperado(managed);
             diferencia = montoFisico.subtract(saldoEsperado);
 
-            // 2. Contadores para guardar en el turno (display / auditoría)
+            // 4) Guardar en el turno: ventas, egresos, lo contado y la nota.
             BigDecimal ventas  = cajaMovimientoDAO.sumarVentasEfectivoPorTurno(managed.getId());
             BigDecimal egresos = cajaMovimientoDAO.sumarEgresosPorTurno(managed.getId());
 
             managed.setFechaCierre(LocalDateTime.now());
             managed.setMontoCierre(montoFisico); // lo que hay físicamente
             managed.setEstado(EstadoCaja.CERRADO);
-            // El " | " separa la nota del cajero de la diferencia calculada; sin nota no hay
-            // nada que separar, así que no se agrega para no dejar un pipe colgando.
-            // La diferencia se formatea con Formato.moneda para coincidir con el resto de la pantalla.
+            // Nota: "lo que escribió el cajero | Diferencia: -$100,00" (sin nota, solo la diferencia).
             String nota = observaciones == null ? "" : observaciones.trim();
             String detalleDif = "Diferencia: " + com.kiosco.util.Formato.moneda(diferencia);
             managed.setObservaciones(nota.isEmpty() ? detalleDif : nota + " | " + detalleDif);
-            // Contadores finales (valor autoritativo, calculado en este cierre)
             managed.setMontoVentas(ventas);
             managed.setMontoRetiros(egresos);
-            // dirty-checking: JPA detecta los cambios y hace el UPDATE al flush
+            // (JPA ve que el turno cambió y lo guarda solo al confirmar.)
 
+            // 5) Movimiento CIERRE y Logs, juntos.
             cajaMovimientoDAO.save(nuevoMovimiento(managed, TipoMovimientoCaja.CIERRE, montoFisico,
                 "Cierre de Caja. Dif: " + diferencia, usuarioGestionado, null, null), em);
 
-            // Auditoría en la misma transacción: cierre y registro quedan juntos o ninguno.
             auditoriaService.registrarEnLaTransaccion(em, usuario, AccionAuditoria.CERRAR_CAJA, "caja_turnos",
                 "Cierre ID: " + turno.getId() +
                 " | Sistema: " + com.kiosco.util.Formato.moneda(saldoEsperado) +
@@ -233,27 +217,24 @@ public class CajaService {
 
             em.getTransaction().commit();
         } catch (IllegalStateException e) {
+            // Ya estaba cerrada: es un aviso para el usuario.
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw e;
         } catch (RuntimeException e) {
+            // Falla de la base.
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw new SQLException("Error al cerrar caja: " + e.getMessage(), e);
         } finally {
-            // Cubre también una SQLException del cálculo del esperado: no deja el bloqueo tomado.
+            // Siempre: si quedó algo a medias, se deshace (así no queda el turno bloqueado).
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             em.close();
         }
     }
 
     /**
-     * Ventas en efectivo del turno (solo VENTA_EFECTIVO), calculadas en vivo.
-     * Las ventas con tarjeta, transferencia o cuenta corriente no mueven el cajón y no se incluyen.
-     *
-     * Existe para que la UI no lea caja_turnos.monto_ventas: esa columna solo se escribe
-     * al CERRAR el turno, así que con el turno abierto está en cero.
-     *
-     * Misma fuente que usa cerrarCaja, para que el número que se ve durante el turno sea
-     * el mismo que queda guardado al cerrarlo.
+     * Lo vendido en efectivo en el turno, calculado ahora. Ejemplo: $20.000.
+     * Transferencia y fiado no cuentan (no entra plata al cajón).
+     * Se calcula de los movimientos porque la columna del turno recién se llena al cerrar.
      */
     public BigDecimal calcularVentasEfectivo(CajaTurno turno) throws SQLException {
         if (turno == null) return BigDecimal.ZERO;
@@ -261,8 +242,8 @@ public class CajaService {
     }
 
     /**
-     * Egresos del turno, calculados en vivo: todo el efectivo que salió del cajón (retiros,
-     * gastos, pagos a proveedor en efectivo y devoluciones, que se guardan todos como EGRESO).
+     * Todo el efectivo que salió en el turno: retiros, gastos, pagos a proveedores y devoluciones.
+     * Ejemplo: $3.000.
      */
     public BigDecimal calcularEgresos(CajaTurno turno) throws SQLException {
         if (turno == null) return BigDecimal.ZERO;
@@ -270,9 +251,8 @@ public class CajaService {
     }
 
     /**
-     * Ingresos MANUALES del turno (INGRESO), sin las ventas en efectivo.
-     * Se muestran aparte porque es plata real en el cajón que no es una venta, y sin
-     * ella el arqueo no cierra.
+     * El efectivo que se metió a mano (no ventas). Ejemplo: el dueño deja $2.000 de cambio.
+     * Se muestra aparte: es plata en el cajón que no es una venta, y sin él no cierra el arqueo.
      */
     public BigDecimal calcularIngresosManuales(CajaTurno turno) throws SQLException {
         if (turno == null) return BigDecimal.ZERO;
@@ -280,14 +260,11 @@ public class CajaService {
     }
 
     /**
-     * Efectivo esperado en caja para un turno: monto de apertura
-     * + ingresos en efectivo (VENTA_EFECTIVO + INGRESO)
-     * − egresos (EGRESO).
-     * FUENTE ÚNICA de verdad: la usan el cierre de caja y el panel de control,
-     * para que el número no pueda divergir entre la UI y el service.
-     * Es lo que debería haber en el cajón: se compara con lo contado a mano al cerrar.
-     *
-     * @return el efectivo esperado, o cero si el turno es null
+     * Cuánta plata tiene que haber en el cajón:
+     * apertura + ventas en efectivo + ingresos − egresos.
+     * Ejemplo: 5.000 + 20.000 + 0 − 3.000 = 22.000.
+     * Es la única cuenta: la usan el cierre y el panel de caja, así nunca dan distinto.
+     * Sin turno → 0.
      */
     public BigDecimal calcularEfectivoEsperado(CajaTurno turno) throws SQLException {
         if (turno == null) return BigDecimal.ZERO;
@@ -297,11 +274,8 @@ public class CajaService {
     }
 
     /**
-     * El día del turno más viejo, o hoy si todavía no hay ninguno.
-     *
-     * Lo usa el botón "Limpiar" del historial para poner el "Desde" en una fecha que
-     * abarque todo el historial, de modo que el rango de los selectores coincida con
-     * lo que muestra la tabla.
+     * El día del primer turno (o hoy si no hay ninguno). Lo usa el botón "Limpiar" del historial,
+     * para que el "Desde" abarque todo.
      */
     public LocalDate fechaPrimerTurno() throws SQLException {
         LocalDateTime primera = cajaTurnoDAO.findFechaAperturaMasAntigua();
@@ -309,15 +283,9 @@ public class CajaService {
     }
 
     /**
-     * Turnos cuya fecha de apertura cae entre dos fechas, ambas inclusive (estén abiertos o cerrados).
-     * Si falta alguna de las dos fechas devuelve el historial completo.
-     *
-     * El hasta se estira al final del día antes de consultar: si no, buscar
-     * "del 1 al 26" con las fechas a medianoche dejaría afuera todos los turnos del
-     * día 26 salvo uno abierto exactamente a las 00:00.
-     *
-     * @throws SinPermisoException si el usuario no tiene CAJA_REPORTES.
-     * @throws IllegalArgumentException si desde es posterior a hasta
+     * Los turnos abiertos entre dos fechas (las dos incluidas). Sin alguna fecha → todos.
+     * Ejemplo: del 1/11 al 23/11 → incluye los del 23/11 (se busca hasta las 23:59:59).
+     * Pide el permiso CAJA_REPORTES. "Desde" no puede ser después que "hasta".
      */
     public List<CajaTurno> getHistorialTurnos(LocalDate desde, LocalDate hasta, Usuario usuario) throws SQLException {
         GestorDePermisos.instancia().exigir(usuario, Permisos.CAJA_REPORTES,
@@ -330,10 +298,13 @@ public class CajaService {
         return cajaTurnoDAO.findByFechaApertura(desde.atStartOfDay(), hasta.atTime(23, 59, 59));
     }
 
-    /** Un movimiento del turno con cuánta plata quedó en el cajón después de él (una fila de la grilla de movimientos). */
+    /**
+     * Una fila de la tabla de movimientos: el movimiento y cuánta plata quedó después.
+     * Ejemplo: "Venta $1.500 → saldo $6.500".
+     */
     public static class MovimientoConSaldo {
         public final CajaMovimiento movimiento;
-        /** Saldo del cajón DESPUÉS de aplicar este movimiento. */
+        /** La plata del cajón después de este movimiento. */
         public final BigDecimal saldo;
 
         MovimientoConSaldo(CajaMovimiento movimiento, BigDecimal saldo) {
@@ -343,24 +314,13 @@ public class CajaService {
     }
 
     /**
-     * Los movimientos del turno en orden cronológico, cada uno con el saldo del
-     * cajón después de aplicarlo, para que el cajero no tenga que sumar de memoria.
-     *
-     * La invariante: el saldo de la última fila tiene que ser igual a
-     * calcularEfectivoEsperado. Esta lista es esa misma fórmula descompuesta
-     * paso a paso; si dejaran de coincidir, la pantalla contaría la plata de una manera
-     * y el arqueo de otra.
-     *
-     * Detalles que hacen que la cuenta cierre:
-     *
-     * - La fila APERTURA no suma. Su monto ES el monto de apertura, del
-     *   que ya se parte; sumarla contaría la plata inicial dos veces. Se muestra
-     *   igual, con el saldo inicial, porque es el punto de partida de la columna.
-     * - La fila CIERRE tampoco. No es plata moviéndose: es el recuento
-     *   final. Deja el saldo como estaba.
-     * - El orden desempata por id. Una venta y su movimiento de caja
-     *   pueden caer en el mismo segundo; sin el desempate el orden sería
-     *   arbitrario y la columna de saldo podría variar para los mismos datos.
+     * Los movimientos del turno en orden, cada uno con la plata que quedó después.
+     * Ejemplo: Apertura $5.000 → 5.000; Venta $1.500 → 6.500; Egreso $500 → 6.000.
+     * El saldo de la última fila tiene que dar igual que calcularEfectivoEsperado.
+     * 1) Ordena por fecha (y si dos tienen la misma hora, por id, así el orden no cambia).
+     * 2) Arranca en la apertura y va sumando o restando.
+     * APERTURA no suma (ya se partió de ese monto: se contaría dos veces) y CIERRE tampoco (es
+     * solo el recuento final).
      */
     public List<MovimientoConSaldo> movimientosConSaldo(CajaTurno turno) throws SQLException {
         List<MovimientoConSaldo> out = new ArrayList<>();
@@ -382,13 +342,13 @@ public class CajaService {
             BigDecimal monto = movimiento.getMonto() != null ? movimiento.getMonto() : BigDecimal.ZERO;
             String tipo = movimiento.getTipoMovimiento();
 
-            // Qué entra y qué sale del cajón lo define TipoMovimientoCaja (ENTRAN / SALEN).
+            // Qué suma y qué resta lo dice TipoMovimientoCaja (ENTRAN / SALEN).
             if (TipoMovimientoCaja.entra(tipo)) {
                 saldo = saldo.add(monto);
             } else if (TipoMovimientoCaja.sale(tipo)) {
                 saldo = saldo.subtract(monto);
             }
-            // APERTURA y CIERRE: el saldo no cambia (ver el javadoc).
+            // APERTURA y CIERRE: el saldo no cambia.
 
             out.add(new MovimientoConSaldo(movimiento, saldo));
         }
@@ -396,21 +356,18 @@ public class CajaService {
     }
 
     /**
-     * Las cinco líneas del arqueo de un turno, calculadas de una sola vez.
-     *
-     * Se calculan juntas para que la tabla del historial, el cuadro de detalle y el
-     * diálogo de cierre muestren las mismas cifras, y para no repetir las consultas del
-     * efectivo esperado por cada línea.
-     *
-     * Campos: ventas en efectivo, ingresos manuales, egresos, efectivo esperado y diferencia
-     * (esta última solo existe cuando el turno ya está cerrado).
+     * Las 5 cifras del arqueo de un turno: ventas en efectivo, ingresos, egresos, lo que tiene
+     * que haber y la diferencia. Se calculan juntas para que el historial, el detalle y el cierre
+     * muestren lo mismo.
      */
     public static class ResumenTurno {
         public final BigDecimal ventasEfectivo;
         public final BigDecimal ingresosManuales;
         public final BigDecimal egresos;
         public final BigDecimal esperado;
-        /** Null mientras el turno no esté cerrado: todavía no hubo arqueo. */
+        /**
+         * Contado − lo que tenía que haber. null mientras el turno está abierto (todavía no se contó).
+         */
         public final BigDecimal diferencia;
 
         ResumenTurno(BigDecimal ventasEfectivo, BigDecimal ingresosManuales,
@@ -422,18 +379,13 @@ public class CajaService {
             this.diferencia = diferencia;
         }
 
-        /** @return true si el turno ya se cerró y por lo tanto hay una diferencia de arqueo. */
+        /** true si el turno ya se cerró (hay diferencia). */
         public boolean tieneArqueo() { return diferencia != null; }
     }
 
     /**
-     * El arqueo completo de un turno, con una sola pasada por los movimientos.
-     *
-     * Sirve tanto para un turno abierto como cerrado: las cifras salen siempre de
-     * los movimientos, no de las columnas monto_ventas/monto_retiros,
-     * que solo se escriben al cerrar.
-     * La diferencia solo se calcula si el turno está CERRADO (contado menos esperado); en un turno
-     * abierto queda en null. Un turno null devuelve todo en cero.
+     * El arqueo de un turno, abierto o cerrado. Sale de los movimientos (las columnas del turno
+     * recién se llenan al cerrar). Sin turno → todo en cero.
      */
     public ResumenTurno resumirTurno(CajaTurno turno) throws SQLException {
         if (turno == null) return new ResumenTurno(BigDecimal.ZERO, BigDecimal.ZERO,
@@ -444,18 +396,19 @@ public class CajaService {
     }
 
     /**
-     * El mismo arqueo que resumirTurno para varios turnos, con UNA consulta agrupada
-     * en lugar de tres por turno (el Historial de Caja muestra años de turnos).
-     *
-     * @return turno id → su resumen, en el mismo orden que la lista recibida
-     * @throws SQLException si falla la consulta
+     * Lo mismo, para muchos turnos a la vez, con una sola consulta (el historial puede tener
+     * años de turnos). Devuelve {id del turno → su resumen}.
+     * 1) Junta los ids. 2) Pide las sumas de todos juntos. 3) Arma el resumen de cada uno.
      */
     public java.util.Map<Integer, ResumenTurno> resumirTurnos(List<CajaTurno> turnos) throws SQLException {
         java.util.Map<Integer, ResumenTurno> resumenes = new java.util.LinkedHashMap<>();
         if (turnos == null || turnos.isEmpty()) return resumenes;
+        // 1) Los ids.
         List<Integer> ids = new ArrayList<>();
         for (CajaTurno turno : turnos) ids.add(turno.getId());
+        // 2) Las sumas, de una vez.
         java.util.Map<Integer, java.util.Map<String, BigDecimal>> sumas = cajaMovimientoDAO.sumarPorTurnoYTipo(ids);
+        // 3) El resumen de cada uno.
         for (CajaTurno cadaTurno : turnos) {
             java.util.Map<String, BigDecimal> porTipo = sumas.getOrDefault(cadaTurno.getId(), java.util.Map.of());
             BigDecimal ventas = porTipo.getOrDefault(TipoMovimientoCaja.VENTA_EFECTIVO, BigDecimal.ZERO);
@@ -468,14 +421,16 @@ public class CajaService {
         return resumenes;
     }
 
-    /** Arma el resumen con las sumas ya calculadas: una sola definición de esperado y diferencia. */
+    /**
+     * Arma el resumen con las sumas ya hechas.
+     * Lo que tiene que haber = apertura + ventas + ingresos − egresos (la misma cuenta de siempre).
+     * Si el turno está cerrado: diferencia = contado − lo que tenía que haber.
+     */
     private static ResumenTurno armarResumen(CajaTurno turno, BigDecimal ventas, BigDecimal ingresos,
                                             BigDecimal egresos) {
         BigDecimal apertura = turno.getMontoApertura() != null
             ? turno.getMontoApertura() : BigDecimal.ZERO;
 
-        // Misma cuenta que calcularEfectivoEsperado, con los sumandos ya traídos:
-        // apertura + (VENTA_EFECTIVO + INGRESO) − (EGRESO).
         BigDecimal esperado = apertura.add(ventas).add(ingresos).subtract(egresos);
 
         BigDecimal diferencia = null;
@@ -487,21 +442,16 @@ public class CajaService {
         return new ResumenTurno(ventas, ingresos, egresos, esperado, diferencia);
     }
 
-    // --- Gestión de movimientos ---
+    // ─── Meter y sacar plata ───
 
     /**
-     * Ingreso de dinero al cajón que no viene de una venta (por ejemplo, el dueño deja cambio).
-     * Suma al efectivo esperado al cierre. Exige una caja abierta y un monto mayor a cero.
-     *
-     * @param descripcion motivo del ingreso, que queda visible en el listado de movimientos
-     * @throws SinPermisoException si el usuario no tiene el permiso CAJA_MOVIMIENTOS
-     * @throws IllegalArgumentException si el monto es nulo, cero, negativo o inválido
-     * @throws IllegalStateException si la caja está cerrada
+     * Mete efectivo a mano en la caja (no es una venta).
+     * Ejemplo: registrarIngreso(2000, "Cambio que dejó el dueño", rocio).
+     * Pide CAJA_MOVIMIENTOS, monto mayor a cero y caja abierta. Queda en Logs.
      */
     public void registrarIngreso(BigDecimal monto, String descripcion, Usuario usuario) throws SQLException {
         GestorDePermisos.instancia().exigir(usuario, Permisos.CAJA_MOVIMIENTOS,
             "No tiene permiso para registrar movimientos de caja.");
-        // Primero el mensaje de signo propio de esta operación; después escala (2 decimales) y máximo.
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0)
             throw new IllegalArgumentException("El monto del ingreso debe ser mayor a $0.");
         validarMonto(monto, "El monto del ingreso", false);
@@ -509,13 +459,9 @@ public class CajaService {
     }
 
     /**
-     * Retiro de dinero del cajón (por ejemplo, gastos menores o retiro del dueño). Se descuenta del
-     * efectivo esperado al cierre. Exige una caja abierta y un monto mayor a cero.
-     *
-     * @param descripcion motivo del egreso, que queda visible en el listado de movimientos
-     * @throws SinPermisoException si el usuario no tiene el permiso CAJA_MOVIMIENTOS
-     * @throws IllegalArgumentException si el monto es nulo, cero, negativo o inválido
-     * @throws IllegalStateException si la caja está cerrada
+     * Saca efectivo a mano de la caja.
+     * Ejemplo: registrarEgreso(800, "Bolsas", rocio).
+     * Pide CAJA_MOVIMIENTOS, monto mayor a cero, caja abierta y que alcance la plata. Queda en Logs.
      */
     public void registrarEgreso(BigDecimal monto, String descripcion, Usuario usuario) throws SQLException {
         GestorDePermisos.instancia().exigir(usuario, Permisos.CAJA_MOVIMIENTOS,
@@ -527,12 +473,10 @@ public class CajaService {
     }
 
     /**
-     * Rechaza sacar de la caja más efectivo del que hay: el cajón no puede quedar en negativo.
-     * La usan todos los egresos de efectivo (retiros, devoluciones, anulaciones y pagos a
-     * proveedores), con la misma cuenta del arqueo (calcularEfectivoEsperado).
-     *
-     * @param accion qué se intenta hacer, para el mensaje (por ejemplo "devolver")
-     * @throws IllegalStateException si el monto supera el efectivo disponible
+     * No deja sacar más plata de la que hay (el cajón no puede quedar en negativo).
+     * Ejemplo: hay $2.000 y se quieren devolver $3.000 → "No alcanza el efectivo de la caja para
+     * devolver $3.000,00: hay disponible $2.000,00."
+     * La usan todas las salidas de efectivo.
      */
     public void exigirEfectivoDisponible(CajaTurno turno, BigDecimal monto, String accion) throws SQLException {
         BigDecimal disponible = calcularEfectivoEsperado(turno);
@@ -542,29 +486,21 @@ public class CajaService {
                 + com.kiosco.util.Formato.numero(disponible) + ".");
     }
 
-    /**
-     * Historial completo de turnos, sin filtro de fechas.
-     *
-     * @throws SinPermisoException si el usuario no tiene CAJA_REPORTES (ver el overload con fechas).
-     */
+    /** Todos los turnos, sin fechas. Pide el permiso CAJA_REPORTES. */
     public List<CajaTurno> getHistorialTurnos(Usuario usuario) throws SQLException {
         GestorDePermisos.instancia().exigir(usuario, Permisos.CAJA_REPORTES,
             "No tiene permiso para ver el historial de caja.");
         return cajaTurnoDAO.findAll();
     }
 
-    /**
-     * Busca un turno por su identificador.
-     *
-     * @return el turno, o null si no existe ese id.
-     */
+    /** El turno con ese id, o null si no existe. */
     public CajaTurno findById(Integer id) throws SQLException {
         return cajaTurnoDAO.findById(id);
     }
     
     /**
-     * Ingreso o egreso manual (botones de Control de Caja), en su propia transacción. Los
-     * permisos y el monto ya los validó quien lo llama; el resto lo hace asentar.
+     * Ingreso o egreso a mano (los botones de Control de Caja), con su Logs, todo junto.
+     * Quien lo llama ya revisó el permiso y el monto.
      */
     private void registrarMovimientoInterno(String tipo, BigDecimal monto, String desc, Usuario usr,
                                             String accion) throws SQLException {
@@ -572,15 +508,16 @@ public class CajaService {
         try {
             em.getTransaction().begin();
             asentar(tipo, monto, desc, null, null, accion, usr, em);
-            // Auditoría en la misma transacción: movimiento y registro quedan juntos o ninguno.
+            // Logs, junto con el movimiento.
             auditoriaService.registrarEnLaTransaccion(em, usr,
                 TipoMovimientoCaja.INGRESO.equals(tipo) ? AccionAuditoria.INGRESO_CAJA : AccionAuditoria.RETIRO_CAJA, "caja_movimientos",
                 "Monto: " + com.kiosco.util.Formato.moneda(monto) + " | " + desc);
             em.getTransaction().commit();
         } catch (IllegalStateException e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw e; // caja cerrada o sin efectivo: es un aviso para el usuario, no una falla
+            throw e; // caja cerrada o no alcanza: es un aviso para el usuario
         } catch (Exception e) {
+            // Falla de la base.
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw new SQLException("Error al registrar movimiento de caja: " + e.getMessage(), e);
         } finally {
@@ -589,42 +526,40 @@ public class CajaService {
     }
 
     /**
-     * Único lugar que mueve dinero de la caja desde una operación: venta, cobro de fiado,
-     * compra, pago a proveedor, anulación, devolución, o un ingreso o retiro manual. Corre
-     * dentro de la transacción de quien llama: si esa operación falla, el movimiento se deshace
-     * con ella.
-     * - Exige una caja abierta.
-     * - Un EGRESO exige además que alcance el efectivo (el cajón no queda en negativo).
-     * - El turno queda bloqueado hasta el commit: dos salidas simultáneas no pueden pasar
-     *   las dos el control de efectivo disponible.
-     *
-     * @param referenciaId id de lo que originó el movimiento (venta, compra, cuenta), o null
-     * @param referenciaTipo de qué tipo es esa referencia (ReferenciaTipo), o null
-     * @param accion qué se está haciendo, para los avisos: "devolver", "pagar"...
-     * @throws IllegalStateException si la caja está cerrada o no alcanza el efectivo
-     *
-     * Sin public a propósito: mueve dinero o deuda sin pedir permiso, así que solo
-     * lo pueden llamar los services de este paquete, que ya exigieron el permiso de su operación.
+     * El único lugar por donde entra o sale plata de la caja: ventas, cobros de fiado, compras,
+     * pagos a proveedores, anulaciones, devoluciones e ingresos o egresos a mano.
+     * Ejemplo: asentar(EGRESO, 500, "Devolución V-000123", ...) → sale $500 de la caja.
+     * 1) Tiene que haber caja abierta.
+     * 2) Lee el turno bloqueado (dos salidas a la vez no pueden pasar las dos el control).
+     * 3) Si es una salida, tiene que alcanzar la plata.
+     * 4) Guarda el movimiento.
+     * Usa la transacción de quien llama: si esa operación falla, esto se deshace con ella.
+     * No es public a propósito: no pide permiso, así que solo lo usan los services de este
+     * paquete, que ya pidieron el suyo.
      */
     void asentar(String tipo, BigDecimal monto, String descripcion, Integer referenciaId,
                  String referenciaTipo, String accion, Usuario usuario,
                  EntityManager em) throws SQLException {
+        // 1) ¿Caja abierta?
         CajaTurno activo = getTurnoActivo();
         if (activo == null)
             throw new IllegalStateException("Caja cerrada: abrí la caja para " + accion + ".");
+        // 2) Turno bloqueado.
         CajaTurno turno = em.find(CajaTurno.class, activo.getId(), javax.persistence.LockModeType.PESSIMISTIC_WRITE);
+        // 3) Si sale, ¿alcanza?
         if (TipoMovimientoCaja.EGRESO.equals(tipo)) exigirEfectivoDisponible(turno, monto, accion);
+        // 4) Guardar.
         Usuario usuarioGestionado = usuario != null ? em.getReference(Usuario.class, usuario.getId()) : null;
         cajaMovimientoDAO.save(nuevoMovimiento(turno, tipo, monto, descripcion, usuarioGestionado, referenciaId, referenciaTipo), em);
     }
 
-    /** Arma un movimiento de caja (sin guardarlo). La fecha la pone la base al insertarlo. */
+    /** Arma un movimiento de caja (no lo guarda). La fecha la pone la base al guardarlo. */
     private static CajaMovimiento nuevoMovimiento(CajaTurno turno, String tipo, BigDecimal monto,
                                                   String descripcion, Usuario usuario,
                                                   Integer referenciaId, String referenciaTipo) {
         CajaMovimiento mov = new CajaMovimiento();
         mov.setCajaTurno(turno);
-        mov.setCajaTurnoId(turno.getId()); // @Transient: campo no persistido, por compatibilidad
+        mov.setCajaTurnoId(turno.getId()); // solo en memoria (no es una columna)
         mov.setTipoMovimiento(tipo);
         mov.setMonto(monto);
         mov.setDescripcion(descripcion);

@@ -17,79 +17,72 @@ import com.kiosco.constants.Permisos;
 import com.kiosco.constants.SinPermisoException;
 
 /**
- * Reglas de negocio de los usuarios del sistema (las personas que operan el kiosco):
- * inicio de sesión, alta y edición, cambio y reseteo de contraseña, baja, y consulta de
- * permisos por rol. Colabora con UsuarioDAO (DAO = clase de acceso a datos: la que
- * lee y escribe la tabla de usuarios), con AuditoriaService y con
- * GestorDePermisos (responde qué puede hacer cada rol).
+ * Los usuarios del sistema (las personas que lo usan): entrar, crear, editar, cambiar la
+ * contraseña, dar de baja y consultar permisos.
+ * Ejemplo: autenticar("rocio", "mi perro toto") → devuelve a rocio si la contraseña es correcta.
  *
  * Reglas de seguridad:
- * - Las contraseñas nunca se guardan en texto: se guarda un hash BCrypt (resultado de
- *   un algoritmo lento, pensado para contraseñas, del que no se puede recuperar el
- *   original). Al iniciar sesión se compara lo escrito contra el hash.
- * - Tras MAX_INTENTOS_FALLIDOS contraseñas incorrectas seguidas la cuenta se
- *   bloquea unos minutos, para frenar los intentos de adivinar una clave.
- * - Los mensajes de error del inicio de sesión no revelan si el usuario existe.
- * - Las operaciones de administración exigen el permiso USUARIOS_GESTION
- *   (si falta, se lanza SinPermisoException) y se registran en la auditoría.
- *   La única excepción es cambiar la PROPIA contraseña.
- * - Cada cambio que afecta permisos invalida la caché de permisos del usuario, para
- *   que el cambio rija de inmediato.
+ * - La contraseña nunca se guarda: se guarda su huella BCrypt (ver PasswordUtils).
+ * - 5 contraseñas mal seguidas → la cuenta se bloquea 15 minutos (para frenar a quien prueba).
+ * - Al entrar, el mensaje de error no dice si el usuario existe ("Usuario o contraseña incorrectos").
+ * - Crear, editar, resetear y dar de baja piden el permiso USUARIOS_GESTION (solo el
+ *   administrador) y quedan en Logs. Lo único que no lo pide es cambiar la propia contraseña.
+ * - Cuando cambia algo de un usuario, se olvidan sus permisos guardados (caché), así el
+ *   cambio rige enseguida.
+ *
+ * Mapa del archivo:
+ * - autenticar (y sus ayudantes): entrar al sistema.
+ * - save / validarFormato / validarDuplicados / validarCambioDeRol: crear o editar.
+ * - cambiarPasswordPropia / resetearPassword: contraseñas.
+ * - cambiarEstado / delete: dar de baja o borrar.
+ * - findAll / findByFiltro / findById / findAllRoles: buscar.
+ * - tienePermiso / exigirPermiso: preguntar permisos (los usan todos los services).
+ * - registrarCierreSesion: dejar en Logs que alguien salió.
  */
 public class UsuarioService {
     
-    /** Acceso a la tabla de usuarios (y a roles). */
+    /** Lee y escribe la tabla usuarios (y los roles). */
     private final UsuarioDAO usuarioDAO;
-    /** Registro de quién hizo cada acción administrativa. */
+    /** Deja en Logs cada cambio. */
     private final AuditoriaService auditoriaService;
 
-    /** Para la regla "no desactivar ni cambiar de rol a quien tiene la caja abierta". */
+    /** Para la regla "no se da de baja ni se cambia el rol a quien tiene la caja abierta". */
     private final CajaService cajaService;
 
-    /** Nombre de usuario válido: letras, números y guión bajo, de 3 a 20 caracteres. */
+    /** Molde del nombre de usuario: de 3 a 20 letras, números o _. Ejemplo: "rocio_2". */
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-zA-Z0-9_]{3,20}$");
 
-    // Después de MAX_INTENTOS_FALLIDOS contraseñas incorrectas seguidas, la cuenta
-    // se bloquea MINUTOS_BLOQUEO minutos. El contador vive en la BD (ver Usuario),
-    // así que reiniciar la aplicación no lo resetea.
+    /**
+     * Después de 5 contraseñas mal seguidas, la cuenta se bloquea 15 minutos.
+     * Se cuentan en la base (no en memoria), así reiniciar el programa no los borra.
+     */
     private static final int MAX_INTENTOS_FALLIDOS = 5;
     private static final int MINUTOS_BLOQUEO = 15;
 
+    /** Crea el service con sus ayudantes. */
     public UsuarioService() {
         this.usuarioDAO = new UsuarioDAO();
         this.auditoriaService = new AuditoriaService();
         this.cajaService = new CajaService();
     }
 
-    // --- Autenticación con hash ---
+    // ─── Entrar al sistema ───
     /**
-     * Inicia sesión: autentica un usuario verificando el hash BCrypt de la contraseña.
-     * No revela si falló por usuario inexistente o contraseña incorrecta (en ambos casos
-     * el mensaje es el mismo), para que nadie pueda averiguar qué usuarios existen.
-     *
-     * Orden de los controles:
-     * - 1) Se busca el usuario por nombre (sin distinguir mayúsculas). Si no existe o
-     *   está inactivo se responde igual que con clave incorrecta y se "gasta" el mismo
-     *   tiempo de verificación, porque si el rechazo fuera más rápido la diferencia de
-     *   tiempo delataría qué nombres existen.
-     * - 2) Se controla el bloqueo vigente ANTES de mirar la contraseña.
-     * - 3) Se exige que lo guardado sea un hash BCrypt.
-     * - 4) Se verifica la contraseña. Si es incorrecta se suma un intento fallido y,
-     *   al llegar al máximo, se bloquea la cuenta.
-     * - 5) Si es correcta se ponen en cero los intentos fallidos y, si el hash fue
-     *   generado con un costo de cálculo menor al actual, se lo recalcula.
-     *
-     * @param username nombre de usuario; se ignoran espacios y mayúsculas
-     * @param passwordIngresado contraseña en texto, tal como la escribió la persona
-     * @return el usuario autenticado
-     * @throws IllegalArgumentException si usuario o contraseña son incorrectos, o el usuario está inactivo
-     * @throws IllegalStateException si la cuenta está bloqueada, o si su contraseña
-     * guardada no es un hash válido y debe restablecerse
+     * Entrar al sistema: revisa el usuario y la contraseña.
+     * Ejemplo: autenticar("Rocio ", "mi perro toto") → rocio (no importan mayúsculas ni espacios
+     * en el usuario).
+     * 1) Busca el usuario. Si no existe o está dado de baja: "Usuario o contraseña incorrectos",
+     *    y tarda lo mismo que con uno real (si no, midiendo el tiempo se sabría qué usuarios existen).
+     * 2) Si está bloqueado, no deja ni probar la contraseña.
+     * 3) Lo guardado tiene que ser una huella BCrypt; si no, hay que restablecer la contraseña.
+     * 4) Revisa la contraseña. Si está mal, suma un intento (y al 5.º, bloquea).
+     * 5) Si está bien: borra los intentos, lo deja en Logs y, si la huella es vieja, la rehace.
      */
     public Usuario autenticar(String username, String passwordIngresado) throws SQLException {
         if (username == null || username.trim().isEmpty())
             throw new IllegalArgumentException("Usuario o contraseña incorrectos.");
         
+        // 1) Buscar el usuario.
         Usuario usuario = usuarioDAO.findByUsername(username.trim().toLowerCase());
         
         if (usuario == null) {
@@ -98,20 +91,16 @@ public class UsuarioService {
             throw new IllegalArgumentException("Usuario o contraseña incorrectos.");
         }
 
-        // Mismo mensaje que un usuario inexistente: decir "está inactivo" confirmaría que
-        // el nombre existe. Quien lo desactivó ya lo ve en la pantalla de Usuarios.
+        // Dado de baja: el mismo mensaje (decir "está inactivo" confirmaría que existe).
         if (!usuario.isActivo()) {
             PasswordUtils.gastarTiempoDeVerificacion(passwordIngresado);
             throw new IllegalArgumentException("Usuario o contraseña incorrectos.");
         }
 
+        // 2) ¿Bloqueado?
         exigirQueNoEsteBloqueado(usuario);
 
-        // 3) Solo se acepta BCrypt: un valor guardado que no sea hash BCrypt NO autentica y
-        // hay que restablecer la contraseña (no se compara texto plano).
-        //
-        // El chequeo de prefijo usa PasswordUtils.esHashBCrypt ("$2") y no un
-        // startsWith("$2a$") propio, porque las variantes $2b$/$2y$ también son BCrypt válido.
+        // 3) ¿Es una huella BCrypt? (empieza con "$2"; hay variantes $2a$, $2b$, $2y$).
         String hashAlmacenado = usuario.getPasswordHash();
 
         if (!PasswordUtils.esHashBCrypt(hashAlmacenado))
@@ -119,9 +108,10 @@ public class UsuarioService {
                 "La contraseña de este usuario debe restablecerse. " +
                 "Pedile a un administrador que te asigne una nueva.");
 
+        // 4) La contraseña.
         verificarContrasenia(usuario, passwordIngresado, hashAlmacenado);
 
-        // 5) Ingreso correcto: la racha de fallos se pone en cero y queda quién entró y cuándo.
+        // 5) Bien: intentos a cero, Logs y huella nueva si hace falta.
         usuarioDAO.limpiarIntentosFallidos(usuario.getId());
         auditoriaService.registrarAccion(usuario, AccionAuditoria.INICIO_SESION, "usuarios", "Usuario: " + usuario.getUsername());
 
@@ -130,16 +120,13 @@ public class UsuarioService {
     }
 
     /**
-     * Si la cuenta sigue bloqueada por intentos fallidos, la rechaza; si el bloqueo ya venció,
-     * lo limpia.
-     *
-     * @throws IllegalStateException si el bloqueo sigue vigente
+     * Si la cuenta sigue bloqueada, no deja entrar: "Volvé a intentar en 12 minuto(s)."
+     * Si el bloqueo ya pasó, lo borra.
+     * Se revisa ANTES de la contraseña: ni la correcta desbloquea antes de tiempo (si no, alguien
+     * podría usar eso para saber si acertó).
      */
     private void exigirQueNoEsteBloqueado(Usuario usuario) throws SQLException {
-        // Bloqueo por intentos fallidos: se chequea ANTES de verificar la
-        // contraseña, para que ni una contraseña correcta desbloquee antes de
-        // tiempo (evita que alguien use el "por las dudas, quizás ya pasó el
-        // bloqueo" como forma de tantear si acertó).
+        // ¿Tiene bloqueo?
         if (usuario.getBloqueadoHasta() != null) {
             if (java.time.LocalDateTime.now().isBefore(usuario.getBloqueadoHasta())) {
                 long minutosRestantes = java.time.Duration.between(
@@ -148,8 +135,7 @@ public class UsuarioService {
                     "Cuenta bloqueada por demasiados intentos fallidos. " +
                     "Volvé a intentar en " + minutosRestantes + " minuto(s).");
             }
-            // Ya pasó el tiempo de bloqueo: se limpia antes de seguir, para no
-            // volver a entrar a esta rama en cada intento.
+            // Ya pasó: se borra el bloqueo.
             usuarioDAO.limpiarIntentosFallidos(usuario.getId());
             usuario.setBloqueadoHasta(null);
             usuario.setIntentosFallidos(0);
@@ -157,22 +143,19 @@ public class UsuarioService {
     }
 
     /**
-     * Compara la contraseña con el hash guardado. Si no coincide, suma el intento fallido y,
-     * al llegar al máximo, bloquea la cuenta.
-     *
-     * @throws IllegalArgumentException si la contraseña es incorrecta
-     * @throws IllegalStateException si con este intento la cuenta quedó bloqueada
+     * Compara la contraseña con la huella guardada.
+     * Si está mal: suma un intento. Si con este llegó a 5, bloquea la cuenta y lo deja en Logs
+     * (solo el bloqueo, no cada intento): así el administrador se entera de que alguien estuvo
+     * probando contraseñas.
      */
     private void verificarContrasenia(Usuario usuario, String passwordIngresado, String hashAlmacenado)
             throws SQLException {
-        // 4) Contraseña incorrecta: registrarIntentoFallido suma el intento y devuelve la
-        //    hora de fin de bloqueo si con este intento se alcanzó el máximo (si no, null).
+        // Mal: suma un intento; devuelve hasta cuándo queda bloqueada si llegó a 5 (si no, null).
         if (!PasswordUtils.verificar(passwordIngresado, hashAlmacenado)) {
             java.time.LocalDateTime bloqueoAplicado =
                 usuarioDAO.registrarIntentoFallido(usuario.getId(), MAX_INTENTOS_FALLIDOS, MINUTOS_BLOQUEO);
             if (bloqueoAplicado != null) {
-                // El bloqueo queda en Logs (no cada intento, para no llenarlo): así el
-                // administrador se entera de que alguien estuvo probando contraseñas (R2-16).
+                // Llegó a 5: bloqueada, y a Logs.
                 auditoriaService.registrarAccion(usuario, AccionAuditoria.CUENTA_BLOQUEADA, "usuarios",
                     "Usuario: " + usuario.getUsername() + " | " + MAX_INTENTOS_FALLIDOS
                     + " contraseñas incorrectas seguidas | bloqueada " + MINUTOS_BLOQUEO + " minuto(s)");
@@ -184,11 +167,13 @@ public class UsuarioService {
         }
     }
 
-    /** Recalcula el hash si fue generado con un costo menor al actual (mejor esfuerzo). */
+    /**
+     * Si la huella se hizo con un costo menor al actual, la rehace (ahora que se sabe la contraseña).
+     * Si falla, no pasa nada: la huella vieja sigue sirviendo. Se mantiene la marca de "debe
+     * cambiar la contraseña".
+     */
     private void actualizarHashSiEsViejo(Usuario usuario, String passwordIngresado, String hashAlmacenado) {
-        // Hash de costo viejo: se recalcula ahora que se conoce la contraseña en claro. Si falla
-        // no se afecta el ingreso (el hash viejo sigue siendo válido). Se conserva la marca de
-        // "debe cambiar contraseña" porque updatePassword(id, hash) la borraría.
+        // ¿Huella vieja?
         if (PasswordUtils.necesitaRehash(hashAlmacenado)) {
             try {
                 usuarioDAO.updatePassword(usuario.getId(), PasswordUtils.hashear(passwordIngresado),
@@ -200,28 +185,25 @@ public class UsuarioService {
     }
     
     /**
-     * Exige USUARIOS_GESTION. Solo Administrador lo tiene: crear usuarios, borrarlos,
-     * desactivarlos y cambiarles la contraseña son facultades de administración, no de
-     * operación diaria. Las búsquedas (findAll, findById, findByFiltro, findAllRoles)
-     * NO se validan: las usa la propia pantalla de usuarios para listar, y autenticar()
-     * necesita leer sin sesión previa.
+     * Si no tiene USUARIOS_GESTION (solo el administrador), corta con un error.
+     * Las búsquedas no lo piden: las usa la pantalla para listar, y autenticar busca sin que
+     * haya nadie adentro todavía.
      */
     private void exigirGestionUsuarios(Usuario usuarioActual, String accion) {
         exigirPermiso(usuarioActual, Permisos.USUARIOS_GESTION, "No tiene permiso para " + accion + ".");
     }
 
-    // --- Validaciones ---
+    // ─── Validaciones ───
     /**
-     * Reglas de formato de un usuario, sin consultar la base. Lanza
-     * IllegalArgumentException con un mensaje para el usuario si falta o es inválido
-     * el nombre de usuario, el nombre, el apellido o el rol, o si el email cargado tiene
-     * un formato incorrecto. Si se ingresó una contraseña, la valida con
-     * PasswordPolicy (largo mínimo y máximo, no ser el nombre de usuario ni una
-     * clave muy común).
-     *
-     * @param passwordNuevo contraseña en texto a validar; null o vacía si no se está cambiando
+     * Revisa los campos (sin ir a la base). Si algo está mal, lanza un error con el motivo.
+     * Ejemplo: usuario "ro" → "El usuario solo puede contener letras, números y guión bajo (_), entre 3 y 20 caracteres."
+     * 1) Usuario obligatorio y con la forma correcta.
+     * 2) Nombre, apellido y rol obligatorios.
+     * 3) Largos de la base (100) y email válido si se cargó.
+     * 4) Si se escribió una contraseña, que cumpla las reglas (PasswordPolicy).
      */
     private void validarFormato(Usuario usuario, String passwordNuevo) {
+        // 1) Usuario.
         if (usuario.getUsername() == null || usuario.getUsername().isEmpty())
             throw new IllegalArgumentException("El nombre de usuario es obligatorio.");
         
@@ -230,6 +212,7 @@ public class UsuarioService {
                 "El usuario solo puede contener letras, números y guión bajo (_), " +
                 "entre 3 y 20 caracteres.");
         
+        // 2) Nombre, apellido y rol.
         if (usuario.getNombre() == null || usuario.getNombre().trim().isEmpty())
             throw new IllegalArgumentException("El nombre es obligatorio.");
         
@@ -239,7 +222,7 @@ public class UsuarioService {
         if (usuario.getRol() == null || usuario.getRol().getId() == null)
             throw new IllegalArgumentException("Debe seleccionar un rol.");
 
-        // Largos máximos de las columnas de usuarios (el mensaje nombra el campo).
+        // 3) Largos y email.
         ValidationUtils.validarLongitudMaxima(usuario.getNombre(), "Nombre", 100);
         ValidationUtils.validarLongitudMaxima(usuario.getApellido(), "Apellido", 100);
         ValidationUtils.validarLongitudMaxima(usuario.getEmail(), "Email", 100);
@@ -247,15 +230,15 @@ public class UsuarioService {
         if (usuario.getEmail() != null && !usuario.getEmail().isEmpty())
             ValidationUtils.validarEmail(usuario.getEmail(), "Email");
         
-        // Validar contraseña solo si se ingresó
+        // 4) Contraseña, si se escribió.
         if (passwordNuevo != null && !passwordNuevo.isEmpty()) {
             PasswordPolicy.validar(passwordNuevo, usuario.getUsername());
         }
     }
     
     /**
-     * Impide dos usuarios con el mismo nombre de usuario o el mismo email (el email es
-     * opcional). Se excluye el propio id para poder editar sin chocar consigo mismo.
+     * Que no haya otro usuario con el mismo nombre de usuario ni el mismo email (si tiene).
+     * Al editar no se cuenta a sí mismo.
      */
     private void validarDuplicados(Usuario usuario) throws SQLException {
         if (usuarioDAO.existeUsername(usuario.getUsername(), usuario.getId()))
@@ -269,63 +252,53 @@ public class UsuarioService {
         }
     }
     
-    // --- Alta y edición con seguridad ---
+    // ─── Crear y editar ───
     /**
-     * Crea o edita un usuario (es nuevo si no tiene id) y registra la acción en la auditoría.
-     *
-     * Reglas:
-     * - El nombre de usuario y el email se guardan en minúsculas y sin espacios
-     *   sobrantes, para que no haya "Juan" y "juan" como cuentas distintas.
-     * - Nadie puede cambiar su propio rol; lo debe hacer otro administrador.
-     * - No se cambia el rol de un usuario que tiene la caja abierta, (el sistema
-     *   lo bloquea con un mensaje); primero debe cerrar la caja.
-     * - Usuario nuevo: la contraseña es obligatoria. Edición: si no se escribe una
-     *   contraseña nueva se conserva la que ya tenía.
-     * - Al terminar se invalida la caché de permisos del usuario, y si cambió el rol
-     *   se deja una entrada aparte CAMBIO_ROL en la auditoría.
-     *
-     * @param usuario datos a guardar
-     * @param passwordNuevo contraseña en texto; se guarda solo su hash BCrypt. Vacía o null
-     * al editar para no cambiarla
-     * @param usuarioActual quien realiza la operación (administrador)
-     * @return el usuario guardado
-     * @throws SinPermisoException si el usuario actual no tiene el permiso USUARIOS_GESTION
-     * @throws IllegalArgumentException si falla una validación o hay duplicados
-     * @throws IllegalStateException si intenta cambiar su propio rol o el de alguien con caja abierta
-     * @throws SQLException si falla el guardado
+     * Crea (si no tiene id) o edita (si tiene id) un usuario.
+     * Ejemplo: save(lucía con rol VENDEDOR, "contraseña inicial", admin) → nueva usuaria, que tendrá
+     * que cambiar la contraseña la primera vez que entre.
+     * 1) Permiso USUARIOS_GESTION.
+     * 2) Usuario y email en minúscula y sin espacios ("Juan" y "juan" son el mismo).
+     * 3) Revisa los campos.
+     * 4) Reglas del rol: nadie cambia su propio rol, ni el de quien tiene la caja abierta.
+     * 5) Que no se repita.
+     * 6) Si se destildó "Activo", mismas reglas que dar de baja.
+     * 7) Contraseña: nuevo → obligatoria; editar sin escribir una → queda la que tenía.
+     * 8) Guarda, olvida sus permisos guardados (así rige enseguida) y deja en Logs lo que cambió
+     *    (nunca la contraseña). Si cambió el rol, además "Cambió el rol".
      */
     public Usuario save(Usuario usuario, String passwordNuevo, Usuario usuarioActual) throws SQLException {
+        // 1) Permiso.
         exigirGestionUsuarios(usuarioActual, "crear o editar usuarios");
-        // Normalización
+        // 2) Minúscula y sin espacios.
         usuario.setUsername(usuario.getUsername().trim().toLowerCase());
         if (usuario.getEmail() != null)
             usuario.setEmail(usuario.getEmail().trim().toLowerCase());
         
-        // Formato
+        // 3) Campos.
         validarFormato(usuario, passwordNuevo);
         
-        // Reglas de cambio de rol (solo aplican al editar un usuario existente)
+        // 4) Reglas del rol (solo al editar).
         boolean cambiandoRol = validarCambioDeRol(usuario, usuarioActual);
 
-        // Duplicados
+        // 5) Sin repetir.
         validarDuplicados(usuario);
 
-        // Destildar "Activo" en la ficha es desactivar: mismas reglas que el botón de baja.
+        // 6) ¿Se destildó "Activo"? Es dar de baja.
         if (usuario.getId() != null && !usuario.isActivo()) {
             Usuario enBase = usuarioDAO.findById(usuario.getId());
             if (enBase != null && enBase.isActivo()) validarQueSePuedaDesactivar(usuario.getId(), usuarioActual);
         }
         
-        // Hash de contraseña: nunca se guarda el texto, solo su hash BCrypt
+        // 7) Contraseña (solo su huella).
         boolean esNuevo = usuario.getId() == null;
         asignarHashDeContrasenia(usuario, passwordNuevo, esNuevo);
 
-        // En una edición, Logs dice qué cambió (diagnóstico R2-15). La contraseña nunca se muestra.
+        // 8) Datos de antes, guardar, olvidar permisos y Logs.
         java.util.Map<String, String> antes = esNuevo ? null : datosParaAuditoria(usuarioDAO.findById(usuario.getId()));
         usuarioDAO.save(usuario);
 
-        // Los permisos se guardan en una caché por unos minutos; se invalida para que un
-        // cambio de rol o de datos rija de inmediato.
+        // Olvidar sus permisos guardados: el cambio rige ya.
         GestorDePermisos.instancia().olvidarPermisosDe(usuario.getId());
 
         auditoriaService.registrarAccion(usuarioActual,
@@ -333,7 +306,7 @@ public class UsuarioService {
             "usuarios", AuditoriaService.detalleConCambios(
                 "Usuario: " + usuario.getUsername(), antes, datosParaAuditoria(usuario)));
 
-        // Si cambió el rol, registrar
+        // Si cambió el rol, otra línea en Logs.
         if (cambiandoRol) {
             auditoriaService.registrarAccion(usuarioActual, AccionAuditoria.CAMBIO_ROL,
                 "usuarios", "Usuario " + usuario.getUsername() + " cambió de rol.");
@@ -343,16 +316,17 @@ public class UsuarioService {
     }
 
     /**
-     * Al editar: nadie cambia su propio rol, y no se cambia el rol de quien tiene la caja abierta.
-     *
-     * @return true si el rol guardado es distinto del nuevo (para auditarlo)
-     * @throws IllegalStateException si el cambio de rol no está permitido
+     * Al editar: revisa si cambia el rol y si se puede.
+     * Ejemplo: el admin se quiere poner VENDEDOR a sí mismo → "No podés cambiar tu propio rol."
+     * 1) Nadie cambia su propio rol (lo tiene que hacer otro administrador).
+     * 2) Si cambia, no puede tener la caja abierta (primero la cierra).
+     * Devuelve true si el rol cambió (para dejarlo en Logs).
      */
     private boolean validarCambioDeRol(Usuario usuario, Usuario usuarioActual) throws SQLException {
         boolean cambiandoRol = false;
         
         if (usuario.getId() != null) {
-            // No puede cambiar su propio rol
+            // 1) ¿Su propio rol?
             if (usuario.getId().equals(usuarioActual.getId())) {
                 Usuario original = usuarioDAO.findById(usuario.getId());
                 if (original != null && 
@@ -361,13 +335,13 @@ public class UsuarioService {
                 }
             }
             
-            // Verificar si está cambiando el rol, comparando con el rol guardado
+            // 2) ¿Cambia el rol? Entonces no puede tener la caja abierta.
             Usuario original = usuarioDAO.findById(usuario.getId());
             if (original != null && 
                 !original.getRol().getId().equals(usuario.getRol().getId())) {
                 cambiandoRol = true;
                 
-                // Verificar si el usuario afectado tiene caja abierta
+                // ¿Tiene la caja abierta?
                 CajaTurno turnoAbierto = cajaService.getTurnoActivo();
                 if (turnoAbierto != null && turnoAbierto.getUsuario() != null &&
                     turnoAbierto.getUsuario().getId().equals(usuario.getId())) {
@@ -381,30 +355,29 @@ public class UsuarioService {
     }
 
     /**
-     * Pone el hash BCrypt de la contraseña nueva o, al editar sin contraseña nueva, conserva el
-     * que ya estaba guardado. Nunca se guarda el texto de la contraseña.
-     *
-     * @throws IllegalArgumentException si es un usuario nuevo sin contraseña
+     * Pone la huella de la contraseña.
+     * 1) Usuario nuevo: contraseña obligatoria, y tendrá que cambiarla al entrar (así después solo
+     *    la conoce él, no el administrador que la eligió).
+     * 2) Editar con contraseña nueva: la nueva.
+     * 3) Editar sin contraseña nueva: queda la que tenía.
      */
     private void asignarHashDeContrasenia(Usuario usuario, String passwordNuevo, boolean esNuevo)
             throws SQLException {
         if (esNuevo) {
-            // Nuevo usuario: contraseña obligatoria
+            // 1) Nuevo: obligatoria.
             if (passwordNuevo == null || passwordNuevo.isEmpty())
                 throw new IllegalArgumentException(
                     "La contraseña es obligatoria para usuarios nuevos.");
             usuario.setPasswordHash(PasswordUtils.hashear(passwordNuevo));
-            // La contraseña inicial la eligió el administrador: el usuario la cambia en su primer
-            // ingreso, así después solo él la conoce (decisión de Sofia, igual que tras un reset).
+            // La cambia en su primer ingreso.
             usuario.setDebeCambiarPassword(true);
             
         } else if (passwordNuevo != null && !passwordNuevo.isEmpty()) {
-            // Edición con cambio de contraseña
+            // 2) Editar con contraseña nueva.
             usuario.setPasswordHash(PasswordUtils.hashear(passwordNuevo));
             usuario.setDebeCambiarPassword(false);
-            // Si no se ingresó nueva contraseña, el hash existente se mantiene
         } else {
-            // Mantener hash existente - cargarlo del original
+            // 3) Sin contraseña nueva: la de antes.
             Usuario original = usuarioDAO.findById(usuario.getId());
             if (original != null) {
                 usuario.setPasswordHash(original.getPasswordHash());
@@ -414,103 +387,90 @@ public class UsuarioService {
     }
 
     /**
-     * Cambio de la PROPIA contraseña: verifica la vigente y la reemplaza.
-     *
-     * NO exige USUARIOS_GESTION a propósito: es la única operación sobre usuarios que
-     * no lo hace. Quien opera es el dueño de la cuenta cambiando lo suyo, y un vendedor
-     * obligado a renovar su contraseña temporal quedaría trabado si se le exigiera
-     * permiso de administración. Lo que autoriza la operación es conocer la contraseña
-     * actual, que se verifica contra el hash antes de tocar nada.
-     *
-     * Deja debe_cambiar_password en false: es justamente el acto que levanta esa marca.
-     *
-     * Validaciones: se exige la contraseña actual y que sea correcta, la nueva cumple
-     * PasswordPolicy y es distinta de la actual. Se audita como
-     * CAMBIO_PASSWORD_PROPIA.
-     *
-     * @param usuario quien cambia su clave (solo se usa su id)
-     * @param passwordActual la contraseña vigente, en texto
-     * @param passwordNueva la contraseña nueva, en texto; se guarda solo su hash
-     * @return el usuario releído de la base, ya sin la marca de cambio obligatorio
-     * @throws IllegalArgumentException si falta el usuario, la actual es incorrecta o la nueva no es válida
+     * Cambiar la propia contraseña. No pide USUARIOS_GESTION: lo que autoriza es saber la actual.
+     * (Si lo pidiera, una vendedora obligada a cambiar su contraseña provisoria quedaría trabada.)
+     * Ejemplo: cambiarPasswordPropia(rocio, "K7XM3PQA", "mi perro toto") → listo; ya no se le pide cambiarla.
+     * 1) Vuelve a leer al usuario de la base (el de la sesión puede tener la huella vieja).
+     * 2) La actual es obligatoria y tiene que ser correcta.
+     * 3) La nueva cumple las reglas y es distinta de la actual.
+     * 4) Guarda la huella nueva (y saca la marca de "debe cambiarla") y lo deja en Logs.
+     * Devuelve el usuario leído de nuevo, ya sin la marca.
      */
     public Usuario cambiarPasswordPropia(Usuario usuario, String passwordActual,
                                          String passwordNueva) throws SQLException {
         if (usuario == null || usuario.getId() == null)
             throw new IllegalArgumentException("No hay usuario para cambiar la contraseña.");
 
-        // Se relee de la base: el objeto en memoria puede venir de una sesión vieja y
-        // no reflejar el hash vigente (por ejemplo si un admin acaba de resetearla).
+        // 1) Leer de nuevo.
         Usuario actual = usuarioDAO.findById(usuario.getId());
         if (actual == null)
             throw new IllegalArgumentException("Usuario no encontrado.");
 
+        // 2) La actual.
         if (passwordActual == null || passwordActual.isEmpty())
             throw new IllegalArgumentException("Ingresá tu contraseña actual.");
         if (!PasswordUtils.verificar(passwordActual, actual.getPasswordHash()))
             throw new IllegalArgumentException("La contraseña actual no es correcta.");
 
+        // 3) La nueva.
         PasswordPolicy.validar(passwordNueva, actual.getUsername());
         if (passwordNueva.equals(passwordActual))
             throw new IllegalArgumentException("La contraseña nueva debe ser distinta de la actual.");
 
-        // updatePassword del DAO ya deja debe_cambiar_password en false.
+        // 4) Guardar (ya saca la marca) y Logs.
         usuarioDAO.updatePassword(actual.getId(), PasswordUtils.hashear(passwordNueva));
 
         auditoriaService.registrarAccion(actual, AccionAuditoria.CAMBIO_PASSWORD_PROPIA,
             "usuarios", "Usuario: " + actual.getUsername());
 
-        // Se devuelve el usuario ya actualizado para que el llamador siga con un objeto
-        // consistente (debe_cambiar_password en false) y no reabra el diálogo.
+        // Se devuelve leído de nuevo, así la pantalla no vuelve a pedir el cambio.
         return usuarioDAO.findById(actual.getId());
     }
     
     /**
-     * Resetea la contraseña de un usuario generando una temporal. El usuario debe cambiarla
-     * al próximo login (queda marcado con debe_cambiar_password). Se audita como
-     * RESET_PASSWORD.
-     *
-     * @param usuarioId id del usuario cuya clave se resetea
-     * @param admin quien realiza el reseteo
-     * @return la contraseña temporal en texto. Es la única vez que se conoce: en la base
-     * queda solo el hash, así que el administrador debe entregársela a la persona
-     * @throws SinPermisoException si el administrador no tiene el permiso USUARIOS_GESTION
-     * @throws IllegalArgumentException si el usuario no existe
+     * El administrador le da una contraseña provisoria a alguien que se olvidó la suya.
+     * Ejemplo: resetearPassword(lucía, admin) → "K7XM3PQA". Lucía entra con esa y tiene que cambiarla.
+     * Es la única vez que se ve en texto (en la base queda solo la huella): el administrador se la
+     * tiene que dar a la persona.
+     * 1) Permiso USUARIOS_GESTION, y que el usuario exista.
+     * 2) Genera la provisoria.
+     * 3) Guarda su huella con la marca de "debe cambiarla". (No sirve save(): al editar no toca la
+     *    contraseña, y la vieja seguiría andando.)
+     * 4) Logs y devuelve la provisoria.
      */
     public String resetearPassword(Integer usuarioId, Usuario admin) throws SQLException {
+        // 1) Permiso y usuario.
         exigirGestionUsuarios(admin, "resetear contraseñas");
 
         Usuario usuario = usuarioDAO.findById(usuarioId);
         if (usuario == null)
             throw new IllegalArgumentException("Usuario no encontrado.");
         
-        // Generar contraseña temporal legible
+        // 2) La provisoria.
         String temporal = PasswordUtils.generarTemporal();
         String hash = PasswordUtils.hashear(temporal);
         
-        // Guardar hash y marcar para cambio obligatorio.
-        //
-        // OJO: no sirve setear los campos y llamar a usuarioDAO.save(): en modo UPDATE
-        // save() deja password y debe_cambiar_password intactos a propósito, así que la
-        // contraseña vieja seguiría funcionando.
+        // 3) Guardar con la marca de "debe cambiarla".
         usuarioDAO.updatePassword(usuario.getId(), hash, true);
         
+        // 4) Logs.
         auditoriaService.registrarAccion(admin, AccionAuditoria.RESET_PASSWORD,
             "usuarios", "Usuario: " + usuario.getUsername());
 
-        // Devuelve la contraseña en texto para que el admin se la dé al usuario
+        // Se devuelve para que el administrador se la dé.
         return temporal;
     }
     
     /**
-     * Un usuario en uso no se desactiva: ni uno mismo (se quedaría afuera del sistema) ni quien
-     * tiene la caja abierta (su turno quedaría sin poder cerrarse). Vale para el botón y la ficha.
-     *
-     * @throws IllegalStateException si es el propio usuario o tiene la caja abierta
+     * Un usuario en uso no se da de baja.
+     * 1) Uno mismo no (se quedaría afuera del sistema).
+     * 2) Quien tiene la caja abierta tampoco (nadie podría cerrar su turno).
      */
     private void validarQueSePuedaDesactivar(Integer id, Usuario usuarioActual) throws SQLException {
+        // 1) ¿Uno mismo?
         if (usuarioActual != null && id.equals(usuarioActual.getId()))
             throw new IllegalStateException("No podés desactivar tu propio usuario.");
+        // 2) ¿Caja abierta?
         CajaTurno turnoAbierto = cajaService.getTurnoActivo();
         if (turnoAbierto != null && turnoAbierto.getUsuario() != null
                 && id.equals(turnoAbierto.getUsuario().getId()))
@@ -519,15 +479,16 @@ public class UsuarioService {
     }
 
     /**
-     * Activa o desactiva un usuario (baja lógica: no puede ingresar, pero se conserva su
-     * historial de ventas y auditoría). Invalida su caché de permisos.
-     *
-     * @param activo true para habilitarlo, false para darlo de baja
-     * @throws SinPermisoException si el usuario actual no tiene el permiso USUARIOS_GESTION
+     * Activa (activo = true) o da de baja (false) a un usuario. Dado de baja no puede entrar, pero
+     * se guardan sus ventas y su historia en Logs.
+     * 1) Permiso USUARIOS_GESTION. Para dar de baja: ni uno mismo ni quien tiene la caja abierta.
+     * 2) Cambia, olvida sus permisos guardados y lo deja en Logs.
      */
     public void cambiarEstado(Integer id, boolean activo, Usuario usuarioActual) throws SQLException {
+        // 1) Permiso y reglas.
         exigirGestionUsuarios(usuarioActual, "activar o desactivar usuarios");
         if (!activo) validarQueSePuedaDesactivar(id, usuarioActual);
+        // 2) Cambiar, olvidar permisos y Logs.
         usuarioDAO.cambiarEstado(id, activo);
         GestorDePermisos.instancia().olvidarPermisosDe(id);
         Usuario afectado = usuarioDAO.findById(id);
@@ -537,27 +498,27 @@ public class UsuarioService {
     }
     
     /**
-     * Elimina definitivamente un usuario. Reglas: nadie puede eliminarse a sí mismo (el
-     * sistema quedaría sin quien lo administre) y no se elimina a quien tiene operaciones
-     * registradas (ventas, compras, caja, stock, fiado o auditoría), porque se perdería quién hizo cada
-     * operación; en ese caso corresponde desactivarlo con cambiarEstado.
-     * Se audita como ELIMINAR_USUARIO.
-     *
-     * @throws SinPermisoException si el usuario actual no tiene el permiso USUARIOS_GESTION
-     * @throws IllegalStateException si se intenta borrar a sí mismo o al usuario con historial
+     * Borra un usuario de la base, sin vuelta atrás.
+     * 1) Permiso USUARIOS_GESTION.
+     * 2) Nadie se borra a sí mismo.
+     * 3) Si hizo algo (ventas, compras, caja, stock, fiado o Logs), no se borra: se perdería quién
+     *    hizo cada cosa. En ese caso, darlo de baja.
+     * 4) Borra, olvida sus permisos y lo deja en Logs.
      */
     public void delete(Integer usuarioId, Usuario usuarioActual) throws SQLException {
+        // 1) Permiso.
         exigirGestionUsuarios(usuarioActual, "eliminar usuarios");
-        // No puede eliminarse a sí mismo
+        // 2) ¿Uno mismo?
         if (usuarioId.equals(usuarioActual.getId()))
             throw new IllegalStateException("No podés eliminar tu propio usuario.");
         
-        // Un usuario con historial no se borra: se desactiva.
+        // 3) ¿Hizo algo?
         if (usuarioDAO.tieneHistorial(usuarioId))
             throw new IllegalStateException(
                 "No se puede eliminar: el usuario tiene operaciones registradas " +
                 "(ventas, compras, caja, stock, fiado o auditoría). Desactivalo.");
         
+        // 4) Borrar, olvidar permisos y Logs.
         usuarioDAO.delete(usuarioId);
         GestorDePermisos.instancia().olvidarPermisosDe(usuarioId);
         
@@ -565,33 +526,32 @@ public class UsuarioService {
             "usuarios", "UsuarioId: " + usuarioId);
     }
     
-    // --- Búsquedas ---
+    // ─── Buscar y permisos ───
     /** Todos los usuarios, activos e inactivos. */
     public List<Usuario> findAll() throws SQLException {
         return usuarioDAO.findAll();
     }
     
-    /** Búsqueda de usuarios por texto libre (la usa el buscador de la pantalla de Usuarios). */
+    /** Busca usuarios por texto (el buscador de la pantalla Usuarios). Ejemplo: "ro" → [rocio]. */
     public List<Usuario> findByFiltro(String filtro) throws SQLException {
         return usuarioDAO.findByFiltro(filtro);
     }
     
-    /**
-     * @return el usuario, o null si no existe ese id.
-     */
+    /** El usuario con ese id, o null si no existe. */
     public Usuario findById(Integer id) throws SQLException {
         return usuarioDAO.findById(id);
     }
     
-    /** Roles disponibles para asignar a un usuario (por ejemplo, para el combo de la pantalla). */
+    /**
+     * Los roles que se pueden asignar (para la lista de la pantalla). Ejemplo: [ADMINISTRADOR, VENDEDOR].
+     */
     public List<Rol> findAllRoles() throws SQLException {
         return usuarioDAO.findAllRoles();
     }
 
     /**
-     * Indica si el usuario tiene un permiso (constantes de Permisos) según su rol.
-     * Un usuario nulo (sin sesión) nunca tiene permisos. Es la consulta que usan todos los
-     * services antes de una operación protegida; la respuesta sale de una caché breve.
+     * ¿El usuario tiene este permiso según su rol? Sin usuario → false.
+     * Ejemplo: tienePermiso(rocio, Permisos.VENTAS_ANULAR) → false.
      */
     public boolean tienePermiso(Usuario usuario, String permiso) {
         if (usuario == null) return false;
@@ -600,21 +560,17 @@ public class UsuarioService {
 
 
     /**
-     * Corta la operación si el usuario no tiene el permiso. Es la primera línea de cada
-     * operación protegida de los services: la regla "quién puede qué" se pide en un solo lugar.
-     *
-     * @param mensaje lo que ve el usuario, por ejemplo "No tiene permiso para anular ventas."
-     * @throws SinPermisoException si no lo tiene
+     * Si el usuario no tiene el permiso, corta con un error (y queda en Logs como intento sin permiso).
+     * Es la primera línea de cada operación protegida.
+     * Ejemplo: exigirPermiso(rocio, Permisos.VENTAS_ANULAR, "No tiene permiso para anular ventas.").
      */
     public void exigirPermiso(Usuario usuario, String permiso, String mensaje) {
         GestorDePermisos.instancia().exigir(usuario, permiso, mensaje);
     }
 
     /**
-     * Deja en Logs que el usuario salió del sistema: con "Cerrar sesión", al cerrar KiosMar o al
-     * cambiar de usuario desde la pantalla bloqueada. Así Logs muestra cuándo entró y cuándo salió.
-     *
-     * @param como cómo salió, por ejemplo "Cerró sesión" o "Cerró KiosMar"
+     * Deja en Logs que alguien salió: con "Cerrar sesión", al cerrar KiosMar o al cambiar de usuario
+     * desde la pantalla bloqueada. Ejemplo: registrarCierreSesion(rocio, "Cerró sesión").
      */
     public void registrarCierreSesion(Usuario usuario, String como) {
         if (usuario == null) return;
@@ -622,7 +578,10 @@ public class UsuarioService {
             "Usuario: " + usuario.getUsername() + " | " + como);
     }
 
-    /** Los datos del usuario que se muestran en Logs al editarlo (nunca la contraseña). */
+    /**
+     * Los datos del usuario que se comparan en Logs al editarlo (nunca la contraseña).
+     * Ejemplo: {Usuario: rocio, Nombre: Rocío, Apellido: Gómez, Email: , Rol: VENDEDOR, Activo: Sí}.
+     */
     private static java.util.Map<String, String> datosParaAuditoria(Usuario usuario) {
         java.util.Map<String, String> datos = new java.util.LinkedHashMap<>();
         datos.put("Usuario", AuditoriaService.oVacio(usuario.getUsername()));

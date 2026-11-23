@@ -85,6 +85,7 @@ qué números) está en el historial de Git: cada tanda es un commit en una rama
 
 ## Últimas tandas
 Se agrega una línea por tanda nueva.
+- 335: service (2ª parte): CajaService, UsuarioService y ProductoService con comentarios simples, ejemplos y pasos numerados (solo comentarios).
 - 334: service (1ª parte, 11 archivos): comentarios simples con ejemplos y pasos numerados (solo comentarios).
 - 333: controller: comentarios simples con ejemplos y pasos numerados; sangría de finalizarVenta corregida.
 - 332: util: comentarios simples con ejemplos y pasos numerados (solo comentarios).
