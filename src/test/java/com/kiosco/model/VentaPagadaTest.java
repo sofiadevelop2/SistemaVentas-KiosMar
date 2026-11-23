@@ -8,7 +8,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.*;
 
-/** Una venta está pagada solo si los pagos dan EXACTO el total (diagnóstico R2-08). */
+/** Una venta está pagada solo si los pagos dan EXACTO el total. */
 public class VentaPagadaTest {
 
     private static Venta ventaDe(String precio) {

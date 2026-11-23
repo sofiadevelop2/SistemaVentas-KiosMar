@@ -6,7 +6,7 @@ import static org.junit.Assert.*;
 
 /**
  * En el historial del cliente, un PAGO que es la reversa de una anulación o de una devolución no
- * se muestra como un cobro (diagnóstico R2-02). Los comienzos de las descripciones son los que
+ * se muestra como un cobro. Los comienzos de las descripciones son los que
  * escribe VentaService.
  */
 public class TipoMovimientoCCTest {

@@ -827,7 +827,7 @@ public class VentaServiceDevolucionTest {
         assertTrue(new com.kiosco.dao.VentaPagoDAO().findByVentaIds(new java.util.ArrayList<Integer>()).isEmpty());
     }
 
-    // ── Reglas por rol (diagnóstico R2-04 y R2-05) ───────────────────────────
+    // ── Reglas por rol ────────────────────────────────────────────────────────
 
     /** Vende 1 unidad en efectivo y devuelve la venta. */
     private Venta venderUnoEfectivo(Usuario quien, Producto producto) throws Exception {
@@ -840,7 +840,7 @@ public class VentaServiceDevolucionTest {
 
     /**
      * El Vendedor devuelve solo ventas del turno abierto; una de un turno ya cerrado la devuelve
-     * quien puede anular (Encargado). Decisión de Sofia, R2-04.
+     * quien puede anular (Encargado)..
      */
     @Test
     public void vendedor_noDevuelveVentasDeUnTurnoCerrado_elEncargadoSi() throws Exception {
@@ -868,7 +868,7 @@ public class VentaServiceDevolucionTest {
 
     /**
      * El Vendedor cobra deuda de fiado desde la pantalla de Fiado (igual que desde el punto de
-     * venta), pero no cambia el límite de crédito. Decisión de Sofia, R2-05.
+     * venta), pero no cambia el límite de crédito..
      */
     @Test
     public void vendedor_cobraFiado_peroNoCambiaElLimite() throws Exception {
