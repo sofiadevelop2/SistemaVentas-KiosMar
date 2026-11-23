@@ -160,7 +160,7 @@ public final class CargarDatosDemo {
         // Hoy: caja abierta con las primeras ventas de la mañana (con la hora real),
         // salvo con --hasta-ayer, que deja el día de hoy limpio para la demo en vivo.
         if (conVentasDeHoy) {
-            caja.abrirCaja(admin, APERTURA);
+            caja.abrirCaja(lucia, APERTURA);
             for (int i = 0; i < 6; i++) venderAlgo(i % 2 == 0 ? lucia : admin);
         }
 
@@ -175,7 +175,8 @@ public final class CargarDatosDemo {
      */
     private void simularDia(LocalDate dia, boolean primero) throws Exception {
         System.out.println("  " + dia + "...");
-        caja.abrirCaja(admin, APERTURA);
+        // La caja la abre Lucía (turno mañana) y la cierra Martín (turno tarde), como en el kiosco.
+        caja.abrirCaja(lucia, APERTURA);
         fechar(dia.atTime(7, 55));
 
         if (primero) {
@@ -239,7 +240,7 @@ public final class CargarDatosDemo {
         int azar = rnd.nextInt(10);
         if (azar == 0) { contado = esperado.subtract(new BigDecimal("500")); obs = "Faltante: vuelto mal dado"; }
         else if (azar == 1) { contado = esperado.add(new BigDecimal("200")); obs = "Sobrante sin identificar"; }
-        caja.cerrarCaja(contado.max(BigDecimal.ZERO), obs, admin);
+        caja.cerrarCaja(contado.max(BigDecimal.ZERO), obs, martin);
         LocalDateTime cierre = dia.atTime(22, 5);
         fechar(cierre);
         sql("UPDATE caja_turnos SET fecha_cierre = ? WHERE id = ?", cierre, turno.getId());
@@ -306,11 +307,16 @@ public final class CargarDatosDemo {
         return venta.getId();
     }
 
-    /** Devuelve una unidad de un renglón de esa venta (si se puede). true si devolvió. */
+    /**
+     * Devuelve una unidad del primer renglón de esa venta, si se puede: que esté vigente y tenga 2 o
+     * más unidades (así nunca queda una venta en $0). true si devolvió.
+     */
     private boolean devolverUno(Integer ventaId) throws Exception {
         Object id = valor("SELECT id FROM venta_detalles WHERE venta_id = " + ventaId + " ORDER BY id");
         Object estado = valor("SELECT estado_venta FROM ventas WHERE id = " + ventaId);
-        if (id == null || !"ACTIVA".equals(estado)) return false;
+        // Solo de una venta con 2 o más unidades: si se devolviera la única, la venta quedaría en $0.
+        Object unidades = valor("SELECT SUM(cantidad) FROM venta_detalles WHERE venta_id = " + ventaId);
+        if (id == null || !"ACTIVA".equals(estado) || unidades == null || ((Number) unidades).intValue() < 2) return false;
         ventas.devolverItem(ventaId, ((Number) id).intValue(), 1, admin);
         return true;
     }
