@@ -29,11 +29,15 @@ public class Rol extends EntidadBase {
     private String descripcion;
 
     // La base de datos asigna el valor por defecto (CURRENT_TIMESTAMP); JPA no lo escribe.
+    // Nadie lo lee en Java: está para que la clase sea igual a la tabla (lo llena la base).
+    @SuppressWarnings("unused")
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
     // Permisos que habilita este rol. LAZY: no se cargan al leer un usuario o llenar un
-    // combo de roles; solo los recorre la consulta JPQL de GestorDePermisos.
+    // combo de roles; solo los recorre la consulta JPQL de GestorDePermisos (por eso Java
+    // no lo lee y el editor avisaría "sin uso").
+    @SuppressWarnings("unused")
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "roles_permisos",
         joinColumns = @JoinColumn(name = "rol_id"),

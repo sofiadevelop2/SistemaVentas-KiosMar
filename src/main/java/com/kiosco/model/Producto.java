@@ -83,10 +83,14 @@ public class Producto extends EntidadBase {
     private Boolean activo;
 
     // Momento en que la base insertó la fila; la completa la base y JPA nunca la escribe.
+    // Nadie lo lee en Java: está para que la clase sea igual a la tabla (lo llena la base).
+    @SuppressWarnings("unused")
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
     // La base de datos la actualiza sola (ON UPDATE CURRENT_TIMESTAMP); JPA no la escribe.
+    // Nadie lo lee en Java: está para que la clase sea igual a la tabla (lo llena la base).
+    @SuppressWarnings("unused")
     @Column(name = "fecha_actualizacion", insertable = false, updatable = false)
     private LocalDateTime fechaActualizacion;
 

@@ -29,6 +29,8 @@ public class Categoria extends EntidadBase {
     private Boolean activa;
 
     // Alta de la categoría; la completa la base al insertar (no insertable desde JPA).
+    // Nadie lo lee en Java: está para que la clase sea igual a la tabla (lo llena la base).
+    @SuppressWarnings("unused")
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 

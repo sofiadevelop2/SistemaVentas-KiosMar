@@ -48,6 +48,8 @@ public class Usuario extends EntidadBase {
     private Boolean activo;
 
     // La base de datos asigna el valor por defecto (CURRENT_TIMESTAMP); JPA no lo escribe.
+    // Nadie lo lee en Java: está para que la clase sea igual a la tabla (lo llena la base).
+    @SuppressWarnings("unused")
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 

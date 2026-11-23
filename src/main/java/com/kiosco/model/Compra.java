@@ -69,6 +69,8 @@ public class Compra extends EntidadBase {
     private String observaciones;
 
     // Momento en que la base insertó la fila; la completa la base y JPA nunca la escribe.
+    // Nadie lo lee en Java: está para que la clase sea igual a la tabla (lo llena la base).
+    @SuppressWarnings("unused")
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
