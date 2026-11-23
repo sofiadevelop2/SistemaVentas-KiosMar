@@ -8,22 +8,15 @@ import java.util.List;
 
 
 /**
- * DAO (objeto de acceso a datos: la clase que habla con la base) de la configuración del
- * sistema. Las opciones (por ejemplo, días de plazo del fiado o minutos de bloqueo por
- * inactividad) son filas de la entidad Configuracion: una clave, su valor como
- * texto y una descripción legible.
- *
- * Lo usa ConfiguracionService, que es quien exige el permiso para modificar;
- * este DAO no controla permisos.
+ * Lee y escribe la tabla configuracion: las opciones del sistema, como pares nombre/valor.
+ * Ejemplo: findValorByClave("dias_plazo_fiado") → "30".
+ * No revisa permisos: eso lo hace ConfiguracionService.
  */
 public class ConfiguracionDAO {
 
     /**
-     * Valor guardado para una clave.
-     *
-     * @param clave nombre de la opción (por ejemplo dias_plazo_fiado)
-     * @return el valor tal como está en la base (texto), o null si la clave no existe.
-     * Decidir qué valor por defecto usar en ese caso es tarea del service
+     * El valor guardado de una opción, como texto, o null si no existe.
+     * Ejemplo: findValorByClave("nombre_negocio") → "KiosMar". Qué hacer si es null lo decide el service.
      */
     public String findValorByClave(String clave) throws SQLException {
         List<String> valores = BaseDeDatos.leer("Error al leer la configuración " + clave, em ->
@@ -34,17 +27,10 @@ public class ConfiguracionDAO {
     }
 
     /**
-     * Guarda el valor de una clave: si la opción ya existe le cambia el valor y, si no,
-     * la crea. Todo dentro de una transacción propia.
-     *
-     * La descripción solo se cambia si viene informada; con null se conserva la
-     * que ya estaba guardada. Así se puede cambiar un valor sin reenviar su descripción.
-     *
-     * @param clave nombre de la opción; obligatorio
-     * @param valor nuevo valor, siempre como texto
-     * @param descripcion texto explicativo de la opción; puede ser null
-     * @throws IllegalArgumentException si la clave es nula o está en blanco
-     * @throws SQLException si falla la base; antes se deshace la transacción
+     * Guarda una opción: si existe le cambia el valor; si no, la crea ("upsert" = update o insert).
+     * Ejemplo: upsert("dias_plazo_fiado", "15", null).
+     * La descripción solo se cambia si viene; con null queda la que estaba.
+     * Sin clave → error.
      */
     public void upsert(String clave, String valor, String descripcion) throws SQLException {
         if (clave == null || clave.trim().isEmpty()) {

@@ -8,23 +8,14 @@ import java.util.List;
 
 
 /**
- * DAO (objeto de acceso a datos: la clase que habla con la base) de los proveedores, es
- * decir, las empresas o personas a las que el kiosco le compra mercadería. Lo usan
- * ProveedorService y CompraService.
- *
- * - Usa JPA (Java Persistence API) con un EntityManager, la sesión de trabajo con la
- *   base. Cada método abre el suyo y lo cierra siempre en el finally.
- * - Los errores de JPA se envuelven en SQLException, para que quien llama
- *   maneje un solo tipo de error de base de datos.
- * - Las escrituras van en su propia transacción (confirmar todo o nada): si falla se
- *   hace rollback, es decir, se deshace lo hecho hasta ese punto.
- * - Incluye consultas de verificación (nombre o CUIT repetido, historial, compras
- *   pendientes) que el service usa para validar antes de guardar, dar de baja o
- *   borrar. Los permisos y las reglas de negocio están en el service, no acá.
+ * Lee y escribe la tabla proveedores.
+ * Ejemplo: findByFiltro("norte") → [Distribuidora Norte].
+ * También pregunta cosas para las reglas del service: ¿nombre o CUIT repetido?, ¿tiene compras o
+ * productos?, ¿se le debe plata? Los permisos y las reglas están en ProveedorService, no acá.
  */
 public class ProveedorDAO {
 
-    /** Todos los proveedores (activos o no), ordenados por nombre. */
+    /** Todos los proveedores (activos o no), por nombre. */
     public List<Proveedor> findAll() throws SQLException {
         return BaseDeDatos.leer("Error en findAll proveedores", em ->
             em.createQuery(
@@ -33,13 +24,8 @@ public class ProveedorDAO {
     }
 
     /**
-     * Búsqueda por texto libre: devuelve los proveedores donde el filtro aparece en el
-     * nombre, el CUIT (Clave Única de Identificación Tributaria, el número fiscal en
-     * Argentina), el teléfono, el email o la dirección (LIKE %filtro%). Ordenados
-     * por nombre. El filtro viaja como parámetro de la consulta, no pegado al texto.
-     *
-     * @param filtro texto a buscar en cualquiera de esos campos
-     * @throws SQLException si falla la consulta
+     * Los que tienen el texto en el nombre, CUIT, teléfono, email o dirección, por nombre.
+     * Ejemplo: "376" → los que tienen ese número en el teléfono. El texto va como parámetro.
      */
     public List<Proveedor> findByFiltro(String filtro) throws SQLException {
         return BaseDeDatos.leer("Error en findByFiltro proveedores", em -> {
@@ -53,28 +39,17 @@ public class ProveedorDAO {
         });
     }
 
-    /**
-     * Busca un proveedor por id.
-     *
-     * @return el proveedor, o null si no existe ese id.
-     * @throws SQLException si falla la consulta
-     */
+    /** El proveedor con ese id, o null si no existe. */
     public Proveedor findById(Integer id) throws SQLException {
         return BaseDeDatos.leer("Error en findById proveedor", em ->
             em.find(Proveedor.class, id));
     }
 
     /**
-     * Crea (si no tiene id) o actualiza el proveedor; deja el id generado en el objeto
-     * recibido. Todo en una transacción propia.
-     *
-     * Si es nuevo se inserta con persist, que deja al mismo objeto recibido como
-     * entidad gestionada y por eso recibe el id. Si ya tiene id se usa merge, que
-     * copia sus datos sobre la fila existente. Este método no valida duplicados: eso lo
-     * hace el service con existeNombre y existeCUIT.
-     *
-     * @param p proveedor a guardar
-     * @throws SQLException si falla el guardado; antes se hace rollback
+     * Crea (sin id) o actualiza (con id) el proveedor, en su propia transacción.
+     * 1) Nuevo: lo guarda y le pone su id.
+     * 2) Existente: le copia solo los datos de la ficha a la fila de la base.
+     * No revisa repetidos: eso lo hace el service con existeNombre y existeCUIT.
      */
     public void save(Proveedor proveedor) throws SQLException {
         BaseDeDatos.enTransaccion("Error al guardar proveedor", em -> {
@@ -82,8 +57,8 @@ public class ProveedorDAO {
                 em.persist(proveedor);
                 em.flush();          // asigna el id generado al objeto recibido
             } else {
-                // Solo los datos de la ficha, sobre la fila actual. No se usa em.merge(): copiaría
-                // el objeto de la pantalla tal como estaba al abrirla.
+                // 2) Solo los datos de la ficha. No se usa em.merge(): copiaría el objeto de la pantalla tal
+                //    como estaba al abrirla.
                 Proveedor enBase = em.find(Proveedor.class, proveedor.getId());
                 if (enBase == null) throw new IllegalArgumentException("El proveedor ya no existe.");
                 enBase.setNombre(proveedor.getNombre());
@@ -97,13 +72,8 @@ public class ProveedorDAO {
     }
 
     /**
-     * Elimina físicamente al proveedor (borrado real de la fila). El service verifica antes
-     * que no tenga historial (tieneHistorial); este método no lo controla, y si
-     * hubiera compras o productos que lo referencian la base rechazaría el borrado. Si no
-     * existe el id, no hace nada.
-     *
-     * @param id id del proveedor
-     * @throws SQLException si falla el borrado; antes se hace rollback
+     * Borra al proveedor. Que no tenga compras ni productos lo revisa antes el service
+     * (si los tuviera, la base no dejaría). Si no existe, no hace nada.
      */
     public void delete(Integer id) throws SQLException {
         BaseDeDatos.enTransaccion("Error al eliminar proveedor", em -> {
@@ -112,18 +82,10 @@ public class ProveedorDAO {
         });
     }
 
-    // -----------------------------------------------------------------
-    // VALIDACIÓN Y VERIFICACIÓN
-    // -----------------------------------------------------------------
+    // ─── Preguntas para las reglas ───
 
     /**
-     * Indica si ya existe un proveedor con ese nombre, sin distinguir mayúsculas y sin
-     * espacios en los extremos. Evita cargar dos veces al mismo proveedor.
-     *
-     * @param nombre nombre a verificar
-     * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
-     * @return true si hay al menos otro proveedor con ese nombre
-     * @throws SQLException si falla la consulta
+     * ¿Ya hay otro con ese nombre (sin importar mayúsculas ni espacios)? idExcluir = el que se edita.
      */
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeNombre proveedor", em -> {
@@ -137,15 +99,8 @@ public class ProveedorDAO {
     }
 
     /**
-     * Indica si ya existe un proveedor con ese CUIT. Compara sin guiones, aplicando REPLACE
-     * sobre la columna dentro de la consulta: así "20-12345678-9" y
-     * "20123456789" se consideran el mismo número, sin importar cómo se haya tipeado o
-     * guardado.
-     *
-     * @param cuit CUIT a verificar, con o sin guiones
-     * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
-     * @return true si hay al menos otro proveedor con ese CUIT
-     * @throws SQLException si falla la consulta
+     * ¿Ya hay otro con ese CUIT? Compara sin guiones: "20-12345678-6" = "20123456786".
+     * idExcluir = el que se edita; null al crear.
      */
     public boolean existeCUIT(String cuit, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeCUIT proveedor", em -> {
@@ -158,22 +113,9 @@ public class ProveedorDAO {
     }
 
     /**
-     * Si el proveedor tiene algo que impida borrarlo: compras registradas o
-     * productos asignados.
-     *
-     * Son exactamente las dos tablas con FK hacia proveedores, ambas con
-     * DELETE_RULE = NO ACTION. Hay que mirar ambas: un proveedor con productos cargados
-     * y ninguna compra todavía (secuencia normal: se da de alta el proveedor, se cargan
-     * sus productos y se le compra después) no se puede borrar, porque la base
-     * rechazaría el borrado por la clave foránea.
-     *
-     * A diferencia de ProductoDAO.delete, acá no hay nada que limpiar
-     * antes de borrar: un producto asignado no es un registro derivado del
-     * proveedor, es otra entidad viva. Corresponde bloquear el borrado.
-     *
-     * @param proveedorId id del proveedor
-     * @return true si tiene al menos una compra o un producto asignado
-     * @throws SQLException si falla la consulta
+     * ¿Tiene algo que no deja borrarlo? 1) Compras. 2) Productos asignados.
+     * Hay que mirar las dos: lo normal es dar de alta al proveedor, cargar sus productos y comprarle
+     * después; con productos y sin compras, la base tampoco dejaría borrarlo.
      */
     public boolean tieneHistorial(Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneHistorial proveedor", em -> {
@@ -192,7 +134,7 @@ public class ProveedorDAO {
         });
     }
 
-    /** Indica si el proveedor está asignado a algún producto activo (está en uso). */
+    /** ¿Lo tiene asignado algún producto activo? */
     public boolean tieneProductosActivos(Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneProductosActivos proveedor", em ->
             em.createQuery(
@@ -202,13 +144,7 @@ public class ProveedorDAO {
     }
 
     /**
-     * Si al proveedor todavía se le debe plata: alguna compra no cancelada con saldo pendiente
-     * mayor a cero (lo que muestra Cuentas a Pagar). El service no deja desactivar a un
-     * proveedor con deuda.
-     *
-     * @param proveedorId id del proveedor
-     * @return true si hay al menos una compra con saldo impago
-     * @throws SQLException si falla la consulta
+     * ¿Se le debe plata? (alguna compra no cancelada con saldo mayor a 0, lo que muestra Cuentas a Pagar).
      */
     public boolean tieneComprasPendientes(Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneComprasPendientes proveedor", em ->
@@ -221,13 +157,7 @@ public class ProveedorDAO {
     }
 
     /**
-     * Activa o desactiva al proveedor (baja lógica: la fila se conserva y solo cambia el
-     * indicador activo, así se mantiene su historial de compras). Si no existe el
-     * id, no hace nada.
-     *
-     * @param proveedorId id del proveedor
-     * @param activar true para activarlo, false para darlo de baja
-     * @throws SQLException si falla el guardado; antes se hace rollback
+     * Activa o desactiva al proveedor, sin borrarlo (queda con sus compras). Si no existe, no hace nada.
      */
     public void cambiarEstado(Integer proveedorId, boolean activar) throws SQLException {
         BaseDeDatos.enTransaccion("Error en cambiarEstado proveedor", em -> {

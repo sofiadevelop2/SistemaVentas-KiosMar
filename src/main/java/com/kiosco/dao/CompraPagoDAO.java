@@ -8,32 +8,20 @@ import java.util.List;
 
 
 /**
- * DAO (objeto de acceso a datos: la clase que habla con la base) de los pagos que el
- * kiosco hizo a un proveedor por una compra. Sirve para la parte de cuentas a pagar:
- * una compra puede saldarse en varios pagos parciales y acá se consulta ese historial.
- *
- * - Es de solo lectura; la consume CuentaPagarService.
- * - El alta y el borrado de pagos los hace CuentaPagarService con su propio
- *   EntityManager (la sesión JPA, el canal de trabajo con la base) y su
- *   transacción, porque cada alta o baja de un pago también modifica el saldo
- *   pendiente de la compra (y, si el pago fue en efectivo, genera un movimiento de
- *   caja). Todo eso debe confirmarse junto.
+ * Lee los pagos que se le hicieron a un proveedor por una compra (una compra se puede pagar
+ * en varias veces).
+ * Ejemplo: findByCompra(7) → [23/11 $10.000 efectivo, 20/11 $5.000 transferencia].
+ * Solo lee. Guardar y borrar pagos lo hace CuentaPagarService, porque eso cambia también lo que
+ * se debe y la caja, y tiene que ir todo junto.
  */
 public class CompraPagoDAO {
 
     /**
-     * Devuelve los pagos de una compra, del más reciente al más antiguo.
-     *
-     * El usuario que registró el pago se trae con LEFT JOIN FETCH en la misma
-     * consulta, para poder mostrarlo con el EntityManager ya cerrado. Al ser LEFT JOIN,
-     * ningún pago queda fuera de la lista por el hecho de traer al usuario.
-     *
-     * @param compraId id de la compra cuyos pagos se piden
-     * @return lista de pagos ordenada por fecha de pago descendente; vacía si no hay
-     * @throws SQLException si falla la consulta (se envuelve cualquier error de JPA)
+     * Los pagos de una compra, del más nuevo al más viejo.
+     * Trae también quién lo registró, en la misma consulta (JOIN FETCH), para poder mostrarlo
+     * después de cerrar la conexión.
      */
     public List<CompraPago> findByCompra(Integer compraId) throws SQLException {
-        // El EntityManager se abre por consulta y siempre se cierra en el finally.
         return BaseDeDatos.leer("Error en findByCompra pagos", em ->
             em.createQuery(
                 "SELECT cp FROM CompraPago cp " +

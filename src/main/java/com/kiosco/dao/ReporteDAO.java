@@ -21,59 +21,49 @@ import java.util.TreeMap;
 import javax.persistence.Query;
 
 /**
- * DAO (objeto de acceso a datos: la clase que habla con la base) de los reportes: ventas
- * por día, vendedor, categoría, producto y forma de pago; resumen de caja por turno;
- * morosos (clientes que deben plata) y antigüedad del fiado.
+ * Las consultas de los reportes: ventas por día, vendedor, categoría, producto y forma de pago;
+ * la caja por turno; los que más deben y cuánto hace que deben.
+ * Ejemplo: ventasPorDia(1/11, 23/11) → [2026-11-01: $45.000 en 38 ventas, ...].
  *
- * - Son consultas de agregación: juntan muchas filas en una sola con SUM
- *   (suma), COUNT (cuenta) y GROUP BY (agrupa).
- * - Todo pasa por el EntityManager de JPA. Caja, morosos y antigüedad del fiado son
- *   JPQL sobre las entidades. Los cinco reportes de ventas son consultas nativas
- *   (em.createNativeQuery), porque usan una subconsulta en el FROM y la función
- *   DATE(), que JPQL no tiene.
- * - Son solo lecturas: no modifican ninguna tabla.
- * - Los importes se leen como BigDecimal (decimal exacto), para no perder
- *   centavos como pasaría con double.
- * - Las ventas anuladas (EstadoVenta.ANULADA) nunca se suman a los reportes
- *   de ventas.
- * - Lo consume ReporteService, que exige el permiso REPORTES_VER; este
- *   DAO no controla permisos. Los resultados se muestran en ReportesFrame.
+ * - Son sumas y conteos (SUM, COUNT, GROUP BY): juntan muchas filas en una.
+ * - Las de ventas son SQL propio de MySQL (usan DATE() y una subconsulta, que JPQL no tiene);
+ *   por eso los tests con H2 no las prueban y se revisan a mano.
+ * - Solo leen. Los importes son BigDecimal (no se pierden centavos).
+ * - Las ventas anuladas nunca se suman.
+ * - Los permisos los revisa ReporteService.
  */
 public class ReporteDAO {
 
-    // ── Venta neta: una sola definición para todos los reportes de ventas ───────────────
-    // "Lo vendido" es la mercadería: con su descuento y sin lo devuelto, y SIN el cobro de
-    // deuda vieja que a veces viaja en la misma venta (eso es plata de una venta anterior, ya
-    // contada cuando se fió). Es la misma cuenta que hace VentaService.devolverItem.
+    // ─── "Lo vendido": la misma cuenta para todos los reportes de ventas ───
+    // Es la mercadería, con su descuento y sin lo devuelto, y SIN la deuda vieja que a veces se
+    // cobra en la misma venta (eso es de una venta anterior, ya contada cuando se fió).
+    // Ejemplo: venta de $3.500 en la que además pagó $500 que debía → vendido $3.000.
 
-    /** Deuda vieja cobrada junto con cada venta (movimiento PAGO "Cobro deuda previa en Venta #…"). */
+    /** La deuda vieja cobrada con cada venta (el PAGO "Cobro deuda previa en Venta #..."). */
     private static final String JOIN_DEUDA_PREVIA =
         "LEFT JOIN (SELECT venta_id, SUM(monto) AS monto FROM cc_movimientos "
         + "WHERE tipo_movimiento = '" + TipoMovimientoCC.PAGO + "' AND venta_id IS NOT NULL "
         + "AND descripcion LIKE '" + TipoMovimientoCC.DESC_COBRO_DEUDA_PREVIA + "%' GROUP BY venta_id) dp ON dp.venta_id = v.id ";
 
-    /** Importe neto de la venta: total guardado (ya descuenta devoluciones) menos la deuda vieja cobrada. */
+    /** Lo vendido en la venta: total guardado (ya sin lo devuelto) − la deuda vieja cobrada. */
     private static final String NETO_VENTA = "(v.total_venta - COALESCE(dp.monto, 0))";
 
     /**
-     * Importe neto de un renglón: lo que se cobró por las unidades que no se devolvieron, con
-     * la parte proporcional del descuento general de la venta.
+     * Lo vendido en un renglón: lo cobrado por las unidades que no se devolvieron, con su parte
+     * del descuento general de la venta.
      */
     private static final String NETO_RENGLON =
         "(d.subtotal * (d.cantidad - d.cantidad_devuelta) / d.cantidad "
         + "* CASE WHEN v.descuento > 0 THEN 1 - v.descuento / NULLIF((SELECT SUM(x.subtotal) "
         + "FROM venta_detalles x WHERE x.venta_id = v.id), 0) ELSE 1 END)";
 
-    /** Unidades vendidas netas de devoluciones. */
+    /** Unidades vendidas, sin las devueltas. Ejemplo: 3 vendidas − 1 devuelta = 2. */
     private static final String UNIDADES_RENGLON = "(d.cantidad - d.cantidad_devuelta)";
 
     /**
-     * Corre una consulta nativa de ventas con el rango de fechas (?1 = desde,
-     * ?2 = día siguiente a hasta, para que hasta quede incluido) y arma un item por
-     * fila. Cada fila trae etiqueta, total y cantidad, en ese orden.
-     *
-     * @param limite cantidad máxima de filas, o 0 para traerlas todas
-     * @param etiquetaSiFalta texto a mostrar cuando la etiqueta viene vacía
+     * Corre una consulta de ventas entre dos días y arma una fila por resultado (etiqueta, total y
+     * cantidad). ?1 = desde, ?2 = el día siguiente a hasta (así "hasta" entra completo).
+     * limite 0 = todas. etiquetaSiFalta = qué mostrar si la etiqueta viene vacía.
      */
     private List<ReporteVentaItem> ventasDelRango(String sql, LocalDate desde, LocalDate hasta,
                                                   int limite, String etiquetaSiFalta) throws SQLException {
@@ -96,27 +86,19 @@ public class ReporteDAO {
         });
     }
 
-    /** Pasa a BigDecimal un número que devuelve la base, conservando sus decimales. */
+    /** Pasa a BigDecimal un número que devuelve la base, sin perder decimales. */
     private static BigDecimal decimal(Object numero) {
         return numero instanceof BigDecimal ? (BigDecimal) numero : new BigDecimal(numero.toString());
     }
 
     /**
-     * Total vendido y cantidad de ventas por día en el rango, sin contar las anuladas.
-     * Una fila por cada día que tuvo ventas, ordenadas por fecha; los días sin ventas no
-     * aparecen. La etiqueta de cada fila es la fecha (AAAA-MM-DD) y la cantidad es
-     * el número de ventas (no de unidades).
-     *
-     * @param desde primer día, inclusive
-     * @param hasta último día, inclusive (se compara solo la fecha, sin la hora)
-     * @throws IllegalArgumentException si alguna de las dos fechas es null
-     * @throws SQLException si falla la consulta
+     * Lo vendido y cuántas ventas, por día. Los días sin ventas no aparecen.
+     * Ejemplo: "2026-11-02 · $52.300 · 41" (41 ventas, no unidades).
      */
     public List<ReporteVentaItem> ventasPorDia(LocalDate desde, LocalDate hasta) throws SQLException {
-        // Rango de fechas como ">= desde AND < hasta+1" y no "DATE(fecha) BETWEEN": envolver la
-        // columna en DATE() impide usar el índice por fecha y obliga a recorrer todas las
-        // ventas de la historia (con 3 años de datos, un reporte de un año tardaba 2 s).
-        // Las otras consultas por rango de este DAO usan la misma forma.
+        // Fechas como ">= desde y < hasta+1", no "DATE(fecha) BETWEEN": envolver la columna en DATE()
+        // no deja usar el índice y recorre todas las ventas (con 3 años de datos, un reporte de un año
+        // tardaba 2 segundos). Las demás consultas usan la misma forma.
         String sql = "SELECT DATE(v.fecha_venta) as dia, ROUND(COALESCE(SUM(" + NETO_VENTA + "),0), 2) as total, COUNT(*) as cantidad "
                 + "FROM ventas v " + JOIN_DEUDA_PREVIA
                 + "WHERE v.estado_venta <> '" + EstadoVenta.ANULADA + "' AND v.fecha_venta >= ?1 AND v.fecha_venta < ?2 "
@@ -127,15 +109,8 @@ public class ReporteDAO {
     }
 
     /**
-     * Total vendido y cantidad de ventas por vendedor (el usuario que registró la venta) en
-     * el rango, sin contar las anuladas. Ordenado del que más vendió al que menos. La
-     * etiqueta es "nombre apellido". Se agrupa por ese texto, así que dos usuarios con el
-     * mismo nombre y apellido se sumarían en una sola fila.
-     *
-     * @param desde primer día, inclusive
-     * @param hasta último día, inclusive
-     * @throws IllegalArgumentException si alguna de las dos fechas es null
-     * @throws SQLException si falla la consulta
+     * Lo vendido y cuántas ventas por vendedor, del que más al que menos. Ejemplo: "Rocío Gómez · $380.000 · 290".
+     * Se agrupa por "nombre apellido": dos usuarios con el mismo nombre se sumarían juntos.
      */
     public List<ReporteVentaItem> ventasPorVendedor(LocalDate desde, LocalDate hasta) throws SQLException {
         String sql = "SELECT TRIM(CONCAT(u.nombre, ' ', COALESCE(u.apellido,''))) as vendedor, "
@@ -149,17 +124,8 @@ public class ReporteDAO {
     }
 
     /**
-     * Total vendido por categoría de producto en el rango, sin contar ventas anuladas.
-     * Parte de las líneas de venta (venta_detalles); el total es la suma de los
-     * subtotales de las líneas y la cantidad es la suma de unidades vendidas. Los productos
-     * sin categoría se agrupan bajo la etiqueta "Sin categoría" (por eso el
-     * LEFT JOIN con categorías: un INNER JOIN los dejaría afuera).
-     * Ordenado de mayor a menor total.
-     *
-     * @param desde primer día, inclusive
-     * @param hasta último día, inclusive
-     * @throws IllegalArgumentException si alguna de las dos fechas es null
-     * @throws SQLException si falla la consulta
+     * Lo vendido y las unidades por categoría, de mayor a menor. Ejemplo: "Bebidas · $210.000 · 180".
+     * Sale de los renglones. Los productos sin categoría van como "Sin categoría" (por eso LEFT JOIN).
      */
     public List<ReporteVentaItem> ventasPorCategoria(LocalDate desde, LocalDate hasta) throws SQLException {
         String sql = "SELECT c.nombre as categoria, ROUND(COALESCE(SUM(" + NETO_RENGLON + "),0), 2) as total, "
@@ -176,16 +142,8 @@ public class ReporteDAO {
     }
 
     /**
-     * Los limit productos más vendidos del rango, sin contar ventas anuladas.
-     * "Más vendido" se mide por importe (suma de subtotales), no por unidades; la cantidad
-     * de cada fila sí son las unidades. Se agrupa por id de producto además del nombre,
-     * para que dos productos con el mismo nombre no se mezclen.
-     *
-     * @param desde primer día, inclusive
-     * @param hasta último día, inclusive
-     * @param limit cantidad máxima de productos a devolver (el "top N")
-     * @throws IllegalArgumentException si alguna de las dos fechas es null
-     * @throws SQLException si falla la consulta
+     * Los "limit" productos que más plata dejaron. La cantidad son unidades.
+     * Ejemplo: "Coca 500 · $96.000 · 64". Se agrupa también por id, para no mezclar dos con el mismo nombre.
      */
     public List<ReporteVentaItem> ventasPorProducto(LocalDate desde, LocalDate hasta, int limit) throws SQLException {
         String sql = "SELECT p.nombre as producto, ROUND(COALESCE(SUM(" + NETO_RENGLON + "),0), 2) as total, "
@@ -201,22 +159,12 @@ public class ReporteDAO {
     }
 
     /**
-     * Ventas agrupadas por forma de pago (sobre venta_pagos), excluyendo anuladas.
-     * Se parte de los pagos y no de las ventas porque una misma venta puede pagarse con
-     * varias formas (por ejemplo, parte en efectivo y parte con tarjeta): cada pago suma a
-     * su forma. Por eso la cantidad cuenta pagos, no ventas, y una venta con dos pagos
-     * figura dos veces. El filtro de fechas es el de la venta. Si un pago no trae forma
-     * se muestra "(sin forma)".
-     *
-     * @param desde primer día, inclusive
-     * @param hasta último día, inclusive
-     * @throws IllegalArgumentException si alguna de las dos fechas es null
-     * @throws SQLException si falla la consulta
+     * Lo vendido por forma de pago. Sale de los pagos: una venta con efectivo y fiado suma a las dos
+     * (y cuenta en las dos). Ejemplo: "EFECTIVO · $300.000 · 250". Sin forma → "(sin forma)".
      */
     public List<ReporteVentaItem> ventasPorFormaPago(LocalDate desde, LocalDate hasta) throws SQLException {
-        // Cada pago se lleva la parte de la venta NETA que le corresponde por su monto (un pago
-        // de $900 en efectivo y $100 fiado reparte 90 % y 10 %): así este reporte suma lo mismo
-        // que los otros, aunque haya habido devoluciones o se haya cobrado deuda vieja.
+        // Cada pago se lleva su parte de lo vendido según su monto ($900 efectivo y $100 fiado → 90% y
+        // 10%): así este reporte suma lo mismo que los otros, aunque haya devoluciones o deuda vieja.
         String sql = "SELECT vp.forma_pago as forma, ROUND(COALESCE(SUM(" + NETO_VENTA + " * vp.monto / "
                 + "NULLIF((SELECT SUM(y.monto) FROM venta_pagos y WHERE y.venta_id = v.id), 0)),0), 2) as total, COUNT(*) as cantidad "
                 + "FROM venta_pagos vp "
@@ -229,21 +177,13 @@ public class ReporteDAO {
     }
 
     /**
-     * Resumen de cada turno de caja abierto en el rango: apertura, ventas en efectivo,
-     * ingresos, egresos, efectivo esperado y diferencia contra lo contado al cierre.
-     * Es la base del arqueo (control que compara el efectivo que debería haber en el cajón
-     * con el que realmente se contó al cerrar).
-     *
-     * El filtro es por la fecha de apertura del turno. Se usa LEFT JOIN con los
-     * movimientos de caja para que un turno sin movimientos igual aparezca (con ceros).
-     * Un turno todavía abierto trae el monto de cierre en NULL, que se toma como
-     * cero; por eso su diferencia no es significativa hasta que se cierre.
-     *
-     * @param desde fecha y hora inicial de apertura, inclusive
-     * @param hasta fecha y hora final de apertura, inclusive
-     * @return un item por turno, del más reciente al más antiguo
-     * @throws IllegalArgumentException si alguna de las dos fechas es null
-     * @throws SQLException si falla la consulta
+     * Un renglón por turno abierto entre dos momentos: apertura, ventas en efectivo, ingresos,
+     * egresos, lo que tenía que haber y la diferencia con lo contado. Del más nuevo al más viejo.
+     * Ejemplo: "rocio · 23/11 8:00 · esperado $22.000 · contado $21.900 · diferencia -$100".
+     * 1) Una consulta suma, por turno, cada tipo de movimiento (un turno sin movimientos sale con ceros).
+     * 2) Con eso se calcula lo que tenía que haber y la diferencia (la misma cuenta que
+     *    CajaService.calcularEfectivoEsperado). Un turno abierto no tiene contado: su diferencia no
+     *    sirve hasta que se cierre.
      */
     public List<ReporteCajaTurnoItem> resumenCajaPorTurno(LocalDateTime desde, LocalDateTime hasta) throws SQLException {
         if (desde == null || hasta == null) {
@@ -253,9 +193,8 @@ public class ReporteDAO {
         String jpql = "SELECT t.id, u.nombre, u.apellido, t.fechaApertura, t.fechaCierre, t.montoApertura, t.montoCierre, "
                 + "COALESCE(SUM(CASE WHEN m.tipoMovimiento = '" + TipoMovimientoCaja.VENTA_EFECTIVO + "' THEN m.monto ELSE 0 END),0), "
                 + "COALESCE(SUM(CASE WHEN m.tipoMovimiento = '" + TipoMovimientoCaja.INGRESO + "' THEN m.monto ELSE 0 END),0), "
-                // Egresos: los tipos que sacan plata del cajón (TipoMovimientoCaja.SALEN), la
-                // misma lista que usa el efectivo esperado del cierre. Son constantes, no texto
-                // del usuario.
+                // Egresos: los tipos que sacan plata (TipoMovimientoCaja.SALEN), los mismos que usa el cierre.
+                // Son constantes del programa, no texto del usuario.
                 + "COALESCE(SUM(CASE WHEN m.tipoMovimiento IN ('"
                 + String.join("','", TipoMovimientoCaja.SALEN)
                 + "') THEN m.monto ELSE 0 END),0) "
@@ -286,11 +225,8 @@ public class ReporteDAO {
             BigDecimal aperturaMonto = item.getMontoApertura() != null ? item.getMontoApertura() : BigDecimal.ZERO;
             BigDecimal cierreMonto = item.getMontoCierre() != null ? item.getMontoCierre() : BigDecimal.ZERO;
 
-            // 2) Con esos totales se calcula el efectivo esperado y la diferencia.
-            // Efectivo esperado, con la MISMA fórmula que
-            // CajaService.calcularEfectivoEsperado (referencia única del cálculo):
-            //   apertura + (VENTA_EFECTIVO + INGRESO) − (EGRESO)
-            // La diferencia es lo contado al cierre menos lo esperado.
+            // 2) Lo que tenía que haber = apertura + ventas en efectivo + ingresos − egresos.
+            //    Diferencia = lo contado − lo que tenía que haber.
             BigDecimal esperado = aperturaMonto.add(item.getVentasEfectivo()).add(item.getIngresos()).subtract(item.getRetiros());
             item.setDiferencia(cierreMonto.subtract(esperado));
 
@@ -300,13 +236,9 @@ public class ReporteDAO {
     }
 
     /**
-     * Las limit cuentas corrientes activas con mayor deuda (los "morosos"), de mayor
-     * a menor saldo. Cada item trae cliente, saldo y, solo si la cuenta tiene fecha de
-     * vencimiento, esa fecha y los días de atraso (puede ser negativo o cero si todavía no
-     * venció). Sin fecha de vencimiento, la fecha y los días quedan sin informar.
-     *
-     * @param limit cantidad máxima de cuentas a devolver
-     * @throws SQLException si falla la consulta
+     * Los "limit" clientes que más deben (cuentas activas), de mayor a menor.
+     * Ejemplo: "Ana Pérez · $12.000 · venció 10/11 · 13 días de atraso".
+     * Sin fecha de vencimiento, la fecha y los días quedan vacíos (0 o menos = todavía no venció).
      */
     public List<ReporteMorosoItem> topMorosos(int limit) throws SQLException {
         List<Object[]> filas = BaseDeDatos.leer("Error en el reporte de morosos", em -> em.createQuery(
@@ -335,17 +267,9 @@ public class ReporteDAO {
     }
 
     /**
-     * Antigüedad del fiado ("aging"): suma y cantidad de cuentas con deuda agrupadas por
-     * días de vencimiento. Considera solo cuentas activas con saldo mayor a cero. Cada
-     * fila es un tramo, con la etiqueta:
-     * - SIN_VENCIMIENTO: la cuenta no tiene fecha de vencimiento cargada.
-     * - NO_VENCIDA: tiene fecha y todavía no pasó (o vence hoy).
-     * - 1-30, 31-60, 61-90, 90+: días transcurridos
-     *   desde el vencimiento.
-     * El total de cada fila es la deuda del tramo y la cantidad es el número de cuentas.
-     * Las filas salen ordenadas por el texto de la etiqueta, no por antigüedad.
-     *
-     * @throws SQLException si falla la consulta
+     * Cuánto hace que deben ("aging"): la deuda de las cuentas activas, por tramo.
+     * Tramos: SIN_VENCIMIENTO, NO_VENCIDA (vence hoy o después), 1-30, 31-60, 61-90 y 90+ días.
+     * Ejemplo: "31-60 · $15.000 · 3" (3 cuentas). Salen ordenadas por el texto del tramo.
      */
     public List<ReporteVentaItem> fiadoAging() throws SQLException {
         List<Object[]> cuentas = BaseDeDatos.leer("Error en el reporte de antigüedad del fiado", em -> em.createQuery(
@@ -353,7 +277,7 @@ public class ReporteDAO {
                 + "WHERE cc.activa = true AND cc.saldoDeuda > 0", Object[].class)
             .getResultList());
 
-        // Se suma por tramo; el TreeMap deja los tramos ordenados por su etiqueta.
+        // Se suma por tramo; el TreeMap los deja ordenados por su nombre.
         LocalDate hoy = LocalDate.now();
         Map<String, BigDecimal> totalPorTramo = new TreeMap<>();
         Map<String, Integer> cuentasPorTramo = new TreeMap<>();
@@ -369,7 +293,9 @@ public class ReporteDAO {
         return items;
     }
 
-    /** Tramo de antigüedad de una deuda según los días pasados desde su vencimiento. */
+    /**
+     * El tramo de una deuda según cuánto hace que venció. Ejemplo: venció hace 40 días → "31-60".
+     */
     private static String tramoDeAntiguedad(LocalDate vencimiento, LocalDate hoy) {
         if (vencimiento == null) return "SIN_VENCIMIENTO";
         long diasVencidos = ChronoUnit.DAYS.between(vencimiento, hoy);

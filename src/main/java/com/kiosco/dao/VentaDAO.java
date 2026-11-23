@@ -13,39 +13,22 @@ import javax.persistence.EntityManager;
 import javax.persistence.LockModeType;
 
 /**
- * DAO (Data Access Object, objeto de acceso a datos) de la cabecera de las ventas: la
- * fila de la tabla ventas que guarda número, fecha, cliente, usuario, turno de
- * caja, estado y total. Las líneas y los pagos tienen sus propios DAO
- * (VentaDetalleDAO y VentaPagoDAO).
- *
- * Usa JPA (Java Persistence API) con un EntityManager, que es la "sesión" de
- * trabajo con la base de datos. Hay dos modos de uso:
- * - Escritura (insert): no abre sesión propia. Recibe el EntityManager
- *   de quien llama, que ya tiene una transacción abierta (la de
- *   VentaService.procesarVentaCompleta). Así la cabecera, los detalles, los
- *   pagos, el stock y la caja se confirman juntos o, si algo falla, se deshacen juntos
- *   (rollback).
- * - Lectura: cada método abre su propio EntityManager, lo cierra al terminar
- *   y envuelve cualquier error en SQLException.
- * La anulación y la devolución no se hacen acá: las resuelve VentaService, cada
- * una en su propia transacción.
+ * Guarda y lee la cabecera de las ventas: número, fecha, cliente, usuario, turno, estado y total.
+ * Ejemplo: V-000124 · 23/11 18:30 · Ana Pérez · rocio · $3.000 · ACTIVA.
+ * Los renglones y los pagos tienen su propio DAO (VentaDetalleDAO y VentaPagoDAO).
+ * - Guardar usa la conexión de la venta (VentaService), así todo va junto.
+ * - Leer abre su propia conexión.
+ * Anular y devolver no se hacen acá: los hace VentaService.
  */
 public class VentaDAO {
 
     /**
-     * Guarda la cabecera de la venta con el EntityManager de quien llama (que ya
-     * tiene una transacción activa; este método no la abre ni la confirma).
-     *
-     * Pasos:
-     * - Exige turno de caja: toda venta debe quedar atada a un turno abierto, porque el
-     *   arqueo (conteo de caja al cierre) se calcula por turno. Sin turno lanza
-     *   IllegalStateException.
-     * - Si la venta no trae número, le asigna el siguiente correlativo.
-     * - Si no trae estado, la deja como ACTIVA.
-     * - Copia a total_venta el total final calculado por la propia venta.
-     * El flush final obliga a ejecutar el INSERT ya mismo: la base genera el
-     * id de la venta y los detalles y pagos que se guardan después lo necesitan
-     * como clave foránea.
+     * Guarda la cabecera, dentro de la transacción de la venta (no la abre ni la confirma).
+     * 1) Tiene que tener turno de caja (el arqueo se calcula por turno). Si no, error.
+     * 2) Si no tiene número, le da el siguiente (V-00000125).
+     * 3) Si no tiene estado, ACTIVA.
+     * 4) El total guardado = lo que se cobra (subtotal − descuento + deuda vieja que paga).
+     * 5) flush: guarda ya, así la venta tiene su id para los renglones y los pagos.
      */
     public void insert(Venta venta, EntityManager em) {
         if (venta.getCajaTurnoId() == null && venta.getCajaTurno() == null) {
@@ -58,8 +41,7 @@ public class VentaDAO {
         if (venta.getEstadoVenta() == null) {
             venta.setEstadoVenta(EstadoVenta.ACTIVA);
         }
-        // total_venta guarda lo que se cobra: subtotal - descuento + deuda previa agregada
-        // (ver Venta.getTotalFinal()). Se fija acá para que la columna y el cálculo coincidan.
+        // 4) Total guardado = Venta.getTotalFinal(), así la columna y la cuenta coinciden.
         venta.setTotalVenta(venta.getTotalFinal());
 
         em.persist(venta);
@@ -67,19 +49,11 @@ public class VentaDAO {
     }
 
     /**
-     * Número correlativo de venta con formato V-00000001 (V- y 8 dígitos).
-     *
-     * Sale de la entidad VentaSecuencia (una sola fila con el último número
-     * entregado). Calcularlo con MAX(numero_venta)+1 antes del INSERT permitiría que dos
-     * ventas casi simultáneas obtuvieran el mismo número, y la segunda chocaría con la
-     * restricción UNIQUE y se perdería entera (rollback).
-     *
-     * Por eso la fila se lee con PESSIMISTIC_WRITE (en SQL, SELECT ... FO
-     * UPDATE}): queda bloqueada hasta que la transacción de la venta termina, así que dos
-     * ventas concurrentes se ponen en fila y la segunda ve el valor que dejó la primera.
-     *
-     * Si la venta se deshace (rollback), el incremento también se deshace: no quedan
-     * números salteados por ventas fallidas.
+     * El siguiente número de venta, con forma V-00000125 (V- y 8 dígitos).
+     * Sale de VentaSecuencia, una fila con el último número dado, que se lee BLOQUEADA hasta que
+     * termina la venta: si dos ventas pasan a la vez, esperan en fila y no se repite el número.
+     * (Con "el más alto + 1" dos ventas a la vez podían sacar el mismo y la segunda se perdía.)
+     * Si la venta se deshace, el número también: no quedan números salteados.
      */
     private String generarNumeroVenta(EntityManager em) {
         VentaSecuencia secuencia = em.find(VentaSecuencia.class, VentaSecuencia.UNICA,
@@ -87,21 +61,13 @@ public class VentaDAO {
         return "V-" + String.format("%08d", secuencia.siguiente());
     }
 
-    // --- LECTURAS ---
+    // ─── Leer ───
 
     /**
-     * Ventas realizadas entre dos fechas, ambas inclusive, de la más reciente a la más
-     * antigua. Trae también usuario y cliente en la misma consulta.
-     *
-     * El rango se arma como fechaVenta >= desde 00:00 y
-     * fechaVenta < (hasta + 1 día) 00:00. Así entra todo el último día completo
-     * sin importar la hora de la venta; comparar con "hasta 00:00" dejaría afuera las
-     * ventas de ese día.
-     *
-     * @param desde primer día incluido
-     * @param hasta último día incluido
-     * @throws IllegalArgumentException si alguna de las dos fechas es nula
-     * @throws SQLException si falla la consulta
+     * Las ventas entre dos días (los dos incluidos), de la más nueva a la más vieja, con usuario y
+     * cliente. Ejemplo: findByFecha(1/11, 23/11).
+     * Se busca desde las 0:00 de "desde" hasta antes de las 0:00 del día siguiente a "hasta": así
+     * entra completo el último día. Sin fechas → error.
      */
     public List<Venta> findByFecha(LocalDate desde, LocalDate hasta) throws SQLException {
         if (desde == null || hasta == null) throw new IllegalArgumentException("Fechas requeridas");

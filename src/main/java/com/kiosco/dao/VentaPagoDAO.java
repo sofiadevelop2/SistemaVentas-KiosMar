@@ -14,34 +14,17 @@ import java.util.Map;
 import javax.persistence.EntityManager;
 
 /**
- * DAO (Data Access Object, objeto de acceso a datos) de los pagos de una venta. Una venta
- * puede pagarse con varias formas de pago a la vez (por ejemplo, parte en efectivo y parte
- * con tarjeta), y cada una queda como una fila de venta_pagos. Usa JPA (Java
- * Persistence API).
- *
- * - Escritura (insert): ocurre dentro de la transacción de la venta, con el
- *   EntityManager (la sesión con la base) de quien llama, para que los pagos se
- *   confirmen o se deshagan junto con la cabecera y las líneas.
- * - Lecturas: cada método abre y cierra su propio EntityManager y envuelve los
- *   errores en SQLException.
- * Las consultas por turno alimentan el arqueo (conteo de caja al cierre), que necesita
- * saber cuánto se cobró por cada forma de pago.
+ * Guarda y lee los pagos de una venta. Una venta puede pagarse de varias formas a la vez
+ * (parte en efectivo y parte fiado): cada una es una fila de venta_pagos.
+ * Ejemplo: venta de $3.000 → [EFECTIVO $1.000, FIADO $2.000].
+ * Guardar va dentro de la transacción de la venta; leer abre su propia conexión.
  */
 public class VentaPagoDAO {
 
     /**
-     * Guarda un pago de la venta con el EntityManager de quien llama (dentro de la
-     * transacción de la venta).
-     *
-     * Pago es un objeto liviano que arma la pantalla de cobro; la entidad que se
-     * guarda es VentaPago. VentaPago.desdePago() es el único lugar que hace
-     * esa conversión, así los campos opcionales (tarjeta, banco, CUIT, CBU, referencia) se
-     * copian siempre igual. fecha_pago la completa la base con su valor por defecto
-     * (DEFAULT NOW(), columna no insertable desde JPA), por eso no se asigna acá.
-     *
-     * @param pago forma de pago y monto ingresados en la pantalla de cobro
-     * @param venta venta a la que pertenece el pago (ya con id)
-     * @param usuario usuario que registra el cobro
+     * Guarda un pago de la venta, dentro de la transacción de la venta.
+     * La pantalla arma un Pago (liviano) y acá se pasa a VentaPago con VentaPago.desdePago(), el único
+     * lugar que hace esa copia. La fecha la pone la base.
      */
     public void insert(Pago pago, Venta venta, Usuario usuario, EntityManager em) {
         VentaPago ventaPago = VentaPago.desdePago(pago, venta, usuario);
@@ -49,11 +32,8 @@ public class VentaPagoDAO {
     }
 
     /**
-     * Pagos de varias ventas en pocas consultas (de a 500 ids), agrupados por venta. Evita hacer
-     * una consulta por fila al armar el historial. Las ventas sin pagos no aparecen en el mapa.
-     *
-     * @param ventaIds ids de las ventas; puede estar vacío
-     * @throws SQLException si falla la consulta
+     * Los pagos de muchas ventas en pocas consultas (de a 500), {id de venta → sus pagos}.
+     * Así el historial no hace una consulta por fila. Las ventas sin pagos no aparecen.
      */
     public Map<Integer, List<VentaPago>> findByVentaIds(java.util.Collection<Integer> ventaIds) throws SQLException {
         Map<Integer, List<VentaPago>> porVenta = new LinkedHashMap<>();

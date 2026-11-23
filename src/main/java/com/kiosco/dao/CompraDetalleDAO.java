@@ -7,34 +7,18 @@ import java.sql.SQLException;
 import java.util.List;
 
 /**
- * DAO (objeto de acceso a datos: la clase que habla con la base) de las líneas de una
- * compra a proveedor. Cada línea indica qué producto se compró, cuántas unidades y a
- * qué costo.
- *
- * - Es de solo lectura: alimenta la vista de detalle de una compra, que consulta
- *   CompraService.
- * - El alta de las líneas ocurre al registrar la compra y la maneja
- *   CompraService con su propio EntityManager (la sesión JPA, es decir,
- *   el canal de trabajo con la base), dentro de una transacción (un grupo de
- *   operaciones que se confirman todas juntas o ninguna). Ahí mismo se actualiza
- *   el stock del producto, por eso no se hace desde este DAO.
+ * Lee los productos de una compra: qué se compró, cuántos y a qué costo.
+ * Ejemplo: findByCompra(7) → [24 × Helado palito frutilla a $1.500].
+ * Solo lee. Guardarlos lo hace CompraService al registrar la compra (junto con el stock).
  */
 public class CompraDetalleDAO {
 
     /**
-     * Devuelve las líneas de una compra, en el orden en que se cargaron (por id).
-     *
-     * El producto de cada línea es EAGER (se carga junto con la línea) y se trae con
-     * JOIN FETCH en la misma consulta. Así la pantalla puede mostrar el nombre del
-     * producto aunque el EntityManager ya esté cerrado y no haga una consulta extra por
-     * cada línea.
-     *
-     * @param compraId id de la compra cuyas líneas se piden
-     * @return lista de detalles; vacía si la compra no tiene líneas
-     * @throws SQLException si falla la consulta (se envuelve cualquier error de JPA)
+     * Los productos de una compra, en el orden en que se cargaron.
+     * Trae también cada producto en la misma consulta (JOIN FETCH): así se puede mostrar su nombre
+     * después de cerrar la conexión, sin una consulta más por cada línea.
      */
     public List<CompraDetalle> findByCompra(Integer compraId) throws SQLException {
-        // El EntityManager se abre por consulta y siempre se cierra en el finally.
         return BaseDeDatos.leer("Error en findByCompra detalles", em ->
             em.createQuery(
                 "SELECT d FROM CompraDetalle d " +

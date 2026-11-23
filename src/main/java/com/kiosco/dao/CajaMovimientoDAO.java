@@ -15,23 +15,22 @@ import java.util.Map;
 import javax.persistence.EntityManager;
 
 /**
- * DAO de los movimientos de caja (ingresos, egresos, retiros, ventas en efectivo) de un turno.
- * Las sumas alimentan el arqueo (cuadre del efectivo) que hace CajaService: al cerrar
- * el turno se compara el efectivo que debería haber en el cajón (apertura + ingresos - egresos)
- * con el efectivo realmente contado.
- * Los tipos de movimiento son los de TipoMovimientoCaja.
- * Usa JPA con un EntityManager (sesión con la base) y declara throws SQLException.
+ * Lee y escribe los movimientos de caja de un turno (apertura, ventas en efectivo, ingresos,
+ * egresos y cierre), y los suma.
+ * Ejemplo: sumarEgresosPorTurno(5) → 3.000 (todo lo que salió del cajón en ese turno).
+ * Las sumas se usan para el arqueo: comparar lo que tiene que haber con lo que se contó.
+ * Los tipos de movimiento están en TipoMovimientoCaja.
  */
 public class CajaMovimientoDAO {
 
-    /** Persiste el movimiento con el EntityManager de quien llama, para que forme parte de su transacción. */
+    /** Guarda el movimiento dentro de la transacción de quien llama. */
     public void save(CajaMovimiento mov, EntityManager em) {
         em.persist(mov);
     }
 
     /**
-     * Suma de los movimientos de un tipo que se registraron por una misma referencia (por
-     * ejemplo, los EGRESO de DEVOLUCION de una venta), dentro de la transacción de quien llama.
+     * Suma los movimientos de un tipo hechos por una misma cosa, dentro de la transacción de quien llama.
+     * Ejemplo: los EGRESO por devoluciones de la venta 124 → cuánto efectivo ya se devolvió.
      */
     public BigDecimal sumarPorReferencia(Integer referenciaId, String referenciaTipo, String tipo,
                                          EntityManager em) {
@@ -45,7 +44,7 @@ public class CajaMovimientoDAO {
         return total != null ? total : BigDecimal.ZERO;
     }
 
-    /** Movimientos de un turno (para la UI). Trae el usuario con JOIN FETCH. */
+    /** Los movimientos de un turno, con su usuario (para la pantalla). */
     public List<CajaMovimiento> findByTurno(Integer cajaTurnoId) throws SQLException {
         return BaseDeDatos.leer("Error en findByTurno", em ->
             em.createQuery(
@@ -57,34 +56,32 @@ public class CajaMovimientoDAO {
             ).setParameter("turnoId", cajaTurnoId).getResultList());
     }
 
-    /** Ingresos del turno: ventas en efectivo + ingresos manuales. */
+    /** Lo que entró en el turno: ventas en efectivo + ingresos a mano. */
     public BigDecimal sumarIngresosPorTurno(Integer turnoId) throws SQLException {
         return sumarPorTipos(turnoId, TipoMovimientoCaja.ENTRAN);
     }
 
-    /** Egresos del turno: retiros + egresos + pagos a proveedor (cuadra con CuentaPagarService). */
+    /** Lo que salió en el turno (EGRESO: retiros, gastos, pagos a proveedores, devoluciones). */
     public BigDecimal sumarEgresosPorTurno(Integer turnoId) throws SQLException {
         return sumarPorTipos(turnoId, TipoMovimientoCaja.SALEN);
     }
 
     /**
-     * Solo los ingresos MANUALES (INGRESO), sin las ventas en efectivo.
-     * Es plata que entra al cajón y no es una venta: si no se muestra en su propia línea,
-     * el arqueo no cierra (apertura + ventas − retiros ≠ efectivo esperado).
+     * Solo lo que se metió a mano (INGRESO), sin las ventas. Se muestra en su propia línea: si no,
+     * el arqueo no cierra.
      */
     public BigDecimal sumarIngresosManualesPorTurno(Integer turnoId) throws SQLException {
         return sumarPorTipos(turnoId, List.of(TipoMovimientoCaja.INGRESO));
     }
 
-    /** Solo ventas en efectivo (los ingresos manuales se suman aparte). */
+    /** Solo las ventas en efectivo. */
     public BigDecimal sumarVentasEfectivoPorTurno(Integer turnoId) throws SQLException {
         return sumarPorTipos(turnoId, List.of(TipoMovimientoCaja.VENTA_EFECTIVO));
     }
 
     /**
-     * Suma el monto de los movimientos del turno cuyos tipos están en la lista.
-     * Devuelve cero (y no null) cuando no hay ninguno, porque SUM sobre cero filas es
-     * NULL en SQL y los cálculos del arqueo necesitan un número.
+     * Suma los movimientos del turno de esos tipos. Sin ninguno → 0 (en SQL, sumar cero filas da
+     * null, y las cuentas necesitan un número).
      */
     private BigDecimal sumarPorTipos(Integer turnoId, List<String> tipos) throws SQLException {
         return BaseDeDatos.leer("Error sumando movimientos de caja", em -> {
@@ -98,12 +95,9 @@ public class CajaMovimientoDAO {
     }
 
     /**
-     * Sumas de varios turnos a la vez: para cada turno, el total de cada tipo de movimiento.
-     * Una consulta agrupada (en lotes de 500 turnos) en lugar de varias consultas por turno;
-     * la usa el Historial de Caja. Un turno sin movimientos de un tipo no trae ese tipo.
-     *
-     * @return turno id → (tipo de movimiento → suma)
-     * @throws SQLException si falla la consulta
+     * Las sumas de muchos turnos a la vez: {id del turno → {tipo → suma}}.
+     * Una consulta agrupada (de a 500 turnos) en vez de varias por turno; la usa el Historial de Caja.
+     * Si un turno no tiene movimientos de un tipo, ese tipo no aparece.
      */
     public Map<Integer, Map<String, BigDecimal>> sumarPorTurnoYTipo(Collection<Integer> turnoIds) throws SQLException {
         Map<Integer, Map<String, BigDecimal>> sumas = new HashMap<>();

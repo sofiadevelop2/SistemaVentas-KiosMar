@@ -9,28 +9,22 @@ import java.util.List;
 import javax.persistence.EntityManager;
 
 /**
- * DAO de los movimientos de cuenta corriente (CC: el "fiado" de un cliente): deudas, pagos
- * y compras a cuenta. Usa JPA con un EntityManager (sesión con la base).
- *
- * Cada vez que un cliente se lleva algo fiado o paga parte de su deuda se agrega una fila;
- * el saldo actual vive en la cuenta corriente y estos movimientos son su historial.
- * El alta (save) recibe el EntityManager de quien llama para que el movimiento y la
- * actualización del saldo se confirmen o se deshagan juntos en la misma transacción.
+ * Lee y escribe los movimientos del fiado (cuenta corriente): cada deuda y cada pago.
+ * Ejemplo: Ana fía $2.000 → se agrega "DEUDA $2.000 (saldo 1.000 → 3.000)".
+ * Lo que debe ahora está en la cuenta; estos movimientos son su historia.
+ * Guardar usa la conexión de quien llama, así el movimiento y el cambio de deuda van juntos.
  */
 public class CcMovimientoDAO {
 
-    /** Persiste el movimiento con el EntityManager de quien llama, para que forme parte de su transacción. */
+    /** Guarda el movimiento dentro de la transacción de quien llama. */
     public void save(CcMovimiento mov, EntityManager em) {
         em.persist(mov);
     }
 
     /**
-     * Suma lo que el cliente pagó de deuda vieja junto con una venta: los movimientos PAGO de esa
-     * venta cuya descripción empieza con el texto indicado. Sirve para reconstruir la "deuda
-     * previa agregada", que no se guarda en la venta (es un dato transitorio de pantalla).
-     * Corre con el EntityManager de quien llama, dentro de su transacción.
-     *
-     * @return el total cobrado, o cero si la venta no incluyó cobro de deuda anterior
+     * Cuánto pagó de deuda vieja el cliente junto con una venta (los PAGO de esa venta que empiezan
+     * con ese texto). Ejemplo: 500 si con la venta pagó $500 de lo que debía; 0 si no.
+     * Sirve al anular: ese dato no se guarda en la venta. Usa la transacción de quien llama.
      */
     public java.math.BigDecimal sumarPagosPorDescripcion(Integer ventaId, String prefijoDescripcion, EntityManager em) {
         java.math.BigDecimal total = em.createQuery(
@@ -45,9 +39,8 @@ public class CcMovimientoDAO {
     }
 
     /**
-     * Historial de movimientos de una cuenta (para la UI). Trae cuenta+cliente,
-     * venta y usuario con JOIN FETCH para que la UI pueda navegarlos tras cerrar
-     * el EntityManager.
+     * La historia de una cuenta, para la pantalla. Trae también el cliente, la venta y el usuario
+     * en la misma consulta, para poder mostrarlos después de cerrar la conexión.
      */
     public List<CcMovimiento> findByCuentaCorriente(Integer ccId) throws SQLException {
         return BaseDeDatos.leer("Error en findByCuentaCorriente", em ->

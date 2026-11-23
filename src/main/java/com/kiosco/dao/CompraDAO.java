@@ -9,19 +9,18 @@ import java.util.List;
 
 
 /**
- * DAO de las compras a proveedores, es decir, la mercadería que el kiosco le compra a sus
- * proveedores (cabecera de la compra; sus detalles y pagos se guardan en cascada). Usa JPA con un EntityManager (sesión con la base) por operación
- * y declara throws SQLException.
+ * Lee y borra compras a proveedores (la cabecera; sus productos y pagos van con ella).
+ * Ejemplo: findByProveedor(norte) → las compras a Distribuidora Norte, la más nueva primero.
+ * Cada consulta trae también el proveedor y el usuario (JOIN FETCH), para poder mostrarlos
+ * después de cerrar la conexión.
  */
 public class CompraDAO {
 
-    // -----------------------------------------------------------------
-    // LECTURAS — traen proveedor y usuario con JOIN FETCH (ambos EAGER)
-    // -----------------------------------------------------------------
+    // ─── Leer ───
 
     /**
-     * Si el proveedor ya tiene una compra (no anulada) con ese número de factura.
-     * Sirve para no cargar dos veces la misma factura.
+     * ¿El proveedor ya tiene una compra (no cancelada) con ese número de factura?
+     * Así no se carga dos veces la misma factura.
      */
     public boolean existeFactura(Integer proveedorId, String numeroFactura) throws SQLException {
         return BaseDeDatos.leer("Error en existeFactura", em -> {
@@ -47,9 +46,8 @@ public class CompraDAO {
     }
 
     /**
-     * Compras realizadas dentro del rango de fechas indicado, ambos días incluidos.
-     * La compra guarda solo la fecha (sin hora), por eso se compara por día: se descarta la
-     * hora de fechaInicio y fechaFin.
+     * Las compras entre dos días (los dos incluidos). La compra guarda solo el día, sin hora, así
+     * que se compara por día.
      */
     public List<Compra> findByFecha(LocalDateTime fechaInicio, LocalDateTime fechaFin) throws SQLException {
         return BaseDeDatos.leer("Error en findByFecha compras", em ->
@@ -64,16 +62,10 @@ public class CompraDAO {
     }
 
     /**
-     * Las cuentas con saldo, ordenadas por urgencia de pago y no por fecha de
-     * compra: primero las vencidas, después las que vencen dentro de 7 días, y
-     * al final el resto; dentro de cada grupo, por vencimiento más cercano.
-     *
-     * Ordenar por urgencia (y no por fecha de compra) evita que una factura vencida
-     * quede tapada por compras nuevas que todavía no urgen. Las compras sin
-     * vencimiento (al contado) van al fondo.
-     *
-     * El historial general (findAll / findByProveedor) se ordena por fecha de compra:
-     * ahí la pregunta es "qué compré", no "qué debo pagar".
+     * Las compras que todavía se deben, por urgencia: primero las vencidas, después las que vencen en
+     * 7 días y al final el resto (en cada grupo, la que vence antes primero). Sin vencimiento, al fondo.
+     * Así una factura vencida no queda tapada por compras nuevas. (El historial, en cambio, se
+     * ordena por fecha de compra: ahí la pregunta es "qué compré", no "qué debo".)
      */
     public List<Compra> findComprasCreditoPendientes() throws SQLException {
         java.time.LocalDate hoy = java.time.LocalDate.now();
@@ -93,7 +85,7 @@ public class CompraDAO {
                 .getResultList());
     }
 
-    /** Todas las compras de un proveedor (para el historial), más reciente primero. */
+    /** Las compras a un proveedor, la más nueva primero. */
     public List<Compra> findByProveedor(int proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en findByProveedor compras", em ->
             em.createQuery(
@@ -105,16 +97,9 @@ public class CompraDAO {
                 .getResultList());
     }
 
-    // -----------------------------------------------------------------
-    // findById + delete. findById devuelve la entidad ya desvinculada (detached) del
-    // EntityManager; al recibir o cancelar la compra se la vuelve a vincular con em.merge.
-    // Las colecciones detalles/pagos quedan como proxy LAZY sin inicializar, y el merge
-    // no las toca.
-    // -----------------------------------------------------------------
+    // ─── Buscar por id ───
 
-    /**
-     * @return la compra, o null si no existe ese id.
-     */
+    /** La compra con ese id, o null si no existe. */
     public Compra findById(Integer id) throws SQLException {
         return BaseDeDatos.leer("Error en findById compra", em ->
             em.find(Compra.class, id));

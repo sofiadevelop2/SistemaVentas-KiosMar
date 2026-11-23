@@ -10,30 +10,19 @@ import java.util.List;
 import javax.persistence.EntityManager;
 
 /**
- * DAO (objeto de acceso a datos: la clase que habla con la base) de los productos del
- * kiosco: datos, precios, stock y vencimientos. Es la pieza que usa ProductoService
- * (y, para descontar o devolver stock, también las ventas y compras) para leer y escribir
- * en la tabla de productos.
+ * Lee y escribe la tabla productos: datos, precios, stock y vencimientos.
+ * Ejemplo: buscarActivosParaPOS("coca", 8) → [Coca 1.5L, Coca 500].
  *
- * - Usa JPA (Java Persistence API) con un EntityManager, la sesión de trabajo con la
- *   base. Los errores de JPA se envuelven en SQLException, así quien llama
- *   maneja un solo tipo de error de base de datos.
- * - Las lecturas y las escrituras sueltas abren su propio EntityManager, lo usan y lo
- *   cierran siempre en el finally.
- * - Los cambios de stock que forman parte de una operación mayor
- *   (restarStock, restarStockSiAlcanza, sumarStock) reciben
- *   el EntityManager de quien llama. Así quedan dentro de la misma transacción (grupo
- *   de operaciones que se confirman todas juntas o ninguna) que la venta o la compra:
- *   si algo falla, se hace rollback y el stock vuelve a como estaba.
- * - Las consultas traen categoría y proveedor con LEFT JOIN FETCH: son
- *   relaciones que se muestran en pantalla, y de esta forma están cargadas aunque el
- *   EntityManager ya se haya cerrado. Es LEFT JOIN para no perder productos sin
- *   categoría o sin proveedor.
- * - Los permisos y las validaciones de negocio están en el service, no acá.
+ * - Leer y los cambios sueltos abren su propia conexión.
+ * - Los cambios de stock de una venta o compra (restarStock, restarStockSiAlcanza, sumarStock)
+ *   usan la conexión de quien llama: si algo falla, el stock vuelve a como estaba.
+ * - Las consultas traen la categoría y el proveedor en la misma consulta (LEFT JOIN FETCH),
+ *   para mostrarlos después de cerrar la conexión (LEFT: también los que no tienen).
+ * - Los permisos y las reglas están en ProductoService.
  */
 public class ProductoDAO {
 
-    /** Todos los productos (activos o no), ordenados por nombre. */
+    /** Todos los productos (activos o no), por nombre. */
     public List<Producto> findAll() throws SQLException {
         return BaseDeDatos.leer("Error en findAll productos", em ->
             em.createQuery(
@@ -46,19 +35,11 @@ public class ProductoDAO {
     }
 
     /**
-     * Guarda el producto con el EntityManager (y la transacción ya abierta) de quien llama.
-     * Permite que guardar el producto y registrar su MovimientoStock ocurran en una sola
-     * transacción: si el movimiento falla, el stock no queda cambiado.
-     * No abre ni cierra transacción: eso lo hace quien llama.
-     *
-     * Sin id es un producto nuevo y se inserta (persist). Con id es una edición:
-     * se lee la fila (bloqueada hasta el commit) y se le copian solo los datos de la ficha
-     * (copiarFicha). No se usa em.merge: copiaría sobre la base el objeto de
-     * la pantalla tal como estaba al abrirla.
-     *
-     * @param p producto a crear o actualizar
-     * @param em EntityManager de quien llama, con la transacción abierta
-     * @return el producto ya gestionado (con id asignado si era nuevo)
+     * Guarda el producto dentro de la transacción de quien llama (así va junto con su movimiento de
+     * stock). No abre ni cierra nada.
+     * 1) Nuevo: lo guarda y le pone su id.
+     * 2) Existente: lee la fila (bloqueada) y le copia solo los datos de la ficha. No se usa
+     *    em.merge: copiaría el producto tal como estaba cuando se abrió la pantalla.
      */
     public Producto save(Producto producto, EntityManager em) {
         if (producto.getId() == null) return persistirNuevo(em, producto);
@@ -69,8 +50,8 @@ public class ProductoDAO {
     }
 
     /**
-     * Copia los datos que se editan en la ficha del producto sobre la fila gestionada.
-     * Categoría y proveedor se toman por id (referencia), no como objetos de la pantalla.
+     * Copia los datos de la ficha sobre la fila de la base. La categoría y el proveedor se toman
+     * por id, no como los objetos de la pantalla.
      */
     private static void copiarFicha(Producto desde, Producto hacia, EntityManager em) {
         hacia.setCodigoBarras(desde.getCodigoBarras());
@@ -93,9 +74,7 @@ public class ProductoDAO {
     }
 
     /**
-     * Inserta un producto nuevo. El flush fuerza el INSERT de inmediato, para que
-     * la base asigne el id (clave autogenerada) y quien llama ya lo pueda usar, por ejemplo
-     * para registrar el movimiento de stock inicial.
+     * Guarda un producto nuevo ya mismo (flush), así tiene su id para el movimiento de stock inicial.
      */
     private Producto persistirNuevo(EntityManager em, Producto producto) {
         em.persist(producto);
@@ -104,16 +83,10 @@ public class ProductoDAO {
     }
 
     /**
-     * Borrado físico del producto junto con sus movimientos de stock administrativos (el
-     * "STOCK INICIAL" del alta y los "AJUSTE MANUAL" de una corrección), en una sola
-     * transacción. Solo se llama para un producto sin ventas ni compras (lo verifica
-     * tieneHistorial antes), así que esos son los únicos movimientos que puede tener.
-     * Se borran primero porque movimientos_stock.producto_id tiene clave foránea hacia
-     * productos. Si no existe un producto con ese id, no hace nada.
-     *
-     * @param id id del producto a eliminar
-     * @return cuántos movimientos de stock se borraron con el producto
-     * @throws SQLException si falla el borrado; antes se hace rollback y no se borra nada
+     * Borra el producto y sus movimientos de alta y ajustes ("STOCK INICIAL", "AJUSTE MANUAL"), juntos.
+     * Solo se llama si nunca se vendió ni se compró (tieneHistorial), así que no tiene otros.
+     * Los movimientos van primero porque apuntan al producto. Devuelve cuántos movimientos borró.
+     * Si no existe, no hace nada.
      */
     public int delete(Integer id) throws SQLException {
         int[] movimientosBorrados = {0};
@@ -129,37 +102,16 @@ public class ProductoDAO {
         return movimientosBorrados[0];
     }
 
-    /**
-     * Busca un producto por id. No trae categoría ni proveedor por JOIN FETCH: usa
-     * find, que devuelve la entidad tal como está mapeada.
-     *
-     * @return el producto, o null si no existe ese id.
-     * @throws SQLException si falla la consulta
-     */
+    /** El producto con ese id, o null si no existe. */
     public Producto findById(Integer id) throws SQLException {
         return BaseDeDatos.leer("Error en findById producto", em ->
             em.find(Producto.class, id));
     }
 
     /**
-     * Búsqueda del autocompletado del POS: productos ACTIVOS por nombre o código de
-     * barras, ordenados por nombre y acotados a max filas por la base.
-     *
-     * Filtrar y limitar en la base evita traer la tabla entera y filtrarla en memoria con
-     * cada tecla tipeada.
-     *
-     * Sin LOWER() sobre las columnas: la collation es utf8mb4_spanish_ci, o sea el LIKE
-     * ya ignora mayúsculas, y envolver la columna en una función solo agrega trabajo.
-     *
-     * Rendimiento: el patrón '%texto%' empieza con comodín, así que MySQL igual recorre
-     * la tabla (no puede usar el índice de nombre). Lo que se evita es traer, armar y
-     * ordenar TODAS las filas del lado de Java, en el hilo de Swing (el EDT, el hilo
-     * que dibuja la pantalla; si se lo ocupa, la ventana se "congela"). La base devuelve
-     * como mucho max.
-     *
-     * @param texto texto tipeado; se recortan los espacios de los extremos
-     * @param max cantidad máxima de filas a devolver
-     * @throws SQLException si falla la consulta
+     * La búsqueda de la pantalla de ventas: productos ACTIVOS por nombre o código de barras, por
+     * nombre, hasta "max". Se filtra y se corta en la base, no en memoria con cada tecla (la pantalla
+     * se trabaría). No hace falta LOWER(): la base ya compara sin importar mayúsculas.
      */
     public List<Producto> buscarActivosParaPOS(String texto, int max) throws SQLException {
         return BaseDeDatos.leer("Error en buscarActivosParaPOS productos", em ->
@@ -177,12 +129,7 @@ public class ProductoDAO {
             .getResultList());
     }
 
-    /**
-     * Productos de una categoría (activos o no). Sin orden explícito.
-     *
-     * @param categoriaId id de la categoría
-     * @throws SQLException si falla la consulta
-     */
+    /** Los productos de una categoría (activos o no). */
     public List<Producto> findByCategoria(Integer categoriaId) throws SQLException {
         return BaseDeDatos.leer("Error en findByCategoria", em ->
             em.createQuery(
@@ -195,17 +142,9 @@ public class ProductoDAO {
     }
 
     /**
-     * Productos activos en o por debajo del mínimo, del más escaso al menos.
-     *
-     * Atención con los NULL: stock_actual y stock_minimo admiten NULL,
-     * y en SQL x <= NULL no es falso sino NULL, o sea que un producto con
-     * cualquiera de los dos en NULL desaparece de esta lista sin dejar rastro.
-     * Por eso el resumen de ProductoService.resumenStock() no se calcula
-     * con esta consulta sino recorriendo los productos, donde el NULL se puede
-     * separar y contar aparte en vez de perderse.
-     *
-     * @return productos activos con stock actual menor o igual al mínimo, de menor a mayor stock
-     * @throws SQLException si falla la consulta
+     * Los activos en el mínimo o por debajo, del que menos tiene al que más.
+     * Ojo: si el stock o el mínimo están vacíos (NULL), el producto no aparece (en SQL, comparar con
+     * NULL no da ni sí ni no). Por eso para CONTAR se usa ProductoService.resumenStock().
      */
     public List<Producto> findBajoStockMinimo() throws SQLException {
         return BaseDeDatos.leer("Error en findBajoStockMinimo", em ->
@@ -219,13 +158,7 @@ public class ProductoDAO {
             ).getResultList());
     }
 
-    /**
-     * Productos activos con control de vencimiento cuya fecha de vencimiento cae entre hoy
-     * y dentro de 30 días (ambos extremos incluidos). Los ya vencidos (fecha anterior a
-     * hoy) no entran en esta lista.
-     *
-     * @throws SQLException si falla la consulta
-     */
+    /** Los activos que vencen entre hoy y dentro de 30 días. Los ya vencidos no entran. */
     public List<Producto> findPorVencer() throws SQLException {
         return BaseDeDatos.leer("Error en findPorVencer", em -> {
             LocalDate hoy = LocalDate.now();
@@ -245,14 +178,7 @@ public class ProductoDAO {
     }
 
     /**
-     * Indica si ya existe un producto con ese nombre, sin distinguir mayúsculas. El nombre
-     * se compara sin espacios en los extremos. Lo usa el service para impedir dos
-     * productos con el mismo nombre.
-     *
-     * @param nombre nombre a verificar
-     * @param idExcluir id que NO cuenta como duplicado. Se pasa al EDITAR, para que el producto no choque consigo mismo; null al crear.
-     * @return true si hay al menos otro producto con ese nombre
-     * @throws SQLException si falla la consulta
+     * ¿Ya hay otro con ese nombre (sin importar mayúsculas)? idExcluir = el que se edita; null al crear.
      */
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeNombre", em -> {
@@ -266,14 +192,7 @@ public class ProductoDAO {
     }
 
     /**
-     * Indica si ya existe un producto con ese código de barras (comparación exacta, sin
-     * espacios en los extremos). Lo usa el service para que cada código identifique a un
-     * solo producto, ya que el lector del POS busca por ese código.
-     *
-     * @param barcode código de barras a verificar
-     * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
-     * @return true si hay al menos otro producto con ese código
-     * @throws SQLException si falla la consulta
+     * ¿Ya hay otro con ese código de barras? (el lector de ventas tiene que encontrar uno solo).
      */
     public boolean existeBarcode(String barcode, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeBarcode", em -> {
@@ -287,25 +206,14 @@ public class ProductoDAO {
     }
 
     /**
-     * Si el producto está vinculado a una transacción real: una línea de venta o de compra (las
-     * devoluciones salen de una venta, así que también cuentan). Un producto vinculado no se
-     * elimina, solo se desactiva, para no dejar tickets ni compras sin su producto.
-     *
-     * Los movimientos de stock administrativos ("STOCK INICIAL", "AJUSTE MANUAL") no vinculan:
-     * así un producto cargado por error se puede eliminar aunque se haya creado con stock.
-     * delete los borra con el producto y el service deja en la auditoría cuántos eran.
-     * No se distingue por movimientos_stock.referencia_tipo porque esa columna puede
-     * estar en NULL en filas que sí son ventas; las líneas de venta y compra no fallan.
-     *
-     * @param productoId id del producto
-     * @return true si aparece en alguna venta o compra
-     * @throws SQLException si falla la consulta
+     * ¿Se vendió o se compró alguna vez? (aparece en un renglón de venta o de compra).
+     * Si sí, no se borra: se da de baja, para no dejar tickets ni compras sin su producto.
+     * Los movimientos de alta y ajuste no cuentan: así un producto cargado por error se puede borrar.
      */
     public boolean tieneHistorial(Integer productoId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneHistorial", em -> {
-            // Se revisa cada entidad de líneas y se corta apenas se encuentra una. Los nombres
-            // de entidad son fijos (no vienen del usuario), así que concatenarlos es seguro;
-            // el id sí va como parámetro.
+            // Se mira cada tabla y se corta en cuanto aparece. Los nombres son fijos (no los escribe el
+            // usuario); el id va como parámetro.
             for (String entidad : new String[]{"VentaDetalle", "CompraDetalle"}) {
                 long lineas = em.createQuery(
                     "SELECT COUNT(d) FROM " + entidad + " d WHERE d.producto.id = :id", Long.class)
@@ -318,13 +226,7 @@ public class ProductoDAO {
     }
 
     /**
-     * Activa o desactiva el producto (baja lógica: la fila se conserva y solo cambia el
-     * indicador activo). Un producto inactivo deja de aparecer en la búsqueda del
-     * POS pero mantiene su historial. Si no existe el id, no hace nada.
-     *
-     * @param productoId id del producto
-     * @param activar true para activarlo, false para darlo de baja
-     * @throws SQLException si falla el guardado; antes se hace rollback
+     * Activa o da de baja el producto, sin borrarlo. Dado de baja no aparece en ventas. Si no existe, no hace nada.
      */
     public void cambiarEstado(Integer productoId, boolean activar) throws SQLException {
         BaseDeDatos.enTransaccion("Error en cambiarEstado", em -> {
@@ -334,21 +236,10 @@ public class ProductoDAO {
     }
 
     /**
-     * Resta stock dentro de la transacción del caller (bulk update JPQL).
-     *
-     * Sin guarda de stock mínimo a propósito: la usa el camino de administrador,
-     * que puede vender en negativo adrede (ver VentaService.esAdmin). Para el
-     * camino normal, que no puede vender en negativo, existe
+     * Resta stock, dentro de la transacción de quien llama, SIN revisar si alcanza.
+     * Lo usa el administrador, que puede vender sin stock (queda negativo). Para los demás está
      * restarStockSiAlcanza.
-     *
-     * La resta se hace en la base (stock_actual - cantidad) y no leyendo el
-     * valor y guardándolo, para no pisar el cambio de otra venta que ocurra al mismo
-     * tiempo. Al ser un UPDATE masivo no actualiza los objetos ya cargados en el
-     * EntityManager; para ver el valor nuevo se usa getStockActual.
-     *
-     * @param productoId id del producto
-     * @param cantidad unidades a restar
-     * @param em EntityManager de quien llama, con la transacción abierta
+     * La resta la hace la base (stock - cantidad), así no se pisa otra venta que pasa a la vez.
      */
     public void restarStock(Integer productoId, int cantidad, EntityManager em) {
         em.createQuery(
@@ -359,18 +250,9 @@ public class ProductoDAO {
     }
 
     /**
-     * Resta stock SOLO si alcanza. La resta y el chequeo son una única operación
-     * atómica en la base: dos ventas simultáneas del mismo producto no pueden
-     * pasar ambas el chequeo, porque la base serializa el UPDATE fila por fila y
-     * la segunda ve el stock que dejó la primera.
-     *
-     * Devuelve las filas afectadas: 0 si no alcanzaba (quien llama debe
-     * abortar la venta), 1 si se aplicó.
-     *
-     * @param productoId id del producto
-     * @param cantidad unidades a restar
-     * @param em EntityManager de quien llama, con la transacción abierta
-     * @return 1 si se descontó; 0 si el stock era menor a la cantidad (no se modificó nada)
+     * Resta stock SOLO si alcanza. Devuelve 1 si restó, 0 si no alcanzaba (entonces la venta se corta).
+     * Ejemplo: hay 2 y se piden 3 → 0, no cambia nada.
+     * Revisar y restar es una sola operación en la base: dos ventas a la vez no pueden pasar las dos.
      */
     public int restarStockSiAlcanza(Integer productoId, int cantidad, EntityManager em) {
         return em.createQuery(
@@ -382,14 +264,8 @@ public class ProductoDAO {
     }
 
     /**
-     * Suma stock dentro de la transacción de quien llama (espejo de restarStock). Sirve,
-     * por ejemplo, para devolver unidades al stock cuando VentaService anula una
-     * venta o registra la devolución de un ítem. Es un UPDATE masivo: no actualiza objetos ya cargados en el
-     * EntityManager.
-     *
-     * @param productoId id del producto
-     * @param cantidad unidades a sumar
-     * @param em EntityManager de quien llama, con la transacción abierta
+     * Suma stock, dentro de la transacción de quien llama. Lo contrario de restarStock.
+     * Ejemplo: al anular una venta de 2 helados, vuelven 2.
      */
     public void sumarStock(Integer productoId, int cantidad, EntityManager em) {
         em.createQuery(
@@ -400,14 +276,8 @@ public class ProductoDAO {
     }
 
     /**
-     * Lee el stock actual DENTRO de la transacción de quien llama, para
-     * confirmar, después de un restarStock() sin guarda, si quedó negativo.
-     * Como lo lee con una consulta (no desde objetos ya cargados), ve el valor que dejó
-     * el UPDATE masivo.
-     *
-     * @param productoId id del producto
-     * @param em EntityManager de quien llama
-     * @return el stock actual; 0 si la columna está en NULL
+     * El stock de ahora, leído dentro de la transacción (para ver si quedó negativo después de
+     * restarStock). Vacío → 0.
      */
     public int getStockActual(Integer productoId, EntityManager em) {
         Integer stock = em.createQuery(
@@ -418,23 +288,15 @@ public class ProductoDAO {
     }
 
     /**
-     * Productos activos que caen bajo un filtro de categoría y/o proveedor.
-     * Un id en null significa "no filtrar por eso".
-     *
-     * Es el MISMO conjunto que toca el ajuste masivo de precios: la vista previa
-     * y la actualización usan este método (y no cada una su propia consulta)
-     * para que la previa muestre exactamente los productos que se van a modificar.
-     *
-     * @param categoriaId id de la categoría, o null para no filtrar por categoría
-     * @param proveedorId id del proveedor, o null para no filtrar por proveedor
-     * @return productos activos que cumplen los filtros, ordenados por nombre
-     * @throws SQLException si falla la consulta
+     * Los activos de una categoría y/o un proveedor, por nombre (null = no filtrar por eso).
+     * Son los productos del ajuste de precios: la vista previa y el ajuste usan esta misma consulta,
+     * así la vista previa muestra exactamente los que se van a cambiar.
      */
     public List<Producto> findActivosPorCategoriaYProveedor(Integer categoriaId,
                                                             Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en findActivosPorCategoriaYProveedor", em -> {
-            // La consulta se arma por partes: cada filtro informado agrega una condición
-            // con parámetro (nunca se pega el valor dentro del texto de la consulta).
+            // La consulta se arma por partes: cada filtro agrega su condición con parámetro (nunca se pega
+            // el valor en el texto).
             StringBuilder jpql = new StringBuilder(
                 "SELECT p FROM Producto p " +
                 "LEFT JOIN FETCH p.categoria LEFT JOIN FETCH p.proveedor " +
@@ -451,23 +313,12 @@ public class ProductoDAO {
     }
 
     /**
-     * Escribe los precios ya calculados, en UNA transacción.
-     *
-     * Los precios se calculan en Java y acá solo se escriben, en lugar de multiplicar
-     * en la base con un UPDATE masivo, por dos razones:
-     *
-     * 1. La vista previa tiene que mostrar EXACTAMENTE lo que va a quedar. Si
-     * multiplicara la base, el redondeo lo haría MySQL al guardar en
-     * decimal(12,2) y la previa podría diferir en centavos de lo aplicado.
-     * 2. Para poder deshacer hay que saber qué precio había antes, y eso exige leer
-     * los productos igual; ya que se leen, se calculan en Java.
-     *
-     * Corre en la transacción de quien llama (no hace commit), para que los precios y la
-     * auditoría con los precios anteriores se guarden juntos: todo o nada. Se usa
-     * BigDecimal (decimal exacto) para los importes.
-     *
-     * @param nuevosPrecios id de producto → precio nuevo, ya redondeado
-     * @param em la transacción abierta del ajuste
+     * Escribe los precios nuevos, ya calculados, dentro de la transacción del ajuste.
+     * Ejemplo: {12 → 1650, 13 → 990}.
+     * ¿Por qué se calculan en Java y no con una multiplicación en la base?
+     * 1) Para que la vista previa muestre exactamente lo que va a quedar (sin diferencias de centavos).
+     * 2) Para poder deshacerlo hay que leer los precios viejos igual.
+     * No confirma: los precios y Logs (con los precios viejos) se guardan juntos.
      */
     public void aplicarPrecios(java.util.Map<Integer, java.math.BigDecimal> nuevosPrecios, EntityManager em) {
         for (java.util.Map.Entry<Integer, java.math.BigDecimal> e : nuevosPrecios.entrySet()) {

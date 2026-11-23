@@ -12,41 +12,20 @@ import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 
 /**
- * DAO (objeto de acceso a datos: la clase que habla con la base) de los usuarios del
- * sistema: las cuentas de acceso, cada una con su rol (que define los permisos), su
- * contraseña y su bloqueo por intentos fallidos de ingreso.
+ * Lee y escribe la tabla usuarios: cada cuenta con su rol, su contraseña (la huella BCrypt,
+ * nunca el texto) y su bloqueo por intentos fallidos.
+ * Ejemplo: findByUsername("rocio") → rocio con su rol VENDEDOR.
+ * Las reglas y los permisos están en UsuarioService.
  *
- * Lo usa UsuarioService (que aplica los permisos y las reglas de negocio) y
- * las utilidades de arranque SetupAdminInicial y ResetPasswordEmergencia.
- * Usa JPA/Hibernate con un EntityManager (la sesión de trabajo con la base): cada método
- * abre el suyo y lo cierra siempre en el finally. Los errores de JPA
- * (PersistenceException, que es una excepción no chequeada, o sea que el
- * compilador no obliga a atraparla) se envuelven en SQLException para que la
- * pantalla maneje un único tipo de error.
- *
- * La contraseña nunca se guarda en texto plano: este DAO recibe y guarda el hash
- * (resultado de BCrypt, un algoritmo que convierte la contraseña en un texto del que no
- * se puede recuperar el original). La comparación con lo que escribe el usuario la hace
- * el service.
- *
- * Reglas:
- * - save() en modo UPDATE NO modifica 'password' ni 'debe_cambiar_password'
- *   (esos campos se cambian solo por updatePassword()).
- * - findById/findByUsername devuelven null si no hay resultado.
- * - tieneHistorial() consulta ventas/auditoria/caja_turnos (no mapeadas como
- *   entidades) mediante SQL nativo.
- * - Las escrituras van en su propia transacción: si falla algo se hace rollback (se
- *   deshace todo lo hecho hasta ese punto).
+ * Cosas a saber:
+ * - save() al editar NO cambia la contraseña ni la marca "debe cambiarla": eso solo lo hace
+ *   updatePassword(). Así editar el nombre o el rol nunca pisa la contraseña.
+ * - findById y findByUsername devuelven null si no hay.
+ * - tieneHistorial() mira en las tablas donde quedó guardado quién hizo cada cosa.
  */
 public class UsuarioDAO {
 
-    /**
-     * Todos los usuarios (activos o no), ordenados por nombre. El rol se trae con
-     * LEFT JOIN FETCH, en la misma consulta, para poder mostrarlo con el EntityManager ya
-     * cerrado.
-     *
-     * @throws SQLException si falla la consulta
-     */
+    /** Todos los usuarios (activos o no), por nombre, con su rol (en la misma consulta). */
     public List<Usuario> findAll() throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.findAll", em ->
             em.createQuery(
@@ -56,13 +35,8 @@ public class UsuarioDAO {
     }
 
     /**
-     * Búsqueda flexible: devuelve los usuarios donde el filtro aparece en cualquier parte
-     * del username, del nombre o del email (LIKE %filtro%), ordenados por nombre.
-     * La collation (regla de comparación de textos de la columna) utf8mb4_spanish_ci ya
-     * hace el LIKE sin distinguir mayúsculas.
-     *
-     * @param filtro texto a buscar; viaja como parámetro de la consulta, no pegado al SQL
-     * @throws SQLException si falla la consulta
+     * Los que tienen el texto en el usuario, el nombre o el email, por nombre. Ejemplo: "ro" → [rocio].
+     * La base ya compara sin importar mayúsculas.
      */
     public List<Usuario> findByFiltro(String filtro) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.findByFiltro", em ->
@@ -74,29 +48,16 @@ public class UsuarioDAO {
             ).setParameter("p", "%" + filtro + "%").getResultList());
     }
 
-    /**
-     * Busca un usuario por id.
-     *
-     * @return el usuario, o null si no existe ese id.
-     * @throws SQLException si falla la consulta
-     */
+    /** El usuario con ese id (con su rol), o null si no existe. */
     public Usuario findById(Integer id) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.findById", em -> {
-            // rol es EAGER (se carga junto con el usuario), así que queda disponible
-            // aunque el EntityManager se cierre.
+            // El rol viene junto con el usuario (EAGER), así sirve después de cerrar la conexión.
             return em.find(Usuario.class, id);
         });
     }
 
     /**
-     * Indica si ya existe un usuario con ese nombre de usuario (username), sin distinguir
-     * mayúsculas. El username es el que se escribe para ingresar, así que no puede
-     * repetirse.
-     *
-     * @param username nombre de usuario a verificar
-     * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
-     * @return true si hay al menos otro usuario con ese username
-     * @throws SQLException si falla la consulta
+     * ¿Ya hay otro con ese nombre de usuario (sin importar mayúsculas)? idExcluir = el que se edita.
      */
     public boolean existeUsername(String username, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.existeUsername", em -> {
@@ -108,14 +69,7 @@ public class UsuarioDAO {
         });
     }
 
-    /**
-     * Indica si ya existe un usuario con ese email, sin distinguir mayúsculas.
-     *
-     * @param email email a verificar
-     * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
-     * @return true si hay al menos otro usuario con ese email
-     * @throws SQLException si falla la consulta
-     */
+    /** ¿Ya hay otro con ese email (sin importar mayúsculas)? idExcluir = el que se edita. */
     public boolean existeEmail(String email, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.existeEmail", em -> {
             String jpql = "SELECT COUNT(u) FROM Usuario u WHERE LOWER(u.email) = LOWER(:email)";
@@ -127,29 +81,19 @@ public class UsuarioDAO {
     }
 
     /**
-     * Inserta (id == null) o actualiza (id != null) un usuario.
-     * En UPDATE NO se toca el password ni debe_cambiar_password
-     * (esos se cambian con updatePassword()).
-     *
-     * Se separa así a propósito: editar los datos de una persona (nombre, rol, etc.) no
-     * debe poder pisar su contraseña por accidente con un valor viejo que traiga el objeto.
-     * Los únicos campos que se actualizan son username, nombre, apellido, email, activo y
-     * rol. Si el usuario no existe, el UPDATE no hace nada.
-     *
-     * @param u usuario a guardar; en INSERT debe traer ya el hash de la contraseña
-     * @throws SQLException si falla el guardado; antes se hace rollback
+     * Crea (sin id) o actualiza (con id) un usuario.
+     * 1) Nuevo: guarda todo, con la huella de la contraseña.
+     * 2) Existente: cambia solo usuario, nombre, apellido, email, rol y activo. La contraseña y la
+     *    marca "debe cambiarla" no se tocan (para eso está updatePassword).
      */
     public void save(Usuario usuario) throws SQLException {
         BaseDeDatos.enTransaccion("Error en UsuarioDAO.save", em -> {
             if (usuario.getId() == null) {
-                // INSERT: persiste todos los campos (incluido password y
-                // debe_cambiar_password) y obtiene el id generado.
+                // 1) Nuevo: todo.
                 em.persist(usuario);
                 em.flush(); // fuerza el INSERT para poblar el id auto-generado
             } else {
-                // UPDATE: solo username, nombre, apellido, email, rol y activo.
-                // Se busca la fila existente (entidad "gestionada") y se le copian los
-                // campos permitidos; al confirmar, JPA detecta el cambio y hace el UPDATE.
+                // 2) Existente: solo esos campos, sobre la fila de la base (JPA la guarda sola al confirmar).
                 Usuario managed = em.find(Usuario.class, usuario.getId());
                 if (managed != null) {
                     managed.setUsername(usuario.getUsername());
@@ -167,32 +111,18 @@ public class UsuarioDAO {
     }
 
     /**
-     * Cambia el hash de la contraseña y deja debe_cambiar_password en false (el usuario ya
-     * eligió la suya). Atajo de updatePassword(Integer, String, boolean).
-     *
-     * @param id id del usuario
-     * @param passwordHash hash BCrypt de la nueva contraseña (nunca el texto plano)
-     * @throws SQLException si falla el guardado
+     * Cambia la huella de la contraseña y saca la marca "debe cambiarla" (la persona ya eligió la suya).
      */
     public void updatePassword(Integer id, String passwordHash) throws SQLException {
         updatePassword(id, passwordHash, false);
     }
 
     /**
-     * Cambia el hash y fija debe_cambiar_password.
-     *
-     * Es la ÚNICA vía para escribir esos dos campos: save() en modo UPDATE los deja
-     * intactos a propósito (ver arriba), así que setearlos sobre la entidad y llamar a
-     * save() no tiene ningún efecto.
-     *
-     * @param id id del usuario
-     * @param passwordHash hash BCrypt de la nueva contraseña (nunca el texto plano)
-     * @param debeCambiar true para un reseteo administrativo (obliga al usuario a
-     * elegir una nueva en el próximo login), false cuando el propio
-     * usuario ya eligió la suya.
-     * @throws SQLException si no existe un usuario con ese id (se lanza internamente un
-     * IllegalArgumentException que se envuelve) o si falla el
-     * guardado; en ambos casos antes se hace rollback
+     * Cambia la huella de la contraseña y pone la marca "debe cambiarla".
+     * debeCambiar = true cuando el administrador la resetea (la persona elige una nueva al entrar);
+     * false cuando la persona eligió la suya.
+     * Es la ÚNICA forma de cambiar esos dos campos (save no los toca).
+     * Si el usuario no existe, error.
      */
     public void updatePassword(Integer id, String passwordHash, boolean debeCambiar) throws SQLException {
         BaseDeDatos.enTransaccion("Error en UsuarioDAO.updatePassword", em -> {
@@ -206,12 +136,8 @@ public class UsuarioDAO {
     }
 
     /**
-     * Elimina físicamente al usuario (borrado real de la fila). Solo corresponde si no tiene
-     * historial (ver tieneHistorial): este método no lo verifica, y con historial
-     * lo normal es dar de baja con cambiarEstado. Si no existe el id, no hace nada.
-     *
-     * @param id id del usuario
-     * @throws SQLException si falla el borrado; antes se hace rollback
+     * Borra al usuario. Que no tenga historia lo revisa el service (con historia, se da de baja).
+     * Si no existe, no hace nada.
      */
     public void delete(Integer id) throws SQLException {
         BaseDeDatos.enTransaccion("Error en UsuarioDAO.delete", em -> {
@@ -221,23 +147,11 @@ public class UsuarioDAO {
     }
 
     /**
-     * Registra un intento de login fallido: suma 1 a intentos_fallidos y, si con
-     * este intento se alcanza maxIntentos, fija bloqueado_hasta a
-     * ahora + minutosBloqueo (y reinicia el contador a 0 para el próximo ciclo).
-     * Devuelve el bloqueadoHasta resultante (null si todavía no se bloqueó).
-     *
-     * Es una defensa contra adivinar contraseñas por prueba y error: tras varios
-     * intentos fallidos seguidos la cuenta queda bloqueada un tiempo. Los límites (cuántos
-     * intentos y cuántos minutos) los decide UsuarioService y llegan por parámetro;
-     * este método solo aplica la cuenta y guarda el resultado en el usuario. Si no existe el
-     * id, no hace nada y devuelve null.
-     *
-     * @param usuarioId id del usuario que falló
-     * @param maxIntentos cantidad de fallos que dispara el bloqueo
-     * @param minutosBloqueo duración del bloqueo, en minutos desde ahora
-     * @return fecha y hora hasta la que queda bloqueado, o null si todavía no llegó
-     * al máximo
-     * @throws SQLException si falla el guardado; antes se hace rollback
+     * Suma un intento fallido de contraseña. Si llegó al máximo, bloquea la cuenta hasta
+     * "ahora + minutosBloqueo" y vuelve el contador a 0.
+     * Ejemplo: registrarIntentoFallido(3, 5, 15) en el 5.º intento → bloqueada hasta las 18:45.
+     * Devuelve hasta cuándo quedó bloqueada, o null si todavía no llegó al máximo.
+     * Los números (5 intentos, 15 minutos) los decide UsuarioService.
      */
     public java.time.LocalDateTime registrarIntentoFallido(Integer usuarioId, int maxIntentos, int minutosBloqueo) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -266,12 +180,8 @@ public class UsuarioDAO {
     }
 
     /**
-     * Se llama tras un login exitoso (o cuando venció el bloqueo): pone en cero el contador
-     * de intentos fallidos y quita cualquier fecha de bloqueo, para que los fallos viejos no
-     * se acumulen con los futuros. Si no existe el id, no hace nada.
-     *
-     * @param usuarioId id del usuario
-     * @throws SQLException si falla el guardado; antes se hace rollback
+     * Pone los intentos en 0 y saca el bloqueo (después de entrar bien, o cuando venció el bloqueo).
+     * Así los errores viejos no se suman a los nuevos.
      */
     public void limpiarIntentosFallidos(Integer usuarioId) throws SQLException {
         BaseDeDatos.enTransaccion("Error en UsuarioDAO.limpiarIntentosFallidos", em -> {
@@ -283,14 +193,7 @@ public class UsuarioDAO {
         });
     }
 
-    /**
-     * Activa o desactiva al usuario (baja lógica: no puede ingresar, pero se conserva su
-     * historial de ventas y auditoría). Si no existe el id, no hace nada.
-     *
-     * @param id id del usuario
-     * @param activo true para habilitarlo, false para darlo de baja
-     * @throws SQLException si falla el guardado; antes se hace rollback
-     */
+    /** Activa o da de baja al usuario, sin borrarlo. Si no existe, no hace nada. */
     public void cambiarEstado(Integer id, boolean activo) throws SQLException {
         BaseDeDatos.enTransaccion("Error en UsuarioDAO.cambiarEstado", em -> {
             Usuario managed = em.find(Usuario.class, id);
@@ -299,10 +202,7 @@ public class UsuarioDAO {
     }
 
     /**
-     * Todos los roles (por ejemplo administrador o cajero); alimenta el combo de roles del
-     * diálogo de usuarios. Sin orden explícito.
-     *
-     * @throws SQLException si falla la consulta
+     * Todos los roles (para la lista de la pantalla de usuarios). Ejemplo: [ADMINISTRADOR, VENDEDOR].
      */
     public List<Rol> findAllRoles() throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.findAllRoles", em ->
@@ -310,16 +210,8 @@ public class UsuarioDAO {
     }
 
     /**
-     * Busca usuario por username (sin distinguir mayúsculas). Se usa para autenticar:
-     * la verificación del hash BCrypt se hace en UsuarioService.
-     *
-     * Trae el rol con LEFT JOIN FETCH porque el service lo necesita después para los
-     * permisos. Se usa getResultList().stream().findFirst() en lugar de
-     * getSingleResult, que lanzaría excepción cuando no hay coincidencia.
-     *
-     * @param username nombre de usuario escrito en el login
-     * @return el usuario (activo o no: ese chequeo es del service), o null si no existe
-     * @throws SQLException si falla la consulta
+     * El usuario con ese nombre (sin importar mayúsculas), con su rol, o null si no existe.
+     * Lo usa el login; si está activo y la contraseña lo revisa UsuarioService.
      */
     public Usuario findByUsername(String username) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.findByUsername", em ->
@@ -332,8 +224,8 @@ public class UsuarioDAO {
     }
 
     /**
-     * Entidades y atributos que guardan quién hizo cada operación (todos son clave foránea a
-     * usuarios). Si el usuario aparece en alguno, borrarlo rompería esa referencia.
+     * Dónde queda guardado quién hizo cada cosa (ventas, compras, caja, stock, fiado, Logs).
+     * Si el usuario aparece en alguna, no se puede borrar.
      */
     private static final String[][] REFERENCIAS_A_USUARIO = {
         {"Venta", "usuario"},
@@ -350,17 +242,8 @@ public class UsuarioDAO {
     };
 
     /**
-     * Verifica si el usuario tiene historial: si aparece en alguna de las tablas de
-     * REFERENCIAS_A_USUARIO.
-     *
-     * Sirve para decidir entre borrar y dar de baja: un usuario con historial no se puede
-     * borrar sin romper la referencia de esas filas (y perder quién hizo cada operación).
-     * Se corta en cuanto encuentra una. Los nombres de entidad y atributo son fijos (no
-     * vienen del usuario); el id va como parámetro.
-     *
-     * @param usuarioId id del usuario
-     * @return true si aparece en alguna operación registrada
-     * @throws SQLException si falla la consulta
+     * ¿El usuario hizo algo? Mira en cada lugar de REFERENCIAS_A_USUARIO y corta en cuanto encuentra uno.
+     * Si hizo algo no se borra (se perdería quién hizo cada operación): se da de baja.
      */
     public boolean tieneHistorial(Integer usuarioId) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.tieneHistorial", em -> {

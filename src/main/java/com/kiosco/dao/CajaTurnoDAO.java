@@ -10,19 +10,16 @@ import java.util.List;
 
 
 /**
- * DAO de los turnos de caja (período entre apertura y cierre de la caja, a cargo de un usuario).
- *
- * Los turnos cerrados quedan como historial de cajas anteriores.
- * Solo lecturas: el alta y cierre del turno los maneja CajaService con su propio
- * EntityManager (la sesión JPA con la base, y su transacción). El usuario del turno se trae
- * con JOIN FETCH para poder usarlo después de cerrar el EntityManager.
+ * Lee los turnos de caja (desde que se abre hasta que se cierra).
+ * Ejemplo: findTurnoActivo() → el turno que abrió rocio hoy a las 8:00, o null si está cerrada.
+ * Solo lee: abrir y cerrar lo hace CajaService. El usuario del turno se trae en la misma consulta,
+ * para poder mostrarlo después de cerrar la conexión.
  */
 public class CajaTurnoDAO {
 
     /**
-     * Turno abierto más reciente (o null si no hay caja abierta). Se usa para saber si se puede
-     * vender: sin turno abierto no hay caja donde registrar el cobro. Se ordena por apertura
-     * descendente y se toma uno solo, así que ante datos inconsistentes devuelve el más nuevo.
+     * El turno abierto (o null si la caja está cerrada). Sin turno abierto no se puede vender.
+     * Si por un error hubiera dos, devuelve el más nuevo.
      */
     public CajaTurno findTurnoActivo() throws SQLException {
         return BaseDeDatos.leer("Error en findTurnoActivo", em -> {
@@ -39,15 +36,13 @@ public class CajaTurnoDAO {
         });
     }
 
-    /**
-     * @return el turno, o null si no existe ese id.
-     */
+    /** El turno con ese id, o null si no existe. */
     public CajaTurno findById(Integer id) throws SQLException {
         return BaseDeDatos.leer("Error en findById turno", em ->
             em.find(CajaTurno.class, id));
     }
 
-    /** Todos los turnos con su usuario, del más reciente al más antiguo. */
+    /** Todos los turnos con su usuario, del más nuevo al más viejo. */
     public List<CajaTurno> findAll() throws SQLException {
         return BaseDeDatos.leer("Error en findAll turnos", em ->
             em.createQuery(
@@ -57,7 +52,7 @@ public class CajaTurnoDAO {
                 CajaTurno.class).getResultList());
     }
 
-    /** La apertura más antigua registrada, o null si no hay ningún turno. */
+    /** Cuándo se abrió el primer turno, o null si no hay ninguno. */
     public LocalDateTime findFechaAperturaMasAntigua() throws SQLException {
         return BaseDeDatos.leer("Error en findFechaAperturaMasAntigua", em ->
             em.createQuery(
@@ -66,15 +61,9 @@ public class CajaTurnoDAO {
     }
 
     /**
-     * Turnos abiertos dentro de un rango de fechas, del más nuevo al más viejo.
-     *
-     * Filtra por fechaApertura, no por cierre: un turno se busca por el
-     * día en que se trabajó. Un turno abierto el 31 a las 23:00 y cerrado el 1 a
-     * las 02:00 aparece buscando el 31, que es donde el operador lo va a buscar.
-     *
-     * El hasta llega como fin del día (23:59:59.999) desde el Service: si
-     * se pasara la medianoche, un turno abierto a las 09:00 de ese mismo día
-     * quedaría afuera de su propia fecha.
+     * Los turnos abiertos entre dos fechas, del más nuevo al más viejo.
+     * Cuenta el día en que se abrió: uno abierto el 31 a las 23:00 y cerrado el 1 a las 2:00 aparece
+     * buscando el 31. "hasta" llega como fin del día (23:59:59) para que entre todo ese día.
      */
     public List<CajaTurno> findByFechaApertura(LocalDateTime desde, LocalDateTime hasta) throws SQLException {
         return BaseDeDatos.leer("Error en findByFechaApertura", em ->

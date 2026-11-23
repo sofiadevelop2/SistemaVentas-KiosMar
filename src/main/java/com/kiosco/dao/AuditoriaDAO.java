@@ -12,30 +12,17 @@ import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 
 /**
- * DAO (Data Access Object: clase que concentra el acceso a la base de una tabla) de la
- * bitácora de auditoría: el registro de quién hizo qué y cuándo sobre los datos sensibles
- * del sistema (ventas, caja, ediciones). Sirve para poder reconstruir y justificar cambios
- * ante el dueño del negocio. Usa JPA (API estándar de Java para mapear tablas a objetos, con
- * Hibernate como implementación) y un EntityManager (la "sesión" con la base) por operación.
- * Declara throws SQLException para que AuditoriaService y la UI manejen
- * un único tipo de error de base.
+ * Lee y escribe Logs (la tabla auditoria): quién hizo qué, sobre qué y cuándo.
+ * Ejemplo: insert(3, "ventas", 124, "ANULAR_VENTA", null, "Motivo: ...", "localhost").
+ * Las reglas (qué se anota y si un error corta la operación) están en AuditoriaService.
  */
 public class AuditoriaDAO {
 
     /**
-     * Registra una fila de auditoría: quién (usuario), sobre qué tabla y registro, qué acción
-     * y los valores antes/después. Corre en su propia transacción.
-     *
-     * Si falla, se deshace (rollback) y se lanza SQLException; el service decide si
-     * ese fallo debe frenar la operación original.
-     *
-     * @param usuarioId id del usuario que realizó la acción (obligatorio)
-     * @param tablaAfectada nombre de la tabla modificada
-     * @param registroId id de la fila afectada; si es null se guarda 0
-     * @param accion tipo de acción (por ejemplo ELIMINAR_CLIENTE o UPDATE_MASIVO)
-     * @param valoresAnteriores estado previo del registro, en texto
-     * @param valoresNuevos estado posterior del registro, en texto
-     * @param ipAddress dirección IP o equipo desde el que se hizo
+     * Guarda una fila en Logs, en su propia transacción.
+     * Qué guarda: quién (usuarioId), sobre qué tabla y fila (registroId; null → 0), qué acción, cómo
+     * estaba antes (valoresAnteriores), el detalle (valoresNuevos) y desde dónde (ipAddress).
+     * Si falla, se deshace y lanza SQLException; el service decide si eso corta la operación.
      */
     public void insert(Integer usuarioId, String tablaAfectada, Integer registroId, String accion,
                        String valoresAnteriores, String valoresNuevos, String ipAddress) throws SQLException {
@@ -44,14 +31,13 @@ public class AuditoriaDAO {
     }
 
     /**
-     * Igual que el anterior, pero dentro de la transacción de quien llama (no hace commit):
-     * la fila de auditoría se guarda o se deshace junto con la operación que describe.
-     * Los parámetros son los mismos.
+     * Lo mismo, pero dentro de la transacción de quien llama (no confirma): la fila de Logs se
+     * guarda o se deshace junto con la operación que cuenta.
      */
     public void insert(EntityManager em, Integer usuarioId, String tablaAfectada, Integer registroId,
                        String accion, String valoresAnteriores, String valoresNuevos, String ipAddress) {
         Auditoria registro = new Auditoria();
-        // getReference setea el FK usuario_id sin cargar el Usuario completo
+        // Del usuario alcanza con el id (no se lee entero).
         registro.setUsuario(em.getReference(Usuario.class, usuarioId));
         registro.setTablaAfectada(tablaAfectada);
         registro.setRegistroId(registroId != null ? registroId : 0); // registro_id es NOT NULL
@@ -59,38 +45,20 @@ public class AuditoriaDAO {
         registro.setValoresAnteriores(valoresAnteriores);
         registro.setValoresNuevos(valoresNuevos);
         registro.setIpAddress(ipAddress);
-        // fecha_accion la estampa la BD (DEFAULT CURRENT_TIMESTAMP)
+        // La fecha la pone la base.
 
         em.persist(registro);
     }
 
     /**
-     * Registros de auditoría de un rango de fechas, opcionalmente acotados por acción y
-     * por usuario, con tope de filas.
-     *
-     * La tabla solo crece (cada venta, movimiento de caja o edición escribe una fila), por eso
-     * siempre se consulta con rango y límite para que la pantalla de logs siga siendo usable.
-     *
-     * accion y usuarioId van al WHERE y no se filtran en memoria a propósito: si se
-     * filtraran después del tope, "buscar por acción" significaría en silencio
-     * "buscar entre las últimas max filas" en vez de "en todo el rango". El
-     * texto libre se filtra en la UI, porque no es indexable de forma simple.
-     *
-     * La condición sobre fecha_accion es una comparación directa sobre la columna, sin
-     * envolverla en ninguna función, para que pueda usar idx_auditoria_fecha. El límite
-     * superior es EXCLUSIVO (mismo patrón que VentaDAO.findByFecha y
-     * MovimientoStockDAO.findByFecha): quien llama pasa el inicio del día siguiente. Así
-     * se evita el 23:59:59.999999999 que MySQL redondea al segundo siguiente.
-     *
-     * Usa LEFT JOIN FETCH del usuario para evitar el problema N+1 (una consulta extra por
-     * fila) al llenar la tabla; es LEFT para no perder las acciones de sistema, sin usuario.
-     *
-     * @param desde inicio del rango (inclusive); obligatorio
-     * @param hasta fin del rango (exclusivo); obligatorio
-     * @param accion null = todas
-     * @param usuarioId null = todos
-     * @param max cantidad máxima de filas a devolver
-     * @throws IllegalArgumentException si falta desde o hasta
+     * Las filas de Logs entre dos momentos, y si se pide de una acción o un usuario, hasta "max".
+     * Ejemplo: findByFecha(1/11 0:00, 24/11 0:00, "ANULAR_VENTA", null, 500).
+     * - "desde" entra; "hasta" NO entra (se pasa el comienzo del día siguiente).
+     * - La acción y el usuario se filtran en la base, antes del máximo: si se filtraran después,
+     *   "buscar anulaciones" buscaría solo entre las últimas 500 filas, no en todo el rango.
+     * - La fecha se compara directo con la columna, así la base usa su índice y es rápido.
+     * - Trae el usuario en la misma consulta (LEFT: también las filas sin usuario).
+     * Sin fechas → error.
      */
     public List<Auditoria> findByFecha(LocalDateTime desde, LocalDateTime hasta,
                                        String accion, Integer usuarioId, int max) throws SQLException {

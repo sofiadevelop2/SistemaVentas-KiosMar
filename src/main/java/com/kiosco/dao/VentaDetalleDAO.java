@@ -5,22 +5,16 @@ import com.kiosco.model.VentaDetalle;
 import javax.persistence.EntityManager;
 
 /**
- * DAO (Data Access Object, objeto de acceso a datos) de las líneas de una venta: cada
- * línea es un producto con su cantidad y su precio. Usa JPA (Java Persistence API).
- *
- * Los detalles se guardan dentro de la transacción de la venta
- * (VentaService.procesarVentaCompleta), justo después de la cabecera. Por eso el
- * método recibe el EntityManager (la sesión con la base) de quien llama en lugar
- * de abrir el suyo: si algo falla más adelante (stock insuficiente, error de caja), la
- * transacción entera se deshace (rollback) y no quedan líneas sueltas sin cabecera.
+ * Guarda los renglones de una venta: cada producto con su cantidad y su precio.
+ * Ejemplo: 2 × Helado palito frutilla a $1.500.
+ * Usa la conexión (EntityManager) de la venta: si algo falla después, se deshace todo y no
+ * quedan renglones sueltos sin su venta.
  */
 public class VentaDetalleDAO {
 
     /**
-     * Marca la línea para guardarla con el EntityManager de quien llama. El INSERT
-     * real lo ejecuta Hibernate al confirmar la transacción de la venta (o antes, si hace
-     * un flush). El detalle ya debe tener asignada su venta, que a esa altura tiene
-     * id porque VentaDAO.insert hizo el flush.
+     * Agrega el renglón a la transacción de la venta. Se guarda de verdad al confirmar la venta.
+     * El renglón ya tiene que tener su venta (con id).
      */
     public void insert(VentaDetalle detalle, EntityManager em) {
         em.persist(detalle);

@@ -13,16 +13,14 @@ import java.util.List;
 import javax.persistence.EntityManager;
 
 /**
- * DAO de los clientes (los que compran, incluidos los que tienen cuenta corriente o "fiado").
- * Usa JPA con un EntityManager (sesión con la base) por operación y declara throws SQLException.
- *
- * tieneDeudaActiva y tieneHistorial usan SQL nativo sobre cuentas_corrientes,
- * ventas y cc_movimientos (no están mapeadas como @Entity). Sirven para bloquear
- * la baja o eliminación de clientes con deuda o con historial.
+ * Lee y escribe la tabla clientes.
+ * Ejemplo: buscarActivosParaPOS("ana", 10) → [Ana Pérez].
+ * tieneDeudaActiva y tieneHistorial usan SQL directo sobre otras tablas; sirven para no dar de
+ * baja ni borrar a un cliente con deuda o con historia.
  */
 public class ClienteDAO {
 
-    /** Todos los clientes (activos o no), ordenados por apellido y nombre. */
+    /** Todos los clientes (activos o no), por apellido y nombre. */
     public List<Cliente> findAll() throws SQLException {
         return BaseDeDatos.leer("Error en findAll clientes", em ->
             em.createQuery(
@@ -31,24 +29,17 @@ public class ClienteDAO {
             ).getResultList());
     }
 
-    /**
-     * @return el cliente, o null si no existe ese id.
-     */
+    /** El cliente con ese id, o null si no existe. */
     public Cliente findById(Integer id) throws SQLException {
         return BaseDeDatos.leer("Error en findById cliente", em ->
             em.find(Cliente.class, id));
     }
 
     /**
-     * Búsqueda del autocompletado del POS: clientes ACTIVOS por nombre, apellido,
-     * nombre completo o documento, ordenados por apellido y acotados a max
-     * filas por la base.
-     *
-     * También compara contra el nombre completo: buscar "juan perez" encuentra a Juan Pérez,
-     * aunque ni el nombre ni el apellido solos contengan esa cadena.
-     *
-     * El CONCAT arma "nombre apellido" para comparar contra el nombre completo. No usa
-     * LOWER(): la collation utf8mb4_spanish_ci ya hace el LIKE sin distinguir mayúsculas.
+     * La búsqueda de la pantalla de ventas: clientes ACTIVOS por nombre, apellido, nombre completo
+     * o DNI, por apellido, hasta "max".
+     * Ejemplo: "juan perez" encuentra a Juan Pérez (se compara también contra "nombre apellido").
+     * No hace falta LOWER(): la base ya compara sin importar mayúsculas.
      */
     public List<Cliente> buscarActivosParaPOS(String texto, int max) throws SQLException {
         return BaseDeDatos.leer("Error en buscarActivosParaPOS clientes", em ->
@@ -67,21 +58,17 @@ public class ClienteDAO {
             .getResultList());
     }
 
-    /** Actualiza un cliente existente (ver save(Cliente, Integer)). */
+    /** Guarda los cambios de un cliente que ya existe (ver el otro save). */
     public void save(Cliente cliente) throws SQLException {
         save(cliente, null);
     }
 
     /**
-     * Crea (si no tiene id) o actualiza el cliente. Corre en su propia transacción; si falla
-     * se deshace (rollback) y se lanza SQLException. Al crear, deja el id generado en
-     * el objeto recibido.
-     *
-     * Todo cliente nace con su cuenta corriente para fiar (activa, sin deuda y sin tope de
-     * crédito; el límite se ajusta después en Cuentas Corrientes). Se crea en la misma
-     * transacción: no puede quedar un cliente sin cuenta ni una cuenta sin cliente.
-     *
-     * @param usuarioId quien registra el cliente (queda en la cuenta); obligatorio al crear
+     * Crea (sin id) o actualiza (con id) el cliente, en su propia transacción.
+     * 1) Nuevo: lo guarda (y le pone su id) y le crea su cuenta para fiar (activa, sin deuda, sin
+     *    tope), todo junto: nunca un cliente sin cuenta ni una cuenta sin cliente.
+     * 2) Existente: le copia solo los datos de la ficha a la fila de la base.
+     * usuarioId = quien lo da de alta (queda en la cuenta).
      */
     public void save(Cliente cliente, Integer usuarioId) throws SQLException {
         BaseDeDatos.enTransaccion("Error al guardar cliente", em -> {
@@ -99,9 +86,8 @@ public class ClienteDAO {
                 cuenta.setActiva(true);
                 em.persist(cuenta);
             } else {
-                // Solo los datos de la ficha. No se usa em.merge(): copiaría también los campos
-                // que la pantalla no edita (como la fecha de alta) tal como estaban al
-                // abrirla, y pisaría cualquier cambio registrado mientras tanto.
+                // 2) Solo los datos de la ficha. No se usa em.merge(): copiaría también lo que la pantalla no
+                //    edita (como la fecha de alta) tal como estaba al abrirla.
                 Cliente enBase = em.find(Cliente.class, cliente.getId());
                 if (enBase == null) throw new IllegalArgumentException("El cliente ya no existe.");
                 enBase.setNombre(cliente.getNombre());
@@ -116,10 +102,8 @@ public class ClienteDAO {
     }
 
     /**
-     * Elimina físicamente al cliente. Devuelve false si no existía.
-     * ClienteService.deleteFisico lo llama solo si el cliente no tiene historial de
-     * ventas ni de cuenta corriente (tieneHistorial); la baja habitual es desactivarlo,
-     * que se bloquea si tiene deuda (tieneDeudaActiva).
+     * Borra al cliente (y su cuenta vacía). Devuelve false si no existía.
+     * El service lo llama solo si no tiene historia (tieneHistorial).
      */
     public boolean delete(Integer id) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -127,8 +111,7 @@ public class ClienteDAO {
             em.getTransaction().begin();
             Cliente cliente = em.find(Cliente.class, id);
             if (cliente != null) {
-                // Su cuenta para fiar se va con él: no tiene movimientos (lo garantiza
-                // tieneHistorial) y si quedara impediría borrar al cliente.
+                // Su cuenta se borra con él: no tiene movimientos y, si quedara, no dejaría borrarlo.
                 em.createQuery("DELETE FROM CuentaCorriente cc WHERE cc.cliente.id = :id")
                     .setParameter("id", id).executeUpdate();
                 em.remove(cliente);
@@ -145,11 +128,7 @@ public class ClienteDAO {
         }
     }
 
-    /**
-     * Duplicado de documento.
-     *
-     * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
-     */
+    /** ¿Ya hay otro cliente con ese DNI? idExcluir = el que se edita; null al crear. */
     public boolean existeDocumento(String documento, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeDocumento", em -> {
             String jpql = idExcluir == null
@@ -162,9 +141,7 @@ public class ClienteDAO {
     }
 
     /**
-     * Indica si ya hay otro cliente con el mismo nombre y apellido (sin distinguir mayúsculas).
-     *
-     * @param idExcluir id que NO cuenta como duplicado, al editar; null al crear.
+     * ¿Ya hay otro con el mismo nombre y apellido (sin importar mayúsculas)? idExcluir = el que se edita.
      */
     public boolean existeNombreCompleto(String nombre, String apellido, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeNombreCompleto", em -> {
@@ -182,9 +159,7 @@ public class ClienteDAO {
         });
     }
 
-    /**
-     * Verifica si el cliente tiene deuda activa en cuenta corriente (saldo > 0).
-     */
+    /** ¿Debe algo en su cuenta (saldo mayor a 0)? */
     public boolean tieneDeudaActiva(Integer clienteId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneDeudaActiva", em -> {
             long cuentas = em.createQuery(
@@ -194,9 +169,7 @@ public class ClienteDAO {
         });
     }
 
-    /**
-     * Verifica si el cliente tiene historial de ventas o movimientos de CC.
-     */
+    /** ¿Tiene ventas o movimientos de fiado? */
     public boolean tieneHistorial(Integer clienteId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneHistorial", em -> {
             long ventas = em.createQuery(

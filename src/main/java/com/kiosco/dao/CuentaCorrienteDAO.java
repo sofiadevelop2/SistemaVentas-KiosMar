@@ -10,35 +10,18 @@ import java.util.List;
 import javax.persistence.EntityManager;
 
 /**
- * DAO (objeto de acceso a datos: la clase que habla con la base) de las cuentas
- * corrientes. La CC es el "fiado": el kiosco le permite a un cliente llevarse mercadería
- * sin pagar en el momento, y la cuenta registra cuánto debe (saldoDeuda) y hasta
- * cuánto se le puede fiar (limiteCredito).
- *
- * - Usa JPA (Java Persistence API) con EntityManager, la sesión de trabajo con la
- *   base.
- * - Hay dos formas de uso. Las modificaciones que forman parte de una transacción
- *   mayor (una venta fiada o un cobro de deuda) reciben el EntityManager de quien
- *   llama, para que todo se confirme junto o se deshaga junto (rollback). Las
- *   lecturas y las escrituras sueltas abren su propio EntityManager y lo cierran al
- *   terminar.
- * - saldoDeuda de la cuenta es el dato de referencia de lo que debe el cliente.
- *   El saldo se cambia solo en CuentaCorrienteService.aplicarMovimiento.
- * - Lo usan CuentaCorrienteService (altas, límites, bajas, cobros) y
- *   VentaService (ventas fiadas). Los permisos se controlan en esos services,
- *   no acá.
+ * Lee y escribe las cuentas corrientes (el fiado): cuánto debe cada cliente y su tope.
+ * Ejemplo: findByClienteId(ana) → cuenta de Ana Pérez, debe $3.000, tope $10.000.
+ * Lo que debe solo lo cambia CuentaCorrienteService.aplicarMovimiento. Los permisos los
+ * revisan los services, no acá.
  */
 public class CuentaCorrienteDAO {
 
-    // ── Variantes que usan el EntityManager/transacción del caller ────────────
+    // ─── Con la conexión de quien llama ───
 
     /**
-     * Cuenta corriente de un cliente, usando el EntityManager y la transacción de quien
-     * llama (no abre ni cierra nada). El JOIN FETCH trae el cliente junto con la cuenta.
-     *
-     * @param clienteId id del cliente (no el de la cuenta)
-     * @param em EntityManager de quien llama
-     * @return la cuenta, o null si el cliente no tiene
+     * La cuenta de un cliente (con el cliente), usando la conexión de quien llama.
+     * Recibe el id del cliente, no el de la cuenta. null si el cliente no tiene cuenta.
      */
     public CuentaCorriente findByClienteId(Integer clienteId, EntityManager em) {
         List<CuentaCorriente> result = em.createQuery(
@@ -50,25 +33,16 @@ public class CuentaCorrienteDAO {
         return result.isEmpty() ? null : result.get(0);
     }
 
-    // ── Lecturas (abren su propio EntityManager) ──────────────────────────────
+    // ─── Lecturas (con su propia conexión) ───
 
-    /**
-     * Cuenta corriente de un cliente. Abre su propio EntityManager y lo cierra al
-     * terminar; reutiliza la variante que recibe el EntityManager.
-     *
-     * @return la cuenta, o null si el cliente no tiene
-     * @throws SQLException si falla la consulta
-     */
+    /** Lo mismo, abriendo su propia conexión. null si el cliente no tiene cuenta. */
     public CuentaCorriente findByClienteId(Integer clienteId) throws SQLException {
         return BaseDeDatos.leer("Error en findByClienteId CC", em ->
             findByClienteId(clienteId, em));
     }
 
     /**
-     * Todas las cuentas (activas o no) con su cliente, ordenadas por apellido del cliente.
-     * Es el listado general de la pantalla de cuentas corrientes.
-     *
-     * @throws SQLException si falla la consulta
+     * Todas las cuentas con su cliente, por apellido (la lista de la pantalla Cuentas Corrientes).
      */
     public List<CuentaCorriente> findAll() throws SQLException {
         return BaseDeDatos.leer("Error en findAll CC", em ->
@@ -77,12 +51,7 @@ public class CuentaCorrienteDAO {
                 CuentaCorriente.class).getResultList());
     }
 
-    /**
-     * Cuentas activas que hoy deben plata (saldo de deuda mayor a cero), con su cliente.
-     * Sirve para los listados de deudores.
-     *
-     * @throws SQLException si falla la consulta
-     */
+    /** Las cuentas activas que deben algo, con su cliente. Ejemplo: [Ana Pérez $3.000, ...]. */
     public List<CuentaCorriente> findConDeuda() throws SQLException {
         return BaseDeDatos.leer("Error en findConDeuda CC", em ->
             em.createQuery(
@@ -91,17 +60,11 @@ public class CuentaCorrienteDAO {
                 CuentaCorriente.class).getResultList());
     }
 
-    // ── Escrituras sueltas (abren su propia transacción) ──────────────────────
+    // ─── Guardar (con su propia transacción) ───
 
     /**
-     * Cambia solo el límite de crédito (hasta cuánto se le puede fiar al cliente), en su
-     * propia transacción. Si no existe una cuenta con ese id no hace nada. La regla de
-     * quién puede cambiarlo está en el service.
-     *
-     * @param ccId id de la cuenta
-     * @param nuevoLimite nuevo tope de crédito
-     * @throws SQLException si falla el guardado; antes se hace rollback (se deshace la
-     * transacción)
+     * Cambia solo el tope de fiado de una cuenta. Ejemplo: actualizarLimite(3, 10000).
+     * Si la cuenta no existe, no hace nada. Quién puede cambiarlo lo revisa el service.
      */
     public void actualizarLimite(Integer ccId, BigDecimal nuevoLimite) throws SQLException {
         BaseDeDatos.enTransaccion("Error en actualizarLimite", em -> {
