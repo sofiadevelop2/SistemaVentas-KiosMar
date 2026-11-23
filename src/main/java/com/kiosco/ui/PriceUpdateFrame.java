@@ -44,36 +44,24 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Diálogo modal (bloquea la ventana de atrás hasta cerrarse) para actualizar de forma masiva los
- * precios de venta. Sirve cuando sube o baja el costo de una línea completa y no conviene editar
- * los productos de a uno.
+ * La ventana para subir o bajar el precio de muchos productos a la vez.
+ * Ejemplo: Categoría Bebidas, Aumentar 10% → vista previa "Coca 500: $1.500 → $1.650 ..." →
+ * Confirmar → se actualizan y queda en Logs (con los precios viejos, para poder deshacerlo).
+ * Antes de cambiar nada muestra la vista previa con cada producto, de cuánto a cuánto: así un
+ * "500%" escrito en vez de "5%" se ve enseguida.
+ * Las cuentas, el permiso PRODUCTOS_PRECIOS y Logs los hace ProductoService.
  *
- * Cómo se usa:
- * - Se elige una categoría, un proveedor o ambos; "Todas"/"Todos" significa sin filtro.
- * - Se escribe el porcentaje (con punto decimal) y se marca si es aumento o disminución.
- * - El botón "Actualizar Precios" solo se habilita cuando el porcentaje es un número válido.
- * - Al confirmar se muestra una vista previa producto por producto (precio actual y precio
- *   nuevo); los cambios se escriben recién después de aceptarla.
- *
- * Colabora con ProductoService, que calcula la vista previa, valida el porcentaje, exige
- * el permiso PRODUCTOS_PRECIOS y guarda los precios dejando un registro de auditoría.
- * CategoriaService y ProveedorService solo alimentan los combos de filtro.
- * Quien abre el diálogo puede consultar isUpdated() para saber si hubo cambios y
- * refrescar su listado.
- *
- * Mapa del archivo, en el orden en que aparece:
- * - PriceUpdateFrame: Arma el diálogo completo y lo deja listo para mostrar.
+ * Mapa del archivo:
+ * - PriceUpdateFrame: Arma la ventana y carga las categorías y los proveedores de los filtros.
  * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Conecta los listeners.
- * - cargarDatos: Llena los combos de filtro con las categorías y los proveedores existentes.
- * - updateButtonStates: Habilita el botón "Actualizar Precios" solo si el porcentaje es un número
- *   interpretable.
- * - aplicarAjuste: Pide confirmación mostrando el resultado exacto, y recién ahí escribe.
- * - confirmarConVistaPrevia: La vista previa: cuántos productos y, uno por uno, de cuánto a
- *   cuánto.
- * - cancelar: Cierra el diálogo sin modificar nada.
- * - isUpdated: true si se actualizaron precios; permite a la pantalla que abrió el diálogo
- *   refrescar su listado.
+ * - conectarEventos: Conecta los botones.
+ * - cargarDatos: Llena las listas de filtro con las categorías y proveedores activos.
+ * - updateButtonStates: "Actualizar Precios" se prende solo si el porcentaje es un número.
+ * - aplicarAjuste: Botón "Actualizar Precios".
+ * - confirmarConVistaPrevia: La vista previa: arriba "AUMENTO del 10%  ·  3 productos  ·
+ *   Bebidas", abajo cada producto con el precio de hoy y el nuevo.
+ * - cancelar: Cierra sin cambiar nada.
+ * - isUpdated: true si se cambiaron precios (así la pantalla que la abrió recarga su lista).
  * DISEÑO (cómo se ve):
  * - construirPantalla: Crea los componentes.
  * - ubicarComponentes: Ubica los componentes: aviso arriba, formulario (grilla) al centro y
@@ -83,9 +71,7 @@ import javax.swing.table.DefaultTableModel;
  */
 public class PriceUpdateFrame extends JDialog {
     
-    // --- Servicios y estado ---
-    // Los servicios son la capa de reglas de negocio: la pantalla no accede a la base de datos
-    // directamente, siempre pasa por ellos.
+    // Los services: la pantalla nunca va directo a la base.
     private final ProductoService productoService;
     private final UsuarioService usuarioService;
     private final CategoriaService categoriaService; // alimenta el combo de categorías
@@ -106,17 +92,11 @@ public class PriceUpdateFrame extends JDialog {
     private JButton btnActualizar;
     private JButton btnCancelar;
     
-    /**
-     * Arma el diálogo completo y lo deja listo para mostrar.
-     *
-     * @param parent ventana dueña del diálogo (sobre ella se centra y se bloquea mientras está abierto)
-     * @param usuario usuario logueado; el service verifica que tenga permiso de actualizar precios
-     */
+    /** Arma la ventana y carga las categorías y los proveedores de los filtros. */
     public PriceUpdateFrame(Window parent, Usuario usuario) {
         super(parent, "Actualización Masiva de Precios", ModalityType.APPLICATION_MODAL);
         this.usuarioActual = usuario;
         
-        // --- Inicialización de servicios ---
         this.productoService = new ProductoService();
         this.usuarioService = new UsuarioService();
         this.categoriaService = new CategoriaService();
@@ -126,7 +106,7 @@ public class PriceUpdateFrame extends JDialog {
         ubicarComponentes();
         conectarEventos(); // conecta los listeners de botones y campos
         
-        // --- Carga de datos (categorías y proveedores para los filtros) ---
+        // Categorías y proveedores para los filtros.
         cargarDatos(); 
         
         setSize(450, 350);
@@ -135,7 +115,9 @@ public class PriceUpdateFrame extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
-    /** Conecta los listeners. Todo cambio en los filtros o el porcentaje re-evalúa si se puede actualizar. */
+    /**
+     * Conecta los botones. Cada cambio en los filtros o el porcentaje revisa si se puede actualizar.
+     */
     private void conectarEventos() {
         btnActualizar.addActionListener(this::aplicarAjuste);
         btnCancelar.addActionListener(this::cancelar);
@@ -153,11 +135,8 @@ public class PriceUpdateFrame extends JDialog {
     }
     
     /**
-     * Llena los combos de filtro con las categorías y los proveedores existentes.
-     *
-     * El primer elemento de cada combo es un objeto "ficticio" con id 0 ("Todas"/"Todos"): no existe
-     * en la base y representa la ausencia de filtro (ver aplicarAjuste). Si falla la
-     * carga de una lista, se informa el error y el combo queda solo con la opción "sin filtro".
+     * Llena las listas de filtro con las categorías y proveedores activos.
+     * La primera opción es "Todas"/"Todos" (id 0, no existe en la base) = sin filtro.
      */
     private void cargarDatos() {
         // Cargar categorías y proveedores
@@ -191,10 +170,8 @@ public class PriceUpdateFrame extends JDialog {
     }
     
     /**
-     * Habilita el botón "Actualizar Precios" solo si el porcentaje es un número interpretable.
-     *
-     * Es una ayuda visual para evitar clics inútiles. El rango permitido (por ejemplo, no bajar de
-     * -99%) lo valida el service al calcular la vista previa.
+     * "Actualizar Precios" se prende solo si el porcentaje es un número. Que no sea menos de -99% lo
+     * revisa el service.
      */
     private void updateButtonStates() {
         // Validar que haya porcentaje escrito
@@ -210,19 +187,13 @@ public class PriceUpdateFrame extends JDialog {
     }
     
     /**
-     * Pide confirmación mostrando el resultado exacto, y recién ahí escribe.
-     * - 1) Lee los filtros y el porcentaje; si se eligió "Disminuir" lo vuelve negativo.
-     * - 2) Convierte la opción "Todas"/"Todos" (id 0) en null, que para el service
-     *   significa "sin filtro".
-     * - 3) Pide al service la vista previa; si no hay productos, avisa y termina.
-     * - 4) Muestra la vista previa y espera la confirmación.
-     * - 5) Si se acepta, el service escribe los precios y se informa cuántos cambiaron.
-     * No revalida el permiso en esta pantalla: la única guarda es la de ProductoService
-     * (permiso PRODUCTOS_PRECIOS), y acá se atrapa SinPermisoException. Tener una
-     * segunda guarda en la UI permitiría criterios que divergen entre sí.
-     *
-     * Errores: porcentaje no numérico y porcentaje fuera de rango se muestran como avisos de
-     * corrección; cualquier falla de base de datos se informa como error de la operación.
+     * Botón "Actualizar Precios".
+     * 1) Lee los filtros y el porcentaje; con "Disminuir" lo pasa a negativo.
+     * 2) "Todas"/"Todos" (id 0) pasan a null = sin filtro.
+     * 3) Pide la vista previa; si no hay productos, avisa y termina.
+     * 4) Muestra la vista previa y espera que confirme.
+     * 5) Si confirma, el service escribe los precios y se avisa cuántos cambiaron.
+     * El permiso lo revisa solo el service (acá se atrapa el "sin permiso").
      */
     private void aplicarAjuste(ActionEvent e) {
         try {
@@ -237,9 +208,7 @@ public class PriceUpdateFrame extends JDialog {
             Integer categoriaId = (categoria != null && categoria.getId() != 0) ? categoria.getId() : null;
             Integer proveedorId = (proveedor != null && proveedor.getId() != 0) ? proveedor.getId() : null;
 
-            // Se calcula ANTES de preguntar: la confirmación tiene que mostrar el resultado, no
-            // describir la operación. Un "5%" tipeado como "500%" se ve al instante en la columna de
-            // precios nuevos; en un mensaje que dice "¿aumentar 500%?" se lee por arriba y se acepta.
+            // 3) y 4) Se calcula ANTES de preguntar: la pregunta muestra el resultado, no la operación.
             List<ProductoService.AjustePrecio> ajustes =
                 productoService.previsualizarAjustePrecios(categoriaId, proveedorId, porcentaje);
 
@@ -250,8 +219,7 @@ public class PriceUpdateFrame extends JDialog {
 
             if (!confirmarConVistaPrevia(ajustes, porcentaje, categoria, proveedor)) return;
 
-            // Escritura real: el service vuelve a validar permiso y porcentaje, aplica los precios y
-            // registra la auditoría con los precios previos. Devuelve la cantidad de productos tocados.
+            // 5) Guardar: el service vuelve a revisar y deja Logs con los precios viejos.
             int afectados = productoService.actualizarPreciosPorPorcentaje(
                 categoriaId, proveedorId, porcentaje, usuarioActual);
 
@@ -264,7 +232,7 @@ public class PriceUpdateFrame extends JDialog {
         } catch (NumberFormatException ex) {
             Avisos.error(this, "Ingrese un porcentaje válido");
         } catch (IllegalArgumentException ex) {
-            // Regla de negocio (porcentaje fuera de rango): es una corrección, no una falla.
+            // Porcentaje fuera de rango: hay que corregirlo (no es una falla).
             Avisos.advertencia(this, ex.getMessage());
         } catch (SQLException ex) {
             UiErrores.operacion(this, "actualizar los precios", ex);
@@ -274,19 +242,9 @@ public class PriceUpdateFrame extends JDialog {
     }
 
     /**
-     * La vista previa: cuántos productos y, uno por uno, de cuánto a cuánto.
-     *
-     * Una acción que toca muchos registros a la vez tiene que dejar ver el resultado antes de
-     * escribirlo (mismo criterio que la anulación de compra, que muestra número, proveedor y
-     * factura antes de confirmar).
-     *
-     * El cuadro muestra un encabezado (tipo de ajuste, porcentaje, cantidad de productos y filtros
-     * aplicados), una tabla de solo lectura con precio actual y nuevo, y, si no hay ningún filtro,
-     * una advertencia en rojo de que el cambio alcanza a todos los productos activos.
-     *
-     * @param ajustes resultado calculado por el service (los mismos valores que se guardarán)
-     * @param porcentaje porcentaje con signo: negativo es una baja
-     * @return true si la usuaria aceptó (botón Sí); false si dijo No o cerró el cuadro
+     * La vista previa: arriba "AUMENTO del 10%  ·  3 productos  ·  Bebidas", abajo cada producto
+     * con el precio de hoy y el nuevo. Si no hay ningún filtro, avisa en rojo que cambia TODOS los
+     * productos activos. Devuelve true si confirma.
      */
     private boolean confirmarConVistaPrevia(List<ProductoService.AjustePrecio> ajustes,
                                             double porcentaje,
@@ -342,12 +300,12 @@ public class PriceUpdateFrame extends JDialog {
         return respuesta == JOptionPane.YES_OPTION;
     }
     
-    /** Cierra el diálogo sin modificar nada. */
+    /** Cierra sin cambiar nada. */
     private void cancelar(ActionEvent e) {
         dispose();
     }
     
-    /** @return true si se actualizaron precios; permite a la pantalla que abrió el diálogo refrescar su listado. */
+    /** true si se cambiaron precios (así la pantalla que la abrió recarga su lista). */
     public boolean isUpdated() {
         return updated;
     }

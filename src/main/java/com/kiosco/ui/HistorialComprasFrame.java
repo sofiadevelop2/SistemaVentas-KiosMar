@@ -48,35 +48,24 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
 /**
- * Pantalla de historial de compras a proveedores (las compras de mercadería que hace
- * el kiosco). Es una ventana interna del escritorio de la aplicación.
- * - Lista las compras de un rango de fechas (por defecto, el último mes).
- * - Permite filtrar por texto (ID, proveedor, factura o estado) y por estado
- *   (Pagada / Pago parcial / Sin pagos / Cancelada).
- * - "Ver Detalle" (o doble clic en una fila) abre DetalleCompraDialog.
- * - "Anular Compra" cancela la compra y descuenta del stock lo que había ingresado.
- * Colabora con CompraService, que valida los permisos: el menú muestra esta
- * pantalla con COMPRAS_HISTORIAL, y anular exige además COMPRAS_ANULAR.
- * Cada compra tiene un solo Estado, con su color: Pagada (verde), Pago parcial (ámbar), Sin pagos
+ * El historial de compras a proveedores, con filtros, detalle y anular.
+ * Ejemplo: del 1/11 al 23/11 → "10/11 · Distribuidora Norte · A-0001-123 · $36.000 · debe $26.000 · Pago parcial".
+ * Cada compra tiene un solo Estado con su color: Pagada (verde), Pago parcial (ámbar), Sin pagos
  * (rojo) y Cancelada (gris). Pago parcial y Sin pagos son las que aparecen en Cuentas a Pagar.
+ * Se ve con COMPRAS_HISTORIAL; anular pide además COMPRAS_ANULAR.
  *
- * Mapa del archivo, en el orden en que aparece:
- * - HistorialComprasFrame: Construye la pantalla y carga las compras del período por defecto
- *   (último mes).
+ * Mapa del archivo:
+ * - HistorialComprasFrame: Arma la pantalla y carga las compras del último mes.
  * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Conecta botones, el combo de estado y el doble clic en una fila (abre el
- *   detalle).
- * - actualizarBotones: Los botones que actúan sobre una fila solo se habilitan con una fila
- *   elegida.
- * - cargarDatos: Pide la carga de datos para más tarde, en el hilo de eventos de Swing (EDT, el
- *   hilo que dibuja la interfaz).
- * - buscarCompras: Consulta las compras del rango de fechas (en SQL) y luego filtra en memoria por
- *   texto (ID, proveedor, factura o estado) y por el estado elegido en el combo.
- * - limpiarFiltros: Restablece los filtros (texto vacío, último mes, estado "Todos") y recarga.
- * - anularSeleccionada: Anula la compra seleccionada y devuelve el stock que había ingresado.
- * - verDetalleSeleccionado: Abre el diálogo de detalle de la compra seleccionada (botón Ver
- *   Detalle o doble clic).
- * - mostrarEnTabla: Vuelca las compras en la tabla.
+ * - conectarEventos: Conecta los botones, el filtro de estado y el doble clic (abre el detalle).
+ * - actualizarBotones: Los botones de una compra se prenden solo con una fila elegida.
+ * - cargarDatos: Carga las compras un instante después, así la ventana aparece primero y la
+ *   consulta corre después, sin trabar la apertura.
+ * - buscarCompras: Botón "Buscar".
+ * - limpiarFiltros: Vuelve los filtros a como arrancan (sin texto, último mes, "Todos") y recarga.
+ * - anularSeleccionada: Botón "Anular Compra": para deshacer una compra mal cargada.
+ * - verDetalleSeleccionado: "Ver Detalle" (o doble clic): abre el detalle de la compra elegida.
+ * - mostrarEnTabla: Pone las compras en la tabla.
  * DISEÑO (cómo se ve):
  * - construirPantalla: Crea los filtros, los botones y la tabla (con colores según el estado de
  *   cada fila).
@@ -121,11 +110,7 @@ public class HistorialComprasFrame extends JInternalFrame {
     /** Formato de fecha dd/MM/yyyy para la columna Fecha. */
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    /**
-     * Construye la pantalla y carga las compras del período por defecto (último mes).
-     *
-     * @param usuarioActual usuario logueado; el service lo usa para validar permisos
-     */
+    /** Arma la pantalla y carga las compras del último mes. */
     public HistorialComprasFrame(Usuario usuarioActual) {
         super("Historial de Compras", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -135,13 +120,12 @@ public class HistorialComprasFrame extends JInternalFrame {
         construirPantalla();
         ubicarComponentes();
         conectarEventos();
-        // Carga inicial de datos.
         cargarDatos();
     }
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Conecta botones, el combo de estado y el doble clic en una fila (abre el detalle). */
+    /** Conecta los botones, el filtro de estado y el doble clic (abre el detalle). */
     private void conectarEventos() {
         btnBuscar.addActionListener(this::buscarCompras);
         btnLimpiar.addActionListener(this::limpiarFiltros);
@@ -162,40 +146,35 @@ public class HistorialComprasFrame extends JInternalFrame {
         actualizarBotones();
     }
 
-    /** Los botones que actúan sobre una fila solo se habilitan con una fila elegida. */
+    /** Los botones de una compra se prenden solo con una fila elegida. */
     private void actualizarBotones() {
         boolean haySeleccion = tbl.getSelectedRow() >= 0;
         btnVerDetalle.setEnabled(haySeleccion);
         btnAnular.setEnabled(haySeleccion);
     }
 
-/**
- * Pide la carga de datos para más tarde, en el hilo de eventos de Swing (EDT,
- * el hilo que dibuja la interfaz). Así la ventana se muestra primero y la consulta
- * corre después, sin trabar la apertura.
- */
-private void cargarDatos() {
-    // Consulta acotada por el rango de fechas de los selectores (en SQL, no trae todo).
-    SwingUtilities.invokeLater(() -> buscarCompras(null));
-}
+    /**
+     * Carga las compras un instante después, así la ventana aparece primero y la consulta corre
+     * después, sin trabar la apertura.
+     */
+    private void cargarDatos() {
+        SwingUtilities.invokeLater(() -> buscarCompras(null));
+    }
 
     /**
-     * Consulta las compras del rango de fechas (en SQL) y luego filtra en memoria
-     * por texto (ID, proveedor, factura o estado) y por el estado elegido en el combo.
-     * - El rango va desde las 00:00 de la fecha inicial hasta las 23:59:59 de la final,
-     *   para incluir todo el último día.
-     * - El texto no distingue mayúsculas de minúsculas.
-     * - El estado elegido coincide si es el estado logístico o el de pago de la compra.
-     * - Sin permiso de historial, el service rechaza la consulta y se avisa al usuario.
-     * El resultado queda en compras y se vuelca a la tabla con mostrarEnTabla.
+     * Botón "Buscar".
+     * 1) Pide a la base las compras entre las dos fechas (los dos días completos).
+     * 2) Filtra en memoria por el texto (id, proveedor, factura o estado, sin mayúsculas) y por el estado.
+     * 3) Las muestra.
+     * Sin permiso, el service no deja y se avisa.
      */
     private void buscarCompras(ActionEvent e) {
         try {
             LocalDate desde = Theme.spinnerDate(txtDesde);
             LocalDate hasta = Theme.spinnerDate(txtHasta);
-            // El rango de fechas se acota en SQL (no se trae todo a memoria); texto y estado se filtran después.
+            // 1) Las fechas se piden a la base; texto y estado se filtran después.
             List<Compra> todas = compraService.findByFecha(desde.atStartOfDay(), hasta.atTime(23, 59, 59), usuarioActual);
-            // Resultado del filtrado en memoria.
+            // 2) Filtrar.
             List<Compra> filtradas = new ArrayList<>();
 
             String texto = txtBusquedaGeneral.getText().trim().toLowerCase();
@@ -227,7 +206,7 @@ private void cargarDatos() {
         }
     }
     
-    /** Restablece los filtros (texto vacío, último mes, estado "Todos") y recarga. */
+    /** Vuelve los filtros a como arrancan (sin texto, último mes, "Todos") y recarga. */
     private void limpiarFiltros(ActionEvent e) {
         txtBusquedaGeneral.setText("");
         txtDesde.setValue(Date.from(LocalDate.now().minusMonths(1).atStartOfDay(ZoneId.systemDefault()).toInstant()));
@@ -237,16 +216,13 @@ private void cargarDatos() {
     }
     
     /**
-     * Anula la compra seleccionada y devuelve el stock que había ingresado.
-     *
-     * Permite deshacer una compra mal cargada. El service revierte el stock, exige
-     * el permiso COMPRAS_ANULAR y deja constancia en la auditoría. La compra no se
-     * borra: queda con estado CANCELADA para conservar el rastro.
-     *
-     * Pasos: 1) tomar la compra elegida en la tabla, 2) pedir confirmación explicando
-     * el efecto sobre el stock, 3) llamar a CompraService.cancelarCompra,
-     * 4) recargar la lista. El service rechaza anular una compra ya cancelada o ya pagada;
-     * esos casos se muestran como advertencia, no como falla del sistema.
+     * Botón "Anular Compra": para deshacer una compra mal cargada. No se borra: queda CANCELADA.
+     * 1) La compra elegida.
+     * 2) Pregunta, diciendo qué pasa con el stock. Los botones dicen lo que hacen y el cursor
+     *    arranca en "Volver" (lo que no cambia nada).
+     * 3) CompraService.cancelarCompra: saca del stock lo que había entrado y deja Logs.
+     * 4) Si ya se le había pagado algo, avisa cuánto tiene que devolver el proveedor. Recarga.
+     * Si no se puede (ya cancelada, o ya se vendió parte), el motivo se muestra como aviso.
      */
     private void anularSeleccionada(ActionEvent e) {
         int row = tbl.getSelectedRow();
@@ -255,7 +231,7 @@ private void cargarDatos() {
             return;
         }
 
-        // El id sale de la columna oculta; con él se busca la compra completa en la lista cargada.
+        // 1) La compra elegida (el id está en la columna escondida).
         Integer id = (Integer) tbl.getValueAt(row, 0);
         Compra compra = compras.stream()
                 .filter(cadaCompra -> cadaCompra.getId().equals(id))
@@ -264,11 +240,10 @@ private void cargarDatos() {
 
         String proveedor = compra.getProveedor() != null
             ? compra.getProveedor().getNombre() : "sin proveedor";
-        // Solo una compra RECIBIDA ingresó mercadería; solo en ese caso anular descuenta stock.
+        // Solo una RECIBIDA metió mercadería: solo en ese caso anular saca stock.
         boolean devuelveStock = EstadoCompra.RECIBIDA.equals(compra.getEstadoCompra());
 
-        // Los botones nombran su acción (no Sí/No) y el foco inicial queda en
-        // "Volver", la opción que no modifica nada.
+        // 2) Preguntar. Los botones dicen lo que hacen y el cursor arranca en "Volver".
         String mensaje =
             "<html><body style='width:340px'>"
           + "Vas a anular la compra <b>#" + compra.getId() + "</b> a <b>" + proveedor + "</b>"
@@ -307,8 +282,7 @@ private void cargarDatos() {
     }
 
     /**
-     * Abre el diálogo de detalle de la compra seleccionada (botón Ver Detalle o doble
-     * clic). Si no hay fila elegida, avisa. Recibe null cuando lo invoca el doble clic.
+     * "Ver Detalle" (o doble clic): abre el detalle de la compra elegida. Sin fila elegida, avisa.
      */
     private void verDetalleSeleccionado(ActionEvent e) {
         int row = tbl.getSelectedRow();
@@ -332,9 +306,7 @@ private void cargarDatos() {
         }
     }
 
-    /**
-     * Vuelca las compras en la tabla.
-     */
+    /** Pone las compras en la tabla. */
     private void mostrarEnTabla(List<Compra> list) {
         tableModel.setRowCount(0);
 
@@ -344,7 +316,7 @@ private void cargarDatos() {
                 compra.getFechaCompra() != null ? compra.getFechaCompra().format(DF) : "",
                 compra.getNombreProveedor(),
                 compra.getNumeroFactura(),
-                // Texto para el usuario ("Transferencia / QR"), no el código guardado.
+                // El nombre para la pantalla ("Transferencia / QR"), no el código guardado.
                 compra.getFormaPago() != null ? FormaPago.etiqueta(compra.getFormaPago()) : "",
                 compra.getTotalCompra(),
                 compra.getSaldoPendienteOCero(),

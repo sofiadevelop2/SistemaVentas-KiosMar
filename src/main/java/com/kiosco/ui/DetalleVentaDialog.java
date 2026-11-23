@@ -26,30 +26,25 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Ventana emergente (diálogo modal: bloquea la ventana de atrás mientras está abierta)
- * con el detalle de una venta. Se abre desde el historial de ventas.
- * - Cabecera: número de venta, cliente (o "Consumidor Final" si no hay) y estado.
- * - Tabla: por cada producto, cantidad original, cantidad ya devuelta, cantidad
- *   disponible para devolver, precio unitario y subtotal.
- * - Botón "Devolver ítem": pide la cantidad y registra una devolución parcial.
- * El botón solo se habilita si el usuario tiene el permiso DEVOLVER_VENTAS y
- * la venta no está anulada. La devolución en sí la hace VentaService.devolverItem,
- * que repite esas validaciones, repone el stock y reembolsa (cuenta corriente o caja)
- * en una única transacción; esta pantalla solo pide los datos y muestra el resultado.
- * Tiene la misma estructura que DetalleCompraDialog.
+ * La ventana con el detalle de una venta: cabecera, productos, pagos y el total. Desde acá se
+ * devuelven productos.
+ * Ejemplo: Venta V-000124 → 2 Helados palito frutilla, pagos EFECTIVO $1.000 y FIADO $2.000 →
+ * se elige el helado → "Devolver ítem" → cantidad 1 → "Se devolvieron $1.500: ...".
+ * Se abre desde Historial de Ventas. "Devolver ítem" se habilita solo si:
+ * - el usuario tiene DEVOLVER_VENTAS,
+ * - la venta no está anulada (ya devolvió todo),
+ * - y la venta es del turno abierto (si es de un turno cerrado, solo quien puede anular).
+ * La devolución la hace VentaService.devolverItem, que vuelve a revisar todo y guarda junto.
  *
- * Mapa del archivo, en el orden en que aparece:
- * - DetalleVentaDialog: Arma y deja lista la ventana (quien la crea llama luego a
- *   setVisible(true)).
+ * Mapa del archivo:
+ * - DetalleVentaDialog: Arma la ventana (quien la crea llama después a setVisible(true)).
  * LÓGICA (lo que hace la pantalla):
- * - cargarPagos: Lee los pagos de la venta (forma, monto, fecha, referencia) y los vuelca en la
- *   tabla Pagos.
- * - cargarDetalles: Consulta los ítems de la venta (con cantidad devuelta y disponible) y los
- *   vuelca en la tabla, reemplazando lo que hubiera.
- * - actualizarBotonDevolver: "Devolver ítem seleccionado" se habilita con un producto elegido (y
- *   si se puede devolver).
- * - devolverSeleccionado: Botón Devolver ítem: controla permiso y fila elegida, pide la cantidad y
- *   llama a VentaService.devolverItem.
+ * - cargarPagos: Trae los pagos de la venta (forma, monto, fecha, referencia) a la tabla Pagos.
+ * - cargarDetalles: Trae los productos de la venta, con cuántos se devolvieron y cuántos se pueden
+ *   devolver.
+ * - actualizarBotonDevolver: "Devolver ítem" se prende solo con un producto elegido (y si se puede
+ *   devolver).
+ * - devolverSeleccionado: Botón "Devolver ítem".
  * DISEÑO (cómo se ve):
  * - construirPantalla: Arma la interfaz, igual que el Detalle de Compra: cabecera con los datos de
  *   la venta y "Devolver ítem", los productos, los pagos (cómo pagó el cliente) y, dentro de ese
@@ -84,35 +79,28 @@ public class DetalleVentaDialog extends JDialog {
     private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     /**
-     * Arma y deja lista la ventana (quien la crea llama luego a setVisible(true)).
-     * Calcula si se puede devolver: la venta no debe estar anulada y el usuario debe
-     * tener el permiso DEVOLVER_VENTAS.
-     *
-     * @param parent ventana sobre la que se centra
-     * @param venta venta a mostrar
-     * @param usuarioActual usuario logueado; se usa para chequear el permiso y queda como autor de la devolución
-     * @param ventaService service con el que se leen los ítems y se registran las devoluciones
+     * Arma la ventana (quien la crea llama después a setVisible(true)).
+     * 1) Decide si se puede devolver (permiso, no anulada, turno).
+     * 2) Arma la pantalla, carga los productos y los pagos.
      */
     public DetalleVentaDialog(Frame parent, Venta venta, Usuario usuarioActual, VentaService ventaService) {
         super(parent, "Detalle de Venta " + venta.getNumeroVenta(), ModalityType.APPLICATION_MODAL);
         this.venta = venta;
         this.usuarioActual = usuarioActual;
         this.ventaService = ventaService;
-        // Una venta anulada ya tuvo su stock repuesto y su dinero revertido, así que
-        // devolver sobre ella duplicaría ambos. La validación definitiva está en
-        // VentaService.devolverItem(); acá solo se deshabilita el botón para
-        // que el usuario no lo apriete y reciba un error.
+        // 1) ¿Se puede devolver? Una anulada ya devolvió stock y plata: devolver otra vez duplicaría.
+        //    (El service lo revisa igual; acá solo se apaga el botón.)
         boolean estaAnulada = EstadoVenta.ANULADA.equals(venta.getEstadoVenta());
         UsuarioService permisos = new UsuarioService();
-        // Una venta de un turno ya cerrado la devuelve solo quien puede anular (R2-04): para el
-        // Vendedor el botón queda deshabilitado y explica por qué.
+        // De un turno ya cerrado: solo la devuelve quien puede anular (para la vendedora el botón
+        // queda apagado y dice por qué).
         this.esDeTurnoAnterior = venta.getCajaTurno() != null
             && !EstadoCaja.ABIERTO.equals(venta.getCajaTurno().getEstado())
             && !permisos.tienePermiso(usuarioActual, Permisos.VENTAS_ANULAR);
         this.puedeDevolver = !estaAnulada && !esDeTurnoAnterior &&
             permisos.tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS);
 
-        // 1) construir la interfaz  2) cargar los ítems  3) dimensionar y centrar.
+        // 2) Pantalla, productos y pagos.
         construirPantalla();
         cargarDetalles();
         cargarPagos();
@@ -130,7 +118,10 @@ public class DetalleVentaDialog extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Lee los pagos de la venta (forma, monto, fecha, referencia) y los vuelca en la tabla Pagos. */
+    /**
+     * Trae los pagos de la venta (forma, monto, fecha, referencia) a la tabla Pagos.
+     * Si ningún pago tiene referencia, esconde esa columna.
+     */
     private void cargarPagos() {
         try {
             List<VentaPago> pagos = ventaService.pagosPorVentas(List.of(venta.getId()), usuarioActual)
@@ -159,17 +150,15 @@ public class DetalleVentaDialog extends JDialog {
     }
 
     /**
-     * Consulta los ítems de la venta (con cantidad devuelta y disponible) y los vuelca
-     * en la tabla, reemplazando lo que hubiera. Se vuelve a llamar después de cada
-     * devolución para que las columnas "Devuelto" y "Se puede devolver" se actualicen.
-     * Si la consulta falla, avisa con un mensaje de error de carga.
+     * Trae los productos de la venta, con cuántos se devolvieron y cuántos se pueden devolver.
+     * Se vuelve a llamar después de cada devolución, así se actualiza la tabla.
      */
     private void cargarDetalles() {
         try {
             model.setRowCount(0);
             List<VentaDetalle> detalles = ventaService.getDetallesDeVenta(venta.getId());
             for (VentaDetalle detalle : detalles) {
-                // Si nunca se devolvió nada, la base guarda null: se muestra como 0.
+                // Si nunca se devolvió nada, viene vacío: se muestra 0.
                 int dev = detalle.getCantidadDevuelta() != null ? detalle.getCantidadDevuelta() : 0;
                 String nombre = (detalle.getProducto() != null && detalle.getProducto().getNombre() != null)
                     ? detalle.getProducto().getNombre() : "—";
@@ -188,31 +177,27 @@ public class DetalleVentaDialog extends JDialog {
         }
     }
 
-    /**
-     * Registra la devolución del ítem seleccionado en la tabla.
-     *
-     * Regla de negocio: la cantidad debe estar entre 1 y las unidades disponibles
-     * (vendidas menos ya devueltas), para no devolver más de lo que se vendió.
-     * Pasos: 1) verificar permiso, 2) verificar que haya un ítem elegido con unidades
-     * disponibles, 3) pedir y validar la cantidad, 4) llamar a
-     * VentaService.devolverItem, que repone stock, recalcula el total de la
-     * venta y reembolsa (baja la deuda si fue fiado, o saca dinero de caja si fue en
-     * efectivo; esto último exige un turno de caja abierto). 5) recargar la tabla.
-     * Si el service rechaza la operación (permiso, caja cerrada, etc.), se muestra
-     * el motivo y no se cambia nada, porque el service trabaja en una transacción.
-     */
-    /** "Devolver ítem seleccionado" se habilita con un producto elegido (y si se puede devolver). */
+    /** "Devolver ítem" se prende solo con un producto elegido (y si se puede devolver). */
     private void actualizarBotonDevolver() {
         btnDevolver.setEnabled(puedeDevolver && table.getSelectedRow() >= 0);
     }
 
-    /** Botón Devolver ítem: controla permiso y fila elegida, pide la cantidad y llama a VentaService.devolverItem. */
+    /**
+     * Botón "Devolver ítem".
+     * Ejemplo: vendidos 2, ya devuelto 1 → se puede devolver hasta 1; si escribe 2 → aviso.
+     * 1) Tiene que haber un producto elegido con unidades para devolver.
+     * 2) Pide la cantidad (entre 1 y las que quedan).
+     * 3) VentaService.devolverItem: vuelve el stock, recalcula el total y devuelve la plata (primero
+     *    baja lo fiado; el resto sale de la caja, que tiene que estar abierta).
+     * 4) Muestra cuánta plata se devolvió y cómo, y recarga la tabla.
+     * Si el service no deja (permiso, caja cerrada...), muestra el motivo y no cambia nada.
+     */
     private void devolverSeleccionado() {
         if (!puedeDevolver) {
             Avisos.advertencia(this, "No tenés permiso para devolver ítems.");
             return;
         }
-        // El id y las unidades disponibles se leen del modelo (el id está oculto en la vista).
+        // 1) El producto elegido (su id está en una columna escondida).
         int row = table.getSelectedRow();
         if (row < 0) {
             Avisos.advertencia(this, "Seleccioná un ítem.");
@@ -229,7 +214,7 @@ public class DetalleVentaDialog extends JDialog {
             "Cantidad a devolver (disponible: " + disponible + "):", "1");
         if (input == null) return;
 
-        // Se valida en pantalla para dar un mensaje claro; el service vuelve a validar.
+        // 2) La cantidad (se revisa acá para dar un mensaje claro; el service revisa de nuevo).
         int cant;
         try {
             cant = Integer.parseInt(input.trim());
@@ -244,7 +229,7 @@ public class DetalleVentaDialog extends JDialog {
 
         try {
             String resumen = ventaService.devolverItem(venta.getId(), detalleId, cant, usuarioActual);
-            // Dice cuánto sale de la caja y cuánto hay que devolver por transferencia.
+            // 4) Cuánto sale de la caja y cuánto hay que devolver por transferencia.
             Avisos.info(this, resumen);
             cargarDetalles();
         } catch (Exception ex) {

@@ -19,47 +19,24 @@ import java.util.concurrent.ExecutionException;
 import javax.swing.*;
 
 /**
- * Ventana de inicio de sesión: es lo primero que ve quien abre KiosMar (tiene el main
- * de la aplicación) y la puerta de entrada al sistema. También reaparece al cerrar sesión o al
- * elegir "Cambiar de usuario" desde el bloqueo por inactividad.
+ * La ventana para entrar al sistema. Es lo primero que se ve: acá está el main del programa.
+ * Ejemplo: usuario "rocio", contraseña → INGRESAR (o Enter) → se abre el sistema.
+ * Muestra el logo y el nombre del negocio (de Configuración). Atajos: Alt+U y Alt+C.
+ * Vuelve a aparecer al cerrar sesión o al "Cambiar de usuario" desde la pantalla bloqueada.
+ * No pide permisos (eso es después, en cada pantalla). La contraseña nunca se anota en el registro.
  *
- * Qué ve el usuario: el logo y el nombre del negocio (tomados de la configuración), los campos
- * Usuario y Contraseña y el botón INGRESAR. Se puede confirmar con el botón o con Enter, y hay
- * atajos Alt+U (usuario) y Alt+C (contraseña).
- *
- * Flujo:
- * - Se rechazan los campos vacíos sin consultar a la base.
- * - UsuarioService.autenticar busca al usuario y compara la contraseña con el hash
- *   BCrypt guardado (BCrypt es un algoritmo de hash lento y con sal, pensado para que la
- *   contraseña real nunca se guarde ni se pueda recuperar). Ahí también se aplican el
- *   bloqueo por intentos fallidos y el rechazo de usuarios inactivos.
- * - Si el usuario tiene una contraseña temporal (debe_cambiar_password), se abre
- *   CambiarPasswordDialog y no se entra hasta completar el cambio.
- * - Se registra la sesión en SesionActual y se abre MainWindow.
- *
- * Esta pantalla no exige permisos: los permisos se aplican después, en la ventana principal
- * y en cada pantalla. Los errores de autenticación se muestran en un cuadro de diálogo; la
- * contraseña nunca se escribe en el registro de eventos.
- *
- * Mapa del archivo, en el orden en que aparece:
- * - LoginFrame: Construye la ventana de login recibiendo el service de usuarios que usará para
- *   autenticar.
+ * Mapa del archivo:
+ * - LoginFrame: Arma la ventana con el service que va a revisar usuario y contraseña.
  * LÓGICA (lo que hace la pantalla):
- * - main: Punto de entrada de la aplicación: instala el aspecto visual (Look & Feel y paleta de
- *   colores) y muestra el login.
- * - cargarLogo: Carga el logo del negocio desde un archivo de imagen y lo escala para que entre en
- *   180x100 píxeles conservando la proporción (nunca lo agranda).
- * - conectarEventos: Conecta el botón y la tecla Enter (en cualquiera de los dos campos) con
- *   ingresar(), y deja el foco inicial en el campo de usuario cuando la ventana se abre.
- * - ingresar: Valida los campos, autentica al usuario y abre la ventana principal.
- * - entrar: Ingreso correcto: si la contraseña es temporal pide cambiarla antes de entrar; después
- *   inicia la sesión y abre la ventana principal.
- * - mostrarFalloDeIngreso: Muestra por qué no se pudo entrar: contraseña incorrecta (error),
- *   cuenta bloqueada o contraseña a restablecer (aviso), o una falla técnica (error, y queda en el
- *   log).
- * - setLoading: Bloquea o libera la pantalla de login: deshabilita campos y botón mientras se
- *   autentica (evita doble envío) y cambia el texto del botón entre "AUTENTICANDO..." e
- *   "INGRESAR".
+ * - main: Donde arranca KiosMar.
+ * - cargarLogo: El logo del negocio, achicado para que entre en 180×100 (nunca lo agranda).
+ * - conectarEventos: El botón y Enter (en cualquiera de los dos campos) llaman a ingresar(); al
+ *   abrir, el cursor va a Usuario.
+ * - ingresar: Botón INGRESAR.
+ * - entrar: Entró bien.
+ * - mostrarFalloDeIngreso: Muestra por qué no pudo entrar.
+ * - setLoading: Traba o libera los campos y el botón mientras se revisa ("AUTENTICANDO..." /
+ *   "INGRESAR").
  * DISEÑO (cómo se ve):
  * - construirPantalla: Arma la interfaz con un GridBagLayout (distribución en grilla): logo y
  *   nombre del negocio, los dos campos con su etiqueta y el botón Ingresar.
@@ -81,7 +58,7 @@ public class LoginFrame extends JFrame {
     /** Service de usuarios, recibido por el constructor (inyección de dependencias). */
     private final UsuarioService usuarioService;
 
-    /** Construye la ventana de login recibiendo el service de usuarios que usará para autenticar. */
+    /** Arma la ventana con el service que va a revisar usuario y contraseña. */
     public LoginFrame(UsuarioService usuarioService) {
         super("Acceso a KiosMar");
         this.usuarioService = usuarioService;
@@ -92,31 +69,27 @@ public class LoginFrame extends JFrame {
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /**
-     * Punto de entrada de la aplicación: instala el aspecto visual (Look & Feel y paleta de
-     * colores) y muestra el login. No se crea ninguna otra ventana hasta que el usuario ingresa.
+     * Donde arranca KiosMar.
+     * 1) El aspecto visual (FlatLaf) y los colores de KiosMar, antes de abrir ventanas.
+     * 2) Las ventanas se crean en el hilo de la pantalla (EDT).
+     * 3) Crea el service y muestra el login.
      */
     public static void main(String[] args) {
-        // 1. Look & Feel (aspecto visual): FlatLaf en vez del nativo de Windows (ver Theme.installLookAndFeel).
+        // 1) Aspecto visual (FlatLaf) y colores.
         Theme.installLookAndFeel();
-        // Tema visual KiosMar (paleta global): va después del L&F y antes de crear ventanas.
         Theme.install();
 
-        // 2. La interfaz se crea en el Event Dispatch Thread (EDT), el hilo de Swing donde deben correr los componentes visuales.
+        // 2) Las ventanas, en el hilo de la pantalla (EDT).
         SwingUtilities.invokeLater(() -> {
-            // 3. El service se crea manualmente (sin framework de inyección).
+            // 3) El service y el login.
             UsuarioService usuarioService = new UsuarioService();
             new LoginFrame(usuarioService).setVisible(true);
         });
     }
 
     /**
-     * Carga el logo del negocio desde un archivo de imagen y lo escala para que entre en
-     * 180x100 píxeles conservando la proporción (nunca lo agranda). Es tolerante: si la ruta está
-     * vacía, el archivo no existe o no se puede leer como imagen, devuelve null y el login
-     * simplemente se muestra sin logo, en lugar de fallar.
-     *
-     * @param logoPath ruta del archivo configurada en logo_path
-     * @return una etiqueta con la imagen, o null si no hay un logo válido
+     * El logo del negocio, achicado para que entre en 180×100 (nunca lo agranda).
+     * Si no hay ruta, no existe o no es una imagen → null, y el login se muestra sin logo.
      */
     private JLabel cargarLogo(String logoPath) {
         ImageIcon logo = LogoDelNegocio.escalado(logoPath, 180, 100);
@@ -127,8 +100,7 @@ public class LoginFrame extends JFrame {
     }
 
     /**
-     * Conecta el botón y la tecla Enter (en cualquiera de los dos campos) con
-     * ingresar(), y deja el foco inicial en el campo de usuario cuando la ventana se abre.
+     * El botón y Enter (en cualquiera de los dos campos) llaman a ingresar(); al abrir, el cursor va a Usuario.
      */
     private void conectarEventos() {
         btnLogin.addActionListener(e -> ingresar());
@@ -152,39 +124,27 @@ public class LoginFrame extends JFrame {
     }
 
     /**
-     * Valida los campos, autentica al usuario y abre la ventana principal.
-     *
-     * Pasos: 1) rechazar campos vacíos; 2) autenticar con el service; 3) si la contraseña es
-     * temporal, forzar el cambio antes de continuar; 4) iniciar la sesión y abrir MainWindow.
-     *
-     * Cómo se informan los errores, según la excepción que lance el service:
-     * - IllegalArgumentException: usuario o contraseña incorrectos (el mensaje es el
-     *   mismo para un usuario inexistente, inactivo o con mala contraseña, para no revelar
-     *   qué nombres existen).
-     * - IllegalStateException: cuenta bloqueada por intentos fallidos o contraseña que
-     *   debe restablecerse.
-     * - Cualquier otra: falla técnica (por ejemplo, base de datos caída); se registra en el
-     *   log con el nombre de usuario, nunca con la contraseña.
-     *
-     * La autenticación se difiere con invokeLater para que Swing alcance a pintar el
-     * estado "AUTENTICANDO..." antes de empezar; igualmente corre en el hilo de la interfaz (EDT),
-     * así que la ventana queda sin responder durante la consulta.
+     * Botón INGRESAR.
+     * Ejemplo: contraseña mal → "Usuario o contraseña incorrectos." (el mismo mensaje si el usuario no existe).
+     * 1) Usuario y contraseña no pueden estar vacíos.
+     * 2) Botón en "AUTENTICANDO..." (así no se aprieta dos veces).
+     * 3) Revisa usuario y contraseña en otro hilo (SwingWorker), así la ventana no se congela.
+     * 4) Bien → entrar(...). Mal → mostrarFalloDeIngreso(...).
      */
     private void ingresar() {
         String user = txtUser.getText();
         String pass = new String(txtPass.getPassword());
 
-        // Los campos vacíos se rechazan sin consultar al service.
+        // 1) ¿Vacíos?
         if (user.trim().isEmpty() || pass.isEmpty()) {
             Avisos.advertencia(this, "Por favor ingrese usuario y contraseña.");
             return;
         }
 
+        // 2) AUTENTICANDO...
         setLoading(true);
 
-        // La verificación BCrypt (costo 12) y la consulta a la base tardan; se hacen en un hilo
-        // aparte (SwingWorker) para que la ventana no se congele. El resultado se procesa luego
-        // en el hilo de la interfaz (EDT), que es el único que puede tocar los componentes.
+        // 3) En otro hilo (revisar la contraseña tarda un poco); el resultado vuelve al hilo de la pantalla.
         new SwingWorker<Usuario, Void>() {
             @Override
             protected Usuario doInBackground() throws Exception {
@@ -194,7 +154,7 @@ public class LoginFrame extends JFrame {
             @Override
             protected void done() {
                 try {
-                    // La autenticación verifica la contraseña contra el hash BCrypt.
+                    // 4) ¿Entró?
                     Usuario usuario = resultado();
                     if (usuario != null) entrar(usuario, pass);
                 } catch (Exception e) {
@@ -219,15 +179,13 @@ public class LoginFrame extends JFrame {
     }
 
     /**
-     * Ingreso correcto: si la contraseña es temporal pide cambiarla antes de entrar; después
-     * inicia la sesión y abre la ventana principal.
+     * Entró bien.
+     * 1) Si la contraseña es provisoria, obliga a cambiarla ANTES de entrar (CambiarPasswordDialog).
+     *    Si cancela, vuelve al login sin entrar.
+     * 2) Inicia la sesión (SesionActual) y abre la ventana principal.
      */
     private void entrar(Usuario usuario, String pass) {
-        // Cambio de contraseña obligatorio ANTES de entrar: cuando se
-        // resetea una contraseña queda marcada debe_cambiar_password y la
-        // temporal no debe usarse de forma permanente. El diálogo se muestra
-        // antes de iniciar sesión y de abrir MainWindow: si no se completa,
-        // no se ingresa.
+        // 1) ¿Contraseña provisoria? Hay que cambiarla antes de entrar.
         if (usuario.isDebeCambiarPassword()) {
             CambiarPasswordDialog dlg =
                 new CambiarPasswordDialog(this, usuario, usuarioService, pass);
@@ -243,11 +201,11 @@ public class LoginFrame extends JFrame {
                 Avisos.advertencia(this, "Tenés que cambiar la contraseña para poder entrar.");
                 return;
             }
-            // Se sigue con el usuario releído: debe_cambiar_password en false.
+            // Se sigue con el usuario leído de nuevo (ya sin la marca).
             usuario = dlg.getUsuarioActualizado();
         }
 
-        // Se inicia la sesión global (SesionActual) y se abre la ventana principal.
+        // 2) Sesión y ventana principal.
         final Usuario autenticado = usuario;
         SesionActual.iniciar(autenticado);
         SwingUtilities.invokeLater(() -> {
@@ -257,8 +215,10 @@ public class LoginFrame extends JFrame {
     }
 
     /**
-     * Muestra por qué no se pudo entrar: contraseña incorrecta (error), cuenta bloqueada o
-     * contraseña a restablecer (aviso), o una falla técnica (error, y queda en el log).
+     * Muestra por qué no pudo entrar.
+     * - Contraseña o usuario mal → error.
+     * - Cuenta bloqueada o contraseña a restablecer → aviso.
+     * - Falla técnica (base caída) → error, y se anota en el registro con el usuario (nunca la contraseña).
      */
     private void mostrarFalloDeIngreso(Exception e, String user) {
         if (e instanceof IllegalArgumentException) {
@@ -271,9 +231,7 @@ public class LoginFrame extends JFrame {
             Avisos.advertencia(this, e.getMessage());
         } else {
             setLoading(false);
-            // Nivel ERROR: si el login falla por algo técnico (base caída, driver,
-            // etc.) el usuario no puede trabajar y hace falta poder diagnosticarlo
-            // después. Se registra el nombre de usuario, NUNCA la contraseña.
+            // Falla técnica: se anota para poder revisarla (el usuario, NUNCA la contraseña).
             log.error("Fallo técnico al autenticar al usuario '{}': {}",
                     user, e.getMessage(), e);
             String mensajeConexion = MensajesDeError.siEsFalloDeConexion(e);
@@ -281,10 +239,7 @@ public class LoginFrame extends JFrame {
         }
     }
 
-    /**
-     * Bloquea o libera la pantalla de login: deshabilita campos y botón mientras se autentica
-     * (evita doble envío) y cambia el texto del botón entre "AUTENTICANDO..." e "INGRESAR".
-     */
+    /** Traba o libera los campos y el botón mientras se revisa ("AUTENTICANDO..." / "INGRESAR"). */
     private void setLoading(boolean loading) {
         btnLogin.setEnabled(!loading);
         txtUser.setEnabled(!loading);

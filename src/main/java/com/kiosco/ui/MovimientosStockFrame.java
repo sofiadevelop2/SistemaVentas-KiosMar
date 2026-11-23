@@ -39,43 +39,28 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Consulta del historial de movimientos de stock (entradas/salidas) por producto,
- * con filtros por texto de producto, tipo y rango de fechas.
+ * El historial de stock: cada entrada y salida de cada producto. Solo para mirar.
+ * Ejemplo: "23/11 10:15 · Helado palito frutilla · Entrada · 24 · 6 → 30 · Compra #7 · admin".
+ * Sirve para entender por qué un producto tiene el stock que tiene.
+ * Filtros: fechas (por defecto, el último mes; se piden a la base), producto y tipo (sobre lo ya
+ * traído). Si el movimiento vino de una compra, "Ver Comprobante" (o doble clic) abre esa compra.
+ * Se ve con el permiso PRODUCTOS_STOCK.
  *
- * Para qué sirve: cada vez que el stock de un producto cambia (compra recibida, compra
- * cancelada, ajuste manual de stock) queda un registro con la cantidad, el stock anterior y el nuevo.
- * Esta pantalla permite revisar ese rastro, por ejemplo para entender por qué un producto tiene
- * menos unidades de las esperadas. Es solo de consulta: no modifica stock.
- *
- * Qué ve el usuario: una tabla con Fecha, Producto, Tipo ("Entrada" en verde, "Salida" en rojo),
- * Cantidad, Stock anterior y nuevo, Motivo (por ejemplo "Compra #40") y Usuario. Si el
- * movimiento nació de una compra, el botón "Ver Comprobante" (o doble clic en la fila) abre el
- * detalle de esa compra.
- *
- * Cómo filtra: el rango de fechas (por defecto, el último mes) se aplica en la consulta a
- * la base para no traer todo el historial a memoria; el texto de producto y el tipo se aplican
- * después, sobre lo ya cargado. El menú de MainWindow muestra esta pantalla a quien tiene el
- * permiso PRODUCTOS_STOCK.
- *
- * Colabora con ProductoService (movimientos) y CompraService (compra de origen).
- * Es un JInternalFrame: una ventana interna dentro del escritorio de MainWindow.
- *
- * Mapa del archivo, en el orden en que aparece:
- * - MovimientosStockFrame: Construye la pantalla y carga los movimientos del rango por defecto
- *   (último mes).
+ * Mapa del archivo:
+ * - MovimientosStockFrame: Arma la pantalla y carga los movimientos del último mes.
  * LÓGICA (lo que hace la pantalla):
- * - cargarDatos: Consulta los movimientos del rango de fechas elegido y refresca la tabla.
- * - actualizarBotonComprobante: Habilita el botón solo si la fila seleccionada vino de un
- *   comprobante.
+ * - cargarDatos: Trae de la base los movimientos entre las dos fechas (los dos días completos) y
+ *   llena la tabla.
+ * - actualizarBotonComprobante: "Ver Comprobante" se prende solo si la fila vino de una compra.
  * - movimientoConReferencia: El movimiento de la fila elegida, o null si no hay ninguna.
- * - movimientoSeleccionado: El movimiento elegido solo si tiene un comprobante que abrir, o null.
- * - abrirComprobante: Abre la compra que originó el movimiento, con DetalleCompraDialog: el mismo
- *   cuadro que abre "Ver Detalle" en el Historial de Compras.
- * - sinAcentos: El texto en minúsculas y sin acentos, para que "cafe" encuentre "Café" (igual que
- *   la búsqueda de Productos, que lo resuelve la base de datos).
- * - filtrar: Aplica los filtros de texto, tipo y fechas sobre los movimientos ya traídos y llena
- *   la tabla.
- * - origen: Texto de la columna Origen: "COMPRA #40" en vez de "COMPRA" a secas.
+ * - movimientoSeleccionado: El movimiento elegido, solo si tiene una compra para abrir (COMPRA o
+ *   COMPRA_CANCELADA); si no, null.
+ * - abrirComprobante: Abre la compra de donde salió el movimiento (DetalleCompraDialog, la misma
+ *   ventana de Historial de Compras).
+ * - sinAcentos: El texto en minúscula y sin tildes, para que "cafe" encuentre "Café".
+ * - filtrar: Vuelve a llenar la tabla con lo ya traído, filtrando por producto (sin mayúsculas ni
+ *   tildes) y tipo.
+ * - origen: De dónde vino: "COMPRA #40" (el tipo y el número), o "-" si no tiene.
  * DISEÑO (cómo se ve):
  * - construirPantalla: Arma los filtros y la barra de acciones arriba, la tabla (con renderers de
  *   color y tooltip) y los eventos.
@@ -123,11 +108,7 @@ public class MovimientosStockFrame extends JInternalFrame {
     /** Formato de la columna Fecha. */
     private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    /**
-     * Construye la pantalla y carga los movimientos del rango por defecto (último mes).
-     *
-     * @param usuarioActual usuario logueado; el service verifica que tenga permiso PRODUCTOS_STOCK
-     */
+    /** Arma la pantalla y carga los movimientos del último mes. */
     public MovimientosStockFrame(Usuario usuarioActual) {
         super("Movimientos de Stock", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -141,14 +122,12 @@ public class MovimientosStockFrame extends JInternalFrame {
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
     /**
-     * Consulta los movimientos del rango de fechas elegido y refresca la tabla.
-     *
-     * El rango va de las 00:00 del día "desde" a las 23:59:59 del día "hasta", de modo que ambos
-     * días entran completos. Cualquier error de lectura se informa con el mensaje estándar de carga.
+     * Trae de la base los movimientos entre las dos fechas (los dos días completos) y llena la tabla.
+     * Si falla, avisa.
      */
     private void cargarDatos() {
         try {
-            // Acotar por rango de fechas en SQL (no traer todo a memoria); producto/tipo se filtran después.
+            // Las fechas se piden a la base (no se trae todo); producto y tipo se filtran después.
             LocalDate desde = Theme.spinnerDate(spnDesde);
             LocalDate hasta = Theme.spinnerDate(spnHasta);
             movimientos = productoService.getMovimientosStock(usuarioActual, desde.atStartOfDay(), hasta.atTime(23, 59, 59));
@@ -158,15 +137,12 @@ public class MovimientosStockFrame extends JInternalFrame {
         }
     }
 
-    /** Habilita el botón solo si la fila seleccionada vino de un comprobante. */
+    /** "Ver Comprobante" se prende solo si la fila vino de una compra. */
     private void actualizarBotonComprobante() {
         btnVerComprobante.setEnabled(movimientoSeleccionado() != null);
     }
 
-    /**
-     * El movimiento de la fila elegida, o null si no hay ninguna. Convierte el índice de la fila de
-     * la vista al del modelo, y de ahí busca en filasVisibles, que lleva el mismo orden que la tabla.
-     */
+    /** El movimiento de la fila elegida, o null si no hay ninguna. */
     private MovimientoStock movimientoConReferencia() {
         int row = tabla.getSelectedRow();
         if (row < 0) return null;
@@ -176,9 +152,8 @@ public class MovimientosStockFrame extends JInternalFrame {
     }
 
     /**
-     * El movimiento elegido solo si tiene un comprobante que abrir, o null. Hoy el comprobante es
-     * una compra: movimientos de tipo COMPRA o COMPRA_CANCELADA con número de compra. Los ajustes
-     * manuales y otros movimientos no tienen documento detrás.
+     * El movimiento elegido, solo si tiene una compra para abrir (COMPRA o COMPRA_CANCELADA); si no, null.
+     * Los ajustes a mano no tienen comprobante.
      */
     private MovimientoStock movimientoSeleccionado() {
         MovimientoStock movimiento = movimientoConReferencia();
@@ -189,11 +164,8 @@ public class MovimientosStockFrame extends JInternalFrame {
     }
 
     /**
-     * Abre la compra que originó el movimiento, con DetalleCompraDialog: el mismo cuadro que abre
-     * "Ver Detalle" en el Historial de Compras.
-     *
-     * Si la compra ya no existe en la base se avisa con un mensaje; si falla la lectura se
-     * informa el error. No hace nada si la fila elegida no tiene comprobante.
+     * Abre la compra de donde salió el movimiento (DetalleCompraDialog, la misma ventana de
+     * Historial de Compras). Si la compra ya no existe, avisa.
      */
     private void abrirComprobante() {
         MovimientoStock movimiento = movimientoSeleccionado();
@@ -210,22 +182,16 @@ public class MovimientosStockFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Vuelve a llenar la tabla con los movimientos ya cargados, aplicando el texto de producto
-     * (sin distinguir mayúsculas ni acentos) y el tipo. No consulta la base: trabaja sobre
-     * movimientos. Cada fila agregada a la tabla también se agrega a filasVisibles
-     * para poder recuperar el movimiento completo desde la fila elegida.
-     */
-    /**
-     * El texto en minúsculas y sin acentos, para que "cafe" encuentre "Café" (igual que la
-     * búsqueda de Productos, que lo resuelve la base de datos).
-     */
+    /** El texto en minúscula y sin tildes, para que "cafe" encuentre "Café". */
     private static String sinAcentos(String texto) {
         return java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
             .replaceAll("\\p{M}", "").toLowerCase();
     }
 
-    /** Aplica los filtros de texto, tipo y fechas sobre los movimientos ya traídos y llena la tabla. */
+    /**
+     * Vuelve a llenar la tabla con lo ya traído, filtrando por producto (sin mayúsculas ni tildes) y
+     * tipo. No va a la base. Cada fila se guarda también en filasVisibles, para saber qué movimiento es.
+     */
     private void filtrar() {
         model.setRowCount(0);
         filasVisibles.clear();
@@ -260,11 +226,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         actualizarBotonComprobante();
     }
 
-    /**
-     * Texto de la columna Origen: "COMPRA #40" en vez de "COMPRA" a secas. El tipo de referencia
-     * dice de qué clase de operación vino el movimiento; el número dice cuál, que es lo que permite
-     * ubicar el comprobante. Devuelve "-" si el movimiento no tiene referencia (por ejemplo, algunos ajustes).
-     */
+    /** De dónde vino: "COMPRA #40" (el tipo y el número), o "-" si no tiene. */
     private String origen(MovimientoStock movimiento) {
         String tipo = movimiento.getReferenciaTipo();
         if (tipo == null || tipo.isBlank()) return "-";
