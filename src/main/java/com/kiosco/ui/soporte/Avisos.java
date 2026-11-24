@@ -18,28 +18,34 @@ public final class Avisos {
     private Avisos() {}
 
     /**
-     * Confirma que una acción salió bien ("Cliente guardado"): ventana con "Aceptar", igual
-     * que los demás avisos. Sin pantalla (pruebas automáticas) no muestra nada.
-     *
-     * padre = componente desde el que se pide (puede ser null)
-     * mensaje = texto corto
+     * Avisa que algo salió bien, con título "Listo" y botón "Aceptar".
+     * Ejemplo: exito(this, "Cliente guardado.").
+     * En las pruebas automáticas (sin pantalla) no muestra nada.
      */
     public static void exito(Component padre, String mensaje) {
         if (GraphicsEnvironment.isHeadless()) return;
         JOptionPane.showMessageDialog(padre, mensaje, "Listo", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    /** Información que hay que leer: diálogo que espera a que se cierre. */
+    /**
+     * Algo para leer con calma; espera a que se cierre.
+     * Ejemplo: info(this, "El ticket quedó guardado en: C:\\Users\\...\\Ticket V-00000124.pdf").
+     */
     public static void info(Component padre, String mensaje) {
         JOptionPane.showMessageDialog(padre, mensaje, "Información", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    /** El usuario tiene que corregir o decidir algo; el motivo va en el mensaje. */
+    /**
+     * Hay que corregir o decidir algo; el motivo va en el mensaje.
+     * Ejemplo: advertencia(this, "Este cliente no tiene deuda.").
+     */
     public static void advertencia(Component padre, String mensaje) {
         JOptionPane.showMessageDialog(padre, mensaje, "Atención", JOptionPane.WARNING_MESSAGE);
     }
 
-    /** Algo salió mal. Para fallas de una operación usar UiErrores.operacion. */
+    /**
+     * Algo salió mal. Si falló una operación, mejor UiErrores.operacion (además lo anota en el registro).
+     */
     public static void error(Component padre, String mensaje) {
         JOptionPane.showMessageDialog(padre, mensaje, "Error", JOptionPane.ERROR_MESSAGE);
     }

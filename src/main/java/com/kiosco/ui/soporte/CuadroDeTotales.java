@@ -21,10 +21,8 @@ public final class CuadroDeTotales {
     private CuadroDeTotales() { }
 
     /**
-     * Saldo pendiente a la izquierda (rojo si es mayor a cero, gris si es cero) y total a la derecha.
-     *
-     * saldoPendiente = lo que falta pagar (cero si no se debe nada)
-     * total = el total
+     * Saldo pendiente a la izquierda (rojo si se debe algo, gris si es $0) y total a la derecha.
+     * Ejemplo: lineas(1200, 1500) → "Saldo pendiente: $1.200,00 ... Total: $1.500,00".
      */
     public static JPanel lineas(BigDecimal saldoPendiente, BigDecimal total) {
         BigDecimal saldo = saldoPendiente == null ? BigDecimal.ZERO : saldoPendiente;
@@ -34,9 +32,9 @@ public final class CuadroDeTotales {
     }
 
     /**
-     * Una línea con un texto a la izquierda, en la letra común y del color pedido, y otro a la
-     * derecha, en negrita y 2 puntos más grande. La usa también el detalle de caja (Diferencia y
-     * Efectivo esperado).
+     * Una línea con un texto a la izquierda (letra común, del color pedido) y otro a la derecha (en
+     * negrita y un poco más grande).
+     * Ejemplo (detalle de caja): linea("Diferencia: $0,00", gris, "Efectivo esperado: $12.300,00").
      */
     public static JPanel linea(String izquierda, Color colorIzquierda, String derecha) {
         JLabel lblIzq = new JLabel(izquierda);

@@ -44,7 +44,10 @@ public class BarraResumen extends JPanel {
         lblDatos.setFont(Theme.FONT_BASE);
     }
 
-    /** Datos del listado, unidos con " · " (ej. "43 productos", "2 bajo mínimo"). */
+    /**
+     * Los datos del listado, separados con " · ".
+     * Ejemplo: setDatos("43 productos", "2 bajo mínimo") → "43 productos  ·  2 bajo mínimo".
+     */
     public void setDatos(String... partes) {
         lblDatos.setText(String.join("  ·  ", partes));
     }
@@ -54,7 +57,10 @@ public class BarraResumen extends JPanel {
         return lblDatos.getText();
     }
 
-    /** Muestra la etiqueta de alerta con ese texto; con null o vacío la oculta. */
+    /**
+     * Muestra la etiqueta amarilla con ese texto; con null o vacío, la esconde.
+     * Ejemplo: setAlerta("13 anuladas").
+     */
     public void setAlerta(String texto) {
         boolean hay = texto != null && !texto.isEmpty();
         etiquetaAlerta.setText(hay ? texto : "");
@@ -71,7 +77,9 @@ public class BarraResumen extends JPanel {
         acciones.add(boton);
     }
 
-    /** Etiqueta con fondo amarillo suave y bordes redondeados (estilo "chip"). */
+    /**
+     * La etiqueta de alerta: letra marrón sobre fondo amarillo suave, con las puntas redondeadas.
+     */
     private static final class Etiqueta extends JLabel {
         Etiqueta() {
             setFont(Theme.FONT_DESTACADO);

@@ -28,23 +28,21 @@ public final class DialogoBaja {
     private DialogoBaja() {}
 
     /**
-     * Muestra el diálogo modal (bloquea la ventana hasta que se responda) y devuelve la elección.
-     * El nombre del registro y la aclaración se escapan antes de armar el HTML del mensaje.
-     *
-     * padre = ventana sobre la que se centra el diálogo
-     * entidad = qué es, en minúscula y singular: "producto", "cliente".
-     * nombre = cómo se llama el registro, para que se vea cuál se eligió.
-     * quePasa = qué implica eliminar en ESTA entidad, en una línea; null si
-     * no hay nada particular que aclarar.
-     * Devuelve: la opción elegida; Opcion.CANCELAR si se cerró el diálogo sin elegir
+     * Muestra la pregunta y espera la respuesta.
+     * Ejemplo: preguntar(this, "el cliente", "Ana Pérez", null) → "Elegí qué hacer con el cliente
+     * Ana Pérez." con [Desactivar] [Eliminar definitivamente] [Cancelar].
+     * 1) Armar el mensaje (en negrita el nombre, en rojo lo que no se puede deshacer, y al final la
+     *    aclaración de la pantalla, si tiene).
+     * 2) Mostrarlo con el cursor en "Desactivar".
+     * 3) Devolver lo elegido (cerrar con la X = Cancelar).
+     * quePasa = qué pasa al eliminar en esta pantalla, en una línea (null si nada).
      */
     public static Opcion preguntar(Component padre, String entidad, String nombre, String quePasa) {
         String extra = (quePasa == null || quePasa.isBlank())
             ? ""
             : "<br><br>" + escapar(quePasa);
 
-        // HTML sólo para resaltar lo irreversible. Los botones quedan como texto plano
-        // a propósito: pintarlos exigiría reemplazarlos por JButton y manejar el cierre a mano.
+        // 1) El mensaje (con HTML para la negrita y el rojo).
         String mensaje =
             "<html><body style='width:330px'>"
           + "Elegí qué hacer con " + escapar(entidad) + " <b>" + escapar(nombre) + "</b>."
@@ -55,6 +53,7 @@ public final class DialogoBaja {
           + extra
           + "</body></html>";
 
+        // 2) Mostrarlo.
         Object[] opciones = { TXT_DESACTIVAR, TXT_ELIMINAR, TXT_CANCELAR };
 
         int respuesta = JOptionPane.showOptionDialog(padre, mensaje,
@@ -62,15 +61,14 @@ public final class DialogoBaja {
             JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
             null, opciones, opciones[0]);   // foco en Desactivar
 
+        // 3) Lo elegido.
         return desdeIndice(respuesta);
     }
 
     /**
-     * Traduce el índice que devuelve el diálogo a la acción.
-     *
-     * Está separado para poder probarlo sin abrir una ventana.
-     * Cualquier valor que no sea 0 ó 1 —incluido CLOSED_OPTION (-1), que
-     * es lo que llega al cerrar con la X o con Escape— cae en CANCELAR.
+     * Pasa el botón apretado a la opción: 0 = Desactivar, 1 = Eliminar, cualquier otro = Cancelar
+     * (cerrar con la X o con Escape da -1).
+     * Está aparte para poder probarlo sin abrir una ventana.
      */
     public static Opcion desdeIndice(int fila) {
         if (fila == 0) return Opcion.DESACTIVAR;
@@ -79,8 +77,8 @@ public final class DialogoBaja {
     }
 
     /**
-     * El mensaje va como HTML, así que un nombre con < o & lo rompería. Reemplaza esos
-     * tres caracteres por sus entidades; un null se trata como texto vacío.
+     * Un nombre con < o & rompería el mensaje (que es HTML): se cambian por su código.
+     * Ejemplo: "Kiosco <Centro>" → "Kiosco &lt;Centro&gt;". Un null queda vacío.
      */
     private static String escapar(String texto) {
         if (texto == null) return "";

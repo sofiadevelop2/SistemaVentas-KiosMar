@@ -74,12 +74,18 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     protected abstract String[] columnas();
     /** Posición de la columna Estado dentro de columnas(), o -1 si no tiene. */
     protected abstract int columnaEstado();
-    /** Lo que se lista según el texto buscado y si se piden también los inactivos. */
+    /**
+     * Lo que se lista según el texto buscado y si se piden también los inactivos.
+     * Ejemplo: buscar("ana", false) → los clientes activos que tienen "ana" en el nombre.
+     */
     protected abstract List<T> buscar(String texto, boolean mostrarInactivos) throws SQLException;
     protected abstract Integer id(T item);
     protected abstract String nombre(T item);
     protected abstract boolean estaActivo(T item);
-    /** Valores de las columnas visibles, en el orden de columnas(). */
+    /**
+     * Valores de las columnas visibles, en el orden de columnas().
+     * Ejemplo (Clientes): {"Ana", "Pérez", "30111222", "11 5555-1234", "", "Mitre 123", true}.
+     */
     protected abstract Object[] fila(T item);
 
     protected abstract void nuevo() throws SQLException;
@@ -117,10 +123,17 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
 
     // ── Armado ───────────────────────────────────────────────────────────────
 
-    /** Arma la pantalla. La subclase lo llama al final de su constructor. */
+    /**
+     * Arma la pantalla. La subclase lo llama al final de su constructor.
+     * 1) Arriba: la fila de filtros y la botonera.
+     * 2) En el medio: la tabla (con un aviso si está vacía, por ejemplo "No hay clientes para mostrar").
+     * 3) Al elegir una fila se prenden sus botones; con doble clic se edita.
+     * 4) Carga la lista.
+     */
     protected final void construir() {
         setLayout(new BorderLayout());
 
+        // 1) Filtros y botonera.
         JPanel filtros = armarFiltros();
 
         armarBotonera();
@@ -130,11 +143,12 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         arriba.add(botonera, BorderLayout.CENTER);
         add(arriba, BorderLayout.NORTH);
 
+        // 2) La tabla.
         crearTabla();
         add(Theme.tablaConEstadoVacio(tabla, "No hay " + entidadPlural() + " para mostrar",
             "Probá limpiar el filtro, o creá uno nuevo con \"" + textoNuevo() + "\""), BorderLayout.CENTER);
 
-        // Eventos de la tabla
+        // 3) Elegir una fila y doble clic.
         tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotones());
         tabla.addMouseListener(new MouseAdapter() {
             @Override public void mouseClicked(MouseEvent e) {
@@ -143,17 +157,21 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
                     ejecutar("guardar los cambios", () -> { editar(item); recargar(); seleccionarPorId(id(item)); });
             }
         });
+        // 4) Cargar la lista.
         actualizarBotones();
         SwingUtilities.invokeLater(this::recargar);
     }
 
     /**
-     * Fila de filtros: búsqueda por texto (instantánea, sin botón Buscar), los filtros propios de
-     * la pantalla, Limpiar y "mostrar inactivos". Limpiar deja todo como al abrir.
+     * La fila de filtros, todo en un renglón: "Buscar:", los filtros propios (por ejemplo, el combo de
+     * categoría en Productos), Limpiar y los botones propios.
+     * 1) Armar la fila.
+     * 2) La búsqueda se hace sola al escribir: espera 200 ms sin teclas para no consultar la base en
+     *    cada letra. Ejemplo: escribir "ana" rápido hace una sola búsqueda. Enter busca enseguida.
+     * 3) Limpiar deja todo como al abrir: sin texto, sin inactivos y sin los filtros propios.
      */
     private JPanel armarFiltros() {
-        // Una sola fila: Buscar, los filtros propios (combos), Limpiar y, seguido, los botones propios
-        // de la pantalla (Stock bajo, Ver Historial, ...). Todo en el mismo renglón.
+        // 1) La fila.
         JPanel filtros = FilaDeControles.panel();
         filtros.add(new JLabel("Buscar:"));
         filtros.add(txtBuscar);
@@ -162,8 +180,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         filtros.add(btnLimpiar);
         filtrosDerecha = filtros; // los botones propios se agregan en esta misma fila, después de Limpiar
 
-        // Búsqueda instantánea: la lista se filtra sola a medida que se escribe, sin botón "Buscar".
-        // Un pequeño retardo evita consultar la base en cada tecla cuando se escribe rápido.
+        // 2) Buscar al escribir, con 200 ms de espera.
         javax.swing.Timer debounce = new javax.swing.Timer(200, e -> recargar());
         debounce.setRepeats(false);
         txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
@@ -172,7 +189,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
             @Override public void changedUpdate(DocumentEvent e) { debounce.restart(); }
         });
         txtBuscar.addActionListener(e -> recargar()); // Enter: busca ya, sin esperar el retardo
-        // Limpiar deja todo como al abrir: sin texto, sin inactivos y sin los filtros propios.
+        // 3) Limpiar.
         btnLimpiar.addActionListener(e -> {
             txtBuscar.setText("");
             chkMostrarInactivos.setSelected(false);
@@ -183,13 +200,23 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         return filtros;
     }
 
-    /** Botonera: Nuevo, Eliminar/Reactivar (de ancho fijo), la ayuda y las acciones propias. */
+    /**
+     * La botonera.
+     * Ejemplo (Usuarios): [Nuevo Usuario] [Eliminar] [Mostrar Inactivos] (doble clic en una fila para editar),
+     * y "Reset Pass" arriba, en la fila de filtros.
+     * 1) "Nuevo ...".
+     * 2) Eliminar, del mismo ancho que "Reactivar" (así no cambia de tamaño al pasar de uno a otro).
+     *    Si hace falta un permiso que el usuario no tiene, no se muestra.
+     * 3) "Mostrar Inactivos" y la ayuda.
+     * 4) Los botones propios de la pantalla, en la botonera o en la fila de filtros.
+     */
     private void armarBotonera() {
+        // 1) Nuevo.
         JButton btnNuevo = new JButton(textoNuevo());
         btnNuevo.addActionListener(e -> ejecutar("crear el registro", this::nuevoYRecargar));
         botonera.agregarAccion(btnNuevo);
         btnBaja = accionDeFila("Eliminar", this::baja);
-        // Mismo ancho para "Eliminar" y "Reactivar": el botón no cambia de tamaño ni se corta.
+        // 2) Eliminar, con el ancho de "Reactivar".
         btnBaja.setText("Reactivar");
         Dimension conReactivar = btnBaja.getPreferredSize();
         btnBaja.setText("Eliminar");
@@ -198,26 +225,33 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
             Math.max(conReactivar.height, conEliminar.height)));
         if (permisoDeBaja() != null && !new UsuarioService().tienePermiso(usuarioActual, permisoDeBaja()))
             btnBaja.setVisible(false);
-        botonera.agregarAccion(chkMostrarInactivos); // "Mostrar Inactivos" después de Eliminar
+        // 3) Mostrar Inactivos y la ayuda.
+        botonera.agregarAccion(chkMostrarInactivos);
         JLabel ayuda = new JLabel("  (doble clic en una fila para editar)");
         ayuda.setForeground(Theme.TEXT_INACTIVE);
         botonera.agregarAccion(ayuda);
-        // Los botones propios van a la fila de filtros (derecha) o a la botonera, según la pantalla.
+        // 4) Botones propios: a la fila de filtros o a la botonera, según la pantalla.
         destinoExtra = accionesEnLaFilaDeFiltros() ? filtrosDerecha : null;
         accionesExtra();
         destinoExtra = null;
     }
 
     /**
-     * Tabla con la columna 0 = id (oculta), la columna de estado como badge y el renderer que
-     * marca las filas inactivas.
+     * La tabla.
+     * 1) Columnas: un "ID" escondido adelante (para saber qué registro es cada fila) y las visibles.
+     * 2) Nadie escribe en las celdas, y cada columna dice su tipo para ordenar bien (por ejemplo,
+     *    $9.000 antes que $10.000, y no por letras).
+     * 3) Filas inactivas con otro color, y Estado como etiqueta "Activo"/"Inactivo".
+     * 4) La columna ID con ancho 0, y los ajustes propios de la pantalla.
      */
     private void crearTabla() {
+        // 1) Columnas, con el ID adelante.
         String[] visibles = columnas();
         String[] todas = new String[visibles.length + 1];
         todas[0] = "ID";
         System.arraycopy(visibles, 0, todas, 1, visibles.length);
         int colEstado = columnaEstado() >= 0 ? columnaEstado() + 1 : -1;
+        // 2) Sin edición, con el tipo de cada columna.
         modelo = new DefaultTableModel(todas, 0) {
             @Override public boolean isCellEditable(int fila, int columna) { return false; }
             @Override public Class<?> getColumnClass(int columna) {
@@ -227,8 +261,10 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         };
         tabla = new JTable(modelo);
         tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        // 3) Colores y etiqueta de Estado.
         tabla.setDefaultRenderer(Object.class, new RendererDeFila());
         if (colEstado >= 0) tabla.getColumnModel().getColumn(colEstado).setCellRenderer(Theme.badgeRenderer());
+        // 4) ID escondido y ajustes propios.
         TableColumn colId = tabla.getColumnModel().getColumn(0);
         colId.setMinWidth(0); colId.setMaxWidth(0); colId.setPreferredWidth(0); colId.setWidth(0);
         configurarTabla(tabla);
@@ -239,7 +275,9 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
 
     /**
      * Agrega un botón que actúa sobre la fila elegida: gris hasta que haya una.
-     * Devuelve: el botón, por si la pantalla necesita guardarlo
+     * Ejemplo (Usuarios): accionDeFila("Reset Pass", this::resetearPassword) → con rocio elegida, le pone
+     * una contraseña provisoria.
+     * Devuelve el botón, por si la pantalla lo necesita después.
      */
     protected final JButton accionDeFila(String texto, Accion<T> accion) {
         JButton boton = new JButton(texto);
@@ -253,7 +291,10 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         return boton;
     }
 
-    /** Agrega un botón de pantalla, siempre activo (no depende de la fila elegida). */
+    /**
+     * Agrega un botón de la pantalla, siempre activo (no depende de la fila elegida).
+     * Ejemplo (Productos): "Stock bajo".
+     */
     protected final JButton accionDePantalla(String texto, Runnable accion) {
         JButton boton = new JButton(texto);
         boton.addActionListener(e -> accion.run());
@@ -277,13 +318,21 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
 
     // ── Comportamiento común ─────────────────────────────────────────────────
 
-    /** Vuelve a consultar y llenar la tabla con los filtros actuales. */
+    /**
+     * Vuelve a buscar y llena la tabla con los filtros de ahora.
+     * 1) Buscar (con el texto y "Mostrar Inactivos").
+     * 2) Ordenar: lo último cargado arriba (el id más alto primero). Se ordena acá y no en la base, para
+     *    que los combos (categoría, proveedor) sigan por nombre.
+     * 3) Llenar la tabla: cada fila con su id escondido adelante.
+     * Si falla, avisa "No se pudieron cargar los clientes..." y la tabla queda como estaba.
+     */
     protected final void recargar() {
         try {
+            // 1) Buscar.
             List<T> lista = new ArrayList<>(buscar(txtBuscar.getText().trim(), chkMostrarInactivos.isSelected()));
-            // Lo último cargado arriba: el id crece con cada alta. Se ordena acá, en pantalla, y no en
-            // el DAO, para que los combos que eligen (categoría, proveedor) sigan por nombre.
+            // 2) Lo último cargado arriba.
             lista.sort(Comparator.comparing(this::id, Comparator.nullsLast(Comparator.reverseOrder())));
+            // 3) Llenar la tabla.
             filas.clear();
             modelo.setRowCount(0);
             for (T item : lista) {
@@ -313,7 +362,11 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         return filaModelo >= 0 && filaModelo < filas.size() ? filas.get(filaModelo) : null;
     }
 
-    /** Botones de fila habilitados solo con una fila elegida; Eliminar pasa a Reactivar si está inactiva. */
+    /**
+     * Prende los botones de fila solo si hay una elegida. Con una inactiva, "Eliminar" pasa a
+     * "Reactivar" (y a verde).
+     * Ejemplo: se elige un cliente dado de baja → el botón dice "Reactivar".
+     */
     private void actualizarBotones() {
         T item = seleccionado();
         for (JButton boton : botonesDeFila) boton.setEnabled(item != null);
@@ -325,7 +378,11 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         }
     }
 
-    /** Crea con la pantalla de la subclase y, si se guardó, deja elegida la fila nueva (la de id más alto). */
+    /**
+     * "Nuevo": abre la ventana de alta y, si se guardó, deja elegida la fila nueva.
+     * Ejemplo: se crea "Kiosco Don Pepe" como proveedor → aparece arriba y ya elegido.
+     * La nueva se reconoce porque su id es el más alto.
+     */
     private void nuevoYRecargar() throws SQLException {
         Integer antes = idMasAlto();
         nuevo();
@@ -344,7 +401,10 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         return max;
     }
 
-    /** Elige la fila de ese registro y mueve la tabla hasta ella; si no está en la lista, no hace nada. */
+    /**
+     * Elige la fila de ese registro y mueve la tabla hasta ella. Si no está en la lista (por ejemplo,
+     * porque el filtro la oculta), no hace nada.
+     */
     private void seleccionarPorId(Integer id) {
         if (id == null) return;
         for (int i = 0; i < filas.size(); i++) {
@@ -357,13 +417,21 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
         }
     }
 
-    /** Baja con el diálogo único: desactivar o eliminar; con una fila inactiva, reactivar. */
+    /**
+     * El botón Eliminar / Reactivar.
+     * 1) Si está inactivo: reactivarlo.
+     * 2) Si está activo: preguntar con DialogoBaja (Desactivar, Eliminar o Cancelar) y hacer lo elegido.
+     *    Ejemplo: "Elegí qué hacer con el cliente Ana Pérez."
+     * 3) Recargar la lista.
+     */
     private void baja(T item) throws SQLException {
+        // 1) Inactivo: reactivar.
         if (!estaActivo(item)) {
             reactivar(item);
             recargar();
             return;
         }
+        // 2) Activo: preguntar y hacer lo elegido.
         DialogoBaja.Opcion opcion = DialogoBaja.preguntar(this, entidadConArticulo(), nombre(item),
             aclaracionAlEliminar());
         if (opcion == DialogoBaja.Opcion.DESACTIVAR) desactivar(item);
@@ -373,8 +441,9 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     }
 
     /**
-     * Corre una acción y muestra el error igual en todas las pantallas: sin permiso, regla de
-     * negocio (mensaje del service tal cual) o falla del sistema.
+     * Hace la acción y, si falla, avisa igual en todas las pantallas (con UiErrores): sin permiso,
+     * una regla del negocio (el mensaje del service tal cual) o un error del sistema.
+     * Ejemplo: ejecutar("crear el registro", ...) con un nombre repetido → "Ya existe una categoría con ese nombre."
      */
     protected final void ejecutar(String queSeHacia, Tarea tarea) {
         try {
