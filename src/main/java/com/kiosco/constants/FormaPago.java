@@ -3,47 +3,48 @@ package com.kiosco.constants;
 import java.util.Map;
 
 /**
- * Cómo se pagó algo, tal como se guarda en la columna forma_pago (de ventas, compras y sus
- * pagos). Ejemplo: "EFECTIVO", "CUENTA_CORRIENTE" (fiado).
+ * Las palabras que se guardan para decir cómo se pagó algo.
+ * Ejemplo: "EFECTIVO", "TRANSFERENCIA", "CUENTA_CORRIENTE" (que en pantalla se ve "Fiado").
  *
- * Qué hace cada forma de pago (si entra a la caja, si suma deuda...) está en MedioPago.
- * Acá están los códigos y cómo se muestran.
+ * Acá están solo las palabras y cómo se ven. Qué hace cada forma (si entra a la caja, si suma
+ * deuda) está en MedioPago.
  *
- * Una venta puede pagarse con varias formas a la vez (pago mixto): cada parte es una fila.
- * En compras hay además dos códigos que resumen cómo se pagó la compra entera: CREDITO (no se
- * pagó nada, se le debe al proveedor) y MIXTO (se pagó con más de una forma).
+ * Una venta se puede pagar con varias formas a la vez: cada parte se guarda aparte.
+ * Ejemplo: $1.000 en efectivo + $2.000 fiado.
+ * Las compras tienen dos palabras más: CREDITO (no se pagó nada) y MIXTO (se pagó de varias formas).
  */
 public final class FormaPago {
 
-    /** Nadie crea objetos de esta clase: solo guarda los valores. */
+    /** Esta clase solo guarda palabras: no se crean objetos. */
     private FormaPago() {}
 
-    /** Efectivo: entra (o sale) de la caja. */
+    /** Efectivo: la plata entra (o sale) del cajón. */
     public static final String EFECTIVO         = "EFECTIVO";
 
     /** Transferencia o QR: no pasa por la caja. */
     public static final String TRANSFERENCIA    = "TRANSFERENCIA";
 
-    /** Fiado: no entra plata, suma a la deuda del cliente. */
+    /** Fiado: no entra plata; el cliente queda debiendo. */
     public static final String CUENTA_CORRIENTE = "CUENTA_CORRIENTE";
 
-    /** Solo en compras: no se pagó nada, se le debe todo al proveedor. */
+    /** Solo en compras: no se pagó nada; se le debe todo al proveedor. */
     public static final String CREDITO          = "CREDITO";
 
     /** Solo en compras: se pagó con más de una forma. */
     public static final String MIXTO            = "MIXTO";
 
-    /** Cómo se muestran los dos códigos de compras, que no son formas de pago de MedioPago. */
+    /** Cómo se ven las dos palabras de compras. */
     private static final Map<String, String> ETIQUETAS_DE_COMPRAS = Map.of(
         CREDITO, "Crédito",
         MIXTO,   "Mixto");
 
     /**
-     * Cómo se muestra una forma de pago en pantalla. Es el único lugar que la traduce.
+     * Cómo se ve una forma de pago en pantalla.
+     * Ejemplo: "CUENTA_CORRIENTE" → "Fiado"; "CREDITO" → "Crédito".
      * 1) Vacío → nada.
-     * 2) Si es un medio de pago (MedioPago) → su nombre. Ejemplo: "CUENTA_CORRIENTE" → "Fiado".
-     * 3) Si es CREDITO o MIXTO → "Crédito" o "Mixto".
-     * 4) Si no lo conoce → el código tal cual, para que no se rompa nada.
+     * 2) Si es de MedioPago → su nombre ("Fiado").
+     * 3) Si es de compras → "Crédito" o "Mixto".
+     * 4) Si no la conoce → la palabra tal cual, así no se rompe nada.
      */
     public static String etiqueta(String forma) {
         // 1) Vacío.

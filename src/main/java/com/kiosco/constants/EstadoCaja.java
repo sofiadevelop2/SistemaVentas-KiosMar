@@ -1,20 +1,20 @@
 package com.kiosco.constants;
 
 /**
- * Si un turno de caja está abierto o cerrado. Se guarda en la columna caja_turnos.estado.
- *
- * Un turno es el tiempo que la caja está en uso: empieza al abrirla con un monto inicial y
- * termina al cerrarla contando la plata (arqueo). Puede haber un solo turno ABIERTO a la vez.
+ * ¿La caja está abierta o cerrada?
  * Ejemplo: Ana abre la caja a las 8 (ABIERTO) y la cierra a las 22 (CERRADO).
+ *
+ * Un turno es el rato en que la caja se usa: empieza al abrirla con plata para el cambio y
+ * termina al cerrarla contando la plata. Solo puede haber un turno ABIERTO a la vez.
  */
 public final class EstadoCaja {
 
-    /** Nadie crea objetos de esta clase: solo guarda los dos valores. */
+    /** Esta clase solo guarda palabras: no se crean objetos. */
     private EstadoCaja() {}
 
-    /** En uso: se puede vender y mover plata. */
+    /** Abierta: se puede vender y mover plata. */
     public static final String ABIERTO = "ABIERTO";
 
-    /** Ya se contó y se cerró: solo se puede consultar. */
+    /** Cerrada: ya se contó la plata; solo se puede mirar. */
     public static final String CERRADO = "CERRADO";
 }

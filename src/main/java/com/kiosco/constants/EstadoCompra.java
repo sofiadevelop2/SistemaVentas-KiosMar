@@ -1,22 +1,22 @@
 package com.kiosco.constants;
 
 /**
- * Si la mercadería de una compra ya entró. Se guarda en la columna compras.estado.
+ * ¿La mercadería de una compra ya llegó?
+ * Ejemplo: se registra una compra de 24 Coca → queda RECIBIDA y el stock sube 24.
  *
- * No dice si la compra está pagada: eso se ve en el saldo pendiente (Cuentas a Pagar).
- * Ejemplo: una compra recién registrada queda RECIBIDA aunque se deba toda.
+ * Ojo: no dice si está pagada. Eso se ve en Cuentas a Pagar (lo que falta pagar).
  */
 public final class EstadoCompra {
 
-    /** Nadie crea objetos de esta clase: solo guarda los valores. */
+    /** Esta clase solo guarda palabras: no se crean objetos. */
     private EstadoCompra() {}
 
-    /** Valor con el que nace una compra antes de guardarse; al registrarla pasa a RECIBIDA. */
+    /** Recién armada, todavía sin guardar. Al registrarla pasa a RECIBIDA. */
     public static final String PENDIENTE = "PENDIENTE";
 
-    /** La mercadería entró y el stock ya subió. Es el estado de toda compra registrada. */
+    /** Llegó: el stock ya subió. Toda compra guardada queda así. */
     public static final String RECIBIDA  = "RECIBIDA";
 
-    /** Anulada: el stock que había subido se vuelve a bajar. */
+    /** Anulada: el stock que había subido vuelve a bajar. */
     public static final String CANCELADA = "CANCELADA";
 }

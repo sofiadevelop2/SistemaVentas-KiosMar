@@ -5,50 +5,51 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Las formas de pago que el sistema ofrece hoy, y qué hace cada una.
- * Ejemplo: EFECTIVO entra a la caja; FIADO no entra a la caja y suma deuda al cliente.
+ * Las formas de pago que se pueden elegir hoy, y qué hace cada una.
+ * Ejemplo: EFECTIVO entra al cajón; FIADO no entra al cajón y el cliente queda debiendo.
  *
- * Es el único lugar que sabe esto: los services y las pantallas le preguntan al medio (por
- * ejemplo MedioPago.afectaCaja(codigo)) en lugar de comparar textos.
+ * Es como una tabla con una fila por forma de pago y una columna por cada "sí o no":
+ * ¿entra al cajón?, ¿suma deuda?, ¿pide cliente?, ¿se ofrece al vender?...
+ * El resto del programa le pregunta a esta tabla, en vez de comparar palabras.
+ * Ejemplo: MedioPago.afectaCaja("EFECTIVO") → sí.
  *
- * Para agregar un medio nuevo alcanza con agregar una línea en la lista. No cambiar el código
- * de uno que ya existe: las ventas guardadas lo usan.
+ * Para agregar una forma nueva, se agrega una fila. No cambiar la palabra de una que ya existe:
+ * las ventas viejas la tienen guardada.
  *
  * Mapa del archivo:
- * - La lista de medios, con una columna por cada característica.
- * - Los campos y el constructor que guardan esas características.
- * - Los "get" y las preguntas de cada medio (afectaCaja, generaDeuda...).
- * - desdeCodigo: el medio que corresponde a un código guardado.
- * - paraVentas, paraCobrarDeuda, paraCompras: qué medios se ofrecen en cada pantalla.
+ * - La tabla de formas de pago.
+ * - Las columnas de la tabla.
+ * - Las preguntas a cada forma (afectaCaja, generaDeuda...).
+ * - desdeCodigo: buscar la forma por su palabra.
+ * - paraVentas, paraCobrarDeuda, paraCompras: cuáles se ofrecen en cada pantalla.
  */
 public enum MedioPago {
 
-    // Cada columna es una característica (en el mismo orden que el constructor):
-    // código que se guarda, nombre en pantalla, ¿entra a la caja?, ¿suma deuda?,
-    // ¿pide cliente?, ¿pide referencia?, ¿se ofrece al vender?, ¿se ofrece al comprar?
+    // Columnas: palabra que se guarda, nombre en pantalla, ¿entra al cajón?, ¿suma deuda?,
+    // ¿pide cliente?, ¿pide número de operación?, ¿se ofrece al vender?, ¿y al comprar?
     //            código BD                    etiqueta              caja   deuda  cliente refer. ventas compras
     EFECTIVO     (FormaPago.EFECTIVO,         "Efectivo",           true,  false, false,  false, true,  true),
     TRANSFERENCIA(FormaPago.TRANSFERENCIA,    "Transferencia / QR", false, false, false,  true,  true,  true),
     FIADO        (FormaPago.CUENTA_CORRIENTE, "Fiado",              false, true,  true,   false, true,  false);
 
-    /** Lo que se guarda en la base. Ejemplo: "CUENTA_CORRIENTE". */
+    /** La palabra que se guarda. Ejemplo: "CUENTA_CORRIENTE". */
     private final String codigo;
     /** Lo que se ve en pantalla. Ejemplo: "Fiado". */
     private final String etiqueta;
-    /** true = la plata entra a la caja (o sale, si es un reembolso). */
+    /** Sí = la plata entra al cajón (o sale, si se devuelve). */
     private final boolean afectaCaja;
-    /** true = no entra plata: suma a la deuda del cliente. */
+    /** Sí = no entra plata: el cliente queda debiendo. */
     private final boolean generaDeuda;
-    /** true = hay que elegir un cliente para usarlo. */
+    /** Sí = hay que elegir un cliente. */
     private final boolean requiereCliente;
-    /** true = se ofrece un campo para anotar el número de operación. */
+    /** Sí = se puede anotar el número de operación. */
     private final boolean pideReferencia;
-    /** true = aparece en el Punto de Venta. */
+    /** Sí = aparece en el Punto de Venta. */
     private final boolean enVentas;
-    /** true = aparece en Nueva Compra. */
+    /** Sí = aparece en Nueva Compra. */
     private final boolean enCompras;
 
-    /** Guarda las características de cada medio, en el orden de las columnas de la lista. */
+    /** Llena las columnas de cada fila, en el mismo orden de la tabla. */
     MedioPago(String codigo, String etiqueta, boolean afectaCaja, boolean generaDeuda,
               boolean requiereCliente, boolean pideReferencia, boolean enVentas, boolean enCompras) {
         this.codigo = codigo;
@@ -61,30 +62,30 @@ public enum MedioPago {
         this.enCompras = enCompras;
     }
 
-    /** Texto que se guarda en la columna forma_pago. */
+    /** La palabra que se guarda. Ejemplo: "EFECTIVO". */
     public String getCodigo() { return codigo; }
 
-    /** Texto que ve el usuario. */
+    /** El nombre en pantalla. Ejemplo: "Transferencia / QR". */
     public String getEtiqueta() { return etiqueta; }
 
-    /** El dinero entra a la caja (venta) o sale de ella (compra, reembolso). */
+    /** ¿Mueve plata del cajón? Entra al vender; sale al comprar o devolver. */
     public boolean afectaCaja() { return afectaCaja; }
 
-    /** No entra dinero: el importe se suma a la deuda del cliente. */
+    /** ¿Suma deuda? (no entra plata: el cliente queda debiendo). */
     public boolean generaDeuda() { return generaDeuda; }
 
-    /** Solo se puede usar con un cliente elegido. */
+    /** ¿Hace falta elegir un cliente? */
     public boolean requiereCliente() { return requiereCliente; }
 
-    /** Al cobrar se ofrece un campo opcional de referencia (n.º de operación, alias, etc.). */
+    /** ¿Se puede anotar el número de operación? (es opcional) */
     public boolean pideReferencia() { return pideReferencia; }
 
     /**
-     * El medio que corresponde a un código guardado.
-     * Ejemplo: desdeCodigo("EFECTIVO") → EFECTIVO; desdeCodigo("BITCOIN") → null (no existe).
-     * 1) Sin código → null.
-     * 2) Lo busca en la lista (sin importar mayúsculas) y lo devuelve.
-     * 3) Si no está → null.
+     * Busca la forma de pago por su palabra.
+     * Ejemplo: "EFECTIVO" → EFECTIVO; "BITCOIN" → nada (no existe).
+     * 1) Sin palabra → nada.
+     * 2) La busca en la tabla (sin importar mayúsculas).
+     * 3) Si no está → nada.
      */
     public static MedioPago desdeCodigo(String codigo) {
         // 1) Sin código.

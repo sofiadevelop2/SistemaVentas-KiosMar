@@ -1,16 +1,15 @@
 package com.kiosco.constants;
 
 /**
- * Todas las acciones que quedan en Logs. Cada acción trae su frase.
- * Ejemplo: ABRIR_CAJA trae "abrió la caja", y en Logs se lee "Ana Pérez abrió la caja".
+ * La lista de cosas que se anotan en Logs. Cada una tiene su frase.
+ * Ejemplo: ABRIR_CAJA → "abrió la caja". En Logs se lee: "Ana Pérez abrió la caja".
  *
- * Cómo funciona:
- * - El constructor guarda la frase de cada acción cuando arranca el programa.
- * - En la base se guarda el nombre de la acción (por ejemplo "ABRIR_CAJA").
- * - fraseDe recibe ese nombre, lo busca en la lista con values() y name(), y devuelve su frase.
+ * Es como un diccionario:
+ * - en la base se guarda la palabra corta ("ABRIR_CAJA");
+ * - en pantalla se muestra la frase ("abrió la caja").
  *
- * Para agregar una acción nueva alcanza con agregar una línea en la lista. Y el compilador no
- * deja usar una acción que no esté acá.
+ * Para agregar una acción nueva, se agrega una línea a la lista. No se puede usar una acción que
+ * no esté acá: el programa ni siquiera compila.
  */
 public enum AccionAuditoria {
     // Caja
@@ -89,7 +88,7 @@ public enum AccionAuditoria {
     /** La frase de la acción. Ejemplo: "abrió la caja". */
     private final String frase;
 
-    /** Guarda la frase de cada acción. Ejemplo: ABRIR_CAJA("abrió la caja") guarda "abrió la caja". */
+    /** Le pone a cada acción su frase. Ejemplo: ABRIR_CAJA("abrió la caja"). */
     AccionAuditoria(String frase) {
         this.frase = frase;
     }
@@ -100,13 +99,13 @@ public enum AccionAuditoria {
     }
 
     /**
-     * Recibe el nombre guardado en la base y devuelve la frase. Lo usa la pantalla de Logs.
+     * Busca la frase de una palabra guardada en la base. La usa la pantalla de Logs.
      * Ejemplo: fraseDe("ABRIR_CAJA", "caja_turnos") → "abrió la caja".
-     * 1) Limpia el nombre: sin espacios y en mayúsculas.
-     * 2) Si está vacío, devuelve "hizo una acción sin identificar".
-     * 3) Lo busca en la lista y devuelve su frase.
-     * 4) Si no está en la lista (alguien lo escribió a mano en la base), lo muestra legible
-     *    con la tabla al final. Ejemplo: "AJUSTE_RARO" en productos → "ajuste raro en productos".
+     * 1) Limpia la palabra: sin espacios y en mayúsculas.
+     * 2) Si no hay palabra → "hizo una acción sin identificar".
+     * 3) La busca en la lista y devuelve su frase.
+     * 4) Si no está en la lista → la muestra igual, más fácil de leer.
+     *    Ejemplo: "AJUSTE_RARO" en productos → "ajuste raro en productos".
      */
     public static String fraseDe(String codigo, String tabla) {
         // 1) Limpiar: "  abrir_caja " queda "ABRIR_CAJA".
@@ -116,7 +115,7 @@ public enum AccionAuditoria {
         if (limpio.isEmpty())
             return "hizo una acción sin identificar" + enTabla(tabla);
 
-        // 3) Buscarlo: values() es la lista de acciones y name() el nombre de cada una.
+        // 3) Buscarla en la lista, una por una.
         for (AccionAuditoria accion : values()) {
             if (accion.name().equals(limpio))
                 return accion.frase();
@@ -127,8 +126,8 @@ public enum AccionAuditoria {
     }
 
     /**
-     * El pedacito que se pega al final cuando la acción es desconocida.
-     * Ejemplo: con "productos" → " en productos". Sin tabla → nada.
+     * El final que se agrega si la acción no está en la lista.
+     * Ejemplo: "productos" → " en productos". Sin tabla → nada.
      */
     private static String enTabla(String tabla) {
         return (tabla == null || tabla.isBlank()) ? "" : " en " + tabla;
