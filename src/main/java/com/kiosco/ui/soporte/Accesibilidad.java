@@ -35,12 +35,10 @@ public final class Accesibilidad {
     private Accesibilidad() {}
 
     /**
-     * Crea la etiqueta de un campo ya asociada a él y con mnemónico Alt+tecla
-     * (KeyEvent.VK_*). De paso le pone al campo su nombre accesible, tomado del texto de
-     * la etiqueta sin los signos de formato (ver nombre).
-     *
-     * texto = texto visible de la etiqueta, p. ej. "Nombre (*):"
-     * campo = componente que recibirá el foco al usar el atajo
+     * Crea la etiqueta de un campo, ya unida a él y con su atajo Alt+letra; de paso le pone al campo
+     * su nombre accesible.
+     * Ejemplo: etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N) → Alt+N va a txtNombre, y el lector
+     * de pantalla dice "Nombre".
      */
     public static JLabel etiqueta(String texto, JComponent campo, int tecla) {
         JLabel etiqueta = new JLabel(texto);
@@ -51,41 +49,51 @@ public final class Accesibilidad {
     }
 
     /**
-     * Asigna al campo un nombre accesible a partir del texto de la etiqueta, sin "(*)", ":" ni
-     * aclaraciones entre paréntesis, para que el lector de pantalla diga "Nombre" y no "Nombre (*):".
+     * Le pone al campo el nombre que dice el lector de pantalla, sacado de la etiqueta sin "(*)", ":"
+     * ni lo que esté entre paréntesis.
+     * Ejemplo: "Precio (sin IVA):" → "Precio".
      */
     public static void nombre(JComponent campo, String textoEtiqueta) {
         campo.getAccessibleContext().setAccessibleName(limpiar(textoEtiqueta));
     }
 
-    /** Nombre accesible explícito (p. ej. botones que sólo muestran un símbolo como "+"). */
+    /**
+     * El nombre accesible escrito a mano, para botones que solo muestran un símbolo.
+     * Ejemplo: el "+" del carrito → "Sumar una unidad de Coca 500".
+     */
     public static void nombreExplicito(JComponent componente, String nombre) {
         componente.getAccessibleContext().setAccessibleName(nombre);
     }
 
-    /** Quita del texto lo que no debe leerse: cualquier texto entre paréntesis (incluido "(*)") y los dos puntos. */
+    /**
+     * Saca lo que no tiene que leerse: lo que está entre paréntesis (incluido "(*)") y los dos puntos.
+     * Ejemplo: "Nombre (*):" → "Nombre".
+     */
     static String limpiar(String texto) {
         return texto.replaceAll("\\([^)]*\\)", "").replace(":", "").trim();
     }
 
     /**
-     * Recorre una pantalla ya armada y, para cada etiqueta "Texto:" que todavía no está
-     * asociada, la vincula con el primer campo de entrada (texto, combo, spinner) que la
-     * sigue en su mismo contenedor: setLabelFor, nombre accesible y Alt+letra
-     * (la primera letra que no usen ya otros botones o etiquetas). También nombra las
-     * tablas sin nombre con el título de la ventana. No toca lo que ya está asociado, así
-     * que se puede llamar sobre pantallas hechas a mano.
+     * Repasa una pantalla ya armada y une cada etiqueta "Texto:" suelta con el campo que le sigue.
+     * Ejemplo: "Teléfono:" seguido de un campo → Alt+T lleva a ese campo y el lector dice "Teléfono".
+     * 1) Juntar las letras que ya usan otros atajos (para no repetirlas).
+     * 2) Unir cada etiqueta con su campo: nombre accesible y Alt+ la primera letra libre.
+     * 3) Ponerles nombre a las tablas que no tienen (el título de la ventana).
+     * Lo que ya estaba unido no se toca, así que sirve también para pantallas hechas a mano.
      */
     public static void asociarEtiquetas(Container raiz) {
+        // 1) Letras ya usadas.
         Set<Integer> usados = new HashSet<>();
         recolectarMnemonicos(raiz, usados);
+        // 2) Unir etiquetas y campos.
         asociar(raiz, usados);
+        // 3) Nombres de las tablas.
         nombrarTablas(raiz);
     }
 
     /**
-     * Recorre todo el árbol de componentes y junta las teclas que ya son mnemónico de algún botón
-     * o etiqueta, para no asignar después la misma letra a dos controles distintos.
+     * Junta las letras que ya son atajo de algún botón o etiqueta, en toda la pantalla, para no darle
+     * la misma letra a dos cosas. Ejemplo: si "Guardar" ya usa Alt+G, ninguna etiqueta la recibe.
      */
     private static void recolectarMnemonicos(Component componente, Set<Integer> usados) {
         if (componente instanceof AbstractButton && ((AbstractButton) componente).getMnemonic() != 0)
@@ -97,9 +105,8 @@ public final class Accesibilidad {
     }
 
     /**
-     * Recorre el contenedor y sus hijos. La regla de emparejamiento es de vecindad: la etiqueta se
-     * une con el campo que está en el componente inmediatamente siguiente (o dentro de él, si es un
-     * panel), que es como se arman los formularios del sistema (etiqueta, campo, etiqueta, campo).
+     * Recorre la pantalla y une cada etiqueta con el campo que está justo después (o adentro del panel
+     * que sigue): así se arman los formularios del sistema (etiqueta, campo, etiqueta, campo).
      */
     private static void asociar(Container cont, Set<Integer> usados) {
         Component[] hijos = cont.getComponents();
@@ -109,8 +116,8 @@ public final class Accesibilidad {
                 if (etiqueta.getLabelFor() == null && esEtiquetaDeCampo(etiqueta.getText()) && i + 1 < hijos.length) {
                     JComponent campo = primerCampo(hijos[i + 1]);
                     if (campo != null) {
-                        // Antes de asociar: setLabelFor hace que el campo "herede" el texto de la
-                        // etiqueta (con los dos puntos), y eso no cuenta como nombre propio.
+                        // El nombre se mira antes de unir: al unir, el campo toma el texto de la
+                        // etiqueta con los dos puntos, y ese no cuenta como nombre propio.
                         String propio = campo.getAccessibleContext().getAccessibleName();
                         etiqueta.setLabelFor(campo);
                         if (propio == null || propio.isEmpty()) nombre(campo, etiqueta.getText());
@@ -126,9 +133,9 @@ public final class Accesibilidad {
     }
 
     /**
-     * Decide si un texto es la etiqueta de un campo. Sí: "Buscar:" (corto y termina en un único
-     * ":"). No: "Registros: 0" o "Cliente: Juan" (muestran un dato, no piden uno), un texto sin
-     * ":" final, uno de más de 45 caracteres o uno en HTML.
+     * ¿Es la etiqueta de un campo? Sí: "Buscar:" (corta y termina en un solo ":").
+     * No: "Registros: 0" o "Cliente: Juan" (muestran un dato, no lo piden), un texto sin ":" al final,
+     * uno de más de 45 letras o uno en HTML.
      */
     static boolean esEtiquetaDeCampo(String texto) {
         if (texto == null) return false;
@@ -138,9 +145,8 @@ public final class Accesibilidad {
     }
 
     /**
-     * Busca, en el componente dado o dentro de él, el primer campo donde el usuario puede cargar
-     * datos: texto editable, combo o spinner. Un texto de sólo lectura no cuenta; devuelve
-     * null si no hay ninguno.
+     * El primer campo donde se puede escribir o elegir (texto editable, combo o spinner), en el
+     * componente o adentro de él. Un texto de solo lectura no cuenta. Si no hay, null.
      */
     private static JComponent primerCampo(Component raiz) {
         if (raiz instanceof JSpinner || raiz instanceof JComboBox) return (JComponent) raiz;
@@ -155,10 +161,9 @@ public final class Accesibilidad {
     }
 
     /**
-     * Elige para la etiqueta la primera letra del texto que ningún otro control use todavía, sin
-     * distinguir mayúsculas ni tildes (la "Ó" de "Descripción" cuenta como "O"). La marca como usada.
-     *
-     * Devuelve: la tecla (KeyEvent.VK_*) o 0 si ya se usaron todas las letras del texto
+     * La primera letra del texto que nadie usa como atajo, sin importar mayúsculas ni tildes, y la
+     * marca como usada.
+     * Ejemplo: "Descripción:" con la D ya usada → la E. Si se usaron todas las letras, 0 (sin atajo).
      */
     static int teclaLibre(String texto, Set<Integer> usados) {
         String sinTildes = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toUpperCase();
@@ -169,9 +174,10 @@ public final class Accesibilidad {
     }
 
     /**
-     * Da nombre accesible a las tablas que no tienen uno propio, usando el título de la ventana
-     * (y el de la pestaña si hay varias tablas). Si el nombre se repite, agrega un número.
-     * Un nombre igual al name interno del componente se considera "sin nombre propio".
+     * Les pone nombre a las tablas que no tienen, con el título de la ventana (y el de la pestaña, si
+     * hay varias). Si se repite, le agrega un número.
+     * Ejemplo: la tabla de Historial de Ventas → "Historial de Ventas"; con pestañas, se agrega la
+     * pestaña ("Ventana – Pestaña").
      */
     private static void nombrarTablas(Container raiz) {
         String titulo = raiz instanceof JInternalFrame ? ((JInternalFrame) raiz).getTitle()
@@ -188,7 +194,7 @@ public final class Accesibilidad {
         }
     }
 
-    /** Título de la pestaña que contiene al componente, o "tabla" si no está en una. */
+    /** El título de la pestaña donde está el componente, o "tabla" si no está en ninguna. */
     private static String tituloDePestania(Component componente) {
         for (Component hijo = componente, padre = componente.getParent(); padre != null; hijo = padre, padre = padre.getParent()) {
             if (padre instanceof JTabbedPane) {
@@ -199,7 +205,7 @@ public final class Accesibilidad {
         return "tabla";
     }
 
-    /** Junta en out, en orden de aparición, todas las tablas que hay dentro del componente. */
+    /** Junta todas las tablas que hay adentro del componente, en el orden en que aparecen. */
     private static void buscarTablas(Component componente, List<JTable> out) {
         if (componente instanceof JTable) out.add((JTable) componente);
         if (componente instanceof Container)

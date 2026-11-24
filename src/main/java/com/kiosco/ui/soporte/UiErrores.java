@@ -27,23 +27,27 @@ public final class UiErrores {
     private UiErrores() {}
 
     /**
-     * La operación que el usuario pidió no se completó.
-     *
-     * padre = componente sobre el que centrar el diálogo (puede ser null)
-     * accion = qué se estaba intentando, en infinitivo y en minúscula:
-     * "guardar el cliente", "cerrar la caja". Se usa tal cual en
-     * el mensaje y en el log, así que tiene que leerse solo.
-     * e = la excepción atrapada; si es de falta de permiso se muestra como tal
+     * Lo que pidió el usuario no se hizo.
+     * Ejemplo: operacion(this, "cerrar la caja", e).
+     * 1) Sin permiso: el aviso de permiso.
+     * 2) Una regla (dato mal cargado, "no se puede ahora"): el motivo del service tal cual, en
+     *    amarillo. Ejemplo: "No hay caja abierta para cerrar."
+     * 3) Una falla: se anota en el registro como ERROR y se muestra "No se pudo cerrar la caja." (o
+     *    "Revisá que MySQL esté iniciado..." si la base no responde).
+     * accion = qué se intentaba, en infinitivo y minúscula: se usa tal cual en el mensaje.
      */
     public static void operacion(Component padre, String accion, Exception e) {
+        // 1) Sin permiso.
         if (e instanceof SinPermisoException) {
             sinPermiso(padre, (SinPermisoException) e);
             return;
         }
+        // 2) Regla.
         if (esReglaDeNegocio(e)) {
             Avisos.advertencia(padre, e.getMessage());
             return;
         }
+        // 3) Falla.
         log.error("Fallo al {}: {}", accion, detalle(e), e);
         String mensajeConexion = MensajesDeError.siEsFalloDeConexion(e);
         JOptionPane.showMessageDialog(padre,
@@ -52,21 +56,17 @@ public final class UiErrores {
     }
 
     /**
-     * Las reglas de negocio de los services usan las excepciones estándar de Java: dato
-     * inválido (IllegalArgumentException) u operación que no se puede hacer ahora
-     * (IllegalStateException). El usuario las corrige; no son fallas del sistema.
+     * ¿Es una regla y no una falla? Los services usan IllegalArgumentException para un dato mal
+     * cargado e IllegalStateException para algo que no se puede hacer ahora: los corrige el usuario.
      */
     private static boolean esReglaDeNegocio(Exception e) {
         return e instanceof IllegalArgumentException || e instanceof IllegalStateException;
     }
 
     /**
-     * Falló una carga secundaria y la aplicación sigue operando: un combo que
-     * quedó vacío, una tabla que no se refrescó, un total que no se recalculó.
-     *
-     * queSeCargaba = qué no se pudo traer: "los proveedores", "el detalle
-     * de la compra".
-     * e = la excepción atrapada; si es de falta de permiso se muestra como tal
+     * No se pudo traer algo, pero la pantalla sigue andando (un combo vacío, una tabla sin actualizar).
+     * Ejemplo: carga(this, "los proveedores", e) → "No se pudieron cargar los proveedores." y en el
+     * registro como WARN. Sin permiso o sin base, el aviso que corresponde.
      */
     public static void carga(Component padre, String queSeCargaba, Exception e) {
         if (e instanceof SinPermisoException) {
@@ -82,12 +82,10 @@ public final class UiErrores {
     }
 
     /**
-     * Rechazo por falta de permiso. Si en realidad la base no responde (y por eso no se pudo
-     * leer el permiso), se muestra el aviso de conexión en su lugar.
-     *
-     * No se loguea como error porque no lo es: el sistema funcionó exactamente
-     * como debía. El título dice qué pasó y el cuerpo es el mensaje del Service,
-     * sin el prefijo "Error al..." que haría parecer que algo se rompió.
+     * No tiene permiso: título "Acción no autorizada" y el mensaje del service.
+     * Ejemplo: "No tiene permiso para anular ventas."
+     * No se anota como error (el sistema hizo lo que debía), solo como INFO. Si en realidad la base no
+     * responde (y por eso no se pudo leer el permiso), se muestra el aviso de conexión.
      */
     public static void sinPermiso(Component padre, SinPermisoException e) {
         if (!HibernateUtil.baseResponde()) {
@@ -101,8 +99,8 @@ public final class UiErrores {
     }
 
     /**
-     * Texto para una etiqueta (JLabel): si trae saltos de línea, se muestra en varias líneas
-     * (un JLabel ignora el "\n"). Si no, queda igual.
+     * Para mostrar un texto con saltos de línea en una etiqueta (que ignora el "\n").
+     * Ejemplo: "Línea 1\nLínea 2" → "<html>Línea 1<br>Línea 2</html>". Sin saltos, queda igual.
      */
     public static String paraEtiqueta(String texto) {
         if (texto == null || !texto.contains("\n")) return texto;
@@ -111,8 +109,8 @@ public final class UiErrores {
     }
 
     /**
-     * Mensaje del error para el log. Si la excepción no trae mensaje, en lugar de "null" se
-     * indica al menos de qué tipo fue.
+     * El mensaje del error para el registro; si no trae, al menos de qué tipo fue.
+     * Ejemplo: "Detalle: NullPointerException".
      */
     private static String detalle(Exception e) {
         String msg = e.getMessage();

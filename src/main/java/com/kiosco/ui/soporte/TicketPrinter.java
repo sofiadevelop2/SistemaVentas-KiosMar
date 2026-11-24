@@ -23,15 +23,14 @@ public final class TicketPrinter {
     private TicketPrinter() {}
 
     /**
-     * Imprime el ticket. La hoja mide 80 mm de ancho y el alto depende de la cantidad de líneas
-     * (el rollo térmico no tiene un largo fijo), con márgenes de 2 mm; todo entra en una página.
-     *
-     * 1) Arma la hoja del tamaño del ticket.
-     * 2) Abre la ventana de impresión de Windows para elegir la impresora (la tickera, o
-     *    "Microsoft Print to PDF" para guardarlo como PDF). Si se cancela, no imprime.
-     * 3) Imprime.
-     * texto = ticket completo, con saltos de línea. Devuelve true si imprimió, false si se canceló.
-     * Error si no hay impresora o falla la impresión.
+     * Imprime el ticket en una hoja de 80 mm de ancho; el alto depende de las líneas (el rollo no
+     * tiene largo fijo), con márgenes de 2 mm: todo entra en una página.
+     * Ejemplo: un ticket de 30 líneas → una hoja de 80 mm × unos 140 mm.
+     * 1) Armar la hoja del tamaño del ticket y cómo se dibuja cada línea.
+     * 2) Abrir la ventana de Windows para elegir la impresora. Si se cancela, no imprime.
+     * 3) Imprimir.
+     * Devuelve true si imprimió y false si se canceló. Si no hay impresora o falla, da error.
+     * Para tenerlo como archivo está "Guardar PDF" (TicketPdf), sin pasar por una impresora.
      */
     public static boolean imprimirTexto(String texto) throws PrinterException {
         // 1) La hoja: 80 mm de ancho y el alto según las líneas.
@@ -60,7 +59,7 @@ public final class TicketPrinter {
             return Printable.PAGE_EXISTS;
         }, formato);
 
-        // 2) Elegir la impresora (antes se mandaba directo a la predeterminada, sin mostrar nada).
+        // 2) Elegir la impresora.
         if (!trabajo.printDialog()) return false;
         // 3) Imprimir.
         trabajo.print();

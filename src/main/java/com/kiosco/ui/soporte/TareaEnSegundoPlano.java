@@ -32,13 +32,13 @@ public final class TareaEnSegundoPlano {
     private static final String EN_CURSO = "kiosmar.cargaEnCurso";
 
     /**
-     * Corre la consulta en segundo plano. Los errores se muestran con UiErrores: falta
-     * de permiso como tal, y cualquier otro (incluida la base caída) como una carga fallida.
-     *
-     * dueno = componente de la pantalla que pide la carga (para el cursor y los avisos)
-     * queSeCarga = qué se está cargando, para el aviso de error: "el historial de ventas"
-     * consulta = lo que se ejecuta fuera de la pantalla (sin tocar componentes)
-     * mostrar = lo que se hace con el resultado, en la pantalla
+     * Hace la consulta en segundo plano y muestra el resultado al terminar.
+     * Ejemplo: ejecutar(tabla, "el historial de ventas", () -> service.findByFecha(...), this::llenarTabla).
+     * Si falla: sin permiso → el aviso de permiso; cualquier otra cosa (incluida la base caída) →
+     * "No se pudieron cargar el historial de ventas...".
+     * dueno = parte de la pantalla que pide la carga (para el cursor y los avisos)
+     * consulta = lo que se hace fuera de la pantalla (sin tocar componentes)
+     * mostrar = qué se hace con el resultado, en la pantalla
      */
     public static <T> void ejecutar(JComponent dueno, String queSeCarga, Callable<T> consulta, Consumer<T> mostrar) {
         ejecutar(dueno, consulta, mostrar, e -> {
@@ -48,18 +48,23 @@ public final class TareaEnSegundoPlano {
     }
 
     /**
-     * Igual, con un manejo de errores propio (recibe la causa original, no la envoltura del
-     * SwingWorker).
-     *
-     * Devuelve: false si ya había una carga en curso para ese dueño y esta se ignoró
+     * Igual, pero la pantalla decide qué hacer si falla (recibe el error original).
+     * 1) Si ya hay una carga en curso para esa pantalla, no hace nada y devuelve false (un doble clic
+     *    en "Buscar" no busca dos veces).
+     * 2) Pone el cursor de espera.
+     * 3) Corre la consulta en otro hilo.
+     * 4) Al terminar: saca el cursor y muestra el resultado; si falló (o falla al mostrar), avisa.
      */
     public static <T> boolean ejecutar(JComponent dueno, Callable<T> consulta, Consumer<T> mostrar,
                                        Consumer<Exception> alFallar) {
+        // 1) ¿Ya hay una en curso?
         if (Boolean.TRUE.equals(dueno.getClientProperty(EN_CURSO))) return false;
         dueno.putClientProperty(EN_CURSO, Boolean.TRUE);
+        // 2) Cursor de espera.
         Component ventana = ventanaDe(dueno);
         ventana.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 
+        // 3) En otro hilo.
         new SwingWorker<T, Void>() {
             @Override
             protected T doInBackground() throws Exception {
@@ -68,6 +73,7 @@ public final class TareaEnSegundoPlano {
 
             @Override
             protected void done() {
+                // 4) Terminó: mostrar o avisar.
                 ventana.setCursor(Cursor.getDefaultCursor());
                 dueno.putClientProperty(EN_CURSO, null);
                 T resultado;
@@ -91,7 +97,9 @@ public final class TareaEnSegundoPlano {
         return true;
     }
 
-    /** La ventana interna (o la principal) que contiene al componente, para poner el cursor. */
+    /**
+     * La ventana que contiene al componente (la interna, o si no la principal), para ponerle el cursor de espera.
+     */
     private static Component ventanaDe(JComponent componente) {
         Component interna = SwingUtilities.getAncestorOfClass(JInternalFrame.class, componente);
         if (interna != null) return interna;
