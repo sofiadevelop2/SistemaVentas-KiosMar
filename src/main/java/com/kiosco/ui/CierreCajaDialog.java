@@ -43,10 +43,10 @@ import javax.swing.event.DocumentListener;
  * - isTurnoCerrado: true si el turno quedó cerrado desde este diálogo; false si se canceló o
  *   falló.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los campos, botones y el panel de resumen.
- * - ubicarComponentes: Ubica los componentes con GridBagLayout: resumen, monto físico, diferencia,
- *   observaciones y botones.
- * - configurarVentana: Define tamaño fijo, posición y comportamiento de cierre de la ventana.
+ * - construirPantalla: Crea las piezas de la ventana.
+ * - ubicarComponentes: Acomoda las piezas en una grilla (GridBagLayout) de 2 columnas.
+ * - configurarVentana: Tamaño fijo (500 × 400), centrada sobre la ventana de atrás; la X la cierra
+ *   y no se agranda.
  */
 public class CierreCajaDialog extends JDialog {
 
@@ -308,8 +308,16 @@ public class CierreCajaDialog extends JDialog {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /** Crea los campos, botones y el panel de resumen. */
+    /**
+     * Crea las piezas de la ventana.
+     * 1) "Monto físico en caja" (lo que se contó) y "Diferencia" (solo se lee), con letra grande y
+     *    a la derecha, como la plata.
+     * 2) Observaciones: un cuadro de varias líneas.
+     * 3) Botones: "Cerrar Turno" (Alt+T, rojo: no se deshace) y "Cancelar" (Alt+C).
+     * 4) El resumen del turno: el mismo que "Ver Detalles" del Historial de Caja.
+     */
     private void construirPantalla() {
+        // 1) Monto contado y diferencia.
         txtMontoFisico = new JTextField(15);
         txtMontoFisico.setFont(Theme.FONT_TITULO);
         txtMontoFisico.setHorizontalAlignment(JTextField.RIGHT);
@@ -320,10 +328,12 @@ public class CierreCajaDialog extends JDialog {
         txtDiferencia.setEditable(false);
         txtDiferencia.setFocusable(false);
         
+        // 2) Observaciones.
         txtObservaciones = new JTextArea(4, 30);
         txtObservaciones.setLineWrap(true);
         txtObservaciones.setWrapStyleWord(true);
         
+        // 3) Botones.
         btnCerrarTurno = new JButton("Cerrar Turno");
         btnCerrarTurno.setMnemonic(KeyEvent.VK_T);
         Theme.applyButtonStyle(btnCerrarTurno, "destructive");
@@ -332,24 +342,27 @@ public class CierreCajaDialog extends JDialog {
         btnCancelar.setMnemonic(KeyEvent.VK_C);
         Theme.applyButtonStyle(btnCancelar, "secondary");
         
-        // Resumen del turno: componente compartido con "Ver Detalles" del Historial de Caja
-        // (ResumenTurnoPanel), para que ambas pantallas muestren lo mismo.
+        // 4) Resumen del turno (ResumenTurnoPanel, igual que en el Historial de Caja).
         panelResumen = new JPanel(new BorderLayout());
         actualizarResumen();
     }
     
-    /** Ubica los componentes con GridBagLayout: resumen, monto físico, diferencia, observaciones y botones. */
+    /**
+     * Acomoda las piezas en una grilla (GridBagLayout) de 2 columnas.
+     * Fila 0: el resumen. Fila 1: monto contado. Fila 2: diferencia. Filas 3 y 4: observaciones (se
+     * estiran si se agranda). Fila 5: los botones, centrados.
+     */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
         
-        // Panel principal
+        // La grilla y la ubicación que se reusa para cada pieza (margen de 5 px).
         JPanel mainPanel = new JPanel(new GridBagLayout());
         GridBagConstraints ubicacion = new GridBagConstraints();
         ubicacion.insets = new Insets(5, 5, 5, 5);
         ubicacion.anchor = GridBagConstraints.WEST;
         ubicacion.fill = GridBagConstraints.HORIZONTAL;
         
-        // Título del resumen
+        // Fila 0: resumen.
         ubicacion.gridx = 0; ubicacion.gridy = 0; ubicacion.gridwidth = 2;
         ubicacion.anchor = GridBagConstraints.CENTER;
         mainPanel.add(panelResumen, ubicacion);
@@ -357,21 +370,21 @@ public class CierreCajaDialog extends JDialog {
         ubicacion.anchor = GridBagConstraints.WEST;
         ubicacion.gridwidth = 1;
         
-        // Monto físico
+        // Fila 1: monto contado.
         ubicacion.gridx = 0; ubicacion.gridy = 1;
         mainPanel.add(Accesibilidad.etiqueta("Monto físico en caja:", txtMontoFisico, KeyEvent.VK_M), ubicacion);
         
         ubicacion.gridx = 1; ubicacion.gridy = 1;
         mainPanel.add(txtMontoFisico, ubicacion);
         
-        // Diferencia
+        // Fila 2: diferencia.
         ubicacion.gridx = 0; ubicacion.gridy = 2;
         mainPanel.add(Accesibilidad.etiqueta("Diferencia:", txtDiferencia, 0), ubicacion);
         
         ubicacion.gridx = 1; ubicacion.gridy = 2;
         mainPanel.add(txtDiferencia, ubicacion);
         
-        // Observaciones
+        // Filas 3 y 4: observaciones.
         ubicacion.gridx = 0; ubicacion.gridy = 3; ubicacion.gridwidth = 2; ubicacion.fill = GridBagConstraints.BOTH;
         ubicacion.weightx = 1.0; ubicacion.weighty = 1.0;
         mainPanel.add(Accesibilidad.etiqueta("Observaciones:", txtObservaciones, KeyEvent.VK_O), ubicacion);
@@ -380,7 +393,7 @@ public class CierreCajaDialog extends JDialog {
         JScrollPane scrollObservaciones = new JScrollPane(txtObservaciones);
         mainPanel.add(scrollObservaciones, ubicacion);
         
-        // Botones
+        // Fila 5: botones.
         ubicacion.gridy = 5; ubicacion.gridwidth = 1; ubicacion.fill = GridBagConstraints.NONE; ubicacion.weightx = 0; ubicacion.weighty = 0;
         ubicacion.anchor = GridBagConstraints.CENTER;
         
@@ -394,7 +407,9 @@ public class CierreCajaDialog extends JDialog {
         add(mainPanel, BorderLayout.CENTER);
     }
     
-    /** Define tamaño fijo, posición y comportamiento de cierre de la ventana. */
+    /**
+     * Tamaño fijo (500 × 400), centrada sobre la ventana de atrás; la X la cierra y no se agranda.
+     */
     private void configurarVentana() {
         setSize(500, 400);
         setLocationRelativeTo(getParent());

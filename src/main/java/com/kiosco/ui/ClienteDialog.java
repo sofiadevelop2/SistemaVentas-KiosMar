@@ -44,10 +44,8 @@ import javax.swing.JTextField;
  * - isConfirmed: true si se guardó; false si se cerró con la X.
  * - getCliente: El cliente con los datos cargados (sirve solo si isConfirmed() es true).
  * DISEÑO (cómo se ve):
- * - construirPantalla: Arma el formulario con sus campos, la nota sobre teléfono o email, y los
- *   botones.
- * - addField: Etiqueta asociada al campo (lector de pantalla + Alt+tecla) y nombre accesible sin
- *   el "(*):".
+ * - construirPantalla: Arma el formulario de cliente.
+ * - addField: Agrega una fila "Etiqueta: [campo]" con su Alt+letra.
  */
 public class ClienteDialog extends JDialog {
     
@@ -196,7 +194,16 @@ public class ClienteDialog extends JDialog {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /** Arma el formulario con sus campos, la nota sobre teléfono o email, y los botones. */
+    /**
+     * Arma el formulario de cliente.
+     * Ejemplo: Nombre (*): [Ana] / Apellido (*): [Pérez] / Documento (*): [30111222] / Teléfono / Email /
+     * Dirección / [x] Activo / [Limpiar Campos] ... [Guardar]
+     * 1) Los campos, en una grilla de 2 columnas, cada uno con su Alt+letra.
+     * 2) La nota "(*) Teléfono o Email: al menos uno es obligatorio" y la casilla "Activo".
+     * 3) Abajo los botones: "Limpiar Campos" y "Guardar". No hay "Cancelar": para salir, la X.
+     * 4) Teclado: Enter guarda, el cursor arranca en Nombre y cada campo se revisa al salir de él.
+     *    Ejemplo: Documento "12.345" → rojo.
+     */
     private void construirPantalla() {
         setLayout(new BorderLayout());
         JPanel pForm = new JPanel(new GridBagLayout());
@@ -204,7 +211,7 @@ public class ClienteDialog extends JDialog {
         ubicacion.insets = new Insets(5, 5, 5, 5);
         ubicacion.anchor = GridBagConstraints.WEST;
         
-        // Campos
+        // 1) Los campos.
         addField(pForm, "Nombre (*):", txtNombre = new JTextField(20), 0, 'N', ubicacion);
         addField(pForm, "Apellido (*):", txtApellido = new JTextField(20), 1, 'A', ubicacion);
         addField(pForm, "Documento (*):", txtDocumento = new JTextField(15), 2, 'D', ubicacion);
@@ -212,6 +219,7 @@ public class ClienteDialog extends JDialog {
         addField(pForm, "Email (*):", txtEmail = new JTextField(20), 4, 'E', ubicacion);
         addField(pForm, "Dirección:", txtDireccion = new JTextField(20), 5, 'I', ubicacion);
 
+        // 2) Nota y Activo.
         JLabel nota = new JLabel("(*) Teléfono o Email: al menos uno es obligatorio");
         nota.setForeground(Theme.TEXT_INACTIVE);
         ubicacion.gridx = 0; ubicacion.gridy = 6; ubicacion.gridwidth = 2;
@@ -225,13 +233,11 @@ public class ClienteDialog extends JDialog {
         
         add(pForm, BorderLayout.CENTER);
         
-        // Botones
+        // 3) Botones.
         JPanel pBot = new JPanel(new BorderLayout());
         pBot.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         JButton btnGuardar = new JButton("Guardar");
         btnGuardar.setMnemonic(KeyEvent.VK_G);
-        // "Limpiar Campos" en lugar de "Cancelar" (criterio común a los diálogos de
-        // Productos y Proveedores): para salir se usa la X de la ventana.
         JButton btnLimpiar = new JButton("Limpiar Campos");
         btnLimpiar.setMnemonic(KeyEvent.VK_L);
 
@@ -242,7 +248,7 @@ public class ClienteDialog extends JDialog {
         
         add(pBot, BorderLayout.SOUTH);
 
-        // Teclado: Enter guarda, el cursor arranca en Nombre, y los campos se revisan al salir de ellos.
+        // 4) Teclado y revisión al salir de cada campo.
         Formularios.preparar(this, btnGuardar, txtNombre);
         Formularios.validarAlSalir(txtNombre, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Nombre"));
         Formularios.validarAlSalir(txtApellido, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Apellido"));
@@ -251,7 +257,11 @@ public class ClienteDialog extends JDialog {
         Formularios.validarAlSalir(txtEmail, texto -> { if (!texto.isEmpty()) ValidationUtils.validarEmail(texto, "Email"); });
     }
 
-    /** Etiqueta asociada al campo (lector de pantalla + Alt+tecla) y nombre accesible sin el "(*):". */
+    /**
+     * Agrega una fila "Etiqueta: [campo]" con su Alt+letra.
+     * Ejemplo: addField(panel, "Nombre (*):", txtNombre, 0, 'N', ubicacion) → Alt+N va a Nombre, y el
+     * lector de pantalla dice "Nombre" (sin el "(*):").
+     */
     private void addField(JPanel panel, String label, JTextField field, int y, char mnemonico, GridBagConstraints ubicacion) {
         JLabel lbl = new JLabel(label);
         lbl.setLabelFor(field);

@@ -52,13 +52,13 @@ import javax.swing.table.DefaultTableModel;
  *   abierto (plata que entra o sale del cajón sin ser una venta, por ejemplo el dueño que deja
  *   cambio).
  * DISEÑO (cómo se ve):
- * - construirPantalla: Construye los cuatro recuadros de estado, la tabla de movimientos y los
- *   cuatro botones, y conecta cada botón con su acción.
+ * - construirPantalla: Arma el panel de Caja.
  * - agregarTarjeta: Agrega un recuadro al resumen, ocupando por igual el ancho que sobra.
  * - agregarOperador: Agrega el signo (+, −, =) entre dos recuadros, sin ocupar ancho.
  * - crearLabelInfo: Crea un recuadro del panel superior ya centrado, con su título y su valor
  *   inicial.
- * - recuadro: Arma el HTML de un recuadro del panel superior: título chico y valor grande debajo.
+ * - recuadro: Un recuadro de arriba: el título chico y el valor grande debajo, del color pedido
+ *   (null = el común).
  */
 public class ControlCajaPanel extends JPanel {
 
@@ -245,12 +245,17 @@ public class ControlCajaPanel extends JPanel {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /** Construye los cuatro recuadros de estado, la tabla de movimientos y los cuatro botones, y conecta cada botón con su acción. */
+    /**
+     * Arma el panel de Caja.
+     * Ejemplo: Estado ABIERTO · Inicio $5.000 + Entradas $12.300 − Salidas $800 = En Caja $16.500
+     * 1) Arriba: el resumen, que se lee como una cuenta (inicio + entradas − salidas = en caja).
+     * 2) En el medio: la tabla de movimientos del turno. "Saldo" es lo que queda en el cajón después
+     *    de cada fila (así se ve con cuánto quedó tras un retiro, sin sumar a mano).
+     * 3) Abajo: los cuatro botones.
+     * 4) Qué hace cada botón.
+     */
     private void construirPantalla() {
-        // --- PANEL SUPERIOR: RESUMEN DE LA CAJA ---
-        // Se lee como una cuenta: Estado · Inicio + Entradas − Salidas = En Caja. Los importes
-        // cierran solos (inicio + entradas − salidas = en caja), así de un vistazo se ve con cuánto
-        // se abrió, cuánto entró, cuánto salió y cuánto queda.
+        // 1) Resumen: Estado · Inicio + Entradas − Salidas = En Caja.
         JPanel pTop = new JPanel(new GridBagLayout());
         pTop.setBorder(BorderFactory.createTitledBorder("Estado de Caja"));
         pTop.setPreferredSize(new Dimension(0, 80));
@@ -272,9 +277,7 @@ public class ControlCajaPanel extends JPanel {
 
         add(pTop, BorderLayout.NORTH);
 
-        // --- PANEL CENTRAL: TABLA MOVIMIENTOS ---
-        // "Saldo" = cuánta plata queda en el cajón DESPUÉS de esa fila; permite saber
-        // con cuánto se quedó tras un retiro sin sumar a mano.
+        // 2) Tabla de movimientos.
         modeloTabla = new DefaultTableModel(
                 new String[]{"Fecha y hora", "Tipo", "Monto", "Saldo", "Descripción", "Usuario"}, 0) {
             @Override public boolean isCellEditable(int row, int col) { return false; }
@@ -289,23 +292,20 @@ public class ControlCajaPanel extends JPanel {
             "Sin movimientos en este turno",
             "Van a aparecer acá a medida que vendas, cobres o registres retiros"), BorderLayout.CENTER);
 
-        // --- PANEL INFERIOR: BOTONES ---
+        // 3) Botones.
         JPanel pBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
         
-        // Los colores no se asignan acá: el tema pinta los cuatro botones según su texto
-        // (Theme.variantForText), proceso que MainWindow ejecuta al abrir el frame
-        // (styleButtonsByText) y que pisaría cualquier color puesto en este panel.
-        //
-        //   ABRIR CAJA            → positive     (verde)
-        //   Registrar Ingreso (+) → primary      (oscuro)
-        //   Registrar Retiro (-)  → warning      (ámbar)
-        //   CERRAR CAJA           → destructive  (rojo, y con borde)
+        // Los colores no se ponen acá: Theme los pinta según el texto al abrir la pantalla.
+        //   ABRIR CAJA            → azul oscuro
+        //   Registrar Ingreso (+) → verde
+        //   Registrar Retiro (-)  → amarillo
+        //   CERRAR CAJA           → rojo, con borde
         btnAbrir   = new JButton("ABRIR CAJA");
         btnCerrar  = new JButton("CERRAR CAJA");
         btnIngreso = new JButton("Registrar Ingreso (+)");
         btnEgreso  = new JButton("Registrar Retiro (-)");
 
-        // Padding vertical uniforme para que el texto quede centrado y no se vea cortado abajo
+        // Mismo margen en los cuatro, para que el texto quede centrado y no se corte abajo.
         Insets margenes = new Insets(12, 18, 12, 18);
         for (JButton boton : new JButton[]{btnAbrir, btnIngreso, btnEgreso, btnCerrar}) {
             boton.setMargin(margenes);
@@ -319,7 +319,7 @@ public class ControlCajaPanel extends JPanel {
 
         add(pBotones, BorderLayout.SOUTH);
 
-        // --- LISTENERS ---
+        // 4) Qué hace cada botón.
         btnAbrir.addActionListener(e -> abrirCajaUI());
         btnCerrar.addActionListener(e -> cerrarCajaUI());
         btnIngreso.addActionListener(e -> nuevoMovimientoUI(true));
@@ -353,19 +353,16 @@ public class ControlCajaPanel extends JPanel {
     }
 
     /**
-     * Arma el HTML de un recuadro del panel superior: título chico y valor grande debajo.
-     *
-     * Centraliza el formato de los cuatro recuadros. Los importes deben llegar ya formateados
-     * con Formato.moneda ("$1.000,00"): el toString() de un BigDecimal ("1000.00") no tiene
-     * separador de miles y en la pantalla donde se cuenta el efectivo facilita leer mal un cero.
-     *
-     * color = null para el color de texto por defecto
+     * Un recuadro de arriba: el título chico y el valor grande debajo, del color pedido (null = el común).
+     * Ejemplo: recuadro("En Caja", "$16.500,00", azul).
+     * El valor llega ya con formato ("$1.000,00", no "1000.00"): donde se cuenta efectivo, sin el
+     * punto de los miles es fácil leer mal un cero.
      */
     private String recuadro(String titulo, String valor, Color color) {
         return recuadro(titulo, valor, color, null);
     }
 
-    /** Un recuadro de arriba. pie = la línea chica debajo del valor, o null. */
+    /** Igual, con una línea chica debajo del valor (pie), o sin ella si es null. */
     private String recuadro(String titulo, String valor, Color color, String pie) {
         String tag = color == null ? "" :
             " color='" + String.format("#%06x", color.getRGB() & 0xFFFFFF) + "'";
@@ -376,8 +373,8 @@ public class ControlCajaPanel extends JPanel {
     }
     
     /**
-     * Renderer de la columna Tipo: el código con mayúscula inicial ("VENTA_EFECTIVO" -> "Venta
-     * efectivo") y en color: verde lo que entra, rojo lo que sale, celeste apertura y cierre.
+     * La columna Tipo: el código escrito normal ("VENTA_EFECTIVO" → "Venta efectivo") y en color:
+     * verde lo que entra, rojo lo que sale, azul la apertura y el cierre.
      */
     class TipoRenderer extends DefaultTableCellRenderer {
         @Override
@@ -390,7 +387,7 @@ public class ControlCajaPanel extends JPanel {
         }
     }
 
-    /** Renderer de la columna Monto: importe formateado como moneda, alineado a la derecha y en negro. */
+    /** La columna Monto: con formato de plata ("$1.500,00"), a la derecha. */
     class DineroRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -405,8 +402,8 @@ public class ControlCajaPanel extends JPanel {
     }
 
     /**
-     * Renderer de la columna Saldo (acumulado): el saldo del cajón después de ese movimiento.
-     * Se pinta en rojo si quedó negativo, situación que no debería ocurrir.
+     * La columna Saldo: lo que queda en el cajón después de ese movimiento, a la derecha. En rojo si
+     * quedó negativo (no debería pasar).
      */
     class SaldoRenderer extends DefaultTableCellRenderer {
         @Override
