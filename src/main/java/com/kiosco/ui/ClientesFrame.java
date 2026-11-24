@@ -42,7 +42,7 @@ import javax.swing.SwingUtilities;
  * DISEÑO (cómo se ve):
  * - columnas: Títulos de las columnas de la tabla.
  * - columnaEstado: En qué columna está el Estado.
- * - fila: Los valores de una fila de la tabla.
+ * - fila: Los datos de una fila.
  */
 public class ClientesFrame extends ListadoAbm<Cliente> {
 
@@ -150,7 +150,9 @@ public class ClientesFrame extends ListadoAbm<Cliente> {
     }
     /** En qué columna está el Estado. */
     @Override protected int columnaEstado() { return 6; }
-    /** Los valores de una fila de la tabla. */
+    /**
+     * Los datos de una fila. Ejemplo: {"Ana", "Pérez", "30111222", "11 5555-1234", "", "Mitre 123", true}.
+     */
     @Override protected Object[] fila(Cliente cliente) {
         return new Object[]{cliente.getNombre(), cliente.getApellido(), cliente.getDocumento(), cliente.getTelefono(),
             cliente.getEmail(), cliente.getDireccion(), cliente.isActivo()};

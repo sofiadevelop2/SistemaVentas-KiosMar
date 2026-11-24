@@ -51,13 +51,15 @@ import javax.swing.table.DefaultTableModel;
  * - error: Muestra un error con UiErrores (así el aviso y el registro son iguales en todo el
  *   sistema).
  * DISEÑO (cómo se ve):
- * - construirPantalla: Crea las tablas, los campos de fecha y los botones de cada pestaña (sin
- *   ubicarlos todavía).
+ * - construirPantalla: Crea las tablas, las fechas y los botones de cada pestaña (se acomodan
+ *   después).
  * - crearModelo: Crea un modelo de tabla de solo lectura con las columnas indicadas.
- * - ubicarComponentes: Ubica el botón Exportar arriba y las tres pestañas en el centro.
- * - armarPanel: Arma una pestaña genérica: barra con el botón de carga arriba y la tabla debajo.
- * - armarPanelVentas: Arma la pestaña de ventas, con los campos de fecha Desde/Hasta y el botón de
- *   carga.
+ * - ubicarComponentes: Arriba el botón Exportar y en el centro las tres pestañas: "Productos",
+ *   "Ventas" y "Fiados / Cuentas".
+ * - armarPanel: Una pestaña: arriba el botón que carga (por ejemplo "Cargar Todos") y debajo la
+ *   tabla.
+ * - armarPanelVentas: La pestaña Ventas: Desde [23/11/2026] Hasta [23/11/2026] y el botón para
+ *   cargar.
  */
 public class ExportacionFrame extends JInternalFrame {
 
@@ -246,23 +248,29 @@ public class ExportacionFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /** Crea las tablas, los campos de fecha y los botones de cada pestaña (sin ubicarlos todavía). */
+    /**
+     * Crea las tablas, las fechas y los botones de cada pestaña (se acomodan después).
+     * 1) Productos: Código, Nombre, Categoría, Proveedor, Precio, Stock y Activo.
+     * 2) Ventas: fechas Desde y Hasta (arrancan en hoy).
+     * 3) Fiados: "Cargar Cuentas con Deuda".
+     * La plata se ve "$1.400,00", pero se guarda el número: así el CSV sale igual.
+     */
     private void construirPantalla() {
         tabs = new JTabbedPane();
         btnExportar = new JButton("Exportar Tabla Actual (CSV)");
 
-        // Configuración Tabla Productos
+        // 1) Productos.
         modelProductos = crearModelo(new Object[]{"ID", "Código", "Nombre", "Categoría", "Proveedor", "Precio", "Stock", "Activo"});
         tblProductos = new JTable(modelProductos);
 
-        // Configuración Tabla Ventas
+        // 2) Ventas.
         txtVentasDesde = new JTextField(LocalDate.now().format(DF), 10);
         txtVentasHasta = new JTextField(LocalDate.now().format(DF), 10);
         btnVentasCargar = new JButton("Cargar Ventas");
         modelVentas = crearModelo(new Object[]{"ID", "Nro", "Fecha", "Cliente", "Total", "Estado", "Tipo", "Usuario"});
         tblVentas = new JTable(modelVentas);
 
-        // Configuración Tabla Fiados (Cuentas Corrientes)
+        // 3) Fiados.
         btnFiadosCargar = new JButton("Cargar Cuentas con Deuda");
         modelFiados = crearModelo(new Object[]{"ID", "Cliente", "Teléfono", "Límite", "Deuda", "Vencimiento", "Estado"});
         tblFiados = new JTable(modelFiados);
@@ -282,7 +290,9 @@ public class ExportacionFrame extends JInternalFrame {
         };
     }
 
-    /** Ubica el botón Exportar arriba y las tres pestañas en el centro. */
+    /**
+     * Arriba el botón Exportar y en el centro las tres pestañas: "Productos", "Ventas" y "Fiados / Cuentas".
+     */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
         JPanel top = new JPanel(new FlowLayout(FlowLayout.RIGHT));
@@ -296,7 +306,7 @@ public class ExportacionFrame extends JInternalFrame {
         add(tabs, BorderLayout.CENTER);
     }
 
-    /** Arma una pestaña genérica: barra con el botón de carga arriba y la tabla debajo. */
+    /** Una pestaña: arriba el botón que carga (por ejemplo "Cargar Todos") y debajo la tabla. */
     private JPanel armarPanel(JButton btn, JTable table, ActionListener loader) {
         JPanel panel = new JPanel(new BorderLayout());
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -307,7 +317,7 @@ public class ExportacionFrame extends JInternalFrame {
         return panel;
     }
 
-    /** Arma la pestaña de ventas, con los campos de fecha Desde/Hasta y el botón de carga. */
+    /** La pestaña Ventas: Desde [23/11/2026] Hasta [23/11/2026] y el botón para cargar. */
     private JPanel armarPanelVentas() {
         JPanel panel = new JPanel(new BorderLayout());
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));

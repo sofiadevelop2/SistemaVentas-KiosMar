@@ -40,10 +40,9 @@ import javax.swing.SwingUtilities;
  * - textoProductos: Texto de la columna "Productos": activos y, si los hay, inactivos.
  * - ventana: La ventana que contiene esta pantalla, para centrar los diálogos.
  * DISEÑO (cómo se ve):
- * - columnas: "Productos" va al final: es el dato que decide si se puede borrar (delete bloquea si
- *   hay CUALQUIER producto asociado, incluidos los inactivos).
+ * - columnas: Las columnas: Nombre, Descripción, Estado y Productos.
  * - columnaEstado: En qué columna está el Estado.
- * - fila: Los valores de una fila de la tabla.
+ * - fila: Los datos de una fila.
  * - configurarTabla: Ajustes de la tabla (anchos, cómo se dibujan las columnas).
  */
 public class CategoriasFrame extends ListadoAbm<Categoria> {
@@ -164,13 +163,14 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     /**
-     * "Productos" va al final: es el dato que decide si se puede borrar (delete bloquea si hay
-     * CUALQUIER producto asociado, incluidos los inactivos).
+     * Las columnas: Nombre, Descripción, Estado y Productos.
+     * "Productos" (cuántos tiene) va al final: decide si se puede borrar. Ejemplo: Bebidas con 12
+     * productos (aunque estén inactivos) → no se puede eliminar, solo desactivar.
      */
     @Override protected String[] columnas() { return new String[]{"Nombre", "Descripción", "Estado", "Productos"}; }
     /** En qué columna está el Estado. */
     @Override protected int columnaEstado() { return 2; }
-    /** Los valores de una fila de la tabla. */
+    /** Los datos de una fila. Ejemplo: {"Bebidas", "Gaseosas y aguas", true, "12  (+1 inactivo)"}. */
     @Override protected Object[] fila(Categoria categoria) {
         return new Object[]{categoria.getNombre(), categoria.getDescripcion(), categoria.isActiva(), textoProductos(conteos.get(categoria.getId()))};
     }
@@ -178,7 +178,7 @@ public class CategoriasFrame extends ListadoAbm<Categoria> {
     /** Ajustes de la tabla (anchos, cómo se dibujan las columnas). */
     @Override
     protected void configurarTabla(JTable tabla) {
-        // Índices del modelo: 0 = id oculto, 1 = Nombre, 2 = Descripción, 3 = Estado, 4 = Productos.
+        // Columnas: 0 = id escondido, 1 = Nombre, 2 = Descripción, 3 = Estado, 4 = Productos.
         tabla.getColumnModel().getColumn(1).setPreferredWidth(150);
         tabla.getColumnModel().getColumn(2).setPreferredWidth(250);
         tabla.getColumnModel().getColumn(3).setPreferredWidth(80);

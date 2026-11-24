@@ -46,7 +46,7 @@ import javax.swing.SwingUtilities;
  * DISEÑO (cómo se ve):
  * - columnas: Títulos de las columnas de la tabla.
  * - columnaEstado: En qué columna está el Estado.
- * - fila: Los valores de una fila de la tabla.
+ * - fila: Los datos de una fila.
  * - configurarTabla: Ajustes de la tabla (anchos, cómo se dibujan las columnas).
  */
 public class ProveedoresFrame extends ListadoAbm<Proveedor> {
@@ -171,7 +171,9 @@ public class ProveedoresFrame extends ListadoAbm<Proveedor> {
     @Override protected String[] columnas() { return new String[]{"Nombre", "CUIT", "Teléfono", "Email", "Dirección", "Estado"}; }
     /** En qué columna está el Estado. */
     @Override protected int columnaEstado() { return 5; }
-    /** Los valores de una fila de la tabla. */
+    /**
+     * Los datos de una fila. Ejemplo: {"Distribuidora Sur", "20-12345678-6", "11 4444-5555", "", "Av. Mitre 500", true}.
+     */
     @Override protected Object[] fila(Proveedor proveedor) {
         return new Object[]{proveedor.getNombre(), proveedor.getCuit(), proveedor.getTelefono(), proveedor.getEmail(), proveedor.getDireccion(), proveedor.isActivo()};
     }

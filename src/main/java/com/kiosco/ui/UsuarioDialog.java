@@ -49,8 +49,9 @@ import javax.swing.JTextField;
  * - getPasswordIngresado: La contraseña escrita al crear, para que el service calcule su huella.
  * - isConfirmed: true si se guardó; false si se cerró con la X.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los campos y botones, y carga los roles disponibles en el combo.
- * - ubicarComponentes: Acomoda el formulario en una grilla de dos columnas (etiqueta y campo).
+ * - construirPantalla: Crea los campos y botones y llena el combo de roles (ADMINISTRADOR,
+ *   ENCARGADO, VENDEDOR).
+ * - ubicarComponentes: Acomoda el formulario en una grilla de 2 columnas ("(*)" = obligatorio).
  */
 public class UsuarioDialog extends JDialog {
     
@@ -245,9 +246,10 @@ public class UsuarioDialog extends JDialog {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
     /**
-     * Crea los campos y botones, y carga los roles disponibles en el combo. Si no se
-     * pueden leer los roles se muestra un aviso y el combo queda vacío; en ese caso
-     * la validación impide guardar porque exige elegir un rol.
+     * Crea los campos y botones y llena el combo de roles (ADMINISTRADOR, ENCARGADO, VENDEDOR).
+     * Si no se pueden leer los roles, avisa y el combo queda vacío: no se puede guardar sin elegir rol.
+     * No hay "Cancelar" sino "Limpiar Campos" (como en Productos y Proveedores): para salir, la X.
+     * Teclado: Enter guarda, el cursor arranca en Usuario y cada campo se revisa al salir de él.
      */
     private void construirPantalla() {
         txtUsername = new JTextField(20);
@@ -265,12 +267,10 @@ public class UsuarioDialog extends JDialog {
         
         btnGuardar = new JButton("Guardar");
         btnGuardar.setMnemonic(KeyEvent.VK_G);
-        // El botón es "Limpiar Campos" y no "Cancelar", igual que en Productos y
-        // Proveedores: para salir se usa la X de la ventana.
         btnLimpiar = new JButton("Limpiar Campos");
         btnLimpiar.setMnemonic(KeyEvent.VK_L);
         
-        // Carga los roles disponibles en el combo
+        // Los roles, en el combo.
         try {
             List<Rol> roles = usuarioService.findAllRoles();
             for(Rol rol : roles) cmbRol.addItem(rol);
@@ -281,7 +281,7 @@ public class UsuarioDialog extends JDialog {
         btnGuardar.addActionListener(this::guardarUsuario);
         btnLimpiar.addActionListener(e -> limpiarCampos());
 
-        // Teclado: Enter guarda, el cursor arranca en Usuario, y los campos se revisan al salir de ellos.
+        // Teclado y revisión al salir de cada campo.
         Formularios.preparar(this, btnGuardar, txtUsername);
         Formularios.validarAlSalir(txtUsername, texto -> ValidationUtils.validarUsername(texto, "Usuario"));
         Formularios.validarAlSalir(txtNombre, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Nombre"));
@@ -290,9 +290,13 @@ public class UsuarioDialog extends JDialog {
     }
     
     /**
-     * Acomoda el formulario en una grilla de dos columnas (etiqueta y campo). Las
-     * etiquetas con "(*)" son obligatorias. Los campos de contraseña solo se agregan
-     * en el alta.
+     * Acomoda el formulario en una grilla de 2 columnas ("(*)" = obligatorio).
+     * Ejemplo (alta):
+     *   Usuario (*): [rocio]
+     *   Contraseña (*): [••••]   Repetir (*): [••••]     ← solo al crear uno nuevo
+     *   Nombre (*): [Rocío]   Apellido (*): [Díaz]   Email: [...]   Rol (*): [Vendedor ▼]
+     *   [x] Activo
+     *   [Limpiar Campos] .......... [Guardar]
      */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
@@ -304,11 +308,11 @@ public class UsuarioDialog extends JDialog {
         g.fill = GridBagConstraints.HORIZONTAL;
         
         int y=0;
-        // Username
+        // Usuario.
         g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Usuario (*):", txtUsername, KeyEvent.VK_U), g);
         g.gridx=1; pForm.add(txtUsername, g); y++;
         
-        // Passwords (Solo si es nuevo)
+        // Contraseñas (solo al crear uno nuevo).
         if(!isEditMode) {
             g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Contraseña (*):", txtPassword, KeyEvent.VK_C), g);
             g.gridx=1; pForm.add(txtPassword, g); y++;
@@ -317,7 +321,7 @@ public class UsuarioDialog extends JDialog {
             g.gridx=1; pForm.add(txtConfirmPassword, g); y++;
         }
         
-        // Datos personales
+        // Datos personales.
         g.gridx=0; g.gridy=y; pForm.add(Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), g);
         g.gridx=1; pForm.add(txtNombre, g); y++;
         

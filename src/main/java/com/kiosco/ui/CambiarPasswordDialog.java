@@ -31,9 +31,8 @@ import javax.swing.*;
  * - getUsuarioActualizado: El usuario leído de nuevo después del cambio (ya sin la marca de "debe
  *   cambiarla").
  * DISEÑO (cómo se ve):
- * - construirPantalla: Arma el formulario: aviso, tres campos de contraseña, línea de error y
- *   botones.
- * - etiqueta: Etiqueta asociada a su campo (lector de pantalla + Alt+tecla).
+ * - construirPantalla: Arma el formulario:
+ * - etiqueta: La etiqueta unida a su campo, con Alt+letra y nombre para el lector de pantalla.
  */
 public class CambiarPasswordDialog extends JDialog {
 
@@ -124,7 +123,14 @@ public class CambiarPasswordDialog extends JDialog {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /** Arma el formulario: aviso, tres campos de contraseña, línea de error y botones. */
+    /**
+     * Arma el formulario:
+     * Ejemplo:
+     *   Tu contraseña fue restablecida. Elegí una nueva para poder entrar al sistema.
+     *   Contraseña actual: [••••]   Contraseña nueva: [••••]   Repetir nueva: [••••]
+     *   (línea roja si hay un error, por ejemplo si las dos nuevas no coinciden)
+     *   [Cambiar y entrar] [Cancelar]
+     */
     private void construirPantalla() {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
@@ -176,7 +182,10 @@ public class CambiarPasswordDialog extends JDialog {
         SwingUtilities.invokeLater(() -> txtNueva.requestFocusInWindow());
     }
 
-    /** Etiqueta asociada a su campo (lector de pantalla + Alt+tecla). */
+    /**
+     * La etiqueta unida a su campo, con Alt+letra y nombre para el lector de pantalla.
+     * Ejemplo: etiqueta("Contraseña nueva:", txtNueva, KeyEvent.VK_N).
+     */
     private static JLabel etiqueta(String texto, JPasswordField campo, int mnemonico) {
         JLabel etiqueta = new JLabel(texto);
         etiqueta.setLabelFor(campo);
