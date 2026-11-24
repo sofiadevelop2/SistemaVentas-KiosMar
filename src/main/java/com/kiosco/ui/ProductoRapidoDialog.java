@@ -59,8 +59,10 @@ import javax.swing.JTextField;
  * - isConfirmado: true si se guardó; si es false, no hay que guardar nada.
  * - getProducto: El producto armado (todavía sin guardar en la base), o null si no se confirmó.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Arma el formulario.
- * - crearComboProveedor: Combo de proveedores.
+ * - construirPantalla: Arma el formulario de alta rápida (el "Nuevo (+)" de Ventas y de Nueva
+ *   Compra).
+ * - crearComboProveedor: El combo de proveedores, opcional como en todo el sistema: la primera
+ *   opción es "(ninguno)".
  * - armarBotones: Barra inferior: Limpiar a la izquierda y Guardar (botón por defecto, con Enter)
  *   a la derecha.
  */
@@ -240,10 +242,14 @@ public class ProductoRapidoDialog extends JDialog {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     /**
-     * Arma el formulario. Los campos fijos son nombre, código, precio de venta y categoría. Según el
-     * modo se agrega, para la compra, el proveedor como texto fijo; para el alta suelta, el combo de
-     * proveedor (con "(ninguno)" como primera opción) y el campo de stock inicial. Enter equivale a
-     * Guardar (botón por defecto).
+     * Arma el formulario de alta rápida (el "Nuevo (+)" de Ventas y de Nueva Compra).
+     * Ejemplo: Nombre (*): [Alfajor triple] / Código de barras: [779...] / Precio de venta (*): [900] /
+     * Precio de costo (*): [600] / Categoría (*): [Golosinas ▼]
+     * 1) Siempre: nombre, código, precios de venta y de costo, y categoría.
+     * 2) Desde una compra: el proveedor es el de la compra (se muestra, no se elige).
+     * 3) Suelto (desde Ventas): el proveedor se elige ("(ninguno)" primero) y se carga el stock inicial
+     *    (si no, entraría en 0 y no se podría vender).
+     * 4) Una nota de ayuda abajo. Enter = Guardar.
      */
     private void construirPantalla() {
         setLayout(new BorderLayout());
@@ -289,8 +295,7 @@ public class ProductoRapidoDialog extends JDialog {
             Accesibilidad.nombre(cmbProveedor, "Proveedor");
             g.gridx = 1; form.add(cmbProveedor, g); y++;
 
-            // Sin este campo el producto entraría en 0 y no se podría vender:
-            // VentaService rechaza el stock negativo salvo para el administrador.
+            // Stock inicial: en 0 no se podría vender (solo el administrador vende sin stock).
             txtStockInicial = new JTextField("0", 22);
             y = agregarFila(form, g, y, Accesibilidad.etiqueta("Stock inicial:", txtStockInicial, KeyEvent.VK_S), txtStockInicial);
         }
@@ -300,7 +305,7 @@ public class ProductoRapidoDialog extends JDialog {
             ? "<html><i>Entra con stock 0: la mercadería la suma esta compra."
               + "<br>El resto de los datos se completa después desde Productos.</i></html>"
             : "<html><i>El resto de los datos se completa después desde Productos.</i></html>");
-        nota.setForeground(Theme.TEXT_INACTIVE);   // color con contraste de al menos 4,6:1 (accesibilidad)
+        nota.setForeground(Theme.TEXT_INACTIVE);   // gris que igual se lee bien
         form.add(nota, g);
 
         add(form, BorderLayout.CENTER);
@@ -308,8 +313,7 @@ public class ProductoRapidoDialog extends JDialog {
     }
 
     /**
-     * Combo de proveedores. Es opcional, como en el resto del sistema: ni ProductoService ni la
-     * columna proveedor_id lo exigen. La primera opción es "(ninguno)".
+     * El combo de proveedores, opcional como en todo el sistema: la primera opción es "(ninguno)".
      */
     private JComboBox<Proveedor> crearComboProveedor() {
         JComboBox<Proveedor> combo = new JComboBox<>();

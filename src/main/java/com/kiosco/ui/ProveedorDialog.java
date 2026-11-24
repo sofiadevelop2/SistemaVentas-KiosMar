@@ -43,10 +43,9 @@ import javax.swing.JTextField;
  *   isConfirmed() es true).
  * - isConfirmed: true si se guardó; false si se cerró con la X.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los campos y botones, con atajos de teclado (mnemónicos) y una ayuda
- *   sobre el formato del CUIT.
- * - ubicarComponentes: Distribuye etiquetas y campos en una grilla de dos columnas, con los
- *   botones abajo.
+ * - construirPantalla: Crea los campos y botones, con su Alt+letra y una ayuda sobre cómo escribir
+ *   el CUIT (al pasar el mouse).
+ * - ubicarComponentes: Acomoda la ficha en una grilla de 2 columnas, con los botones abajo.
  */
 public class ProveedorDialog extends JDialog {
     
@@ -188,7 +187,9 @@ public class ProveedorDialog extends JDialog {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /** Crea los campos y botones, con atajos de teclado (mnemónicos) y una ayuda sobre el formato del CUIT. */
+    /**
+     * Crea los campos y botones, con su Alt+letra y una ayuda sobre cómo escribir el CUIT (al pasar el mouse).
+     */
     private void construirPantalla() {
         txtNombre = new JTextField(25);
         txtCuit = new JTextField(15);
@@ -206,7 +207,16 @@ public class ProveedorDialog extends JDialog {
         btnLimpiar.setMnemonic(KeyEvent.VK_L);
     }
     
-    /** Distribuye etiquetas y campos en una grilla de dos columnas, con los botones abajo. */
+    /**
+     * Acomoda la ficha en una grilla de 2 columnas, con los botones abajo.
+     * Ejemplo:
+     *   Nombre (*): [Distribuidora Sur]
+     *   CUIT (*): [20-12345678-6]
+     *   Teléfono (*): [11 4444-5555]
+     *   Email: [ventas@sur.com]   Dirección: [Av. Mitre 500]
+     *   [x] Activo
+     *   [Limpiar Campos] ......... [Guardar]
+     */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
         
@@ -225,7 +235,7 @@ public class ProveedorDialog extends JDialog {
         ubicacion.gridx=0; ubicacion.gridy=1; pForm.add(Accesibilidad.etiqueta("CUIT (*):", txtCuit, KeyEvent.VK_U), ubicacion);
         ubicacion.gridx=1; pForm.add(txtCuit, ubicacion);
         
-        // Fila 2: Telefono (*)
+        // Fila 2: Teléfono (*)
         ubicacion.gridx=0; ubicacion.gridy=2; pForm.add(Accesibilidad.etiqueta("Teléfono (*):", txtTelefono, KeyEvent.VK_T), ubicacion);
         ubicacion.gridx=1; pForm.add(txtTelefono, ubicacion);
         
@@ -233,7 +243,7 @@ public class ProveedorDialog extends JDialog {
         ubicacion.gridx=0; ubicacion.gridy=3; pForm.add(Accesibilidad.etiqueta("Email:", txtEmail, KeyEvent.VK_E), ubicacion);
         ubicacion.gridx=1; pForm.add(txtEmail, ubicacion);
         
-        // Fila 4: Dirección (Opcional)
+        // Fila 4: Dirección (opcional)
         ubicacion.gridx=0; ubicacion.gridy=4; pForm.add(Accesibilidad.etiqueta("Dirección:", txtDireccion, KeyEvent.VK_I), ubicacion);
         ubicacion.gridx=1; pForm.add(txtDireccion, ubicacion);
         

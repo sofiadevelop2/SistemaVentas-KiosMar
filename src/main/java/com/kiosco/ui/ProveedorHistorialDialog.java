@@ -36,13 +36,12 @@ import javax.swing.table.DefaultTableModel;
  *   comprado.
  * - mostrarTotales: Rearma la línea de abajo.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Construye la interfaz: encabezado, tabla de compras y tabla de pagos (se
- *   cierra con la X).
- * - crearTablaCompras: Tabla de compras: un solo Estado en letras de color (igual que en los
- *   detalles), el saldo en rojo si queda algo por pagar, montos como plata y la fila de una compra
- *   cancelada en gris.
- * - sinMarcaDeFoco: Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un
- *   borde oscuro la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+ * - construirPantalla: Arma la ventana del historial del proveedor (igual que los detalles):
+ * - crearTablaCompras: La tabla de compras (filas blancas; lo que cambia es la letra): - la plata
+ *   con formato ("$19.200,00"); - el Estado en su color (Pagada verde, Pago parcial ámbar, Sin
+ *   pagos rojo); - el Saldo en rojo si queda algo por pagar; - una compra cancelada, toda en gris.
+ * - sinMarcaDeFoco: Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al
+ *   abrir sale con borde oscuro, como si estuviera elegida.
  */
 public class ProveedorHistorialDialog extends JDialog {
 
@@ -179,28 +178,35 @@ public class ProveedorHistorialDialog extends JDialog {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     /**
-     * Construye la interfaz: encabezado, tabla de compras y tabla de pagos (se cierra con la X).
-     * Las dos tablas son de solo lectura. Al cambiar la compra seleccionada se recargan sus pagos.
+     * Arma la ventana del historial del proveedor (igual que los detalles):
+     * Ejemplo:
+     *   Proveedor: Distribuidora Sur
+     *   (compras: Fecha, Factura, Total, Saldo, Vencimiento, Estado)
+     *   (pagos de la compra elegida, 3 filas)     Saldo pendiente: $9.200,00   Total: $19.200,00
+     * 1) Arriba, el nombre del proveedor (la barra de la ventana ya dice "Historial del proveedor").
+     * 2) Las compras, con el espacio que sobra.
+     * 3) Debajo, los pagos de la compra elegida, siempre 3 filas de alto (así el saldo y el total no
+     *    se mueven), con el saldo y el total al pie.
+     * 4) Si no tiene ninguna compra, un aviso: "Este proveedor no tiene compras registradas."
+     * Nadie escribe en las tablas, y no hay "Cerrar": la ventana tiene la X.
      */
     private void construirPantalla() {
         setLayout(new BorderLayout(0, 8));
         getContentPane().setBackground(Theme.PAGE_BACKGROUND);
         ((JComponent) getContentPane()).setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
 
-        // Arriba, el proveedor como en los detalles (rótulo en negrita, dato normal); la barra de la
-        // ventana dice "Historial del proveedor", así el nombre no se repite.
+        // 1) El proveedor (rótulo en negrita).
         String nombre = proveedor.getNombre() == null ? "-"
             : proveedor.getNombre().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         add(new JLabel("<html><b>Proveedor:</b> " + nombre + "</html>"), BorderLayout.NORTH);
-        // Saldo pendiente y total de la compra elegida, dentro del recuadro de pagos (en cero si no
-        // hay ninguna elegida), igual que en los detalles de venta y de compra.
+        // Saldo y total de la compra elegida (en cero si no hay ninguna).
         pie = new JPanel(new BorderLayout());
         pie.setOpaque(false);
         mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
 
         crearTablaCompras();
 
-        // Tabla de pagos de la compra seleccionada
+        // 3) Pagos de la compra elegida.
         pagosModel = new DefaultTableModel(
             new String[]{"Fecha", "Forma", "Monto", "Referencia", "Usuario"}, 0) {
             @Override public boolean isCellEditable(int fila, int columna) { return false; }
@@ -217,13 +223,12 @@ public class ProveedorHistorialDialog extends JDialog {
         JPanel pnlCompras = new JPanel(new BorderLayout());
         pnlCompras.setBorder(BorderFactory.createTitledBorder("Compras"));
         pnlCompras.add(sinMarcaDeFoco(new JScrollPane(tblCompras)), BorderLayout.CENTER);
-        // Pagos: siempre 3 filas de alto (si hay más, aparece la barra), así el saldo y el total
-        // quedan siempre en el mismo lugar, como en los detalles.
+        // 3 filas de alto fijo (si hay más, aparece la barra).
         tblPagos.setRowHeight(24);
         tblPagos.setPreferredScrollableViewportSize(new Dimension(600, 3 * tblPagos.getRowHeight()));
         JScrollPane spPagos = sinMarcaDeFoco(new JScrollPane(tblPagos));
 
-        // Aviso solo si el proveedor no tiene ninguna compra (si no, las dos tablas vacías confunden).
+        // 4) Aviso si no tiene compras (dos tablas vacías confunden).
         lblSinCompras = new JLabel("Este proveedor no tiene compras registradas.");
         lblSinCompras.setForeground(Theme.TEXT_SECONDARY);
         lblSinCompras.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
@@ -235,14 +240,13 @@ public class ProveedorHistorialDialog extends JDialog {
         pnlPagos.add(spPagos, BorderLayout.CENTER);
         pnlPagos.add(pie, BorderLayout.SOUTH);
 
-        // Igual que los detalles: las compras ocupan el espacio que sobra y los pagos van debajo.
+        // 2) Compras arriba, pagos debajo.
         JPanel centro = new JPanel(new BorderLayout(0, 6));
         centro.setOpaque(false);
         centro.add(pnlCompras, BorderLayout.CENTER);
         centro.add(pnlPagos, BorderLayout.SOUTH);
         add(centro, BorderLayout.CENTER);
 
-        // Sin botón Cerrar: la ventana ya tiene la X.
 
         tblCompras.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) cargarPagos();
@@ -250,8 +254,11 @@ public class ProveedorHistorialDialog extends JDialog {
     }
 
     /**
-     * Tabla de compras: un solo Estado en letras de color (igual que en los detalles), el saldo en rojo si queda algo por pagar, montos como plata y la fila de una
-     * compra cancelada en gris. Filas blancas: lo que distingue a cada compra es su estado.
+     * La tabla de compras (filas blancas; lo que cambia es la letra):
+     * - la plata con formato ("$19.200,00");
+     * - el Estado en su color (Pagada verde, Pago parcial ámbar, Sin pagos rojo);
+     * - el Saldo en rojo si queda algo por pagar;
+     * - una compra cancelada, toda en gris.
      */
     private void crearTablaCompras() {
         comprasModel = new DefaultTableModel(
@@ -289,8 +296,8 @@ public class ProveedorHistorialDialog extends JDialog {
     }
 
     /**
-     * Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un borde oscuro
-     * la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+     * Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al abrir sale con
+     * borde oscuro, como si estuviera elegida.
      */
     private static JScrollPane sinMarcaDeFoco(JScrollPane scroll) {
         scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER_LIGHT));

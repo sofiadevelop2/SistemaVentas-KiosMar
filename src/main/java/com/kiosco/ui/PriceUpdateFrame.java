@@ -63,11 +63,10 @@ import javax.swing.table.DefaultTableModel;
  * - cancelar: Cierra sin cambiar nada.
  * - isUpdated: true si se cambiaron precios (así la pantalla que la abrió recarga su lista).
  * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los componentes.
- * - ubicarComponentes: Ubica los componentes: aviso arriba, formulario (grilla) al centro y
- *   botones abajo a la derecha.
- * - alineadoDerecha: Dibujante de celdas que alinea el texto a la derecha (para las columnas de
- *   importes).
+ * - construirPantalla: Crea las piezas: categoría, proveedor, porcentaje, Aumentar/Disminuir y los
+ *   botones.
+ * - ubicarComponentes: Acomoda la pantalla:
+ * - alineadoDerecha: Pone el texto a la derecha, para la plata.
  */
 public class PriceUpdateFrame extends JDialog {
     
@@ -143,7 +142,7 @@ public class PriceUpdateFrame extends JDialog {
         cmbCategoria.removeAllItems();
         cmbProveedor.removeAllItems();
         
-        // Objetos "dummy" para representar "Todas/Todos"
+        // "Todas" / "Todos": de mentira (id 0), para no filtrar.
         Categoria catTodas = new Categoria(); catTodas.setId(0); catTodas.setNombre("Todas");
         Proveedor provTodos = new Proveedor(); provTodos.setId(0); provTodos.setNombre("Todos");
         
@@ -312,16 +311,19 @@ public class PriceUpdateFrame extends JDialog {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /** Crea los componentes. "Aumentar" arranca marcado y el botón de actualizar, deshabilitado. */
+    /**
+     * Crea las piezas: categoría, proveedor, porcentaje, Aumentar/Disminuir y los botones.
+     * "Aumentar" arranca marcado y "Actualizar Precios" arranca gris (se prende al elegir algo).
+     */
     private void construirPantalla() {
-        // Combobox
+        // Categoría.
         cmbCategoria = new JComboBox<>();
         cmbProveedor = new JComboBox<>();
         
-        // Campo de porcentaje
+        // Porcentaje.
         txtPorcentaje = new JTextField(10);
         
-        // Radio buttons
+        // Aumentar o Disminuir (uno solo a la vez).
         rbtnAumentar = new JRadioButton("Aumentar");
         rbtnDisminuir = new JRadioButton("Disminuir");
         grupoPorcentaje = new ButtonGroup();
@@ -329,26 +331,35 @@ public class PriceUpdateFrame extends JDialog {
         grupoPorcentaje.add(rbtnDisminuir);
         rbtnAumentar.setSelected(true);
         
-        // Botones
+        // Botones.
         btnActualizar = new JButton("Actualizar Precios");
         btnCancelar = new JButton("Cancelar");
         
-        // Configurar componentes
+        // Actualizar, gris al empezar.
         btnActualizar.setEnabled(false);
     }
     
-    /** Ubica los componentes: aviso arriba, formulario (grilla) al centro y botones abajo a la derecha. */
+    /**
+     * Acomoda la pantalla:
+     * Ejemplo:
+     *   Seleccione categoría o proveedor para filtrar (o ambos)
+     *   Actualización Masiva de Precios
+     *   Categoría: [Bebidas ▼]   Proveedor: [Todos ▼]
+     *   Porcentaje: [10] %       Tipo: (•) Aumentar  ( ) Disminuir
+     *                                    [Actualizar Precios] [Cancelar]
+     * 1) Arriba, la ayuda. 2) En el medio, el formulario en una grilla. 3) Abajo a la derecha, los botones.
+     */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
         
-        // Panel principal
+        // 2) El formulario.
         JPanel mainPanel = new JPanel(new GridBagLayout());
         mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         GridBagConstraints ubicacion = new GridBagConstraints();
         ubicacion.insets = new Insets(5, 5, 5, 5);
         ubicacion.anchor = GridBagConstraints.WEST;
         
-        // Título
+        // Título.
         ubicacion.gridx = 0; ubicacion.gridy = 0; ubicacion.gridwidth = 2;
         mainPanel.add(new JLabel("Actualización Masiva de Precios"), ubicacion);
         
@@ -382,7 +393,7 @@ public class PriceUpdateFrame extends JDialog {
         tipoPanel.add(rbtnDisminuir);
         mainPanel.add(tipoPanel, ubicacion);
         
-        // Panel de botones
+        // 3) Botones.
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttonPanel.add(btnActualizar);
         buttonPanel.add(btnCancelar);
@@ -390,14 +401,14 @@ public class PriceUpdateFrame extends JDialog {
         add(mainPanel, BorderLayout.CENTER);
         add(buttonPanel, BorderLayout.SOUTH);
         
-        // Panel de información
+        // 1) La ayuda.
         JPanel infoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         infoPanel.setBorder(BorderFactory.createEtchedBorder());
         infoPanel.add(new JLabel("Seleccione categoría o proveedor para filtrar (o ambos)"));
         add(infoPanel, BorderLayout.NORTH);
     }
 
-    /** Dibujante de celdas que alinea el texto a la derecha (para las columnas de importes). */
+    /** Pone el texto a la derecha, para la plata. Ejemplo: "$1.320,00". */
     private DefaultTableCellRenderer alineadoDerecha() {
         DefaultTableCellRenderer dibujante = new DefaultTableCellRenderer();
         dibujante.setHorizontalAlignment(SwingConstants.RIGHT);

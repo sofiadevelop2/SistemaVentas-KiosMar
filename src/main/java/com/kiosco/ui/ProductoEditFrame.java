@@ -73,12 +73,11 @@ import javax.swing.JTextField;
  *   CATEGORIAS_GESTION) y recarga las listas.
  * - crearProveedor: Botón "+" de proveedor: igual, con ProveedorDialog (pide PROVEEDORES_GESTION).
  * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los campos y botones, con sus atajos de teclado (mnemónicos) y nombres
- *   para lectores de pantalla.
- * - ubicarComponentes: Distribuye los campos en una grilla de dos columnas (etiqueta y campo) y
- *   los botones abajo.
- * - conBotonAlLado: Combo que ocupa el ancho, con el botón "+" para dar de alta uno nuevo a su
- *   derecha.
+ * - construirPantalla: Crea los campos y botones, cada uno con su Alt+letra y su nombre para el
+ *   lector de pantalla.
+ * - ubicarComponentes: Acomoda la ficha en una grilla de 2 columnas (etiqueta y campo) y los
+ *   botones abajo.
+ * - conBotonAlLado: Un combo a lo ancho con el botón "+" a la derecha, para dar de alta uno nuevo.
  */
 public class ProductoEditFrame extends JDialog {
     
@@ -440,7 +439,10 @@ public class ProductoEditFrame extends JDialog {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /** Crea los campos y botones, con sus atajos de teclado (mnemónicos) y nombres para lectores de pantalla. */
+    /**
+     * Crea los campos y botones, cada uno con su Alt+letra y su nombre para el lector de pantalla.
+     * "Activo" arranca marcado: un producto nuevo nace activo.
+     */
     private void construirPantalla() {
         txtCodigoBarras = new JTextField(20);
         txtNombre = new JTextField(30);
@@ -461,7 +463,7 @@ public class ProductoEditFrame extends JDialog {
         chkActivo.setMnemonic(KeyEvent.VK_T);
         chkActivo.setSelected(true);   // un producto nuevo nace activo
         
-        // Botones
+        // Botones.
         btnGuardar = new JButton("Guardar");
         btnGuardar.setMnemonic(KeyEvent.VK_G);
         
@@ -476,7 +478,18 @@ public class ProductoEditFrame extends JDialog {
         btnNuevoProveedor.setMargin(new Insets(2, 4, 2, 4));
     }
     
-    /** Distribuye los campos en una grilla de dos columnas (etiqueta y campo) y los botones abajo. */
+    /**
+     * Acomoda la ficha en una grilla de 2 columnas (etiqueta y campo) y los botones abajo.
+     * Ejemplo:
+     *   Código Barras (*): [7790895000997]
+     *   Nombre (*): [Coca 500]
+     *   Categoría (*): [Bebidas ▼][+]   Proveedor: [Distribuidora Sur ▼][+]
+     *   Precio Venta (*): [1200]   Precio Costo (*): [800]
+     *   Stock Actual / Mín: [10] [5]   Vencimiento (dd/MM/yyyy): [31/12/2026]
+     *   [x] Activo
+     *   [Limpiar] ............ [Guardar]
+     * No hay "Cancelar": se cierra con la X. Los "+" dan de alta una categoría o un proveedor sin salir.
+     */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
         
@@ -487,7 +500,7 @@ public class ProductoEditFrame extends JDialog {
         ubicacion.anchor = GridBagConstraints.WEST;
         ubicacion.fill = GridBagConstraints.HORIZONTAL;
         
-        // Filas del formulario (GridBagLayout)
+        // Las filas del formulario.
         agregarFila(panelForm, ubicacion, 0, Accesibilidad.etiqueta("Código Barras (*):", txtCodigoBarras, KeyEvent.VK_C), txtCodigoBarras);
         agregarFila(panelForm, ubicacion, 1, Accesibilidad.etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N), txtNombre);
         agregarFila(panelForm, ubicacion, 2, Accesibilidad.etiqueta("Categoría (*):", cmbCategoria, KeyEvent.VK_A),
@@ -508,22 +521,23 @@ public class ProductoEditFrame extends JDialog {
         pnlVenc.add(chkControlaVencimiento);
         agregarFila(panelForm, ubicacion, 7, Accesibilidad.etiqueta("Vencimiento (dd/MM/yyyy):", txtFechaVencimiento, KeyEvent.VK_E), pnlVenc);
 
-        // 8: Activo, debajo de los campos
+        // Fila 8: Activo.
         ubicacion.gridx = 1; ubicacion.gridy = 8;
         panelForm.add(chkActivo, ubicacion);
 
-        // Panel de botones
+        // Botones.
         JPanel panelBtn = new JPanel(new BorderLayout());
         panelBtn.setBorder(BorderFactory.createEmptyBorder(10, 8, 8, 8));
         panelBtn.add(btnLimpiar, BorderLayout.WEST);   // Limpiar a la izquierda
         panelBtn.add(btnGuardar, BorderLayout.EAST);   // Guardar a la derecha
-        // Sin botón Cancelar: se cierra con la X de la ventana
 
         add(panelForm, BorderLayout.CENTER);
         add(panelBtn, BorderLayout.SOUTH);
     }
 
-    /** Combo que ocupa el ancho, con el botón "+" para dar de alta uno nuevo a su derecha. */
+    /**
+     * Un combo a lo ancho con el botón "+" a la derecha, para dar de alta uno nuevo. Ejemplo: [Bebidas ▼][+].
+     */
     private static JPanel conBotonAlLado(JComponent combo, JButton boton) {
         JPanel panel = new JPanel(new BorderLayout(5, 0));
         panel.add(combo, BorderLayout.CENTER);
