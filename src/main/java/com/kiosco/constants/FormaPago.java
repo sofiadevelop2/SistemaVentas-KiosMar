@@ -11,7 +11,8 @@ import java.util.Map;
  *
  * Una venta se puede pagar con varias formas a la vez: cada parte se guarda aparte.
  * Ejemplo: $1.000 en efectivo + $2.000 fiado.
- * Las compras tienen dos palabras más: CREDITO (no se pagó nada) y MIXTO (se pagó de varias formas).
+ * Hay dos palabras más, que resumen cómo se pagó todo: CREDITO (no se pagó nada) y MIXTO (se
+ * pagó de varias formas).
  */
 public final class FormaPago {
 
@@ -30,7 +31,11 @@ public final class FormaPago {
     /** Solo en compras: no se pagó nada; se le debe todo al proveedor. */
     public static final String CREDITO          = "CREDITO";
 
-    /** Solo en compras: se pagó con más de una forma. */
+    /**
+     * Se pagó con más de una forma. Ejemplo: $1.000 en efectivo + $2.000 fiado → "Mixto".
+     * En compras se guarda en la base. En ventas no se guarda: el Historial de Ventas lo
+     * muestra cuando ve que la venta tiene pagos de varias formas.
+     */
     public static final String MIXTO            = "MIXTO";
 
     /** Cómo se ven las dos palabras de compras. */
