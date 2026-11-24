@@ -71,14 +71,13 @@ import javax.swing.table.DefaultTableModel;
  *   producto con las columnas alineadas.
  * - describirFiltros: Los filtros usados, en una línea, para el TXT.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Construye todos los componentes: filtros arriba y, debajo, la barra con los
- *   botones de exportación y las estadísticas a la derecha; la tabla ocupa el resto.
+ * - construirPantalla: Arma la pantalla de Stock: arriba los filtros; debajo los botones de
+ *   exportar y, a la derecha, los números; el resto, la tabla.
  * - configurarVentana: Título, tamaño y posición fija dentro de la ventana principal.
- * - armarFiltros: Arriba: búsqueda, categoría, filtros de estado y botones de buscar y exportar.
+ * - armarFiltros: Arriba, en tres partes: 1) Búsqueda y categoría ("Todas" = sin filtrar).
  * - armarTabla: La tabla de productos con su estado como etiqueta de color y los importes como
  *   moneda.
- * - rendererDeMoneda: Las columnas de dinero se muestran con Formato.moneda, el mismo formato del
- *   resto del sistema.
+ * - rendererDeMoneda: La plata con el formato de siempre ("$1.200,00").
  */
 public class ReporteStockFrame extends JInternalFrame {
     private static final org.slf4j.Logger log =
@@ -431,15 +430,16 @@ public class ReporteStockFrame extends JInternalFrame {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
     /**
-     * Construye todos los componentes: filtros arriba y, debajo, la barra con los botones de
-     * exportación y las estadísticas a la derecha; la tabla ocupa el resto. Después conecta los eventos. Cualquier cambio en un filtro vuelve a cargar la
-     * tabla, y Enter en el cuadro de búsqueda hace lo mismo.
+     * Arma la pantalla de Stock: arriba los filtros; debajo los botones de exportar y, a la derecha,
+     * los números; el resto, la tabla.
+     * Ejemplo: "Total Productos: 43 · Valor Total Stock: $1.250.000,00 · Alertas: 2".
+     * Cualquier cambio en un filtro (o Enter en la búsqueda) vuelve a cargar la tabla.
      */
     private void construirPantalla() {
         configurarVentana();
 
         JPanel panelPrincipal = new JPanel(new BorderLayout());
-        // Estadísticas en la barra de arriba, a la derecha (como en los demás listados)
+        // Los números, arriba a la derecha (arrancan en cero).
         mostrarEstadisticas(0, BigDecimal.ZERO, 0);
         JPanel arriba = new JPanel(new BorderLayout());
         arriba.add(armarFiltros(), BorderLayout.NORTH);
@@ -462,12 +462,15 @@ public class ReporteStockFrame extends JInternalFrame {
         setLocation(0, 0);
     }
 
-    /** Arriba: búsqueda, categoría, filtros de estado y botones de buscar y exportar. */
+    /**
+     * Arriba, en tres partes:
+     * 1) Búsqueda y categoría ("Todas" = sin filtrar).
+     * 2) Filtros de estado (por ejemplo, solo stock bajo).
+     * 3) Botones: buscar y exportar.
+     */
     private JPanel armarFiltros() {
         JPanel panelFiltros = new JPanel(new BorderLayout());
-        // Sin marco con título, como los demás listados.
-        
-        // Panel de filtros de búsqueda
+        // 1) Búsqueda y categoría.
         JPanel panelBusqueda = FilaDeControles.panel();
         panelBusqueda.add(new JLabel("Buscar:"));
         txtBuscar = new JTextField(20);
@@ -476,8 +479,7 @@ public class ReporteStockFrame extends JInternalFrame {
         panelBusqueda.add(new JLabel("Categoría:"));
         cmbCategoria = new JComboBox<>();
         
-        // Agregar opción "Todas" para categorías. Es una categoría ficticia (no está en la
-        // base) con id 0: cumpleFiltros() la reconoce por ese id y no filtra por categoría.
+        // "Todas": una categoría de mentira (no está en la base) con id 0, que no filtra.
         Categoria todasCategorias = new Categoria();
         todasCategorias.setId(0);
         todasCategorias.setNombre("Todas");
@@ -493,7 +495,7 @@ public class ReporteStockFrame extends JInternalFrame {
         }
         panelBusqueda.add(cmbCategoria);
         
-        // Panel de filtros de estado
+        // 2) Filtros de estado.
         JPanel panelEstado = FilaDeControles.panel();
         chkStockBajo = new JCheckBox("Stock Bajo");
         chkSinStock = new JCheckBox("Sin Stock");
@@ -505,7 +507,7 @@ public class ReporteStockFrame extends JInternalFrame {
         panelEstado.add(chkVencidos);
         panelEstado.add(chkPorVencer);
         
-        // Panel de botones
+        // 3) Botones.
         JPanel panelBotones = FilaDeControles.panel();
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
@@ -536,8 +538,8 @@ public class ReporteStockFrame extends JInternalFrame {
         table.getTableHeader().setReorderingAllowed(false);
         table.setAutoCreateRowSorter(true);
         
-        // Columnas (los índices 0 a 10 se usan al leer el modelo en las estadísticas y en las
-        // exportaciones, y en getColumnClass: si se reordenan hay que ajustar todo junto).
+        // Columnas. Su orden (0 a 10) lo usan los números de arriba, las exportaciones y
+        // getColumnClass: si se cambia, hay que cambiar todo junto.
         tableModel.addColumn("ID");
         tableModel.addColumn("Código");
         tableModel.addColumn("Nombre");
@@ -550,14 +552,14 @@ public class ReporteStockFrame extends JInternalFrame {
         tableModel.addColumn("Fecha Vencimiento");
         tableModel.addColumn("Estado");
         
-        // Render personalizado para estado: etiqueta de color según el texto del estado
+        // Estado en color.
         table.getColumnModel().getColumn(10).setCellRenderer(Theme.badgeRenderer());
 
         DefaultTableCellRenderer moneda = rendererDeMoneda();
         table.getColumnModel().getColumn(7).setCellRenderer(moneda);
         table.getColumnModel().getColumn(8).setCellRenderer(moneda);
         
-        // Scroll para la tabla
+        // La tabla con su barra (y un aviso si queda vacía).
         JComponent scrollPane = Theme.tablaConEstadoVacio(table,
             "No hay productos para mostrar",
             "Probá cambiar o limpiar los filtros");
@@ -568,9 +570,8 @@ public class ReporteStockFrame extends JInternalFrame {
     }
 
     /**
-     * Las columnas de dinero se muestran con Formato.moneda, el mismo formato del resto del
-     * sistema. Es sólo presentación: las exportaciones leen del modelo, que guarda el
-     * BigDecimal sin formatear.
+     * La plata con el formato de siempre ("$1.200,00"). Es solo cómo se ve: las exportaciones leen el
+     * número sin formato.
      */
     private static DefaultTableCellRenderer rendererDeMoneda() {
         return new DefaultTableCellRenderer() {
@@ -591,15 +592,10 @@ public class ReporteStockFrame extends JInternalFrame {
         }
         
         /**
-         * Declara el tipo real de cada columna del modelo.
-         *
-         * El tipo declarado debe coincidir con el valor guardado: el ordenador de
-         * filas (RowSorter) lo usa para comparar, y con un tipo equivocado (por
-         * ejemplo String para un Integer) lanzaría ClassCastException al ordenar.
-         *
-         * La columna 9 (Vencimiento) guarda un String, por lo que ordena
-         * alfabéticamente; tiparla como fecha obligaría a adaptar las dos
-         * exportaciones, que leen del modelo y castean.
+         * El tipo real de cada columna, para ordenar bien (tiene que coincidir con lo que se
+         * guarda: si no, ordenar da error).
+         * Vencimiento (columna 9) es texto y ordena por letras: pasarla a fecha obligaría a
+         * cambiar las dos exportaciones.
          */
         @Override
         public Class<?> getColumnClass(int columnIndex) {

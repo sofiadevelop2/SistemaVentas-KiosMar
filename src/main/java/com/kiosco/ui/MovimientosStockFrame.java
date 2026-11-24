@@ -62,8 +62,7 @@ import javax.swing.table.DefaultTableModel;
  *   tildes) y tipo.
  * - origen: De dónde vino: "COMPRA #40" (el tipo y el número), o "-" si no tiene.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Arma los filtros y la barra de acciones arriba, la tabla (con renderers de
- *   color y tooltip) y los eventos.
+ * - construirPantalla: Arma la pantalla de Movimientos de Stock.
  */
 public class MovimientosStockFrame extends JInternalFrame {
 
@@ -235,11 +234,21 @@ public class MovimientosStockFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /** Arma los filtros y la barra de acciones arriba, la tabla (con renderers de color y tooltip) y los eventos. */
+    /**
+     * Arma la pantalla de Movimientos de Stock.
+     * Ejemplo de fila: 23/11/2026 18:40 · Coca 500 · Salida · 2 · 10 → 8 · "Venta V-00000124" · lucia
+     * 1) Arriba, los filtros en una fila (producto, fechas, Buscar, Limpiar).
+     * 2) La tabla: Tipo en color (Entrada verde, Salida rojo) y el texto entero al pasar el mouse.
+     *    "Origen" se esconde porque repite el Motivo.
+     * 3) Segundo renglón: el filtro Tipo y "Ver Comprobante" (solo se prende si el movimiento vino de
+     *    una compra).
+     * 4) Qué hace cada cosa: el producto filtra al escribir (sobre lo ya traído, sin ir a la base);
+     *    Tipo y Buscar vuelven a buscar.
+     */
     private void construirPantalla() {
         setLayout(new BorderLayout());
 
-        // --- Filtros: una sola fila, sin marco con título (como los demás listados) ---
+        // 1) Filtros.
         JPanel pFiltros = FilaDeControles.panel();
 
         txtProducto = new JTextField(20);
@@ -264,7 +273,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         pFiltros.add(btnBuscar);
         pFiltros.add(btnLimpiar);
 
-        // --- Tabla ---
+        // 2) Tabla.
         model = new DefaultTableModel(
             new String[]{"Fecha", "Producto", "Tipo", "Cantidad", "Stock Ant.", "Stock Nuevo", "Motivo", "Usuario", "Origen"}, 0) {
             @Override public boolean isCellEditable(int fila, int columna) { return false; }
@@ -273,15 +282,12 @@ public class MovimientosStockFrame extends JInternalFrame {
         tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabla.getColumnModel().getColumn(2).setCellRenderer(new TipoRenderer()); // Tipo (verde/rojo)
 
-        // Tooltip con el texto completo en todas las columnas de texto: los motivos
-        // ("AJUSTE MANUAL / EDICIÓN DE PRODUCTO") no entran en el ancho de la columna y se
-        // cortarían con puntos suspensivos; el largo depende de lo que se haya tipeado.
+        // Texto entero al pasar el mouse: un motivo largo ("AJUSTE MANUAL / EDICIÓN DE PRODUCTO") se corta.
         DefaultTableCellRenderer conTooltip = new TextoConTooltipRenderer();
         for (int columna : new int[]{COL_PRODUCTO, COL_MOTIVO, COL_USUARIO}) {
             tabla.getColumnModel().getColumn(columna).setCellRenderer(conTooltip);
         }
-        // "Origen" repite lo que ya dice "Motivo" ("Venta V-00001086"): se saca de la vista (sigue
-        // en el modelo) y ese ancho se le da a Producto y Motivo, para que no se corten.
+        // "Origen" repite el Motivo: se esconde y ese ancho va para Producto y Motivo.
         tabla.removeColumn(tabla.getColumnModel().getColumn(COL_ORIGEN));
         tabla.getColumnModel().getColumn(COL_PRODUCTO).setPreferredWidth(240);
         tabla.getColumnModel().getColumn(COL_MOTIVO).setPreferredWidth(240);
@@ -294,7 +300,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         btnVerComprobante.setToolTipText("Abre la compra que originó este movimiento");
         btnVerComprobante.setEnabled(false);
 
-        // Segundo renglón: el filtro Tipo (que filtra esta tabla) seguido de "Ver Comprobante".
+        // 3) Tipo y Ver Comprobante.
         JPanel pAcciones = FilaDeControles.panel();
         pAcciones.add(new JLabel("Tipo:"));
         pAcciones.add(cmbTipo);
@@ -306,8 +312,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         arriba.add(pAcciones, BorderLayout.CENTER);
         add(arriba, BorderLayout.NORTH);
 
-        // El botón solo tiene sentido si la fila elegida vino de un comprobante (COMPRA);
-        // los AJUSTE y los movimientos sin referencia no tienen a dónde llevar.
+        // 4) Qué hace cada cosa. "Ver Comprobante" solo con una fila que vino de una compra.
         tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotonComprobante());
         btnVerComprobante.addActionListener(e -> abrirComprobante());
         tabla.addMouseListener(new MouseAdapter() {
@@ -316,9 +321,8 @@ public class MovimientosStockFrame extends JInternalFrame {
             }
         });
 
-        cmbTipo.addActionListener(e -> cargarDatos()); // el filtro Tipo ahora sí aplica al cambiarlo
-        // Producto: se filtra mientras se escribe, como en los demás listados. No consulta la
-        // base: filtrar() trabaja sobre los movimientos ya traídos del rango de fechas.
+        cmbTipo.addActionListener(e -> cargarDatos()); // al cambiar Tipo, se vuelve a buscar
+        // Producto: filtra al escribir, sobre lo ya traído (no va a la base).
         txtProducto.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
             @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { filtrar(); }
@@ -335,9 +339,8 @@ public class MovimientosStockFrame extends JInternalFrame {
     }
 
     /**
-     * Muestra el texto completo al pasar el mouse. La tabla no es editable y no tiene cuadro de
-     * detalle, así que el tooltip es la única forma de leer una celda cortada. Solo se pone cuando
-     * el texto existe, para no dejar un tooltip vacío sobre las celdas en blanco.
+     * Muestra el texto entero de la celda al pasar el mouse (es la única forma de leer una celda
+     * cortada). Si la celda está vacía, no muestra nada.
      */
     private class TextoConTooltipRenderer extends DefaultTableCellRenderer {
         @Override

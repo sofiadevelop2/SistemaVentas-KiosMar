@@ -54,10 +54,9 @@ import javax.swing.SwingUtilities;
  * - construirPantalla: Crea los campos y botones.
  * - ubicarComponentes: Acomoda los componentes en una grilla (GridBagLayout); el egreso suma el
  *   aviso hacia Cuentas a Pagar.
- * - armarFormulario: Título, operador, monto, motivo, descripción y la instrucción de abajo.
+ * - armarFormulario: El formulario, en una grilla de 2 columnas:
  * - armarBotones: Aceptar y Cancelar; en un retiro, además, el atajo a Cuentas a Pagar.
- * - configurarVentana: Ajustes finales de la ventana: tamaño, posición, cierre y color del botón
- *   de aceptar.
+ * - configurarVentana: Ajustes finales de la ventana.
  */
 public class MovimientoManualDialog extends JDialog {
     
@@ -253,8 +252,11 @@ public class MovimientoManualDialog extends JDialog {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
     /**
-     * Crea los campos y botones. Los motivos disponibles dependen del tipo de movimiento. El combo es
-     * editable, así que el usuario también puede escribir un motivo propio.
+     * Crea los campos y botones.
+     * Los motivos dependen del tipo: en un retiro, por ejemplo, "Gasto operativo". Se puede escribir
+     * uno propio.
+     * "Pago de proveedor" no está a propósito: este retiro saca la plata del cajón pero no baja lo que
+     * se le debe al proveedor. Eso se hace en Cuentas a Pagar (registra el pago y el egreso juntos).
      */
     private void construirPantalla() {
         txtMonto = new JTextField(15);
@@ -267,10 +269,7 @@ public class MovimientoManualDialog extends JDialog {
             cmbMotivo.addItem("Devolución de proveedor");
             cmbMotivo.addItem("Otro ingreso");
         } else {
-            // "Pago de proveedor" NO está entre los motivos: este retiro saca el efectivo del cajón
-            // pero no descuenta el saldo de la factura, así que el proveedor seguiría figurando como
-            // impago. El camino completo es Cuentas a Pagar, que registra el pago y el egreso de caja
-            // en la misma transacción; el botón "Ir a Cuentas a Pagar" lleva hasta ahí.
+            // Sin "Pago de proveedor": eso va por Cuentas a Pagar (hay un botón que lleva ahí).
             cmbMotivo.addItem("Gasto operativo");
             cmbMotivo.addItem("Pago de servicios");
             cmbMotivo.addItem("Retiro personal");
@@ -294,7 +293,11 @@ public class MovimientoManualDialog extends JDialog {
         add(armarBotones(), BorderLayout.SOUTH);
     }
 
-    /** Título, operador, monto, motivo, descripción y la instrucción de abajo. */
+    /**
+     * El formulario, en una grilla de 2 columnas:
+     * Ejemplo: "Egreso de Efectivo" / Operador: Lucía Gómez / Monto ($): [800] / Motivo: [Gasto operativo ▼] /
+     * Descripción: [Bolsas] / la instrucción de abajo.
+     */
     private JPanel armarFormulario() {
         JPanel panelPrincipal = new JPanel(new GridBagLayout());
         panelPrincipal.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
@@ -310,7 +313,7 @@ public class MovimientoManualDialog extends JDialog {
         lblTitulo.setFont(Theme.FONT_TITULO);
         panelPrincipal.add(lblTitulo, ubicacion);
         
-        // Espacio
+        // Un espacio.
         ubicacion.gridy = 1;
         panelPrincipal.add(new JLabel(" "), ubicacion);
         
@@ -349,7 +352,7 @@ public class MovimientoManualDialog extends JDialog {
         ubicacion.gridx = 1;
         panelPrincipal.add(txtDescripcion, ubicacion);
         
-        // Instrucciones
+        // La instrucción.
         ubicacion.gridx = 0; ubicacion.gridy = 6; ubicacion.gridwidth = 2;
         String instruccion = esIngreso 
             ? "<html><i>Registre el ingreso de efectivo a la caja.</i></html>"
@@ -371,8 +374,7 @@ public class MovimientoManualDialog extends JDialog {
         JPanel panelSur = new JPanel(new BorderLayout());
         panelSur.add(panelBotones, BorderLayout.CENTER);
 
-        // Solo en el retiro: quien viene a sacar plata para pagarle a un proveedor no encuentra
-        // ese motivo en el combo, así que se le indica a dónde ir.
+        // Solo en el retiro: "¿Vas a pagarle a un proveedor?" con el botón a Cuentas a Pagar.
         if (!esIngreso) {
             JPanel pAviso = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
             pAviso.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
@@ -390,19 +392,21 @@ public class MovimientoManualDialog extends JDialog {
         return panelSur;
     }
     
-    /** Ajustes finales de la ventana: tamaño, posición, cierre y color del botón de aceptar. */
+    /**
+     * Ajustes finales de la ventana.
+     * 1) Tamaño justo (el retiro tiene una fila más: "¿Vas a pagarle a un proveedor?"), centrada.
+     * 2) Color del botón: verde en un ingreso; amarillo en un retiro (no rojo: se corrige con un
+     *    ingreso, no es como Eliminar o Cerrar Caja).
+     */
     private void configurarVentana() {
-        // pack() calcula el alto según el caso: el "Egreso" tiene una fila extra
-        // ("¿Vas a pagarle a un proveedor?") que el "Ingreso" no tiene.
+        // 1) Tamaño justo.
         pack();
         setMinimumSize(new Dimension(460, 300));
         setLocationRelativeTo(getParent());
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(false);
         
-        // Ingreso en verde (positive). Egreso en naranja (warning) y no en rojo: "Registrar Egreso"
-        // se corrige registrando el ingreso inverso, no es irreversible como Eliminar o Cerrar Caja
-        // (ver Theme.variantForText()).
+        // 2) Verde o amarillo.
         if (esIngreso) {
             Theme.positive(btnAceptar);
         } else {

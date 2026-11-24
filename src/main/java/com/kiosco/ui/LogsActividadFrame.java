@@ -69,11 +69,11 @@ import javax.swing.table.TableRowSorter;
  * - accionAmigable: El nombre de la acción para la pantalla.
  * - descripcionLegible: La frase de la columna Detalle, con el usuario y la acción.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Arma toda la interfaz: búsqueda, filtros, tabla con orden y renderer,
- *   totales y eventos.
+ * - construirPantalla: Arma la pantalla de Logs: arriba la búsqueda y los filtros, en el medio la
+ *   tabla, abajo los totales.
  * - configurarVentana: Título, tamaño y posición fija dentro de la ventana principal.
- * - armarFiltros: Arriba: búsqueda por texto y filtros de acción, usuario y rango de fechas.
- * - armarTabla: La tabla de registros, con columnas ocultas, colores por fila y orden por fecha.
+ * - armarFiltros: Arriba: búsqueda y filtros.
+ * - armarTabla: La tabla de registros.
  */
 public class LogsActividadFrame extends JInternalFrame {
 
@@ -286,10 +286,9 @@ public class LogsActividadFrame extends JInternalFrame {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
     /**
-     * Arma toda la interfaz: búsqueda, filtros, tabla con orden y renderer, totales y eventos.
-     * Los filtros de acción y de usuario se llenan con datos reales de la base (acciones
-     * distintas ya registradas y usuarios existentes); si esa carga falla, la pantalla igual se
-     * abre con el combo en "Todas" / "Todos".
+     * Arma la pantalla de Logs: arriba la búsqueda y los filtros, en el medio la tabla, abajo los totales.
+     * Los filtros de Acción y Usuario se llenan con lo que hay en la base (acciones ya registradas y
+     * usuarios); si eso falla, la pantalla abre igual con "Todas" / "Todos".
      */
     private void construirPantalla() {
         configurarVentana();
@@ -313,12 +312,19 @@ public class LogsActividadFrame extends JInternalFrame {
         setLocation(0, 0);
     }
 
-    /** Arriba: búsqueda por texto y filtros de acción, usuario y rango de fechas. */
+    /**
+     * Arriba: búsqueda y filtros.
+     * Ejemplo: Buscar: [rocio]   Acción: [Baja ▼]  Usuario: [Todos ▼]  Desde: [23/10/2026]  Hasta: [23/11/2026]
+     * 1) La búsqueda por texto.
+     * 2) Acción: las que ya están en el registro, con nombre fácil ("Baja" en vez del código).
+     * 3) Usuario: los que existen.
+     * 4) Fechas: el último mes, igual que en Historial de Ventas y Movimientos de Stock (así no se trae
+     *    todo el registro de una vez).
+     */
     private JPanel armarFiltros() {
-        // Panel superior de búsqueda y filtros
         JPanel panelSuperior = new JPanel(new BorderLayout());
         
-        // Panel de búsqueda
+        // 1) Búsqueda.
         JPanel panelBusqueda = FilaDeControles.panel();
         txtBuscar = new JTextField(20);
         btnBuscar = new JButton("Buscar");
@@ -329,13 +335,12 @@ public class LogsActividadFrame extends JInternalFrame {
         panelBusqueda.add(btnBuscar);
         panelBusqueda.add(btnLimpiar);
         
-        // Panel de filtros
         JPanel panelFiltros = FilaDeControles.panel();
         
-        // Filtro por acción
+        // 2) Acción.
         cmbAccionFiltro = new JComboBox<>();
         cmbAccionFiltro.addItem(null); // Todas
-        // Se puebla dinámicamente con los valores reales de la columna 'accion' (VARCHAR(50)).
+        // Con las acciones que ya hay en el registro.
         try {
             for (String accion : auditoriaService.getAccionesDistintas(usuarioActual)) {
                 cmbAccionFiltro.addItem(accion);
@@ -344,10 +349,7 @@ public class LogsActividadFrame extends JInternalFrame {
             log.warn("No se pudo poblar el filtro de acciones: {}", ex.getMessage(), ex);
             // Si falla la carga, el combo queda solo con "Todas" (null) y la pantalla igual se abre.
         } catch (SinPermisoException ex) {
-            // No debería ocurrir en uso normal: MainWindow ya oculta este ítem del menú
-            // lateral según el permiso AUDITORIA_VER. Si igual llega acá (defensa en
-            // profundidad, es decir, una segunda barrera de seguridad), se avisa como
-            // en el resto de la UI.
+            // No debería pasar (sin AUDITORIA_VER el menú no muestra Logs), pero si pasa se avisa.
             UiErrores.sinPermiso(this, ex);
         }
         // Muestra etiquetas amigables (Alta/Modificación/Baja) sin cambiar el valor real que se filtra.
@@ -359,7 +361,7 @@ public class LogsActividadFrame extends JInternalFrame {
             }
         });
         
-        // Filtro por usuario
+        // 3) Usuario.
         cmbUsuarioFiltro = new JComboBox<>();
         cmbUsuarioFiltro.addItem(null); // Todos
         try {
@@ -371,16 +373,13 @@ public class LogsActividadFrame extends JInternalFrame {
             UiErrores.carga(this, "los usuarios del filtro", ex);
         }
         
-        // Cada etiqueta se agrega junto a su combo, para que la fila las
-        // muestre como "Acción: [combo] Usuario: [combo]".
+        // Cada etiqueta junto a su combo: "Acción: [..] Usuario: [..]".
         panelFiltros.add(new JLabel("Acción:"));
         panelFiltros.add(cmbAccionFiltro);
         panelFiltros.add(new JLabel("Usuario:"));
         panelFiltros.add(cmbUsuarioFiltro);
 
-        // Rango de fechas: mismos helpers y mismo valor por defecto (el último mes) que
-        // HistorialVentasFrame y MovimientosStockFrame, para mantener un criterio
-        // único y no traer toda la tabla de auditoría.
+        // 4) Fechas: el último mes.
         spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
         spnHasta = Theme.dateSpinner(LocalDate.now());
         panelFiltros.add(new JLabel("Desde:"));
@@ -393,9 +392,15 @@ public class LogsActividadFrame extends JInternalFrame {
         return panelSuperior;
     }
 
-    /** La tabla de registros, con columnas ocultas, colores por fila y orden por fecha. */
+    /**
+     * La tabla de registros.
+     * 1) Columnas; ID e IP quedan escondidas (la IP no le sirve al usuario).
+     * 2) Anchos: Detalle es la más ancha, porque es lo que se lee acá.
+     * 3) Colores de fila en todas las columnas.
+     * 4) Orden por columna; arranca con lo más reciente arriba.
+     * Ejemplo de fila: rocio · Baja · clientes · "Desactivó el cliente Ana Pérez" · 23/11/2026 18:40:05.
+     */
     private JComponent armarTabla() {
-        // Tabla
         tableModel = new DefaultTableModel() {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -403,10 +408,8 @@ public class LogsActividadFrame extends JInternalFrame {
             }
 
             /**
-             * La Fecha se guarda como LocalDateTime y no como texto, para que al
-             * ordenar por fecha el orden sea cronológico (como texto
-             * "dd/MM/yyyy HH:mm:ss" se ordenaría alfabéticamente, agrupando todos
-             * los días 01 de cualquier mes y año).
+             * La Fecha es una fecha y no un texto, así ordena por día y hora (como texto, todos los
+             * "01/..." de cualquier mes quedarían juntos).
              */
             @Override
             public Class<?> getColumnClass(int columna) {
@@ -419,7 +422,7 @@ public class LogsActividadFrame extends JInternalFrame {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getTableHeader().setReorderingAllowed(false);
         
-        // Columnas
+        // 1) Columnas.
         tableModel.addColumn("ID");
         tableModel.addColumn("Usuario");
         tableModel.addColumn("Acción");
@@ -435,24 +438,19 @@ public class LogsActividadFrame extends JInternalFrame {
         TableColumn colIpLog = table.getColumnModel().getColumn(COL_IP); // la IP también se oculta: no aporta al usuario
         colIpLog.setMinWidth(0); colIpLog.setMaxWidth(0); colIpLog.setPreferredWidth(0); colIpLog.setWidth(0);
 
-        // Anchos de columna: el Detalle es lo que se lee en esta pantalla, por eso es la más ancha.
+        // 2) Anchos.
         int[] anchos = {0, 140, 130, 100, 380, 240, 0, 150};
         for (int i = 0; i < anchos.length; i++) {
             if (anchos[i] > 0) table.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
         }
 
-        // Un mismo renderer en TODAS las columnas: el color de la fila (baja,
-        // cambio de contraseña) debe valer para la fila entera. Como Swing elige
-        // el renderer según getColumnClass, sin esto la Fecha usaría otro renderer
-        // y perdería el color.
+        // 3) El mismo dibujo en todas las columnas (si no, la Fecha perdería el color).
         FilaLogRenderer rLog = new FilaLogRenderer();
         for (int i = 0; i < tableModel.getColumnCount(); i++) {
             table.getColumnModel().getColumn(i).setCellRenderer(rLog);
         }
 
-        // Orden por columna. Es una de las tablas más largas del sistema, y ordenar
-        // permite, por ejemplo, encontrar la última acción de un usuario. Con la
-        // Fecha como LocalDateTime en el modelo, el orden por fecha es cronológico.
+        // 4) Orden por columna (por ejemplo, para encontrar lo último que hizo un usuario).
         TableRowSorter<DefaultTableModel> sorter =
             new TableRowSorter<>(tableModel);
         sorter.setComparator(COL_FECHA, (Comparator<LocalDateTime>) (x, y) -> {
@@ -466,7 +464,7 @@ public class LogsActividadFrame extends JInternalFrame {
             new RowSorter.SortKey(COL_FECHA, SortOrder.DESCENDING)));
         table.setRowSorter(sorter);
         
-        // Barra de desplazamiento de la tabla.
+        // La tabla con su barra (y un aviso si queda vacía).
         JComponent scrollPane = Theme.tablaConEstadoVacio(table,
             "No hay registros de actividad",
             "Probá ampliar el rango de fechas o limpiar los filtros");
@@ -475,13 +473,13 @@ public class LogsActividadFrame extends JInternalFrame {
     }
 
     /**
-     * Da formato por columna (fecha, acción amigable, tooltip) y color a la fila
-     * según la acción: rojo para las bajas y amarillo para los movimientos de
-     * contraseña, que son lo que más interesa revisar en un registro de auditoría.
-     *
-     * Una fila seleccionada conserva los colores de selección de Swing, para que se vea cuál
-     * está elegida. Para decidir el color se lee la acción del modelo (no de la vista), porque el
-     * usuario puede haber reordenado la tabla.
+     * Cómo se ve cada celda del registro.
+     * 1) Formato: la fecha dd/MM/yyyy HH:mm:ss, la acción con nombre fácil, y en Detalle y Datos el
+     *    texto entero al pasar el mouse (son las que se cortan).
+     * 2) Color, solo en la columna Acción: rojo las bajas, ámbar los cambios de contraseña (lo que más
+     *    interesa revisar).
+     * La fila elegida conserva el color de selección. La acción se lee de la fila real (la tabla se
+     * puede reordenar).
      */
     private class FilaLogRenderer extends DefaultTableCellRenderer {
         private final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
@@ -501,15 +499,13 @@ public class LogsActividadFrame extends JInternalFrame {
                 setText(valor == null ? "" : accionAmigable(valor.toString()));
                 setHorizontalAlignment(SwingConstants.CENTER);
             } else if (modelo == COL_DETALLE || modelo == COL_DATOS) {
-                // Se muestra el texto completo al pasar el mouse, porque son las dos
-                // columnas que suelen quedar cortadas. Mismo criterio que en Movimientos de Stock.
+                // Texto entero al pasar el mouse (como en Movimientos de Stock).
                 String txt = valor == null ? "" : valor.toString();
                 setToolTipText(txt.isBlank() ? null : txt);
             }
 
             if (!sel) {
-                // Filas blancas: el color va solo en la columna Acción (misma regla que el resto del
-                // sistema). Rojo para las bajas, ámbar para los cambios de contraseña.
+                // 2) Filas blancas; el color, solo en Acción.
                 componente.setBackground(Theme.ROW_BACKGROUND);
                 Object acc = tabla.getModel().getValueAt(tabla.convertRowIndexToModel(row), COL_ACCION);
                 String accion = acc == null ? "" : acc.toString().toUpperCase();

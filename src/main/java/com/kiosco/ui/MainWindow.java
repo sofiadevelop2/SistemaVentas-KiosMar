@@ -71,11 +71,8 @@ import javax.swing.plaf.basic.BasicInternalFrameUI;
  * - cerrarFramesHijos: Cierra todas las otras ventanas abiertas del programa (antes de cerrar
  *   sesión, cambiar de usuario o salir).
  * DISEÑO (cómo se ve):
- * - construirPantalla: Configura la ventana: título con el nombre del usuario, tamaño inicial,
- *   cierre controlado y el escritorio.
- * - construirSidebar: Construye el sidebar de navegación, filtrando cada ítem según los permisos
- *   del usuario: un ítem se agrega solo si el usuario tiene el permiso, y un grupo se agrega solo
- *   si quedó con al menos un ítem.
+ * - construirPantalla: Prepara la ventana principal.
+ * - construirSidebar: Arma el menú de la izquierda, solo con lo que el usuario puede usar.
  * - armarCabecera: Usuario a la izquierda y, a la derecha, el botón que oculta el menú.
  * - armarListaDeModulos: Los grupos del menú con los módulos que el rol puede usar; un grupo sin
  *   ítems no se muestra.
@@ -86,15 +83,16 @@ import javax.swing.plaf.basic.BasicInternalFrameUI;
  *   en Configuración.
  * - crearTarjetaUsuario: La tarjeta del menú: el rol arriba y el nombre completo abajo.
  * - crearGrupo: Encabezado de grupo (ej.
- * - crearItem: Un ítem de navegación del sidebar.
+ * - crearItem: Un botón del menú.
  * - lineaSeparadora: Línea fina entre zonas del menú.
  * - crearItemCerrarSesion: Botón "Cerrar Sesión", fijo abajo del todo: siempre visible, no se
  *   desplaza con el resto del menú.
- * - construirAtajosTeclado: Registra F1 / F2 / Ctrl+Shift+L sobre el InputMap/ActionMap del root
- *   pane (el contenedor raíz de la ventana).
- * - configurarComoVistaPrincipal: Hace que una ventana interna se vea como una pantalla completa:
- *   le agrega un encabezado con el nombre del módulo y le quita botones de cerrar, minimizar y
- *   maximizar, borde y barra de título.
+ * - construirAtajosTeclado: Las teclas rápidas de la ventana: 1) Los módulos que tienen atajo: F1
+ *   (Punto de Venta) y F2 (Control de Caja), solo si el usuario    tiene su permiso (si no, la
+ *   tecla no hace nada).
+ * - configurarComoVistaPrincipal: Hace que una pantalla ocupe todo el escritorio, como una página:
+ *   le pone arriba el nombre del módulo y le saca la barra de título, el borde y los botones de
+ *   cerrar, minimizar y agrandar.
  */
 public class MainWindow extends JFrame {
 
@@ -415,10 +413,13 @@ public class MainWindow extends JFrame {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     /**
-     * Configura la ventana: título con el nombre del usuario, tamaño inicial, cierre controlado y
-     * el escritorio. La X no cierra directamente (DO_NOTHING_ON_CLOSE): pasa por
-     * cerrarAplicacion() para pedir confirmación. Al cerrarse la ventana se detiene el
-     * temporizador del bloqueo por inactividad.
+     * Prepara la ventana principal.
+     * 1) Título con el nombre del usuario y tamaño inicial.
+     * 2) La X no cierra de una: pasa por cerrarAplicacion(), que pregunta antes.
+     * 3) El escritorio donde se abren las pantallas; si se agranda la ventana, la pantalla abierta
+     *    se agranda con ella.
+     * Al cerrar la ventana se apaga el temporizador del bloqueo por inactividad. No hay barra de abajo:
+     * el usuario se ve arriba del menú.
      */
     private void construirPantalla() {
         setTitle(nombreDelNegocio() + " - " + usuarioActual.getNombreCompleto());
@@ -450,27 +451,18 @@ public class MainWindow extends JFrame {
             }
         });
 
-        // Sin barra de estado inferior: el usuario logueado se muestra arriba
-        // del todo del sidebar (ver construirSidebar).
     }
 
     /**
-     * Construye el sidebar de navegación, filtrando cada ítem según los permisos del usuario:
-     * un ítem se agrega solo si el usuario tiene el permiso, y un grupo se agrega solo si quedó
-     * con al menos un ítem.
-     *
-     * Los grupos siguen el uso real: "Operación diaria" (Punto de Venta, caja) queda arriba de todo
-     * y "Sistema" (administración y auditoría, que un cajero no necesita ver) queda al final, en su
-     * propio grupo aparte.
-     *
-     * Los atajos F1 / F2 / Ctrl+Shift+L se registran sobre el root pane en construirAtajosTeclado(),
-     * con la misma guarda de permiso que su botón correspondiente.
-     *
-     * Los permisos provienen de roles_permisos vía UsuarioService.tienePermiso()
-     * (GestorDePermisos, con caché).
-     *
-     * Ocultar un ítem es solo una comodidad de la interfaz: la seguridad real la aplican los
-     * services, que vuelven a verificar el permiso en cada operación.
+     * Arma el menú de la izquierda, solo con lo que el usuario puede usar.
+     * Ejemplo: una vendedora ve "Operación diaria" (Punto de Venta, Caja) y no ve "Sistema" (Usuarios,
+     * Logs, Configuración).
+     * 1) Arriba, el usuario y el botón para ocultar el menú.
+     * 2) Los grupos con sus módulos: un módulo aparece solo si tiene el permiso, y un grupo solo si le
+     *    quedó alguno. "Operación diaria" va primero y "Sistema" al final.
+     * 3) Abajo, fijo, "Cerrar Sesión".
+     * Esconder un botón es solo comodidad: los services vuelven a pedir el permiso en cada operación.
+     * Los atajos (F1, F2, Ctrl+B, Ctrl+Shift+L) se registran aparte, en construirAtajosTeclado.
      */
     private void construirSidebar() {
         JPanel sidebar = new JPanel();
@@ -502,8 +494,7 @@ public class MainWindow extends JFrame {
     private JPanel armarCabecera() {
         JPanel cabecera = new JPanel(new BorderLayout());
         cabecera.setBackground(Theme.CARD_WHITE);
-        // Centrada como el separador y la lista de abajo: en un BoxLayout, alineaciones
-        // distintas corren los componentes (el nombre quedaría desplazado a la derecha).
+        // Centrada como el resto del menú (si no, el nombre quedaría corrido a la derecha).
         cabecera.setAlignmentX(Component.CENTER_ALIGNMENT);
         cabecera.add(crearMarcaDelNegocio(), BorderLayout.NORTH);
         cabecera.add(crearTarjetaUsuario(), BorderLayout.CENTER);
@@ -535,8 +526,7 @@ public class MainWindow extends JFrame {
             scrollContent.add(grupo);
         }
 
-        // Un rol sin ningún permiso de pantalla dejaría la barra vacía y parecería una falla:
-        // se explica qué pasa y a quién acudir.
+        // Sin ningún módulo, el menú vacío parecería una falla: se explica qué pasa y a quién avisar.
         if (scrollContent.getComponentCount() == 0) {
             JLabel sinModulos = new JLabel(
                 "<html>Tu rol no tiene módulos habilitados.<br>Pedile a un administrador que revise tus permisos.</html>");
@@ -618,9 +608,8 @@ public class MainWindow extends JFrame {
         tarjeta.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         tarjeta.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Arriba el rol (qué puede hacer) y abajo el nombre completo de quien está usando el
-        // sistema. Texto simple (no HTML): si el nombre no entra termina en "..." y el completo
-        // aparece al pasar el mouse.
+        // Arriba el rol y abajo el nombre completo. Si el nombre no entra termina en "..." y se ve
+        // entero al pasar el mouse.
         JLabel lblRol = new JLabel(rolLegible(usuarioActual));
         lblRol.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblRol.setForeground(Theme.TEXT_PRIMARY);
@@ -656,23 +645,14 @@ public class MainWindow extends JFrame {
     }
 
     /**
-     * Un ítem de navegación del sidebar.
-     *
-     * atajo = texto del atajo de teclado a mostrar a la derecha (ej. "F1"), o
-     * null si no tiene. El registro real de la tecla lo hace
-     * construirAtajosTeclado() aparte — esto es solo la etiqueta visual.
-     * marcarActivoAlInicio = si hay que dejarlo resaltado
-     * apenas se arma el sidebar (Punto de Venta: es la pantalla
-     * con la que arranca la ventana).
+     * Un botón del menú. Ejemplo: crearItem("Punto de Venta", "F1", ..., true) → "Punto de Venta   F1",
+     * resaltado al abrir (es la primera pantalla).
+     * atajo = el texto del atajo que se muestra a la derecha, o null (la tecla en sí se registra en
+     * construirAtajosTeclado).
      */
     private JButton crearItem(String texto, String atajo, Runnable accion, boolean marcarActivoAlInicio) {
-        // El atajo (F1/F2) va DENTRO del mismo HTML del texto del botón, como
-        // una celda de tabla a la derecha — nunca como un JLabel hijo agregado
-        // con boton.setLayout(new BorderLayout()). Eso último parece razonable
-        // pero rompe el cálculo de tamaño de BasicButtonUI/FlatLaf: un JButton
-        // espera dibujar su propio ícono+texto, no hacer de contenedor con
-        // layout manager propio. Se reproduce con un NullPointerException en
-        // BasicButtonUI.getMinimumSize apenas la ventana intenta hacer layout.
+        // El atajo va en el mismo texto del botón (a la derecha), no como otra etiqueta adentro:
+        // un botón con piezas adentro da error al calcular su tamaño.
         String html = atajo == null
             ? "<html><div style='width:150px'>" + texto + "</div></html>"
             : "<html><table width='190' cellpadding='0' cellspacing='0'><tr>"
@@ -755,14 +735,18 @@ public class MainWindow extends JFrame {
     }
 
     /**
-     * Registra F1 / F2 / Ctrl+Shift+L sobre el InputMap/ActionMap del root pane (el contenedor raíz
-     * de la ventana). Cada atajo aplica la misma guarda de permiso que su botón.
+     * Las teclas rápidas de la ventana:
+     * 1) Los módulos que tienen atajo: F1 (Punto de Venta) y F2 (Control de Caja), solo si el usuario
+     *    tiene su permiso (si no, la tecla no hace nada).
+     * 2) Ctrl+B oculta o muestra el menú.
+     * 3) Ctrl+Shift+L cierra la sesión.
      */
     private void construirAtajosTeclado() {
         JRootPane root = getRootPane();
         InputMap teclas = root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap acciones = root.getActionMap();
 
+        // 1) Atajos de los módulos.
         for (Modulo modulo : Modulo.values()) {
             if (modulo.getAtajo() == null || !tienePermiso(modulo.getPermiso())) continue;
             teclas.put(KeyStroke.getKeyStroke(modulo.getAtajo()), "kiosco." + modulo.name());
@@ -770,10 +754,12 @@ public class MainWindow extends JFrame {
                 public void actionPerformed(ActionEvent e) { abrir(modulo); }
             });
         }
+        // 2) Ctrl+B.
         teclas.put(KeyStroke.getKeyStroke("ctrl B"), "kiosco.menuLateral");
         acciones.put("kiosco.menuLateral", new AbstractAction() {
             public void actionPerformed(ActionEvent e) { alternarMenuLateral(); }
         });
+        // 3) Ctrl+Shift+L.
         teclas.put(KeyStroke.getKeyStroke("ctrl shift L"), "kiosco.cerrarSesion");
         acciones.put("kiosco.cerrarSesion", new AbstractAction() {
             public void actionPerformed(ActionEvent e) { cerrarSesion(); }
@@ -781,11 +767,10 @@ public class MainWindow extends JFrame {
     }
 
     /**
-     * Hace que una ventana interna se vea como una pantalla completa: le agrega un encabezado con
-     * el nombre del módulo y le quita botones de cerrar, minimizar y maximizar, borde y barra de
-     * título. El encabezado se agrega una sola vez (se marca con la propiedad
-     * kiosco.headerWrapped). El nombre sale de la propiedad kiosco.modulo de la
-     * ventana (la pone abrir(Modulo)) o, si no tiene, de su título.
+     * Hace que una pantalla ocupe todo el escritorio, como una página: le pone arriba el nombre del
+     * módulo y le saca la barra de título, el borde y los botones de cerrar, minimizar y agrandar.
+     * Ejemplo: Historial de Ventas se ve con su título grande arriba, sin marco de ventana.
+     * El encabezado se pone una sola vez; el nombre sale del módulo (o, si no, del título).
      */
     private void configurarComoVistaPrincipal(JInternalFrame frame) {
         if (!Boolean.TRUE.equals(frame.getClientProperty("kiosco.headerWrapped"))) {
@@ -807,21 +792,20 @@ public class MainWindow extends JFrame {
             frame.putClientProperty("kiosco.headerWrapped", Boolean.TRUE);
         }
 
-        // Quitar min/max/cerrar y la barra de título (para que se vea como pantalla completa dentro del Main)
+        // Sin botones ni barra de título.
         frame.setClosable(false);
         frame.setIconifiable(false);
         frame.setMaximizable(false);
         frame.setResizable(false);
 
         frame.setBorder(null);
-        // Intentar quitar la barra de título de forma segura
+        // Sacar la barra de título; si no se puede, al menos el borde.
         try {
             BasicInternalFrameUI decoracion = (BasicInternalFrameUI) frame.getUI();
             if (decoracion != null) {
                 decoracion.setNorthPane(null);
             }
         } catch (Exception ex) {
-            // Si falla, solo quitamos borde y dejamos sin título
             frame.putClientProperty("JInternalFrame.isPalette", Boolean.TRUE);
         }
     }
