@@ -65,15 +65,19 @@ import javax.swing.filechooser.FileNameExtensionFilter;
  *   copia a la carpeta del programa como "logo.png" (o la extensión que tenga).
  * - extension: La extensión en minúscula, sin el punto.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Arma el formulario por secciones (etiquetas a la izquierda, campos a la
- *   derecha), los botones de respaldo y Guardar.
- * - agregarDatosGenerales: Local, transferencia, fiado, stock, ventas, seguridad y pie del ticket.
- * - agregarLogo: Logo del login: la ruta del archivo y un botón para elegirlo en disco.
- * - agregarRespaldo: Respaldo: carpeta de destino y dos acciones (respaldar ahora / generar script
- *   diario).
+ * - construirPantalla: Arma el formulario de Configuración, por secciones, con etiquetas a la
+ *   izquierda y campos a la derecha (con barra para bajar si no entra).
+ * - agregarDatosGenerales: Las secciones generales, cada una con su título: DATOS DEL LOCAL
+ *   (nombre, dirección, teléfono), TRANSFERENCIA (CBU, alias y banco que se le dictan al cliente),
+ *   FIADO (plazo para pagar), STOCK (cuándo avisar), VENTAS (descuento máximo), SEGURIDAD (minutos
+ *   sin usar para bloquear) y TICKET / LOGIN (pie del ticket).
+ * - agregarLogo: El logo: la ruta del archivo y un botón para elegirlo.
+ * - agregarRespaldo: RESPALDO DE LA BASE DE DATOS: la carpeta ("Examinar...") y dos botones:
+ *   "Respaldar Ahora" y "Generar Script para Tarea Programada" (para que Windows haga el respaldo
+ *   solo, todos los días).
  * - armarBotonGuardar: El botón Guardar, abajo a la derecha.
- * - seccion: Agrega un título de sección en negrita.
- * - campo: Agrega una fila "etiqueta + campo" y devuelve el campo.
+ * - seccion: Un título de sección en negrita, a lo ancho.
+ * - campo: Una fila "Etiqueta: [campo]" y devuelve el campo.
  */
 public class ConfiguracionFrame extends JInternalFrame {
 
@@ -391,8 +395,14 @@ public class ConfiguracionFrame extends JInternalFrame {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     /**
-     * Arma el formulario por secciones (etiquetas a la izquierda, campos a la derecha), los botones de
-     * respaldo y Guardar. Los valores se cargan después, en cargar().
+     * Arma el formulario de Configuración, por secciones, con etiquetas a la izquierda y campos a la
+     * derecha (con barra para bajar si no entra).
+     * Ejemplo: DATOS DEL LOCAL / Nombre del local: [KiosMar] ... VENTAS / Descuento máximo (% de la venta): [10]
+     * 1) Los datos generales (local, transferencia, fiado, stock, ventas, seguridad y ticket).
+     * 2) El logo del login.
+     * 3) El respaldo de la base.
+     * 4) Abajo, "Guardar".
+     * Los valores se cargan después, en cargar().
      */
     private void construirPantalla() {
         setLayout(new BorderLayout());
@@ -404,6 +414,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         g.anchor = GridBagConstraints.WEST;
         g.fill = GridBagConstraints.HORIZONTAL;
 
+        // 1) a 3) Las secciones, una debajo de la otra.
         int y = 0;
         y = agregarDatosGenerales(form, g, y);
         y = agregarLogo(form, g, y);
@@ -415,10 +426,17 @@ public class ConfiguracionFrame extends JInternalFrame {
         scrollForm.getVerticalScrollBar().setUnitIncrement(16);
         add(scrollForm, BorderLayout.CENTER);
 
+        // 4) Guardar.
         add(armarBotonGuardar(), BorderLayout.SOUTH);
     }
 
-    /** Local, transferencia, fiado, stock, ventas, seguridad y pie del ticket. Devuelve la fila siguiente. */
+    /**
+     * Las secciones generales, cada una con su título:
+     * DATOS DEL LOCAL (nombre, dirección, teléfono), TRANSFERENCIA (CBU, alias y banco que se le
+     * dictan al cliente), FIADO (plazo para pagar), STOCK (cuándo avisar), VENTAS (descuento máximo),
+     * SEGURIDAD (minutos sin usar para bloquear) y TICKET / LOGIN (pie del ticket).
+     * Devuelve la fila siguiente, para seguir agregando debajo.
+     */
     private int agregarDatosGenerales(JPanel form, GridBagConstraints g, int y) {
         y = seccion(form, g, y, "DATOS DEL LOCAL");
         txtNombre = campo(form, g, y++, "Nombre del local:");
@@ -449,7 +467,10 @@ public class ConfiguracionFrame extends JInternalFrame {
         return y;
     }
 
-    /** Logo del login: la ruta del archivo y un botón para elegirlo en disco. Devuelve la fila siguiente. */
+    /**
+     * El logo: la ruta del archivo y un botón para elegirlo. Ejemplo: "C:\KiosMar\logo.png".
+     * Devuelve la fila siguiente.
+     */
     private int agregarLogo(JPanel form, GridBagConstraints g, int y) {
         g.gridx = 0;
         g.gridy = y;
@@ -469,7 +490,11 @@ public class ConfiguracionFrame extends JInternalFrame {
         return y;
     }
 
-    /** Respaldo: carpeta de destino y dos acciones (respaldar ahora / generar script diario). Devuelve la fila siguiente. */
+    /**
+     * RESPALDO DE LA BASE DE DATOS: la carpeta ("Examinar...") y dos botones: "Respaldar Ahora" y
+     * "Generar Script para Tarea Programada" (para que Windows haga el respaldo solo, todos los días).
+     * Devuelve la fila siguiente.
+     */
     private int agregarRespaldo(JPanel form, GridBagConstraints g, int y) {
         y = seccion(form, g, y, "RESPALDO DE LA BASE DE DATOS");
         g.gridx = 0;
@@ -517,7 +542,9 @@ public class ConfiguracionFrame extends JInternalFrame {
         return pBot;
     }
 
-    /** Agrega un título de sección en negrita. Devuelve la fila siguiente. */
+    /**
+     * Un título de sección en negrita, a lo ancho. Ejemplo: "DATOS DEL LOCAL". Devuelve la fila siguiente.
+     */
     private int seccion(JPanel form, GridBagConstraints g, int y, String titulo) {
         JLabel etiqueta = new JLabel(titulo);
         etiqueta.setFont(Theme.FONT_HEADER);
@@ -531,7 +558,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         return y + 1;
     }
 
-    /** Agrega una fila "etiqueta + campo" y devuelve el campo. */
+    /** Una fila "Etiqueta: [campo]" y devuelve el campo. Ejemplo: campo(form, g, 3, "CBU:"). */
     private JTextField campo(JPanel form, GridBagConstraints g, int y, String label) {
         g.gridx = 0;
         g.gridy = y;

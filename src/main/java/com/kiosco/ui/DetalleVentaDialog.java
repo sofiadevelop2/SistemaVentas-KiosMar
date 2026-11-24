@@ -46,12 +46,10 @@ import javax.swing.table.DefaultTableModel;
  *   devolver).
  * - devolverSeleccionado: Botón "Devolver ítem".
  * DISEÑO (cómo se ve):
- * - construirPantalla: Arma la interfaz, igual que el Detalle de Compra: cabecera con los datos de
- *   la venta y "Devolver ítem", los productos, los pagos (cómo pagó el cliente) y, dentro de ese
- *   mismo recuadro, el total a la derecha (una venta se cobra completa: no tiene saldo pendiente).
- * - dato: "Rótulo: valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal.
- * - sinMarcaDeFoco: Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un
- *   borde oscuro la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+ * - construirPantalla: Arma la ventana del detalle (igual que el Detalle de Compra).
+ * - dato: "Rótulo: valor", con el rótulo en negrita.
+ * - sinMarcaDeFoco: Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al
+ *   abrir sale con borde oscuro, como si estuviera elegida.
  */
 public class DetalleVentaDialog extends JDialog {
 
@@ -240,24 +238,26 @@ public class DetalleVentaDialog extends JDialog {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     /**
-     * Arma la interfaz, igual que el Detalle de Compra: cabecera con los datos de la venta y
-     * "Devolver ítem", los productos, los pagos (cómo pagó el cliente) y, dentro de
-     * ese mismo recuadro, el total a la derecha (una venta se cobra completa: no tiene saldo pendiente).
-     * El botón Devolver queda deshabilitado si no se puede devolver, con un texto de ayuda
-     * (tooltip) que explica el motivo.
+     * Arma la ventana del detalle (igual que el Detalle de Compra).
+     * Ejemplo:
+     *   Cliente: Ana Pérez   Estado: Activa                              [Devolver ítem]
+     *   Productos: 2 × Helado palito frutilla  $1.500,00  $3.000,00
+     *   Pagos: Efectivo $1.000,00 · Fiado $2.000,00                         Total: $3.000,00
+     * 1) Arriba: los datos de la venta y "Devolver ítem" (gris si no se puede, con el motivo al pasar
+     *    el mouse). No hay "Cerrar": la ventana tiene la X.
+     * 2) Los productos (el ID va escondido: hace falta para saber qué se devuelve).
+     * 3) Los pagos (sirven para saber cómo devolver la plata) y el total. No hay "Saldo pendiente": una
+     *    venta se cobra completa (lo fiado se sigue en la cuenta del cliente).
      */
     private void construirPantalla() {
         setLayout(new BorderLayout(5, 5));
 
-        // Cabecera: datos a la izquierda y "Devolver ítem" a la derecha, arriba de la tabla.
-        // Sin botón Cerrar: la ventana ya tiene la X.
+        // 1) Datos a la izquierda y "Devolver ítem" a la derecha.
         JPanel pHeader = new JPanel(new BorderLayout());
         pHeader.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         String cliente = (venta.getClienteNombre() != null && !venta.getClienteNombre().isEmpty())
             ? venta.getClienteNombre() : "Consumidor Final";
-        // El número de la venta ya está en el título de la ventana: acá no se repite.
-        // Rótulos en negrita y datos en letra normal.
-        // El estado va como badge (fondo suave de color), igual que en el Detalle de Compra.
+        // El número ya está en el título de la ventana. Rótulos en negrita y el estado en color.
         JPanel datos = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         datos.setOpaque(false);
         datos.add(new JLabel("<html>" + dato("Cliente", cliente) + "&nbsp;&nbsp;&nbsp;<b>Estado:</b></html>"));
@@ -279,9 +279,7 @@ public class DetalleVentaDialog extends JDialog {
         pHeader.add(btnDevolver, BorderLayout.EAST);
         add(pHeader, BorderLayout.NORTH);
 
-        // Tabla (columna ID oculta de la vista pero presente en el modelo).
-        // El id del detalle no le sirve al usuario, pero hace falta para decirle al
-        // service qué ítem se devuelve; por eso se saca de la vista y no del modelo.
+        // 2) Productos. El ID se esconde (no se borra): hace falta para saber qué se devuelve.
         model = new DefaultTableModel(
             new String[]{"ID", "Producto", "Cantidad", "Devuelto", "Se puede devolver", "Precio Unit.", "Subtotal"}, 0) {
             @Override public boolean isCellEditable(int fila, int columna) { return false; }
@@ -297,8 +295,7 @@ public class DetalleVentaDialog extends JDialog {
                 setText(valor instanceof BigDecimal ? Formato.moneda((BigDecimal) valor) : String.valueOf(valor));
             }
         };
-        // "Se puede devolver" (Cantidad − Devuelto) sale de la vista: es una cuenta que el usuario
-        // hace de un vistazo. Sigue en el modelo: Devolver lo usa para no devolver de más.
+        // "Se puede devolver" se esconde (se ve de un vistazo: Cantidad − Devuelto); Devolver lo usa.
         table.removeColumn(table.getColumn("Se puede devolver"));
         table.getColumn("Precio Unit.").setCellRenderer(moneda);
         table.getColumn("Subtotal").setCellRenderer(moneda);
@@ -325,7 +322,7 @@ public class DetalleVentaDialog extends JDialog {
         pProductos.setBorder(BorderFactory.createTitledBorder("Productos"));
         pProductos.add(sinMarcaDeFoco(new JScrollPane(table)), BorderLayout.CENTER);
 
-        // Pagos: cómo pagó el cliente (sirve, por ejemplo, para saber cómo devolverle la plata).
+        // 3) Pagos.
         modelPagos = new DefaultTableModel(new String[]{"Fecha", "Forma", "Monto", "Referencia"}, 0) {
             @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
@@ -334,9 +331,7 @@ public class DetalleVentaDialog extends JDialog {
         JPanel pPagos = new JPanel(new BorderLayout());
         pPagos.setBorder(BorderFactory.createTitledBorder("Pagos"));
         pPagos.add(sinMarcaDeFoco(new JScrollPane(tablePagos)), BorderLayout.CENTER);
-        // Debajo de los pagos, dentro del mismo recuadro: el total a la derecha, como en el Detalle
-        // de Compra. No lleva "Saldo pendiente": una venta se cobra completa (lo fiado es una forma
-        // de pago y la deuda se sigue en la cuenta corriente del cliente), así que sería siempre cero.
+        // ...y el total, abajo a la derecha (sin saldo pendiente: daría siempre cero).
         pPagos.add(CuadroDeTotales.linea("", Theme.TEXT_SECONDARY, "Total: " + Formato.moneda(venta.getTotalVenta())),
             BorderLayout.SOUTH);
 
@@ -348,15 +343,17 @@ public class DetalleVentaDialog extends JDialog {
 
     }
 
-    /** "Rótulo: valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
+    /**
+     * "Rótulo: valor", con el rótulo en negrita. Ejemplo: dato("Cliente", "Ana Pérez") → "<b>Cliente:</b> Ana Pérez".
+     */
     private static String dato(String rotulo, String valor) {
         String valorSeguro = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         return "<b>" + rotulo + ":</b> " + valorSeguro;
     }
 
     /**
-     * Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un borde oscuro
-     * la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+     * Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al abrir sale con
+     * borde oscuro, como si estuviera elegida.
      */
     private static JScrollPane sinMarcaDeFoco(JScrollPane scroll) {
         scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER_LIGHT));

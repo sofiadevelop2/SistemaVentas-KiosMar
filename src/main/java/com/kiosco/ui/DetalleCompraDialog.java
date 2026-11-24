@@ -43,11 +43,10 @@ import javax.swing.table.DefaultTableModel;
  * - cargarDetalles: Trae los productos de la compra y los pone en la tabla.
  * - cargarPagos: Trae los pagos de la compra y los pone en la tabla.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Arma la interfaz: cabecera en una línea, productos y pagos (con saldo y
- *   total).
- * - dato: "Rótulo: valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal.
- * - sinMarcaDeFoco: Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un
- *   borde oscuro la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+ * - construirPantalla: Arma la ventana del detalle (igual que el Detalle de Venta).
+ * - dato: "Rótulo: valor", con el rótulo en negrita.
+ * - sinMarcaDeFoco: Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al
+ *   abrir sale con borde oscuro, como si estuviera elegida.
  */
 public class DetalleCompraDialog extends JDialog {
 
@@ -161,12 +160,20 @@ public class DetalleCompraDialog extends JDialog {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /** Arma la interfaz: cabecera en una línea, productos y pagos (con saldo y total). */
+    /**
+     * Arma la ventana del detalle (igual que el Detalle de Venta).
+     * Ejemplo:
+     *   Proveedor: Distribuidora Sur  N° Factura: A-0003-00001234  Fecha: 20/11/2026  Estado: Pago parcial
+     *   Productos: Coca 500 · 24 · $800,00 · $19.200,00
+     *   Pagos: Efectivo $10.000,00       Saldo pendiente: $9.200,00     Total: $19.200,00
+     * 1) Arriba, los datos en una línea (rótulos en negrita, el estado en color).
+     * 2) Los productos.
+     * 3) Los pagos y, debajo, el saldo pendiente (cero si está pagada o cancelada) y el total.
+     */
     private void construirPantalla() {
         setLayout(new BorderLayout());
 
-        // --- CABECERA --- Todo en una línea, como en el Detalle de Venta: rótulos en negrita.
-        // El estado va como badge (fondo suave de color), igual que en el Detalle de Venta.
+        // 1) Datos en una línea.
         JPanel cabecera = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
         cabecera.add(new JLabel("<html>" + dato("Proveedor", valor(compra.getNombreProveedor()))
             + "&nbsp;&nbsp;&nbsp;&nbsp;" + dato("N° Factura", valor(compra.getNumeroFactura()))
@@ -176,7 +183,7 @@ public class DetalleCompraDialog extends JDialog {
         cabecera.setBorder(BorderFactory.createEmptyBorder(8, 4, 8, 10));
         add(cabecera, BorderLayout.NORTH);
 
-        // --- PRODUCTOS ---
+        // 2) Productos.
         model = new DefaultTableModel(new String[]{"Producto", "Cantidad", "Costo Unit.", "Subtotal"}, 0) {
             @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
@@ -189,7 +196,7 @@ public class DetalleCompraDialog extends JDialog {
         pProductos.setBorder(BorderFactory.createTitledBorder("Productos"));
         pProductos.add(sinMarcaDeFoco(new JScrollPane(table)), BorderLayout.CENTER);
 
-        // --- PAGOS ---
+        // 3) Pagos.
         modelPagos = new DefaultTableModel(new String[]{"Fecha", "Forma", "Monto", "Referencia"}, 0) {
             @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
@@ -198,8 +205,7 @@ public class DetalleCompraDialog extends JDialog {
         JPanel pPagos = new JPanel(new BorderLayout());
         pPagos.setBorder(BorderFactory.createTitledBorder("Pagos"));
         pPagos.add(sinMarcaDeFoco(new JScrollPane(tablePagos)), BorderLayout.CENTER);
-        // Debajo de los pagos, dentro del mismo recuadro: saldo pendiente (cero si está pagada o
-        // cancelada) y total de la compra, igual que en el Detalle de Venta.
+        // ...con el saldo pendiente y el total abajo.
         pPagos.add(CuadroDeTotales.lineas(compra.getSaldoQueSeDebe(), compra.getTotalCompra()), BorderLayout.SOUTH);
 
         JPanel centro = new JPanel(new BorderLayout(0, 6));
@@ -209,15 +215,17 @@ public class DetalleCompraDialog extends JDialog {
         add(centro, BorderLayout.CENTER);
     }
 
-    /** "Rótulo: valor" para la línea de arriba: el rótulo en negrita, el dato en letra normal. */
+    /**
+     * "Rótulo: valor", con el rótulo en negrita. Ejemplo: dato("Proveedor", "Distribuidora Sur").
+     */
     private static String dato(String rotulo, String valor) {
         String valorSeguro = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         return "<b>" + rotulo + ":</b> " + valorSeguro;
     }
 
     /**
-     * Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un borde oscuro
-     * la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+     * Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al abrir sale con
+     * borde oscuro, como si estuviera elegida.
      */
     private static JScrollPane sinMarcaDeFoco(JScrollPane scroll) {
         scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER_LIGHT));

@@ -42,13 +42,10 @@ import javax.swing.table.DefaultTableModel;
  * - moneda: Muestra un BigDecimal como plata ("$1.400,00"), a la derecha; el modelo guarda el
  *   número.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Datos y cuenta arriba, tabla de movimientos en el medio y la línea de
- *   totales al pie.
- * - armarResumen: Llena la cuenta de arriba (en un renglón) y la línea del pie: la diferencia a la
- *   izquierda (sobrante en verde, faltante en rojo), la nota del cajero en el medio y el efectivo
- *   esperado a la derecha.
- * - sinMarcaDeFoco: Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un
- *   borde oscuro la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+ * - construirPantalla: Arma la ventana del detalle del turno.
+ * - armarResumen: Llena la cuenta de arriba y la línea de abajo.
+ * - sinMarcaDeFoco: Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al
+ *   abrir sale con borde oscuro, como si estuviera elegida.
  */
 public class DetalleTurnoDialog extends JDialog {
 
@@ -137,11 +134,22 @@ public class DetalleTurnoDialog extends JDialog {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /** Datos y cuenta arriba, tabla de movimientos en el medio y la línea de totales al pie. */
+    /**
+     * Arma la ventana del detalle del turno.
+     * Ejemplo:
+     *   Operador: Lucía Gómez  Apertura: 23/11/2026 08:00  Cierre: 23/11/2026 20:00  Estado: Cerrado
+     *   Monto Inicio: $5.000  Ventas en efectivo: $12.300  Ingresos manuales: $0  Egresos: $800  Monto Cierre: $16.500
+     *   (movimientos del turno)
+     *   Diferencia: $0,00            (nota del cajero)            Efectivo esperado: $16.500,00
+     * 1) Arriba: los datos del turno (Abierto en verde, Cerrado en gris).
+     * 2) La cuenta del efectivo, en un renglón (se llena en cargar()).
+     * 3) Los movimientos, con "Saldo" = lo que queda en el cajón después de cada fila.
+     * 4) Abajo: diferencia, nota y efectivo esperado (se llena en cargar()).
+     */
     private void construirPantalla() {
         setLayout(new BorderLayout());
 
-        // --- CABECERA --- Rótulos en negrita, dato normal y el estado en letras de color.
+        // 1) Datos del turno.
         JPanel cabecera = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         String operador = turno.getUsuario() != null ? turno.getUsuario().getNombreCompleto() : "-";
         String apertura = turno.getFechaApertura() != null ? turno.getFechaApertura().format(DF) : "-";
@@ -159,15 +167,14 @@ public class DetalleTurnoDialog extends JDialog {
         cabecera.setBorder(BorderFactory.createEmptyBorder(8, 4, 4, 10));
         add(cabecera, BorderLayout.NORTH);
 
-        // --- RESUMEN --- Recuadro con la cuenta del efectivo (apertura, ventas, ingresos, egresos,
-        // contado), igual estilo que "Movimientos del turno". El texto se llena en cargar().
+        // 2) La cuenta del efectivo.
         lblCuenta = new JLabel(" ");
         lblCuenta.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         JPanel pResumen = new JPanel(new BorderLayout());
         pResumen.setBorder(BorderFactory.createTitledBorder("Resumen"));
         pResumen.add(lblCuenta, BorderLayout.CENTER);
 
-        // --- MOVIMIENTOS --- "Saldo" = lo que queda en el cajón después de esa fila.
+        // 3) Movimientos.
         model = new DefaultTableModel(new String[]{"Fecha", "Tipo", "Descripción", "Monto", "Saldo"}, 0) {
             @Override public boolean isCellEditable(int fila, int columna) { return false; }
         };
@@ -190,7 +197,7 @@ public class DetalleTurnoDialog extends JDialog {
         pMovimientos.setBorder(BorderFactory.createTitledBorder("Movimientos del turno"));
         pMovimientos.add(sinMarcaDeFoco(new JScrollPane(table)), BorderLayout.CENTER);
 
-        // --- PIE --- Línea de totales (diferencia · observaciones · efectivo esperado). Se llena en cargar().
+        // 4) Pie: diferencia, nota y esperado.
         pPie = new JPanel(new BorderLayout(12, 0));
         pPie.setBorder(BorderFactory.createEmptyBorder(8, 6, 4, 6));
 
@@ -203,12 +210,17 @@ public class DetalleTurnoDialog extends JDialog {
     }
 
     /**
-     * Llena la cuenta de arriba (en un renglón) y la línea del pie: la diferencia a la izquierda
-     * (sobrante en verde, faltante en rojo), la nota del cajero en el medio y el efectivo esperado a
-     * la derecha. Mientras el turno está abierto no hay arqueo: la diferencia se muestra "en curso".
+     * Llena la cuenta de arriba y la línea de abajo.
+     * Ejemplo: contó $16.000 y se esperaban $16.500 → "Faltante: $500,00" en rojo.
+     * 1) La cuenta del efectivo, en un renglón (rótulos en negrita).
+     * 2) La diferencia (contado − esperado): sobrante en verde, faltante en rojo; con el turno abierto,
+     *    "en curso".
+     * 3) La nota del cajero, en el medio, sin el "Diferencia: $..." que el cierre le agrega (ya está a
+     *    la izquierda).
+     * 4) El efectivo esperado, a la derecha.
      */
     private void armarResumen(CajaService.ResumenTurno resumen) {
-        // Cuenta del efectivo en un renglón, con los rótulos en negrita.
+        // 1) La cuenta.
         String sep = "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"; // aire entre datos, sin puntos
         // Todo en negro: el título en negrita (con dos puntos) y el importe sin negrita.
         lblCuenta.setText("<html>"
@@ -219,8 +231,7 @@ public class DetalleTurnoDialog extends JDialog {
             + (resumen.tieneArqueo() ? sep + seg("Monto Cierre", turno.getMontoCierre()) : "")
             + "</html>");
 
-        // Diferencia = contado - esperado: positiva es sobrante (verde), negativa faltante (rojo).
-        // Se muestra el valor absoluto: el signo ya lo dice la palabra.
+        // 2) Diferencia, sin signo (la palabra ya dice si sobra o falta).
         String diferencia;
         Color color;
         if (!resumen.tieneArqueo()) {
@@ -248,10 +259,9 @@ public class DetalleTurnoDialog extends JDialog {
         pPie.add(lblDif, BorderLayout.WEST);
         pPie.add(lblEsperado, BorderLayout.EAST);
 
-        // Observaciones del cierre (la nota del cajero), en el medio. Al cerrar, el sistema le agrega
-        // "Diferencia: $..." a la nota; acá se muestra solo la nota, porque la diferencia ya está a la izquierda.
+        // 3) La nota, sin el "Diferencia: $..." del final.
         String obs = turno.getObservaciones();
-        // Acepta los dos formatos: "$-500,00" (turnos viejos) y "-$500,00" (desde la tanda 304).
+        // Sirve para los dos formatos: "$-500,00" (turnos viejos) y "-$500,00" (los de ahora).
         if (obs != null) obs = obs.replaceFirst("(\\s*\\|\\s*)?Diferencia:\\s*-?\\s*\\$?\\s*-?[\\d.,]+\\s*$", "");
         if (obs != null && !obs.isBlank()) {
             JLabel lblObs = new JLabel("<html><b>Observaciones:</b> " + Formato.htmlSeguro(obs.trim()) + "</html>",
@@ -264,8 +274,8 @@ public class DetalleTurnoDialog extends JDialog {
     }
 
     /**
-     * Borde gris fijo para el marco de una tabla: sin esto, el tema resalta con un borde oscuro
-     * la tabla que tiene el cursor del teclado (la primera, al abrir la ventana).
+     * Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al abrir sale con
+     * borde oscuro, como si estuviera elegida.
      */
     private static JScrollPane sinMarcaDeFoco(JScrollPane scroll) {
         scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER_LIGHT));
