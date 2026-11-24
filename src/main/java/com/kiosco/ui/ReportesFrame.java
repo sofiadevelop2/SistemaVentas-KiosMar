@@ -99,19 +99,21 @@ import javax.swing.table.DefaultTableModel;
  * - imprimirTablaActual: Botón "Imprimir": imprime la tabla que se ve, ajustada al ancho de la
  *   hoja, con el título arriba y el número de página abajo.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los controles y los modelos de tabla.
- * - ubicarComponentes: Ubica la barra superior (Exportar, Imprimir) y las pestañas.
+ * - construirPantalla: Crea los controles y las tablas de cada pestaña: vacías hasta apretar
+ *   "Generar", "Buscar" o "Calcular", y nadie escribe en ellas.
+ * - ubicarComponentes: Arriba la barra (Exportar, Imprimir) y abajo las pestañas: Ventas, Caja,
+ *   Fiado, Rentabilidad, Stock y Exportación.
  * - armarPanelVentas: Pestaña Ventas: filtros de fecha y Top productos, y cinco subpestañas con
  *   una tabla cada una.
  * - armarPanelCaja: Pestaña Caja: filtros de fecha y hora, y la tabla con un renglón por turno.
- * - armarPanelFiado: Pestaña Fiado: arriba el campo "Top morosos"; en el centro, dividida en dos,
- *   la tabla de clientes más morosos y la tabla de aging de la deuda.
+ * - armarPanelFiado: Pestaña Fiado: arriba "Top morosos" (cuántos mostrar) y Buscar; abajo, en dos
+ *   partes: 1) Los clientes que más deben.
  * - configurarVentana: Título y tamaño inicial de la ventana interna, que se puede cerrar,
  *   maximizar, minimizar y redimensionar.
  * - armarPanelRentabilidad: Pestaña Rentabilidad: botón "Calcular" y dos subpestañas (por producto
  *   y por categoría).
- * - conMensajeVacio: Envuelve una tabla en su scroll y le dibuja un mensaje encima cuando no tiene
- *   filas.
+ * - conMensajeVacio: Pone la tabla con su barra y, si no tiene filas, escribe un mensaje en el
+ *   medio.
  */
 public class ReportesFrame extends JInternalFrame {
 
@@ -611,9 +613,9 @@ public class ReportesFrame extends JInternalFrame {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     /**
-     * Crea los controles y los modelos de tabla. Las fechas arrancan con valores
-     * útiles: en Ventas, el día de hoy; en Caja, desde las 00:00 hasta las 23:59 de hoy.
-     * Todos los modelos son de solo lectura y se llenan recién al apretar "Generar".
+     * Crea los controles y las tablas de cada pestaña: vacías hasta apretar "Generar", "Buscar" o
+     * "Calcular", y nadie escribe en ellas.
+     * Las fechas arrancan en algo útil: en Ventas, hoy; en Caja, hoy de 00:00 a 23:59.
      */
     private void construirPantalla() {
         tabs = new JTabbedPane();
@@ -667,8 +669,7 @@ public class ReportesFrame extends JInternalFrame {
         txtCajaHasta.setText(now.withHour(23).withMinute(59).format(DTF));
         btnCajaGenerar = new JButton("Generar");
 
-        // La columna se llama "Egresos($)" porque es todo lo que sale del cajón (retiros, gastos,
-        // pagos a proveedor y devoluciones), no solo los retiros.
+        // "Egresos($)": todo lo que sale del cajón (retiros, gastos, pagos a proveedor y devoluciones).
         modelCaja = new DefaultTableModel(new Object[]{"Turno", "Operador", "Apertura", "Cierre", "Apertura($)", "Ventas Ef($)", "Ingresos($)", "Egresos($)", "Cierre($)", "Diferencia($)"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
@@ -692,8 +693,8 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     /**
-     * Ubica la barra superior (Exportar, Imprimir) y las pestañas. Stock y Exportación se
-     * crean aquí y se incorporan a las pestañas.
+     * Arriba la barra (Exportar, Imprimir) y abajo las pestañas: Ventas, Caja, Fiado, Rentabilidad,
+     * Stock y Exportación. Stock y Exportación son pantallas propias que se meten acá como pestañas.
      */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
@@ -707,8 +708,7 @@ public class ReportesFrame extends JInternalFrame {
         tabs.addTab("Fiado", armarPanelFiado());
         tabs.addTab("Rentabilidad", armarPanelRentabilidad());
 
-        // Stock y Exportación se embeben como pestañas: se reutiliza el content pane
-        // de cada frame, sin mostrarlos como ventanas propias.
+        // Stock y Exportación: se usa el contenido de cada pantalla, sin abrirlas como ventanas aparte.
         frameStock = new ReporteStockFrame(usuarioActual);
         tabs.addTab("Stock", (Component) frameStock.getContentPane());
 
@@ -762,8 +762,9 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     /**
-     * Pestaña Fiado: arriba el campo "Top morosos"; en el centro, dividida en dos,
-     * la tabla de clientes más morosos y la tabla de aging de la deuda.
+     * Pestaña Fiado: arriba "Top morosos" (cuántos mostrar) y Buscar; abajo, en dos partes:
+     * 1) Los clientes que más deben. Ejemplo: Top 10 → los 10 que más deben.
+     * 2) "Aging de deuda": la deuda agrupada por antigüedad (Rango, cuántos clientes y cuánto suman).
      */
     private JPanel armarPanelFiado() {
         JPanel panel = new JPanel(new BorderLayout());
@@ -833,17 +834,12 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     /**
-     * Envuelve una tabla en su scroll y le dibuja un mensaje encima cuando no
-     * tiene filas.
-     *
-     * Así se distingue "todavía no se generó nada" de "el sistema no responde".
-     * El mensaje se pinta sobre el scroll en vez de alternar con un CardLayout,
-     * porque hay diez tablas en cuatro pestañas y este helper evita tener que
-     * cambiar el estado de cada una a mano.
+     * Pone la tabla con su barra y, si no tiene filas, escribe un mensaje en el medio.
+     * Ejemplo: antes de "Generar" se ve un aviso en vez de una tabla en blanco, así no parece que el
+     * sistema no respondió. Sirve igual para las diez tablas de las cuatro pestañas.
      */
     private JScrollPane conMensajeVacio(JTable tabla) {
-        // Se redefine paintChildren: primero se dibuja el scroll normal y, si la tabla no
-        // tiene filas, se dibuja encima el texto centrado en el área visible.
+        // Se dibuja la tabla normal y, si está vacía, el texto encima, centrado.
         JScrollPane scroll = new JScrollPane(tabla) {
             @Override
             protected void paintChildren(Graphics g) {

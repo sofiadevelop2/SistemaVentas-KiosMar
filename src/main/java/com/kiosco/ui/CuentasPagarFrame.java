@@ -68,13 +68,12 @@ import javax.swing.table.TableRowSorter;
  * - crearTablaDePagos: La tabla de abajo: los pagos de la compra elegida (4 filas de alto; si hay
  *   más, aparece la barra).
  * - crearControles: Botones de pago, búsqueda y filtros.
- * - ubicarComponentes: Ubica los componentes: arriba los filtros y, debajo, la barra con los
- *   botones de pago; abajo, un divisor entre facturas y pagos.
+ * - ubicarComponentes: Acomoda la pantalla:
  * - configurarVentana: Fija el tamaño inicial y habilita cerrar, maximizar, minimizar y
  *   redimensionar la ventana interna.
- * - configurarOrdenamiento: Configura el orden por columna, tolerando valores nulos.
- * - aplicarColoresTabla: Instala en todas las columnas de la tabla de compras un renderer que da
- *   formato a los valores (moneda, fecha).
+ * - configurarOrdenamiento: Orden por columna.
+ * - aplicarColoresTabla: Cómo se ve la tabla de compras (filas blancas, solo la letra en color):
+ *   1) Formato: plata "$150,00", fechas dd/MM/yyyy y "-" si no hay vencimiento.
  */
 public class CuentasPagarFrame extends JInternalFrame {
 
@@ -481,12 +480,9 @@ public class CuentasPagarFrame extends JInternalFrame {
             public boolean isCellEditable(int row, int column) { return false; }
 
             /**
-             * El modelo guarda VALORES tipados; el formato lo pone el renderer.
-             *
-             * Declarar el tipo de cada columna es lo que permite ordenar bien:
-             * las fechas como texto "dd/MM/yyyy" ordenarían 01/12/2025 antes que
-             * 05/03/2026, y los importes sin tipo se compararían por su texto
-             * ("$9,00" quedaría después de "$10,00").
+             * Cada columna dice su tipo real (número, fecha); el formato se pone al dibujar.
+             * Así ordena bien: como texto, "01/12/2025" iría antes que "05/03/2026" y "$9,00"
+             * después de "$10,00".
              */
             @Override
             public Class<?> getColumnClass(int columna) {
@@ -500,7 +496,7 @@ public class CuentasPagarFrame extends JInternalFrame {
                 }
             }
         };
-        // Definición de Columnas
+        // Las columnas.
         comprasModel.addColumn("ID");          // 0
         comprasModel.addColumn("Fecha");       // 1
         comprasModel.addColumn("Proveedor");   // 2
@@ -513,12 +509,12 @@ public class CuentasPagarFrame extends JInternalFrame {
         tblCompras = new JTable(comprasModel);
         tblCompras.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-        // Ocultar columna ID
+        // El ID, escondido.
         tblCompras.getColumnModel().getColumn(0).setMinWidth(0);
         tblCompras.getColumnModel().getColumn(0).setMaxWidth(0);
         tblCompras.getColumnModel().getColumn(0).setWidth(0);
 
-        // Renderer de colores y ordenamiento de la tabla de compras.
+        // Colores y orden.
         aplicarColoresTabla();
         configurarOrdenamiento();
     }
@@ -539,8 +535,7 @@ public class CuentasPagarFrame extends JInternalFrame {
 
         tblPagos = new JTable(pagosModel);
         tblPagos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        // Alto fijo (4 filas): las compras ocupan el espacio que sobra y los pagos van al pie,
-        // con el saldo y el total, igual que en el historial del proveedor.
+        // 4 filas de alto fijo: las compras usan el resto (igual que en el historial del proveedor).
         tblPagos.setRowHeight(24);
         tblPagos.setPreferredScrollableViewportSize(new java.awt.Dimension(600, 4 * tblPagos.getRowHeight()));
     }
@@ -560,24 +555,32 @@ public class CuentasPagarFrame extends JInternalFrame {
         // Búsqueda por proveedor o factura, para ubicar rápido una deuda en una lista larga.
         txtBuscar = new JTextField(20); // mismo ancho que en los demás listados
         txtBuscar.setToolTipText("Filtra por proveedor o número de factura");
-        // El texto filtra al tipear (sin botón Buscar); Limpiar vuelve a lo que se ve al abrir.
+        // Filtra al escribir (sin botón Buscar); Limpiar deja todo como al abrir.
         btnLimpiar = new JButton("Limpiar");
     }
 
     /**
-     * Ubica los componentes: arriba los filtros y, debajo, la barra con los botones de pago;
-     * abajo, un divisor entre facturas y pagos.
+     * Acomoda la pantalla:
+     * Ejemplo:
+     *   Buscar: [____] [Limpiar]
+     *   [ ] Solo con deuda   [Registrar Pago]
+     *   (compras: Fecha, Proveedor, Factura, Total, Saldo Pend., Vencimiento, Estado)
+     *   [Anular pago]
+     *   (pagos de la compra elegida, 4 filas)   Saldo pendiente ... Total ...
+     * 1) Arriba, la búsqueda y los botones.
+     * 2) En el medio, las compras (usan todo el espacio que sobra).
+     * 3) Abajo, fijo, los pagos de la compra elegida con "Anular pago" y el saldo y total al pie.
      */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
-        // Panel Superior: filtros y, debajo, las acciones (igual que los demás listados)
+        // 1) Búsqueda y botones.
         JPanel filtros = FilaDeControles.panel();
         filtros.add(new JLabel("Buscar:"));
         filtros.add(txtBuscar);
         filtros.add(btnLimpiar);
 
-        // Segundo renglón: "Solo con deuda" seguido de Registrar Pago.
+        // ...segundo renglón: "Solo con deuda" y Registrar Pago.
         JPanel acciones = FilaDeControles.panel();
         acciones.add(chkSoloDeuda);
         acciones.add(Box.createHorizontalStrut(10));
@@ -587,8 +590,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         top.add(filtros, BorderLayout.NORTH);
         top.add(acciones, BorderLayout.CENTER);
 
-        // Panel inferior: los pagos de la compra elegida, con el saldo y el total al pie, igual
-        // que en el historial del proveedor.
+        // 3) Pagos de la compra elegida, con saldo y total al pie.
         JPanel pnlDetalle = new JPanel(new BorderLayout());
         pnlDetalle.setBorder(BorderFactory.createTitledBorder("Pagos de la compra seleccionada"));
 
@@ -605,8 +607,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         mostrarTotales(BigDecimal.ZERO, BigDecimal.ZERO);
         pnlDetalle.add(pieTotales, BorderLayout.SOUTH);
 
-        // Las compras ocupan el espacio que sobra y los pagos van pegados al pie, sin división
-        // arrastrable, igual que el historial del proveedor y los detalles.
+        // 2) Las compras, con el espacio que sobra; los pagos, pegados abajo.
         JPanel pnlFacturas = new JPanel(new BorderLayout());
         pnlFacturas.add(Theme.tablaConEstadoVacio(tblCompras,
             "No hay facturas para mostrar",
@@ -630,14 +631,10 @@ public class CuentasPagarFrame extends JInternalFrame {
     }
 
     /**
-     * Configura el orden por columna, tolerando valores nulos.
-     *
-     * "Vencimiento" puede ser null (una compra al contado no tiene fecha de
-     * vencimiento) y el orden natural de Swing fallaría con NullPointerException
-     * al comparar; por eso se usan comparadores propios.
-     *
-     * El primer clic en Total o Saldo ordena de mayor a menor, porque en una
-     * pantalla de deudas la pregunta habitual es "¿a quién le debo más?".
+     * Orden por columna.
+     * 1) En Total y Saldo, el primer clic ordena de mayor a menor: la pregunta de esta pantalla es
+     *    "¿a quién le debo más?".
+     * 2) Una compra sin vencimiento (al contado) no da error al ordenar.
      */
     private void configurarOrdenamiento() {
         sorter = new TableRowSorter<DefaultTableModel>(comprasModel) {
@@ -662,13 +659,12 @@ public class CuentasPagarFrame extends JInternalFrame {
     }
 
     /**
-     * Instala en todas las columnas de la tabla de compras un renderer que da formato a los valores
-     * (moneda, fecha). Filas blancas, solo las letras en color:
-     * - sin saldo: toda la fila en gris (saldada);
-     * - Estado: su color (Pago parcial ámbar, Sin pagos rojo);
-     * - Saldo Pend.: rojo si queda algo por pagar;
-     * - Vencimiento: rojo si ya venció, ámbar si vence dentro de los próximos 7 días.
-     * Una fila seleccionada conserva el color de selección.
+     * Cómo se ve la tabla de compras (filas blancas, solo la letra en color):
+     * 1) Formato: plata "$150,00", fechas dd/MM/yyyy y "-" si no hay vencimiento.
+     * 2) Colores: compra saldada, toda gris; Estado con su color (Pago parcial ámbar, Sin pagos rojo);
+     *    Saldo Pend. en rojo si queda algo; Vencimiento rojo si venció y ámbar si vence en 7 días.
+     * Ejemplo: vence el 25/11 y hoy es 23/11 → la fecha en ámbar.
+     * Se pone en TODAS las columnas: si no, las de plata y fecha quedarían sin el color de la fila.
      */
     private void aplicarColoresTabla() {
         DefaultTableCellRenderer dibujante = new DefaultTableCellRenderer() {
@@ -676,8 +672,7 @@ public class CuentasPagarFrame extends JInternalFrame {
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
                 Component componente = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
 
-                // Formato: los importes se muestran como moneda ("$150,00") y las
-                // fechas como dd/MM/yyyy; un vencimiento vacío se muestra como "-".
+                // 1) Formato.
                 int modelo = table.convertColumnIndexToModel(column);
                 if (value instanceof BigDecimal) {
                     setText(Formato.moneda((BigDecimal) value));
@@ -691,9 +686,7 @@ public class CuentasPagarFrame extends JInternalFrame {
                 }
 
                 if (!isSelected) {
-                    // El saldo y el vencimiento se leen del MODELO por su índice, no
-                    // de la posición en la vista: con la tabla ordenable y columnas
-                    // movibles, la posición visual puede no coincidir.
+                    // 2) Colores. Saldo y vencimiento se leen de la fila real (la tabla puede estar reordenada).
                     int filaModelo = table.convertRowIndexToModel(row);
                     Object valor = table.getModel().getValueAt(filaModelo, COL_SALDO);
                     boolean conSaldo = (valor instanceof BigDecimal)
@@ -721,9 +714,7 @@ public class CuentasPagarFrame extends JInternalFrame {
             }
         };
 
-        // Se asigna el mismo renderer a TODAS las columnas: Swing elige el renderer
-        // por getColumnClass, así que con el modelo tipado un renderer por defecto
-        // no alcanzaría y BigDecimal/LocalDate perderían el color de la fila.
+        // El mismo dibujo en todas las columnas.
         for (int i = 0; i < comprasModel.getColumnCount(); i++) {
             tblCompras.getColumnModel().getColumn(i).setCellRenderer(dibujante);
         }

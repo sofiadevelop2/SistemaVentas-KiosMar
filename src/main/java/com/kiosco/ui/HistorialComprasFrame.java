@@ -72,10 +72,9 @@ import javax.swing.table.TableColumn;
  * - crearControles: Búsqueda, rango de fechas, filtro de estado y botones.
  * - crearTabla: Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por
  *   FilaCompraRenderer.
- * - colorDeEstado: Color del estado de pago de una compra (único lugar): lo usan esta tabla y el
- *   historial de un proveedor.
- * - ubicarComponentes: Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones
- *   sobre la compra elegida; el resto es la tabla.
+ * - colorDeEstado: El color del estado de pago de una compra: Pagada en verde, Pago parcial en
+ *   ámbar, Sin pagos en rojo y Cancelada en gris.
+ * - ubicarComponentes: Acomoda la pantalla:
  */
 public class HistorialComprasFrame extends JInternalFrame {
 
@@ -384,8 +383,8 @@ public class HistorialComprasFrame extends JInternalFrame {
     }
 
     /**
-     * Color del estado de pago de una compra (único lugar): lo usan esta tabla y el historial
-     * de un proveedor.
+     * El color del estado de pago de una compra: Pagada en verde, Pago parcial en ámbar, Sin pagos en
+     * rojo y Cancelada en gris. Está en un solo lugar: lo usan esta tabla y el historial de un proveedor.
      */
     static Color colorDeEstado(String estado) {
         switch (estado) {
@@ -397,13 +396,19 @@ public class HistorialComprasFrame extends JInternalFrame {
     }
 
     /**
-     * Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones sobre la compra
-     * elegida; el resto es la tabla.
+     * Acomoda la pantalla:
+     * Ejemplo:
+     *   Buscar: [____] Desde: [..] Hasta: [..] [Buscar] [Limpiar]
+     *   Estado: [Todos ▼]   [Ver Detalle] [Anular]
+     *   (tabla)
+     * 1) Primer renglón: búsqueda y fechas.
+     * 2) Segundo renglón: el filtro Estado y los botones de la compra elegida.
+     * 3) El resto, la tabla (con "No hay compras en este período" si queda vacía).
      */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
-        // Fechas, estado y Buscar/Limpiar aplican todo junto.
+        // 1) Búsqueda y fechas.
         JPanel pFiltros = FilaDeControles.panel();
         pFiltros.add(new JLabel("Buscar:"));
         pFiltros.add(txtBusquedaGeneral);
@@ -414,7 +419,7 @@ public class HistorialComprasFrame extends JInternalFrame {
         pFiltros.add(btnBuscar);
         pFiltros.add(btnLimpiar);
 
-        // Segundo renglón: el filtro Estado (que filtra esta tabla) seguido de Ver Detalle y Anular.
+        // 2) Estado y botones.
         JPanel pAcciones = FilaDeControles.panel();
         pAcciones.add(new JLabel("Estado:"));
         pAcciones.add(cmbEstadoFiltro);
@@ -427,29 +432,32 @@ public class HistorialComprasFrame extends JInternalFrame {
         arriba.add(pAcciones, BorderLayout.CENTER);
 
         add(arriba, BorderLayout.NORTH);
+        // 3) La tabla.
         add(Theme.tablaConEstadoVacio(tbl,
             "No hay compras en este período",
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
     }
 
     /**
-     * Renderer de filas (el "pintor" de cada celda). Todas las filas en blanco: lo que distingue
-     * a cada compra es su Estado, con su color (verde, ámbar, rojo o gris). El saldo
-     * pendiente mayor a cero va en rojo. Una cancelada va toda en gris: ya no cuenta.
-     * No pinta las filas seleccionadas, para no tapar el color de selección.
-     * convertRowIndexToModel traduce la fila de la vista a la del modelo (por si se reordena).
+     * Cómo se ve cada celda de la tabla (las filas, todas en blanco).
+     * 1) La plata con formato y a la derecha ("$236.257,00", no "236257.00").
+     * 2) Colores de la letra: una compra cancelada, toda gris (ya no cuenta); el Estado, con su color;
+     *    el saldo pendiente, en rojo si se debe algo.
+     * Ejemplo: una compra con Saldo $30.000 → "$30.000,00" en rojo y "Pago parcial" en ámbar.
+     * La fila elegida no se pinta, para que se vea la selección.
      */
     private class FilaCompraRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasF, int row, int col) {
             Component componente = super.getTableCellRendererComponent(table, value, isSel, hasF, row, col);
-            // Importes como moneda y a la derecha ("$236.257,00", no "236257.00").
+            // 1) Plata con formato.
             if (value instanceof BigDecimal) {
                 setText(Formato.moneda((BigDecimal) value));
                 setHorizontalAlignment(SwingConstants.RIGHT);
             } else {
                 setHorizontalAlignment(SwingConstants.LEFT);
             }
+            // 2) Colores (se lee la fila real, por si la tabla se reordenó).
             int filaModelo = table.convertRowIndexToModel(row);
             String estado = String.valueOf(tableModel.getValueAt(filaModelo, COL_ESTADO));
             int colModelo = table.convertColumnIndexToModel(col);

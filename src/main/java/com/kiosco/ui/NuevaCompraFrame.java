@@ -95,14 +95,11 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
  * - guardarCompra: Botón "Registrar compra".
  * - alCambiar: Hace algo cada vez que cambia el texto de un campo.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Construye la ventana: datos de la compra arriba y, al centro, las columnas
- *   de productos y de resumen/pago.
+ * - construirPantalla: Arma la ventana de Nueva Compra.
  * - armarPanelIzquierdo: Columna izquierda: buscador de productos y los renglones de la compra,
  *   igual que el carrito del Punto de Venta: cada uno con − cantidad + y X para quitarlo, y
  *   "Limpiar carrito" para vaciar todo.
- * - armarPanelDerecho: Columna derecha: subtotal, total, botones de forma de pago, una fila de
- *   monto por cada forma elegida y, fijos al pie, lo abonado, el saldo (deuda) y el botón
- *   Registrar.
+ * - armarPanelDerecho: La columna del pago (igual que en el Punto de Venta), de arriba a abajo:
  * - armarBotonesDePago: Un botón de selección múltiple por cada medio con el que se le paga a un
  *   proveedor (MedioPago.paraCompras()) y "A cuenta" (lo que queda a deber).
  * - construirMedioDePago: Arma la fila de una forma de pago: nombre, campo de monto (recalcula al
@@ -111,7 +108,7 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
  * - configurarAutocompleteProducto: Prepara el buscador de productos con sugerencias.
  * - renglon: Un renglón de la compra, como en el carrito del Punto de Venta: nombre, − cantidad +,
  *   costo unitario, subtotal y X.
- * - campo: Igual que campo(String, JComponent), con la etiqueta asociada al control y Alt+tecla.
+ * - campo: Un campo con su título arriba y su Alt+letra.
  */
 public class NuevaCompraFrame extends JInternalFrame {
 
@@ -574,7 +571,15 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /** Construye la ventana: datos de la compra arriba y, al centro, las columnas de productos y de resumen/pago. */
+    /**
+     * Arma la ventana de Nueva Compra.
+     * Ejemplo: PROVEEDOR [Distribuidora Sur][+]  N° FACTURA [A-0003-00001234]  VENCIMIENTO [..]
+     *          (izquierda: productos)                  (derecha: total y pago)
+     * 1) Los datos de la compra: proveedor (con "+" para dar de alta uno sin salir), factura y
+     *    vencimiento de la deuda (gris hasta que quede algo a deber).
+     * 2) Abajo, dos columnas: a la izquierda los productos, a la derecha el total y el pago.
+     * 3) Calcular el total (arranca en $0).
+     */
     private void construirPantalla() {
         setLayout(new BorderLayout());
         getContentPane().setBackground(Theme.PAGE_BACKGROUND);
@@ -585,8 +590,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         txtFactura.getDocument().addDocumentListener(alCambiar(
             () -> Formularios.marcarError(txtFactura, null)));
 
-        // Fecha de vencimiento de la deuda con el proveedor. Arranca deshabilitada: solo tiene sentido
-        // si queda saldo a deber (ver actualizarEstadoDelPago).
+        // Vencimiento de la deuda: gris hasta que quede algo a deber (ver actualizarEstadoDelPago).
         SpinnerDateModel dateModel = new SpinnerDateModel();
         txtFechaVenc = new JSpinner(dateModel);
         txtFechaVenc.setEditor(new JSpinner.DateEditor(txtFechaVenc, "dd/MM/yyyy"));
@@ -597,7 +601,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         lblFechaVenc.setDisplayedMnemonic(KeyEvent.VK_V);
         Accesibilidad.nombreExplicito(txtFechaVenc, "Fecha de vencimiento");
 
-        // ===== NORTE: DATOS DE LA COMPRA =====
+        // 1) Datos de la compra.
         JPanel pTop = new JPanel(new BorderLayout(0, 8));
         pTop.setOpaque(false);
         pTop.setBorder(BorderFactory.createEmptyBorder(14, 16, 6, 16));
@@ -606,8 +610,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         JPanel pTopRow = new JPanel(new GridLayout(1, 3, 14, 0));
         pTopRow.setOpaque(false);
 
-        // Alta rápida de proveedor, mismo patrón que el "+" de Editar Producto: permite crear un
-        // proveedor nuevo sin cancelar la compra.
+        // "+": dar de alta un proveedor sin salir de la compra (como el "+" de Editar Producto).
         btnNuevoProveedor = new JButton("+");
         btnNuevoProveedor.setMargin(new Insets(2, 6, 2, 6));
         Accesibilidad.nombreExplicito(btnNuevoProveedor, "Nuevo proveedor");
@@ -627,7 +630,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         pTop.add(pTopRow, BorderLayout.CENTER);
         add(pTop, BorderLayout.NORTH);
 
-        // ===== CENTRO: dos columnas =====
+        // 2) Dos columnas.
         JPanel pCenter = new JPanel(new BorderLayout(14, 0));
         pCenter.setOpaque(false);
         pCenter.setBorder(BorderFactory.createEmptyBorder(0, 16, 14, 16));
@@ -635,6 +638,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         pCenter.add(armarPanelDerecho(), BorderLayout.EAST);
         add(pCenter, BorderLayout.CENTER);
 
+        // 3) Total.
         calcularTotal();
     }
 
@@ -649,8 +653,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         // Tarjeta PRODUCTOS, igual que el carrito del Punto de Venta (ver CarritoDeProductos).
         txtBuscarProd = new JTextField();
         JButton btnLimpiar = new JButton("Limpiar carrito");
-        // Alta rápida de producto, mismo lugar que en el POS: permite crear un producto que todavía
-        // no existe sin abandonar la compra.
+        // "Nuevo (+)": dar de alta un producto que todavía no existe, sin salir de la compra.
         btnNuevoProducto = new JButton("Nuevo (+)");
         Accesibilidad.nombreExplicito(btnNuevoProducto, "Nuevo producto");
         Accesibilidad.nombreExplicito(txtBuscarProd, "Buscar producto por nombre o código de barras");
@@ -668,12 +671,18 @@ public class NuevaCompraFrame extends JInternalFrame {
     }
 
     /**
-     * Columna derecha: subtotal, total, botones de forma de pago, una fila de monto por cada forma
-     * elegida y, fijos al pie, lo abonado, el saldo (deuda) y el botón Registrar.
+     * La columna del pago (igual que en el Punto de Venta), de arriba a abajo:
+     * Ejemplo: Subtotal $50.000 / TOTAL $50.000 / FORMA DE PAGO [Efectivo] [Transferencia / QR] [A cuenta]
+     * / Efectivo [20.000] / A cuenta [30.000] / ABONADO $20.000 / SALDO (DEUDA) $30.000 / [Registrar compra · $50.000]
+     * 1) Subtotal y TOTAL.
+     * 2) Formas de pago y, debajo, una fila con el monto por cada una elegida.
+     * 3) Abajo, fijo: lo abonado, el saldo que queda a deber y "Registrar compra". No hay "Cancelar":
+     *    se cierra con la X.
      */
     private JComponent armarPanelDerecho() {
         JPanel right = ColumnaDeCobro.pila();
 
+        // 1) Subtotal y TOTAL.
         lblSubtotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
         agregarFila(right, filaEtiquetaValor(tituloDeSeccion("Subtotal:"), lblSubtotal));
         right.add(Box.createVerticalStrut(8));
@@ -687,18 +696,19 @@ public class NuevaCompraFrame extends JInternalFrame {
         agregarFila(right, filaEtiquetaValor(capTotal, lblTotal));
         right.add(Box.createVerticalStrut(12));
 
+        // 2) Formas de pago.
         agregarFila(right, alinearIzquierda(tituloDeSeccion("FORMA DE PAGO")));
         right.add(Box.createVerticalStrut(6));
         agregarFila(right, armarBotonesDePago());
         right.add(Box.createVerticalStrut(8));
 
-        // Contenedor de las filas de monto por forma activa
+        // ...y una fila de monto por cada forma elegida.
         pMetodosContainer = new JPanel();
         pMetodosContainer.setOpaque(false);
         pMetodosContainer.setLayout(new BoxLayout(pMetodosContainer, BoxLayout.Y_AXIS));
         agregarFila(right, pMetodosContainer);
 
-        // Pie fijo: abonado, saldo, estado y Registrar (igual que en el Punto de Venta).
+        // 3) Pie fijo: abonado, saldo y Registrar.
         JPanel pie = ColumnaDeCobro.pila();
         lblAbonado = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
         agregarFila(pie, filaEtiquetaValor(tituloDeSeccion("ABONADO:"), lblAbonado));
@@ -706,7 +716,6 @@ public class NuevaCompraFrame extends JInternalFrame {
         lblSaldo = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 22, VERDE_OK);
         agregarFila(pie, filaEtiquetaValor(tituloDeSeccion("SALDO (DEUDA)"), lblSaldo));
         pie.add(Box.createVerticalStrut(12));
-        // Sin botón Cancelar: la ventana ya tiene el suyo para cerrar.
         btnGuardar = ColumnaDeCobro.botonPrincipal("Registrar compra · " + Formato.moneda(BigDecimal.ZERO));
         btnGuardar.addActionListener(this::guardarCompra);
         agregarFila(pie, btnGuardar);
@@ -769,13 +778,12 @@ public class NuevaCompraFrame extends JInternalFrame {
         return A_CUENTA.equals(forma) ? "A cuenta" : FormaPago.etiqueta(forma);
     }
 
-    // --- Autocomplete de producto (estilo carrito del POS) ---
+    // --- Sugerencias del buscador de productos (como en el Punto de Venta) ---
     /**
      * Prepara el buscador de productos con sugerencias.
-     * Al tipear se consulta el service y se muestra una lista flotante (ventana sin foco, para que
-     * el cursor siga en el campo de texto) con nombre, costo y stock; al hacer clic en una
-     * sugerencia se agrega el producto. Escape o perder el foco cierran la lista.
-     * En la lista se muestra el último costo de compra y, si el producto no lo tiene, el precio de venta.
+     * Ejemplo: se escribe "coca" → "Coca 500   —   $800,00   (stock 10)"; clic y se agrega a la compra.
+     * Muestra el último costo de compra (si no tiene, el precio de venta). La lista no se queda con el
+     * cursor (se puede seguir escribiendo) y se cierra con Escape o al salir del campo.
      */
     private void configurarAutocompleteProducto() {
         modelBuscarProd = new DefaultListModel<>();
@@ -840,9 +848,10 @@ public class NuevaCompraFrame extends JInternalFrame {
             () -> { detallesList.remove(detalle); redibujarRenglones(); });
     }
 
-    // ── Helpers de UI ──────────────────────────────────────────────
-    // Construyen y alinean componentes visuales; no tienen lógica de negocio, salvo el análisis de montos.
-    /** Igual que campo(String, JComponent), con la etiqueta asociada al control y Alt+tecla. */
+    // ── Ayudas para armar la pantalla ───────────────────────────────
+    /**
+     * Un campo con su título arriba y su Alt+letra. Ejemplo: campo("N° FACTURA", txtFactura, txtFactura, KeyEvent.VK_F).
+     */
     private JPanel campo(String label, JComponent comp, JComponent control, int tecla) {
         JPanel panel = campo(label, comp);
         JLabel etiqueta = (JLabel) ((BorderLayout) panel.getLayout()).getLayoutComponent(BorderLayout.NORTH);
