@@ -77,12 +77,11 @@ import javax.swing.table.TableColumn;
  * - limpiarFiltros: Borra el texto, vuelve al último mes y recarga.
  * - anularSeleccionada: Botón "Anular".
  * DISEÑO (cómo se ve):
- * - construirPantalla: Crea filtros, botones y la tabla.
- * - ubicarComponentes: Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones
- *   sobre la venta elegida seguidas del resumen; el resto es la tabla.
- * - configurarVentana: Configura título, tamaño y opciones de la ventana interna, y dispara la
- *   carga inicial.
- * - ocultarColumna: Oculta una columna del JTable manteniéndola accesible en el modelo.
+ * - construirPantalla: Crea las piezas de la pantalla.
+ * - ubicarComponentes: Acomoda la pantalla:
+ * - configurarVentana: Título, tamaño (1050 × 650) y botones de la ventana (cerrar, agrandar,
+ *   minimizar); al final carga las ventas.
+ * - ocultarColumna: Esconde una columna (ancho 0) sin sacarla: el dato sigue ahí.
  */
 public class HistorialVentasFrame extends JInternalFrame {
 
@@ -414,18 +413,24 @@ public class HistorialVentasFrame extends JInternalFrame {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     /**
-     * Crea filtros, botones y la tabla. Anular y Ver Ticket arrancan deshabilitados
-     * porque actúan sobre una fila y todavía no hay ninguna elegida. La tabla es de
-     * solo lectura, de selección única, con el ID oculto y la columna Estado dibujada como etiqueta de color.
+     * Crea las piezas de la pantalla.
+     * 1) Filtros: "Buscar" (por número, cliente, total, estado, forma de pago o usuario; la ayuda
+     *    aparece al pasar el mouse) y las fechas, de hace un mes a hoy.
+     *    Ejemplo: Desde 23/10/2026 Hasta 23/11/2026.
+     * 2) Botones: Buscar, Limpiar, "Ver Ticket", "Ver Detalle / Devolver" y "Anular" (rojo, porque no
+     *    se deshace). Los de fila arrancan grises: todavía no hay una venta elegida.
+     * 3) La tabla: ID (escondido), Número, Fecha, Cliente, Total, Estado, Pago y Usuario. Nadie escribe
+     *    en ella, se elige una fila por vez y Estado sale en color ("Anulada" en rojo).
      */
     private void construirPantalla() {
+        // 1) Filtros.
         txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
         txtBusquedaGeneral.setToolTipText("Busca por número, cliente, total, estado, forma de pago o usuario");
-        // Texto gris dentro del campo vacío (FlatLaf): dice por qué se puede buscar.
 
         spnDesde = Theme.dateSpinner(LocalDate.now().minusMonths(1));
         spnHasta = Theme.dateSpinner(LocalDate.now());
 
+        // 2) Botones.
         btnBuscar = new JButton("Buscar");
         btnLimpiar = new JButton("Limpiar");
         btnAnular = new JButton("Anular");
@@ -436,6 +441,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         btnTicket = new JButton("Ver Ticket");
         btnTicket.setEnabled(false);
 
+        // 3) La tabla.
         modelVentas = new DefaultTableModel() {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -459,12 +465,20 @@ public class HistorialVentasFrame extends JInternalFrame {
     }
 
     /**
-     * Arma la pantalla: arriba los filtros y, debajo, la barra con las acciones sobre la venta
-     * elegida seguidas del resumen; el resto es la tabla.
+     * Acomoda la pantalla:
+     * Ejemplo:
+     *   Buscar: [____] Desde: [..] Hasta: [..] [Buscar] [Limpiar]
+     *   [Ver Ticket] [Ver Detalle / Devolver] [Anular]        1019 ventas · Facturado $4.659.700,00
+     *   (tabla)
+     * 1) Arriba, la fila de filtros.
+     * 2) Debajo, los botones de la venta elegida y el resumen. "Anular" solo aparece si el usuario
+     *    tiene permiso; "Devolver" pide además DEVOLVER_VENTAS.
+     * 3) El resto, la tabla (con "No hay ventas en este período" si queda vacía).
      */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
+        // 1) Filtros.
         JPanel filtros = FilaDeControles.panel();
         filtros.add(new JLabel("Buscar:"));
         filtros.add(txtBusquedaGeneral);
@@ -475,7 +489,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         filtros.add(btnBuscar);
         filtros.add(btnLimpiar);
 
-        // "Ver Detalle / Devolver" pide además el permiso DEVOLVER_VENTAS (se consulta una vez).
+        // 2) Botones de la venta elegida y resumen. Devolver pide DEVOLVER_VENTAS (se consulta una vez).
         puedeDevolver = usuarioService.tienePermiso(usuarioActual, Permisos.DEVOLVER_VENTAS);
         // Anular: el botón solo aparece para quien puede usarlo.
         btnAnular.setVisible(usuarioService.tienePermiso(usuarioActual, Permisos.VENTAS_ANULAR));
@@ -489,12 +503,15 @@ public class HistorialVentasFrame extends JInternalFrame {
         arriba.add(barraResumen, BorderLayout.CENTER);
 
         add(arriba, BorderLayout.NORTH);
+        // 3) La tabla.
         add(Theme.tablaConEstadoVacio(tblVentas,
             "No hay ventas en este período",
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
     }
 
-    /** Configura título, tamaño y opciones de la ventana interna, y dispara la carga inicial. */
+    /**
+     * Título, tamaño (1050 × 650) y botones de la ventana (cerrar, agrandar, minimizar); al final carga las ventas.
+     */
     private void configurarVentana() {
         setTitle("Historial de Ventas");
         setSize(1050, 650);
@@ -507,7 +524,7 @@ public class HistorialVentasFrame extends JInternalFrame {
         cargarDatos();
     }
 
-    /** Oculta una columna del JTable manteniéndola accesible en el modelo. */
+    /** Esconde una columna (ancho 0) sin sacarla: el dato sigue ahí. Ejemplo: el ID de la venta. */
     private void ocultarColumna(JTable tabla, int col) {
         TableColumn columna = tabla.getColumnModel().getColumn(col);
         columna.setMinWidth(0); columna.setMaxWidth(0); columna.setPreferredWidth(0); columna.setWidth(0);

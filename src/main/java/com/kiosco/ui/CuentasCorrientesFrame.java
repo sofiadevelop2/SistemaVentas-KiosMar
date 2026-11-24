@@ -88,9 +88,8 @@ import javax.swing.table.TableColumn;
  *   selección).
  * - abrirConfiguracion: Botón "Configurar Límite/Estado": cambia el tope de fiado.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Arma la pantalla: barra de búsqueda y botones arriba, tabla de cuentas, y
- *   un panel inferior con filtros y, debajo, la línea de resumen (saldo, límite y disponible)
- *   sobre la tabla de movimientos.
+ * - construirPantalla: Arma la pantalla de Fiado, en tres partes: 1) Arriba: buscar cliente y los
+ *   botones de la cuenta elegida.
  * - armarBusquedaYAcciones: Arriba, la búsqueda del cliente (filtra solo al escribir); debajo, los
  *   botones que actúan sobre la cuenta elegida.
  * - armarTablaDeCuentas: Tabla de cuentas: un renglón por cliente con su límite, deuda y
@@ -556,17 +555,18 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     /**
-     * Arma la pantalla: barra de búsqueda y botones arriba, tabla de cuentas, y un panel inferior
-     * con filtros y, debajo, la línea de resumen (saldo, límite y disponible) sobre la tabla de
-     * movimientos.
-     * Ambas partes van en un divisor ajustable. Los clics sobre la tabla de cuentas cargan el historial.
+     * Arma la pantalla de Fiado, en tres partes:
+     * 1) Arriba: buscar cliente y los botones de la cuenta elegida.
+     * 2) En el medio: la tabla de cuentas (un cliente por fila).
+     * 3) Abajo: los movimientos de la cuenta elegida, con sus filtros y el resumen (saldo, límite y disponible).
+     * Cuentas y movimientos ocupan mitad y mitad, fijos. Al elegir una cuenta se cargan sus movimientos.
      */
     private void construirPantalla() {
         setLayout(new BorderLayout());
+        // 1) Búsqueda y botones.
         add(armarBusquedaYAcciones(), BorderLayout.NORTH);
 
-        // Cuentas arriba y movimientos abajo, justo a la mitad cada uno y fijos (sin división
-        // arrastrable). Con muchos clientes, la tabla de cuentas se recorre con la barra.
+        // 2) Cuentas y 3) movimientos, mitad y mitad (con muchos clientes, se baja con la barra).
         JPanel centro = new JPanel(new java.awt.GridLayout(2, 1, 0, 6));
         centro.add(armarTablaDeCuentas());
         centro.add(armarHistorial());
@@ -742,13 +742,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     }
 
     /**
-     * Muestra importes con el formato de moneda del sistema, conservando el color de la fila.
-     *
-     * Extiende EstadoDeudaRenderer y no DefaultTableCellRenderer a propósito: el
-     * modelo no declara getColumnClass, así que todas las columnas son Object y
-     * el renderer por defecto es el que pinta la fila. Un renderer de columna
-     * tiene prioridad sobre el por defecto; si no heredara el pintado de fila,
-     * Límite/Deuda/Disponible quedarían sin el color que señala la deuda.
+     * Las columnas de plata (Límite, Deuda, Disponible): con formato "$1.500,00", a la derecha, y con
+     * el color de la fila. Si el límite es 0 (sin tope), dice "Sin tope".
+     * Hereda de EstadoDeudaRenderer para no perder el color de la fila (gris si está bloqueada, deuda
+     * en rojo): si heredara del común, estas columnas quedarían sin color.
      */
     private class MonedaRenderer extends EstadoDeudaRenderer {
         @Override
@@ -769,8 +766,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     }
 
     /**
-     * Muestra el Monto del historial como moneda alineada a la derecha y lo colorea según el tipo
-     * del movimiento: rojo si es DEUDA (aumenta lo que debe), verde si es PAGO (lo reduce).
+     * La columna Monto de los movimientos: con formato de plata, a la derecha y en color según el tipo.
+     * Ejemplo: "Deuda $2.000,00" en rojo (sube lo que debe); "Cobro $1.000,00" en verde (pagó).
+     * Las reversas de una anulación o devolución, en el color normal: bajan la deuda pero no son un cobro.
      */
     private class MontoRenderer extends DefaultTableCellRenderer {
         @Override
@@ -784,8 +782,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
                 // Se lee contra el modelo, igual que valorFila() en la tabla de arriba.
                 String tipo = String.valueOf(
                     modelMov.getValueAt(table.convertRowIndexToModel(row), COL_MOV_TIPO));
-                // Rojo lo que sube la deuda, verde lo que el cliente pagó; las reversas de una
-                // anulación o devolución, en el color normal: bajan la deuda pero no son un cobro.
+                // Deuda en rojo, Cobro en verde, el resto normal.
                 if ("Deuda".equals(tipo)) componente.setForeground(Theme.TEXT_DANGER);
                 else if ("Cobro".equals(tipo)) componente.setForeground(Theme.TEXT_OK);
                 else componente.setForeground(Theme.TEXT_PRIMARY);

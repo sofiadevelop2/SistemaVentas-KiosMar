@@ -66,14 +66,13 @@ import javax.swing.table.TableRowSorter;
  * DISEÑO (cómo se ve):
  * - columnas: Títulos de las columnas de la tabla.
  * - columnaEstado: En qué columna está el Estado.
- * - claseDeColumna: El sorter elige el comparador según este tipo: tiene que ser el tipo REAL de
- *   cada valor.
- * - fila: El modelo guarda VALORES (BigDecimal, LocalDate); el formato lo ponen los renderers.
- * - fondoDeFila: Fila de un producto activo: rojo si venció, amarillo si vence en menos de 7 días,
- *   amarillo claro si el stock está en o bajo el mínimo.
- * - configurarTabla: Ajustes de la tabla (anchos, cómo se dibujan las columnas).
- * - pintarFiltros: En reposo, color de etiqueta; encendido, el mismo tono más oscuro con texto
- *   blanco.
+ * - claseDeColumna: El tipo real de cada columna, para que ordene bien.
+ * - fila: Los datos de una fila, como valores (número, fecha); el formato ("$1.200,00",
+ *   "23/11/2026") lo ponen los renderers de abajo.
+ * - fondoDeFila: El color de fondo de un producto activo: 1) Vencido: rojo claro.
+ * - configurarTabla: Ajustes de la tabla.
+ * - pintarFiltros: Pinta los botones "Stock bajo" y "Por vencer": apagados, en color suave;
+ *   prendidos, más fuerte.
  * - estiloFiltro: Pinta un botón de filtro rápido, encendido o apagado.
  */
 public class ProductManagementFrame extends ListadoAbm<Producto> {
@@ -336,14 +335,21 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     /** En qué columna está el Estado. */
     @Override protected int columnaEstado() { return 8; }
 
-    /** El sorter elige el comparador según este tipo: tiene que ser el tipo REAL de cada valor. */
+    /**
+     * El tipo real de cada columna, para que ordene bien.
+     * Ejemplo: Precio como número → $900 antes que $1.200 (como texto, "$1.200" iría antes que "$900").
+     */
     @Override protected Class<?> claseDeColumna(int columna) {
         if (columna == VIS_PRECIO) return BigDecimal.class;
         if (columna == VIS_STOCK || columna == VIS_MIN) return Integer.class;
         if (columna == VIS_VENC) return LocalDate.class;
         return Object.class;
     }
-    /** El modelo guarda VALORES (BigDecimal, LocalDate); el formato lo ponen los renderers. */
+    /**
+     * Los datos de una fila, como valores (número, fecha); el formato ("$1.200,00", "23/11/2026") lo
+     * ponen los renderers de abajo.
+     * Ejemplo: {"7790895000997", "Coca 500", "Bebidas", "Distribuidora Sur", 1200, 10, 5, 2026-12-31, true}.
+     */
     @Override protected Object[] fila(Producto producto) {
         return new Object[]{producto.getCodigoBarras(), producto.getNombre(),
             producto.getNombreCategoria(), producto.getNombreProveedor(),
@@ -351,41 +357,57 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     }
 
     /**
-     * Fila de un producto activo: rojo si venció, amarillo si vence en menos de 7 días, amarillo claro
-     * si el stock está en o bajo el mínimo. El vencimiento tiene prioridad sobre el stock.
+     * El color de fondo de un producto activo:
+     * 1) Vencido: rojo claro.
+     * 2) Vence en menos de 7 días: amarillo.
+     * 3) Stock en el mínimo o menos: amarillo claro (como el botón "Stock bajo").
+     * 4) Si no, blanco.
+     * El vencimiento va primero: un producto vencido y con poco stock sale en rojo.
      */
     @Override
     protected Color fondoDeFila(Producto producto) {
+        // 1) y 2) Vencimiento; 3) stock; 4) blanco.
         LocalDate venc = producto.getFechaVencimiento();
         if (venc != null && venc.isBefore(LocalDate.now())) return Theme.FILA_VENCIDA;
         if (venc != null && venc.isBefore(LocalDate.now().plusDays(7))) return Theme.FILA_POR_VENCER;
         if (producto.getStockActual() != null && producto.getStockMinimo() != null && producto.getStockActual() <= producto.getStockMinimo())
-            return Theme.BADGE_WARNING_BG; // amarillo claro, igual que el botón "Stock bajo" y la celda
+            return Theme.BADGE_WARNING_BG;
         return Theme.ROW_BACKGROUND;
     }
 
-    /** Ajustes de la tabla (anchos, cómo se dibujan las columnas). */
+    /**
+     * Ajustes de la tabla.
+     * 1) El ancho de cada columna (Nombre, la más ancha).
+     * 2) Cómo se ve Precio ("$1.200,00"), Stock (en color si falta) y Vencimiento ("31/12/2026").
+     * 3) Ordenar sin error cuando un precio o una fecha están vacíos (van primero).
+     */
     @Override
     protected void configurarTabla(JTable tabla) {
+        // 1) Anchos.
         int[] anchos = {0, 100, 200, 100, 100, 70, 50, 40, 80, 80}; // 0 = id oculto
         for (int i = 1; i < anchos.length; i++) tabla.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
+        // 2) Cómo se ven.
         tabla.getColumnModel().getColumn(VIS_PRECIO + 1).setCellRenderer(new MonedaRenderer());
         tabla.getColumnModel().getColumn(VIS_STOCK + 1).setCellRenderer(new StockRenderer());
         tabla.getColumnModel().getColumn(VIS_VENC + 1).setCellRenderer(new FechaRenderer());
 
-        // Ordenamiento con nulos (precio o vencimiento vacíos) sin romper el comparador.
+        // 3) Ordenar con vacíos.
         TableRowSorter<TableModel> sorter = new TableRowSorter<>(tabla.getModel());
         sorter.setComparator(VIS_PRECIO + 1, Comparator.nullsFirst(Comparator.<BigDecimal>naturalOrder()));
         sorter.setComparator(VIS_VENC + 1, Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()));
         tabla.setRowSorter(sorter);
     }
 
-    /** En reposo, color de etiqueta; encendido, el mismo tono más oscuro con texto blanco. */
+    /**
+     * Pinta los botones "Stock bajo" y "Por vencer": apagados, en color suave; prendidos, más fuerte.
+     * - Stock bajo: amarillo; prendido, naranja con letra oscura.
+     * - Por vencer: rojo claro; prendido, rojo oscuro con letra blanca.
+     */
     private void pintarFiltros() {
-        // Stock bajo encendido: naranja (el mismo tono que resaltaba las celdas), con letra oscura.
+        // Stock bajo.
         estiloFiltro(btnStockBajo, filtroStockBajo,
             Theme.BADGE_WARNING_BG, Theme.BADGE_WARNING_TEXT, Theme.FILA_STOCK_BAJO, Theme.TEXT_PRIMARY);
-        // Por vencer encendido: el rojo más oscuro con letra blanca, como antes.
+        // Por vencer.
         estiloFiltro(btnPorVencer, filtroPorVencer,
             Theme.BADGE_DANGER_BG, Theme.BADGE_DANGER_TEXT, Theme.BADGE_DANGER_TEXT, Theme.TEXTO_SOBRE_OSCURO);
     }
@@ -411,13 +433,16 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         }
     }
 
-    /** Stock centrado: rojo si no hay, amarillo si está en o bajo el mínimo (solo activos). */
+    /**
+     * La celda Stock, centrada: rojo si no hay (0 o menos), amarillo si está en el mínimo o menos
+     * (solo productos activos). Ejemplo: stock 2 con mínimo 5 → amarillo.
+     */
     private final class StockRenderer extends DefaultTableCellRenderer {
         @Override public Component getTableCellRendererComponent(JTable tabla, Object valor, boolean sel, boolean foc, int fila, int columna) {
             Component comp = super.getTableCellRendererComponent(tabla, valor, sel, foc, fila, columna);
             setHorizontalAlignment(SwingConstants.CENTER);
             if (sel) return comp;
-            // El renderer se reusa en todas las filas: sin este reset, una alerta quedaría pegada.
+            // Primero en blanco: la misma celda se reusa para todas las filas y el color quedaría pegado.
             comp.setBackground(Theme.ROW_BACKGROUND);
             comp.setForeground(Theme.TEXT_PRIMARY);
             Producto producto = seleccionadoEnFila(tabla, fila);

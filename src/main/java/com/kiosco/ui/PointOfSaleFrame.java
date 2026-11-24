@@ -115,30 +115,27 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
  *   de cobro).
  * - limpiarCampoMontoPago: Acá no hay un solo campo de monto: solo se recalcula el cobro.
  * DISEÑO (cómo se ve):
- * - construirPantalla: Divide la ventana en dos zonas: izquierda (cliente, producto, carrito) y
- *   derecha (resumen y cobro).
- * - armarPanelIzquierdo: Zona izquierda: cliente con autocompletado, buscador de producto con
- *   autocompletado y carrito.
- * - armarPanelCliente: Cliente (opcional): buscador con autocompletado, quitar, nuevo y sus datos.
+ * - construirPantalla: Divide la ventana en dos: a la izquierda cliente y carrito; a la derecha el
+ *   cobro.
+ * - armarPanelIzquierdo: La zona izquierda, de arriba a abajo: 1) Cliente (opcional).
+ * - armarPanelCliente: El recuadro "Cliente (opcional)".
  * - armarProductos: Tarjeta PRODUCTOS, igual que en Nueva Compra (ver CarritoDeProductos):
  *   buscador por nombre o código con autocompletado, alta rápida, "Limpiar carrito", encabezado de
  *   columnas y un renglón por producto.
  * - armarPieIzquierdo: Pie: cantidad de unidades.
- * - armarPanelDerecho: Zona derecha: la columna de cobro, con el mismo diseño que Nueva Compra.
+ * - armarPanelDerecho: La columna de cobro (igual que en Nueva Compra), de arriba a abajo:
  * - armarDescuento: Descuento en porcentaje: campo, Aplicar y Quitar en una sola fila.
  * - armarBotonesDePago: Un botón por medio de pago que se ofrece al vender (ver MedioPago), chicos
  *   y en una fila.
  * - armarBotonCobrar: COBRAR: el mismo botón que "Registrar compra"; deshabilitado hasta que el
  *   pago cubra el total.
  * - agregarBotonDePago: Botón de un medio de pago, con su etiqueta.
- * - construirMedioDePago: Arma la fila de una forma de pago: nombre, monto y X (igual que en Nueva
- *   Compra).
+ * - construirMedioDePago: La fila de una forma de pago: nombre, monto y X.
  * - datoChico: Dato de ayuda en letra chica y gris, debajo de una forma de pago.
  * - filaExtra: Fila con una etiqueta y un campo, para los datos extra de cada forma de pago.
  * - etiqueta: Texto visible de una forma de pago (fuente única: FormaPago.etiqueta).
  * - armarPagos: Los pagos que se guardarían con lo escrito ahora (ver ArmadoPagos).
- * - filaCarrito: Dibuja un renglón del carrito: nombre, controles de cantidad, precio unitario,
- *   subtotal y X (ver CarritoDeProductos).
+ * - filaCarrito: Un renglón del carrito (ver CarritoDeProductos).
  */
 public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
@@ -683,7 +680,10 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
     // ─── Armado ───
-    /** Divide la ventana en dos zonas: izquierda (cliente, producto, carrito) y derecha (resumen y cobro). */
+    /**
+     * Divide la ventana en dos: a la izquierda cliente y carrito; a la derecha el cobro.
+     * Al agrandar la ventana crece el carrito; la columna de cobro queda del mismo ancho.
+     */
     private void construirPantalla() {
         setLayout(new BorderLayout());
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, armarPanelIzquierdo(), armarPanelDerecho());
@@ -692,24 +692,35 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     /**
-     * Zona izquierda: cliente con autocompletado, buscador de producto con autocompletado y carrito.
-     * El pie muestra la cantidad de unidades.
+     * La zona izquierda, de arriba a abajo:
+     * 1) Cliente (opcional).
+     * 2) La tarjeta PRODUCTOS: buscador y carrito.
+     * 3) El pie, con la cantidad de unidades. Ejemplo: "Items: 3".
      */
     private JComponent armarPanelIzquierdo() {
         JPanel panel = new JPanel(new BorderLayout(5, 5));
 
+        // 1) Cliente.
         JPanel pTop = new JPanel();
         pTop.setLayout(new BoxLayout(pTop, BoxLayout.Y_AXIS));
         pTop.add(armarPanelCliente());
         panel.add(pTop, BorderLayout.NORTH);
 
+        // 2) Productos y 3) pie.
         panel.add(armarProductos(), BorderLayout.CENTER);
         panel.add(armarPieIzquierdo(), BorderLayout.SOUTH);
         return panel;
     }
 
-    /** Cliente (opcional): buscador con autocompletado, quitar, nuevo y sus datos. */
+    /**
+     * El recuadro "Cliente (opcional)".
+     * Ejemplo: Buscar: [ana] [X] [Nuevo (+)] → aparece "Ana Pérez  (DNI 30111222)" para elegir.
+     * 1) El buscador: al escribir muestra las sugerencias (nombre y DNI).
+     * 2) [X] quita el cliente (la venta vuelve a "Consumidor Final"); [Nuevo (+)] da de alta uno.
+     * 3) Debajo, los datos del cliente elegido (o "Consumidor Final").
+     */
     private JPanel armarPanelCliente() {
+        // 1) Buscador con sugerencias.
         JPanel pCli = new JPanel(new BorderLayout(5, 2));
         pCli.setBorder(new TitledBorder("Cliente (opcional)"));
         JPanel pCliSearch = new JPanel(new BorderLayout(5, 0));
@@ -722,6 +733,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
             public void removeUpdate(DocumentEvent e) { buscarClienteMientrasEscribe(); }
             public void changedUpdate(DocumentEvent e) { buscarClienteMientrasEscribe(); }
         });
+        // 2) Quitar y Nuevo.
         JButton btnLimpiarCli = new JButton("X");
         btnLimpiarCli.setToolTipText("Quitar cliente (Consumidor Final)");
         btnLimpiarCli.addActionListener(e -> { suprimirBusquedaCliente = true; txtBuscarCli.setText(""); suprimirBusquedaCliente = false; autoCli.ocultar(); presenter.quitarCliente(); });
@@ -735,6 +747,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         Accesibilidad.nombreExplicito(btnNuevoCli, "Nuevo cliente");
         pCliSearch.add(txtBuscarCli, BorderLayout.CENTER);
         pCliSearch.add(pCliBtns, BorderLayout.EAST);
+        // 3) Datos del cliente.
         lblDatosCliente = new JLabel("Consumidor Final");
         lblDatosCliente.setFont(Theme.FONT_RESUMEN);
         pCli.add(pCliSearch, BorderLayout.NORTH);
@@ -782,14 +795,21 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     /**
-     * Zona derecha: la columna de cobro, con el mismo diseño que Nueva Compra. De arriba a abajo:
-     * importes y TOTAL, descuento en porcentaje, formas de pago con su monto, lo abonado, el vuelto
-     * (o lo que falta), una línea de estado y COBRAR (habilitado solo si el pago cubre el total).
+     * La columna de cobro (igual que en Nueva Compra), de arriba a abajo:
+     * Ejemplo: Subtotal $3.000 / Descuento -$0 / TOTAL $3.000 / DESCUENTO (%) / FORMA DE PAGO
+     * [Efectivo] [Transferencia / QR] [Fiado] / Efectivo [3.000] X / ABONADO $3.000 / VUELTO $0 / [COBRAR]
+     * 1) Importes: subtotal, descuento (siempre a la vista, $0,00 si no hay) y "Pago de deuda" (solo
+     *    si se suma deuda vieja).
+     * 2) El TOTAL, grande.
+     * 3) Descuento en porcentaje.
+     * 4) Formas de pago: un botón por cada una y, debajo, una fila con el monto por cada elegida.
+     * 5) Abajo, fijo: lo abonado, el vuelto (o lo que falta) y COBRAR (se prende solo si los pagos
+     *    dan el total).
      */
     private JComponent armarPanelDerecho() {
         JPanel right = ColumnaDeCobro.pila();
 
-        // Importes: el descuento siempre a la vista ($0,00 si no hay); la deuda anterior, solo si se suma.
+        // 1) Importes.
         lblSubtotal = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
         agregarFila(right, filaEtiquetaValor(tituloDeSeccion("Subtotal:"), lblSubtotal));
         lblDescMonto = etiquetaDeValor("-" + Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_OK);
@@ -802,6 +822,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         agregarFila(right, separador());
         right.add(Box.createVerticalStrut(8));
 
+        // 2) TOTAL.
         JLabel capTotal = tituloDeSeccion("TOTAL:");
         capTotal.setFont(Theme.FONT_RESUMEN);
         capTotal.setForeground(Theme.TEXT_PRIMARY);
@@ -809,11 +830,13 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         agregarFila(right, filaEtiquetaValor(capTotal, lblTotal));
         right.add(Box.createVerticalStrut(12));
 
+        // 3) Descuento.
         agregarFila(right, alinearIzquierda(tituloDeSeccion("DESCUENTO (%)")));
         right.add(Box.createVerticalStrut(4));
         agregarFila(right, alinearIzquierda(armarDescuento()));
         right.add(Box.createVerticalStrut(12));
 
+        // 4) Formas de pago.
         agregarFila(right, alinearIzquierda(tituloDeSeccion("FORMA DE PAGO")));
         right.add(Box.createVerticalStrut(6));
         agregarFila(right, armarBotonesDePago());
@@ -823,7 +846,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         pMetodosContainer.setLayout(new BoxLayout(pMetodosContainer, BoxLayout.Y_AXIS));
         agregarFila(right, pMetodosContainer);
 
-        // Pie fijo: abonado, vuelto, estado y COBRAR (igual que en Nueva Compra).
+        // 5) Pie fijo: abonado, vuelto y COBRAR.
         JPanel pie = ColumnaDeCobro.pila();
         lblAbonado = etiquetaDeValor(Formato.moneda(BigDecimal.ZERO), 13, Theme.TEXT_PRIMARY);
         agregarFila(pie, filaEtiquetaValor(tituloDeSeccion("ABONADO:"), lblAbonado));
@@ -885,20 +908,30 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     /**
-     * Arma la fila de una forma de pago: nombre, monto y X (igual que en Nueva Compra). Transferencia / QR
-     * suma debajo, en letra chica, el CBU/alias y el banco de la configuración (si están) y una
-     * referencia opcional. El vuelto del efectivo se ve abajo, en la fila VUELTO.
+     * La fila de una forma de pago: nombre, monto y X.
+     * Ejemplo (Transferencia / QR):
+     *   Transferencia / QR [ 2.000,00 ] X
+     *      CBU: 0000003100012345678901
+     *      Alias: kiosmar.centro
+     *      Referencia (opcional): [ ]
+     * 1) El campo del monto: cada cambio recalcula abonado y vuelto.
+     * 2) La X la saca.
+     * 3) Si la forma pide referencia (la transferencia), agrega debajo el CBU, el alias y el banco de
+     *    Configuración (los que estén cargados), para dictárselos al cliente, y la referencia.
+     * El vuelto del efectivo se ve abajo, en VUELTO.
      */
     private MetodoPago construirMedioDePago(String forma) {
         MetodoPago metodo = new MetodoPago();
         metodo.forma = forma;
         MedioPago medio = MedioPago.desdeCodigo(forma);
+        // 1) Monto.
         metodo.txtMonto = new JTextField(8);
         metodo.txtMonto.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { alCambiarMonto(metodo); }
             public void removeUpdate(DocumentEvent e) { alCambiarMonto(metodo); }
             public void changedUpdate(DocumentEvent e) { alCambiarMonto(metodo); }
         });
+        // 2) La X.
         JButton btnX = new JButton("X");
         btnX.addActionListener(e -> { botonesMetodo.get(forma).setSelected(false); activarMedioDePago(forma, false); });
 
@@ -908,10 +941,8 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.add(ColumnaDeCobro.filaDeFormaDePago(etiqueta(forma), metodo.txtMonto, btnX));
 
-        // Lo que pide cada medio sale de lo que declara en MedioPago, no de su nombre.
+        // 3) Datos para transferir (lo dice MedioPago, no el nombre de la forma).
         if (medio.pideReferencia()) {
-            // CBU, alias y banco de Configuración, para dictárselos al cliente (los que estén cargados;
-            // un cobro con QR no los necesita).
             if (!cbuConfig.isEmpty()) panel.add(datoChico("CBU: " + cbuConfig));
             if (!aliasConfig.isEmpty()) panel.add(datoChico("Alias: " + aliasConfig));
             if (!bancoConfig.isEmpty()) panel.add(datoChico("Banco: " + bancoConfig));
@@ -957,10 +988,11 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     /**
-     * Dibuja un renglón del carrito: nombre, controles de cantidad, precio unitario, subtotal y X (ver CarritoDeProductos).
-     * "−" con una sola unidad quita el renglón; "+" pasa por el presenter, que valida stock; al
-     * escribir la cantidad y pulsar Enter, 0 o menos quita el renglón y, si el producto controla
-     * stock, no se acepta una cantidad mayor a la existencia (el service vuelve a verificar al cobrar).
+     * Un renglón del carrito (ver CarritoDeProductos). Ejemplo: "Coca 500   − 2 +   $1.200   $2.400   X".
+     * - "−" con una sola unidad quita el renglón.
+     * - "+" pasa por el presenter, que revisa el stock.
+     * - Escribir la cantidad y Enter: 0 o menos quita el renglón; más de lo que hay en stock no se
+     *   acepta (y al cobrar el service lo vuelve a revisar).
      */
     private JPanel filaCarrito(int index, VentaDetalle detalle) {
         Producto producto = detalle.getProducto();
@@ -998,12 +1030,11 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     /**
-     * Lista de sugerencias que aparece debajo de un campo de texto mientras se escribe.
-     * Es una ventana flotante que no toma el foco: así el cursor sigue en el campo y se puede seguir
-     * tipeando, y el clic sobre un elemento igual funciona. Se cierra con Escape o al salir del campo.
-     * Muestra hasta 8 filas. Es genérica: sirve para clientes y productos.
-     *
-     * T = tipo de elemento sugerido
+     * La lista de sugerencias que aparece debajo de un campo mientras se escribe (clientes y productos).
+     * Ejemplo: se escribe "coca" → "Coca 500", "Coca 1,5 L"...; clic en una y se elige.
+     * Es una ventanita que no se queda con el cursor: se puede seguir escribiendo en el campo. Muestra
+     * hasta 8 filas y se cierra con Escape o al salir del campo.
+     * T = lo que se sugiere (Cliente o Producto).
      */
     private class Autocomplete<T> {
         private final JWindow win;
