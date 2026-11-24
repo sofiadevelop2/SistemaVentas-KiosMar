@@ -54,12 +54,11 @@ import javax.swing.table.DefaultTableModel;
  * - construirPantalla: Crea las tablas, las fechas y los botones de cada pestaña (se acomodan
  *   después).
  * - crearModelo: Crea un modelo de tabla de solo lectura con las columnas indicadas.
- * - ubicarComponentes: Arriba el botón Exportar y en el centro las tres pestañas: "Productos",
- *   "Ventas" y "Fiados / Cuentas".
+ * - ubicarComponentes: Arriba "Exportar Tabla Actual (CSV)" y en el centro las tres pestañas:
+ *   "Productos", "Ventas" y "Fiados / Cuentas".
  * - armarPanel: Una pestaña: arriba el botón que carga (por ejemplo "Cargar Todos") y debajo la
  *   tabla.
- * - armarPanelVentas: La pestaña Ventas: Desde [23/11/2026] Hasta [23/11/2026] y el botón para
- *   cargar.
+ * - armarPanelVentas: La pestaña Ventas: Desde [23/11/2026] Hasta [23/11/2026] [Cargar Ventas].
  */
 public class ExportacionFrame extends JInternalFrame {
 
@@ -291,7 +290,8 @@ public class ExportacionFrame extends JInternalFrame {
     }
 
     /**
-     * Arriba el botón Exportar y en el centro las tres pestañas: "Productos", "Ventas" y "Fiados / Cuentas".
+     * Arriba "Exportar Tabla Actual (CSV)" y en el centro las tres pestañas: "Productos", "Ventas" y
+     * "Fiados / Cuentas".
      */
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
@@ -317,7 +317,7 @@ public class ExportacionFrame extends JInternalFrame {
         return panel;
     }
 
-    /** La pestaña Ventas: Desde [23/11/2026] Hasta [23/11/2026] y el botón para cargar. */
+    /** La pestaña Ventas: Desde [23/11/2026] Hasta [23/11/2026] [Cargar Ventas]. */
     private JPanel armarPanelVentas() {
         JPanel panel = new JPanel(new BorderLayout());
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
