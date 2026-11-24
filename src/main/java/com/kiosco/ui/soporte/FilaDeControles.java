@@ -39,6 +39,9 @@ public class FilaDeControles implements LayoutManager {
     @Override public void addLayoutComponent(String name, Component comp) { }
     @Override public void removeLayoutComponent(Component comp) { }
 
+    /**
+     * Cuánto lugar necesita, con el ancho que tiene ahora (al principio, como si todo entrara en un renglón).
+     */
     @Override
     public Dimension preferredLayoutSize(Container target) {
         int ancho = target.getWidth() > 0 ? target.getWidth() : Integer.MAX_VALUE;
@@ -50,8 +53,16 @@ public class FilaDeControles implements LayoutManager {
         return preferredLayoutSize(target);
     }
 
+    /**
+     * Ubica los controles.
+     * 1) Los reparte en renglones que entren en el ancho.
+     * 2) En cada renglón, todos del mismo alto (el del más alto) y centrados; los textos ("Buscar:")
+     *    quedan con su alto.
+     * 3) Si al final hacen falta más o menos renglones que los medidos, se vuelve a acomodar la pantalla.
+     */
     @Override
     public void layoutContainer(Container target) {
+        // 1) y 2) Renglones, mismo alto.
         Insets margenes = target.getInsets();
         int y = margenes.top;
         for (List<Component> fila : renglones(target, target.getWidth())) {
@@ -65,12 +76,15 @@ public class FilaDeControles implements LayoutManager {
             }
             y += alto + vgap;
         }
-        // Si el ancho real pide otra cantidad de renglones que la medida con la que se ubicó
-        // el panel, se vuelve a acomodar la pantalla con el alto correcto.
+        // 3) Si cambió la cantidad de renglones, volver a acomodar.
         if (target.getHeight() != medir(target, target.getWidth()).height)
             SwingUtilities.invokeLater(target::revalidate);
     }
 
+    /**
+     * Cuánto ocupa con ese ancho: el renglón más largo de ancho, y los renglones uno arriba del otro de alto.
+     * Ejemplo: si entra todo en un renglón, el alto es el del control más alto (más los márgenes).
+     */
     private Dimension medir(Container target, int ancho) {
         Insets margenes = target.getInsets();
         int maxAncho = 0, alto = 0;
@@ -85,7 +99,10 @@ public class FilaDeControles implements LayoutManager {
         return new Dimension(maxAncho + margenes.left + margenes.right, alto + margenes.top + margenes.bottom);
     }
 
-    /** Reparte los controles visibles en renglones que entren en el ancho dado. */
+    /**
+     * Reparte los controles visibles en renglones: cuando el siguiente no entra, empieza otro.
+     * Ejemplo: en una ventana angosta, [Buscar] [campo] [Limpiar] arriba y [Stock bajo] [Por vencer] abajo.
+     */
     private List<List<Component>> renglones(Container target, int ancho) {
         Insets margenes = target.getInsets();
         int disponible = ancho == Integer.MAX_VALUE ? ancho : ancho - margenes.left - margenes.right;
@@ -107,6 +124,7 @@ public class FilaDeControles implements LayoutManager {
         return filas;
     }
 
+    /** El alto del renglón: el del control más alto. */
     private static int altoDe(List<Component> fila) {
         int alto = 0;
         for (Component componente : fila) alto = Math.max(alto, componente.getPreferredSize().height);

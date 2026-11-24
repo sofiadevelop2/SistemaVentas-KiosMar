@@ -29,7 +29,7 @@ public final class Avisos {
 
     /**
      * Algo para leer con calma; espera a que se cierre.
-     * Ejemplo: info(this, "El ticket quedó guardado en: C:\\Users\\...\\Ticket V-00000124.pdf").
+     * Ejemplo: info(this, "El ticket quedó guardado en: C:\Users\...\Ticket V-00000124.pdf").
      */
     public static void info(Component padre, String mensaje) {
         JOptionPane.showMessageDialog(padre, mensaje, "Información", JOptionPane.INFORMATION_MESSAGE);

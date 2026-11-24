@@ -29,8 +29,8 @@ public final class Formularios {
     private Formularios() {}
 
     /**
-     * Deja el diálogo listo para teclear: Enter aprieta guardar y el foco inicial va a
-     * primerCampo cuando la ventana se abre.
+     * Deja el formulario listo para escribir: al abrir, el cursor va al primer campo, y Enter aprieta "Guardar".
+     * Ejemplo: Nuevo Cliente se abre con el cursor en "Nombre".
      */
     public static void preparar(JDialog dialogo, JButton guardar, JComponent primerCampo) {
         dialogo.getRootPane().setDefaultButton(guardar);
@@ -42,19 +42,22 @@ public final class Formularios {
     }
 
     /**
-     * Revisa el campo al salir de él, pero solo si la persona escribió algo en él.
-     *
-     * validador = recibe el texto sin espacios en los extremos y lanza
-     * IllegalArgumentException con el motivo si no es válido
-     * (por ejemplo, un método de ValidationUtils)
+     * Revisa el campo al salir de él, solo si se escribió algo.
+     * Ejemplo: en DNI se escribe "12.345" y se pasa al siguiente → el campo se pone rojo y, con el mouse
+     * encima, dice el motivo.
+     * 1) Anotar si se escribió algo.
+     * 2) Al salir: si está bien, sacar el rojo; si no, ponerlo con el motivo.
+     * validador = recibe el texto (sin espacios a los costados) y da error con el motivo si está mal.
      */
     public static void validarAlSalir(JTextComponent campo, Consumer<String> validador) {
+        // 1) ¿Se escribió algo?
         final boolean[] tocado = {false};
         campo.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent e)  { tocado[0] = true; }
             @Override public void removeUpdate(DocumentEvent e)  { tocado[0] = true; }
             @Override public void changedUpdate(DocumentEvent e) { tocado[0] = true; }
         });
+        // 2) Al salir, revisar.
         campo.addFocusListener(new FocusAdapter() {
             @Override public void focusLost(FocusEvent e) {
                 if (!tocado[0]) return;
@@ -69,8 +72,8 @@ public final class Formularios {
     }
 
     /**
-     * Marca el campo en rojo con el motivo como ayuda emergente, o lo deja normal si
-     * motivo es null.
+     * Pone el campo en rojo, con el motivo al pasar el mouse; con motivo null, lo deja normal.
+     * Ejemplo: marcarError(txtEmail, "El formato del Email es incorrecto.").
      */
     public static void marcarError(JComponent campo, String motivo) {
         campo.putClientProperty(PROP_BORDE, motivo == null ? null : "error");
@@ -79,8 +82,8 @@ public final class Formularios {
     }
 
     /**
-     * Lo que hace cada formulario al empezar a guardar: marca los obligatorios vacíos y, si
-     * falta alguno, avisa una sola vez y devuelve false para que no siga.
+     * Lo primero que hace "Guardar": marca los obligatorios vacíos y, si falta alguno, avisa una vez
+     * ("Completá los campos marcados en rojo.") y devuelve false para que no siga.
      */
     public static boolean completos(java.awt.Component padre, JComponent... obligatorios) {
         if (marcarObligatoriosVacios(obligatorios)) return true;
@@ -92,12 +95,11 @@ public final class Formularios {
     public static final String FALTA_COMPLETAR = "Este campo es obligatorio.";
 
     /**
-     * Al apretar Guardar: pinta en rojo TODOS los campos obligatorios que quedaron vacíos (un
-     * combo sin elección cuenta como vacío), así se ven de una vez y no de a uno por cada
-     * mensaje. Un campo de texto vuelve a la normalidad cuando se escribe en él y se sale; un
-     * combo, cuando se elige algo.
-     *
-     * Devuelve: true si todos tienen algo; false si alguno quedó marcado
+     * Al apretar Guardar: pinta en rojo TODOS los obligatorios vacíos juntos (un combo sin elegir
+     * cuenta como vacío), así se ven de una vez y no de a uno.
+     * Ejemplo: faltan Nombre y Teléfono → los dos en rojo.
+     * Se sacan solos: un texto al escribir, un combo al elegir.
+     * Devuelve true si todos tienen algo.
      */
     public static boolean marcarObligatoriosVacios(JComponent... campos) {
         boolean completos = true;
@@ -117,9 +119,9 @@ public final class Formularios {
     }
 
     /**
-     * Saca el rojo de "obligatorio" apenas el campo tiene algo: al escribir en un texto o al
-     * elegir en un combo. Se engancha una sola vez por campo. Un rojo puesto por otro motivo
-     * (formato inválido) no se toca: ese lo maneja validarAlSalir.
+     * Saca el rojo de "obligatorio" apenas el campo tiene algo (al escribir o al elegir). Se engancha
+     * una sola vez por campo. Un rojo por otro motivo (por ejemplo, email mal escrito) no lo toca:
+     * ese lo maneja validarAlSalir.
      */
     private static void limpiarAlCompletar(JComponent campo) {
         if (campo.getClientProperty("kiosco.limpiaAlCompletar") != null) return;

@@ -93,7 +93,9 @@ public final class ColumnaDeCobro {
         return etiqueta;
     }
 
-    /** Importe en negrita, del tamaño y color pedidos. */
+    /**
+     * Importe en negrita, del tamaño y color pedidos. Ejemplo: el total, grande y oscuro; el saldo, en rojo.
+     */
     public static JLabel etiquetaDeValor(String texto, int size, Color color) {
         JLabel etiqueta = new JLabel(texto);
         etiqueta.setFont(new Font("Segoe UI", Font.BOLD, size));
@@ -101,7 +103,10 @@ public final class ColumnaDeCobro {
         return etiqueta;
     }
 
-    /** Fila con el título a la izquierda y el valor a la derecha. */
+    /**
+     * Fila con el título a la izquierda y el valor a la derecha.
+     * Ejemplo: "TOTAL:                $3.000,00".
+     */
     public static JComponent filaEtiquetaValor(JComponent cap, JComponent val) {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setOpaque(false);

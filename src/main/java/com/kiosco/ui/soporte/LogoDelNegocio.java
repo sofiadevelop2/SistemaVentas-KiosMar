@@ -19,10 +19,14 @@ public final class LogoDelNegocio {
     }
 
     /**
-     * Devuelve el logo achicado para que entre en anchoMaximo x altoMaximo (nunca se agranda),
-     * o null si no hay logo configurado, el archivo no existe o no es una imagen válida.
+     * El logo achicado para que entre en ese tamaño, sin deformarlo y sin agrandarlo nunca.
+     * Ejemplo: logo de 800 × 400 y lugar de 200 × 200 → queda de 200 × 100.
+     * 1) Leer el archivo (si no hay ruta, no existe o no es una imagen: null, y la pantalla sigue sin logo).
+     * 2) Calcular la escala: la que hace entrar el ancho y el alto, como mucho 1.
+     * 3) Dibujarlo achicado, con buena calidad.
      */
     public static ImageIcon escalado(String rutaLogo, int anchoMaximo, int altoMaximo) {
+        // 1) Leer el archivo.
         if (rutaLogo == null || rutaLogo.trim().isEmpty()) return null;
         File archivo = new File(rutaLogo.trim());
         if (!archivo.isFile()) return null;
@@ -35,6 +39,7 @@ public final class LogoDelNegocio {
         }
         if (original == null) return null;
 
+        // 2) La escala.
         int ancho = original.getWidth();
         int alto = original.getHeight();
         if (ancho <= 0 || alto <= 0) return null;
@@ -43,6 +48,7 @@ public final class LogoDelNegocio {
         int anchoNuevo = Math.max(1, (int) Math.round(ancho * escala));
         int altoNuevo = Math.max(1, (int) Math.round(alto * escala));
 
+        // 3) Dibujarlo achicado.
         BufferedImage achicada = new BufferedImage(anchoNuevo, altoNuevo, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = achicada.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
