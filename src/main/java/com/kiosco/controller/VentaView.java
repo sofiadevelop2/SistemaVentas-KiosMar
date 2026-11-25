@@ -35,9 +35,12 @@ public interface VentaView {
     void enfocarBusquedaProducto();
     
     // ─── Cliente y totales (derecha) ───
-    /** Muestra el cliente y, si debe, la deuda en rojo. Ejemplo: "Ana Pérez — debe $3.500,00". */
+    /** Muestra el cliente y, si debe, la deuda en rojo. Ejemplo: "Ana Pérez  [DEUDA: $3.500,00]". */
     void mostrarInfoCliente(String nombre, BigDecimal deudaActual);
-    /** Pregunta si paga ahora lo que debía. Ejemplo: "Debe $3.500. ¿Lo paga ahora?" → sí o no. */
+    /**
+     * Pregunta si suma la deuda al total. Ejemplo: "El cliente tiene una deuda pendiente de $3.500,00.
+     * ¿Desea incluirla en el total a pagar ahora?" → sí o no.
+     */
     boolean preguntarPagarDeudaAnterior(BigDecimal deuda);
     
     /** Los importes. Ejemplo: subtotal $1.000 + deuda $500 = total $1.500; pagado $1.000; falta $500. */

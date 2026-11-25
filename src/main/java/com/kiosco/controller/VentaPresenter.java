@@ -16,11 +16,12 @@ import java.sql.SQLException;
  *
  * Se reparte el trabajo así (patrón MVP):
  * - la pantalla (PointOfSaleFrame) muestra y avisa qué tocó el usuario;
- * - esta clase guarda la venta en curso: carrito, cliente, pagos y descuento;
+ * - esta clase lleva la venta que se está armando: carrito, cliente, pagos y descuento;
  * - VentaService revisa las reglas y la guarda.
  * No usa ventanas, así se puede probar sola.
  *
  * Mapa del archivo:
+ * - Empezar: iniciarNuevaVenta.
  * - Productos: buscarProductos, agregarProductoSeleccionado, quitarArticulo.
  * - Cliente: setClienteEnVenta, guardarNuevoClienteYSetear, buscarClientes, quitarCliente.
  * - Pagos: agregarPago, quitarPago.
@@ -93,7 +94,7 @@ public class VentaPresenter {
 
     // ─── Productos ───
     
-    /** Suma una unidad del producto en una línea nueva, sin revisar stock. */
+    /** Suma una unidad del producto recién creado con "Nuevo (+)", en una línea nueva y sin revisar stock. */
     public void agregarProductoDirecto(Producto producto) {
         if(producto != null) {
              ventaActual.agregarDetalle(producto, 1);
@@ -120,7 +121,7 @@ public class VentaPresenter {
     /**
      * Agrega al carrito el producto elegido.
      * Ejemplo: Coca 500 ya está con 1 → pasa a 2; si no estaba → línea nueva con 1.
-     * 1) Sin stock → no entra.
+     * 1) Sin stock → no entra (si es un producto que controla stock).
      * 2) Si ya está, suma una unidad.
      * 3) Si es nuevo y está vencido, pregunta "¿Venderlo igual?".
      * 4) Actualiza la pantalla.
@@ -166,7 +167,7 @@ public class VentaPresenter {
 
     /**
      * Pone el cliente en la venta y se fija si debe algo.
-     * Ejemplo: Ana debe $3.500 → "¿Lo paga ahora?" → si dice que sí, el total sube $3.500.
+     * Ejemplo: Ana debe $3.500 → pregunta si la incluye en el total → si dice que sí, el total sube $3.500.
      * 1) Pone el cliente. 2) Lee cuánto debe. 3) Lo muestra. 4) Si debe, pregunta si paga ahora.
      */
     public void setClienteEnVenta(Cliente cliente) {
