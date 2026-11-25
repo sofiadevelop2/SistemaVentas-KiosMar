@@ -8,12 +8,32 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // LEE las compras a proveedores (lo que se ve en Historial de Compras y Cuentas a Pagar).
 // Cada fila es la "cabecera" de una compra: proveedor, factura, fecha, total y cuánto se debe.
 // Ej: compra 7 · Distribuidora Sur · factura A-0003-00001234 · 20/11 · $19.200 · debe $9.200
 //
 // Quién lo usa: CompraService y CuentaPagarService.
 // Solo lee: guardar y anular compras lo hace CompraService.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
+// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
+// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
+// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
+// - getSingleResult(): hacer la pregunta y traer UN resultado (una suma, un conteo...).
+// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
+// - SELECT ... FROM ...: "traer ... de la tabla ...".
+// - JOIN FETCH: traer también lo relacionado (ej. el cliente de cada venta). LEFT = aunque no tenga.
+// - WHERE: "solo los que cumplen...".
+// - COUNT(...): contar cuántos hay.
+// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
+// - BETWEEN :a AND :b: "entre a y b" (los dos incluidos).
+// - List: una lista de cosas, en orden.
+// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class CompraDAO {
 
     // ─── Leer ───

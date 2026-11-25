@@ -12,11 +12,42 @@ import java.util.List;
 
 import javax.persistence.EntityManager;
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // ESCRIBE y LEE la tabla de clientes (lo que se ve en la pantalla Clientes).
 // Cada fila es un cliente: nombre, apellido, DNI, teléfono, email, dirección y si está activo.
 // Ej: Ana Pérez · 30111222 · 11 5555-1234 · Activo
 //
 // Quién lo usa: ClienteService (que revisa permisos y reglas: DNI repetido, no borrar a quien debe...).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
+// - BaseDeDatos.enTransaccion(..., em -> { ... }): abre la conexión, hace lo de adentro y lo confirma; si algo falla, deshace todo.
+// - em.getTransaction().begin() / commit() / rollback(): empezar / confirmar / deshacer los cambios.
+// - em.persist(x): guardar x en la base (una fila nueva).
+// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
+// - em.remove(x): borrar x de la base.
+// - em.flush(): escribir en la base ahora mismo (así lo nuevo ya tiene su número).
+// - em.getReference(Clase, número): usar algo solo por su número, sin leerlo entero.
+// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
+// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
+// - getSingleResult(): hacer la pregunta y traer UN resultado (una suma, un conteo...).
+// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
+// - setMaxResults(n): traer como mucho n resultados.
+// - executeUpdate(): hacer un cambio (UPDATE o DELETE) y devolver cuántas filas cambió.
+// - SELECT ... FROM ...: "traer ... de la tabla ...".
+// - WHERE: "solo los que cumplen...".
+// - LIKE :patron con "%": "que contenga el texto" (% = lo que sea).
+// - COUNT(...): contar cuántos hay.
+// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
+// - LOWER(...): pasar a minúsculas (para comparar sin importar mayúsculas).
+// - DELETE FROM ...: borrar las filas que cumplen el WHERE.
+// - List: una lista de cosas, en orden.
+// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ClienteDAO {
 
     // ─── Leer ───

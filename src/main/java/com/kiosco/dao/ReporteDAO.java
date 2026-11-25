@@ -20,6 +20,8 @@ import java.util.TreeMap;
 
 import javax.persistence.Query;
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // LEE y SUMA para la pantalla Reportes. No guarda nada.
 // Ventas por día, por vendedor, por categoría, por producto y por forma de pago; la caja por
 // turno; los clientes que más deben y hace cuánto.
@@ -29,6 +31,30 @@ import javax.persistence.Query;
 //   (que usan otra base, H2) no las corren; se revisan a mano.
 //
 // Quién lo usa: ReporteService (que revisa los permisos).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
+// - em.createNativeQuery("..."): una pregunta escrita en el SQL propio de MySQL.
+// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
+// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
+// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
+// - setMaxResults(n): traer como mucho n resultados.
+// - SELECT ... FROM ...: "traer ... de la tabla ...".
+// - WHERE: "solo los que cumplen...".
+// - LIKE :patron con "%": "que contenga el texto" (% = lo que sea).
+// - COUNT(...): contar cuántos hay.
+// - SUM(...): sumar. Si no hay nada que sumar, la base devuelve null (por eso se cambia por $0).
+// - GROUP BY: "agrupar por" (ej. una suma por cada turno).
+// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
+// - BETWEEN :a AND :b: "entre a y b" (los dos incluidos).
+// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ReporteDAO {
 
     // ─── "Lo vendido": la misma cuenta en todos los reportes de ventas ───

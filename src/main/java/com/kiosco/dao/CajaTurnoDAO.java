@@ -9,11 +9,33 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // LEE los turnos de caja (lo que se ve en Historial de Caja).
 // Un turno es desde que se abre la caja hasta que se cierra.
 // Ej: turno 12 · abrió Lucía 23/11 08:00 con $5.000 · cerró Martín 20:00 · ABIERTO o CERRADO
 //
 // Quién lo usa: CajaService. Solo lee: abrir y cerrar lo hace CajaService.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
+// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
+// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
+// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
+// - getSingleResult(): hacer la pregunta y traer UN resultado (una suma, un conteo...).
+// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
+// - setMaxResults(n): traer como mucho n resultados.
+// - SELECT ... FROM ...: "traer ... de la tabla ...".
+// - JOIN FETCH: traer también lo relacionado (ej. el cliente de cada venta). LEFT = aunque no tenga.
+// - WHERE: "solo los que cumplen...".
+// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
+// - BETWEEN :a AND :b: "entre a y b" (los dos incluidos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class CajaTurnoDAO {
 
     // ─── Leer ───

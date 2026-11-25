@@ -7,11 +7,40 @@ import java.sql.SQLException;
 import java.util.List;
 
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // ESCRIBE y LEE la tabla de categorías (lo que se ve en la pantalla Categorías).
 // Cada fila es una categoría: nombre, descripción y si está activa.
 // Ej: Bebidas · "Gaseosas y aguas" · Activa
 //
 // Quién lo usa: CategoriaService (que revisa permisos y reglas, como no repetir nombres).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
+// - BaseDeDatos.enTransaccion(..., em -> { ... }): abre la conexión, hace lo de adentro y lo confirma; si algo falla, deshace todo.
+// - em.persist(x): guardar x en la base (una fila nueva).
+// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
+// - em.remove(x): borrar x de la base.
+// - em.flush(): escribir en la base ahora mismo (así lo nuevo ya tiene su número).
+// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
+// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
+// - getSingleResult(): hacer la pregunta y traer UN resultado (una suma, un conteo...).
+// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
+// - SELECT ... FROM ...: "traer ... de la tabla ...".
+// - WHERE: "solo los que cumplen...".
+// - LIKE :patron con "%": "que contenga el texto" (% = lo que sea).
+// - COUNT(...): contar cuántos hay.
+// - SUM(...): sumar. Si no hay nada que sumar, la base devuelve null (por eso se cambia por $0).
+// - GROUP BY: "agrupar por" (ej. una suma por cada turno).
+// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
+// - LOWER(...): pasar a minúsculas (para comparar sin importar mayúsculas).
+// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class CategoriaDAO {
 
     // ─── Leer ───

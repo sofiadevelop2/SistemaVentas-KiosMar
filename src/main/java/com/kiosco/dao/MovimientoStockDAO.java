@@ -11,12 +11,32 @@ import java.util.List;
 
 import javax.persistence.EntityManager;
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // ESCRIBE y LEE el historial de stock (lo que se ve en Movimientos de Stock).
 // Cada fila dice: qué producto, si entró o salió, cuánto, el stock antes y después, quién y cuándo.
 // Ej: Helado palito frutilla · ENTRADA 24 · 6 → 30 · Compra #7 · admin · 23/11 10:15
 // Sirve para explicar por qué un producto tiene el stock que tiene.
 //
 // Quién lo usa: ProductoService, y las ventas y compras (junto con el cambio de stock).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
+// - BaseDeDatos.enTransaccion(..., em -> { ... }): abre la conexión, hace lo de adentro y lo confirma; si algo falla, deshace todo.
+// - em.persist(x): guardar x en la base (una fila nueva).
+// - em.getReference(Clase, número): usar algo solo por su número, sin leerlo entero.
+// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
+// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
+// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
+// - SELECT ... FROM ...: "traer ... de la tabla ...".
+// - JOIN FETCH: traer también lo relacionado (ej. el cliente de cada venta). LEFT = aunque no tenga.
+// - WHERE: "solo los que cumplen...".
+// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
+// - BETWEEN :a AND :b: "entre a y b" (los dos incluidos).
+// - List: una lista de cosas, en orden.
+// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class MovimientoStockDAO {
 
     // ─── Buscar ───

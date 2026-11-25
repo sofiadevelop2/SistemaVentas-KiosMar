@@ -7,11 +7,29 @@ import java.sql.SQLException;
 import java.util.List;
 
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // ESCRIBE y LEE la tabla de configuración (lo que se ve en la pantalla Configuración).
 // Cada fila es una opción con su valor: "nombre de la opción" = "valor".
 // Ej: "nombre_negocio" = "KiosMar" · "dias_plazo_fiado" = "30"
 //
 // Quién lo usa: ConfiguracionService (que revisa los permisos).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
+// - BaseDeDatos.enTransaccion(..., em -> { ... }): abre la conexión, hace lo de adentro y lo confirma; si algo falla, deshace todo.
+// - em.persist(x): guardar x en la base (una fila nueva).
+// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
+// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
+// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
+// - SELECT ... FROM ...: "traer ... de la tabla ...".
+// - WHERE: "solo los que cumplen...".
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ConfiguracionDAO {
 
     // ─── Leer una opción ───

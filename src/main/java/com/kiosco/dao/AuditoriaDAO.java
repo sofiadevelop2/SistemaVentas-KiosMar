@@ -11,12 +11,35 @@ import java.util.List;
 import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // ESCRIBE y LEE la tabla de Logs (lo que se ve en la pantalla "Logs").
 // Cada fila de Logs dice: QUIÉN hizo QUÉ, SOBRE QUÉ y CUÁNDO.
 // Ej: rocio · anuló una venta · venta 124 · "Motivo: se equivocó de producto" · 23/11 18:40
 //
 // Quién lo usa: AuditoriaService (que decide QUÉ se anota).
 // Este archivo solo sabe guardar y buscar filas; no decide nada.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
+// - BaseDeDatos.enTransaccion(..., em -> { ... }): abre la conexión, hace lo de adentro y lo confirma; si algo falla, deshace todo.
+// - em.persist(x): guardar x en la base (una fila nueva).
+// - em.getReference(Clase, número): usar algo solo por su número, sin leerlo entero.
+// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
+// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
+// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
+// - setMaxResults(n): traer como mucho n resultados.
+// - SELECT ... FROM ...: "traer ... de la tabla ...".
+// - JOIN FETCH: traer también lo relacionado (ej. el cliente de cada venta). LEFT = aunque no tenga.
+// - WHERE: "solo los que cumplen...".
+// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
+// - StringBuilder: armar un texto de a pedacitos (append = agregar al final).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class AuditoriaDAO {
 
     // ─── Anotar una acción ───

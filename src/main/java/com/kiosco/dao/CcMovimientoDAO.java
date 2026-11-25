@@ -8,12 +8,35 @@ import java.util.List;
 
 import javax.persistence.EntityManager;
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // ESCRIBE y LEE los movimientos del fiado: cada vez que la deuda de un cliente sube o baja.
 // Cada fila dice: de quién, cuánto, si fue DEUDA (sube) o PAGO (baja), y cuánto debía antes y después.
 // Ej: Ana fía $2.000 → "DEUDA $2.000 · debía $1.000 → ahora $3.000"
 // Lo que debe HOY está en la cuenta (CuentaCorrienteDAO); acá está la historia.
 //
 // Quién lo usa: CuentaCorrienteService y VentaService.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
+// - em.persist(x): guardar x en la base (una fila nueva).
+// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
+// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
+// - getSingleResult(): hacer la pregunta y traer UN resultado (una suma, un conteo...).
+// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
+// - SELECT ... FROM ...: "traer ... de la tabla ...".
+// - JOIN FETCH: traer también lo relacionado (ej. el cliente de cada venta). LEFT = aunque no tenga.
+// - WHERE: "solo los que cumplen...".
+// - LIKE :patron con "%": "que contenga el texto" (% = lo que sea).
+// - SUM(...): sumar. Si no hay nada que sumar, la base devuelve null (por eso se cambia por $0).
+// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class CcMovimientoDAO {
 
     // ─── Guardar ───

@@ -9,6 +9,8 @@ import java.util.List;
 
 import javax.persistence.EntityManager;
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // ESCRIBE y LEE la tabla de productos (lo que se ve en la pantalla Productos).
 // Cada fila es un producto: código de barras, nombre, categoría, proveedor, precios, stock,
 // mínimo, vencimiento y si está activo.
@@ -17,6 +19,41 @@ import javax.persistence.EntityManager;
 // Quién lo usa: ProductoService, y VentaService y CompraService para subir o bajar el stock.
 // Cuando el stock cambia por una venta o compra, se hace JUNTO con ella: si algo falla, el
 // stock vuelve a como estaba.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
+// - BaseDeDatos.enTransaccion(..., em -> { ... }): abre la conexión, hace lo de adentro y lo confirma; si algo falla, deshace todo.
+// - em.persist(x): guardar x en la base (una fila nueva).
+// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
+// - em.remove(x): borrar x de la base.
+// - em.flush(): escribir en la base ahora mismo (así lo nuevo ya tiene su número).
+// - em.getReference(Clase, número): usar algo solo por su número, sin leerlo entero.
+// - PESSIMISTIC_WRITE: "trabar" la fila mientras se usa, para que nadie la cambie a la vez.
+// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
+// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
+// - getSingleResult(): hacer la pregunta y traer UN resultado (una suma, un conteo...).
+// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
+// - setMaxResults(n): traer como mucho n resultados.
+// - executeUpdate(): hacer un cambio (UPDATE o DELETE) y devolver cuántas filas cambió.
+// - SELECT ... FROM ...: "traer ... de la tabla ...".
+// - JOIN FETCH: traer también lo relacionado (ej. el cliente de cada venta). LEFT = aunque no tenga.
+// - WHERE: "solo los que cumplen...".
+// - LIKE :patron con "%": "que contenga el texto" (% = lo que sea).
+// - COUNT(...): contar cuántos hay.
+// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
+// - LOWER(...): pasar a minúsculas (para comparar sin importar mayúsculas).
+// - BETWEEN :a AND :b: "entre a y b" (los dos incluidos).
+// - UPDATE ... SET ...: cambiar un dato de las filas que cumplen el WHERE.
+// - DELETE FROM ...: borrar las filas que cumplen el WHERE.
+// - StringBuilder: armar un texto de a pedacitos (append = agregar al final).
+// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ProductoDAO {
 
     // ─── Leer ───

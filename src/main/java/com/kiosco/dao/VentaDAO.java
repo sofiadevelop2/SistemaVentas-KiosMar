@@ -12,12 +12,33 @@ import java.util.List;
 import javax.persistence.EntityManager;
 import javax.persistence.LockModeType;
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // ESCRIBE y LEE la tabla de ventas: la "cabecera" de cada venta.
 // Cada fila dice: número, fecha, cliente, cajero, turno de caja, estado y total.
 // Ej: V-00000124 · 23/11 18:30 · Ana Pérez · rocio · $3.000 · ACTIVA
 // Los productos y los pagos de cada venta están en otras tablas (VentaDetalleDAO, VentaPagoDAO).
 //
 // Quién lo usa: VentaService (que revisa las reglas antes de guardar).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
+// - em.persist(x): guardar x en la base (una fila nueva).
+// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
+// - em.flush(): escribir en la base ahora mismo (así lo nuevo ya tiene su número).
+// - PESSIMISTIC_WRITE: "trabar" la fila mientras se usa, para que nadie la cambie a la vez.
+// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
+// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
+// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
+// - SELECT ... FROM ...: "traer ... de la tabla ...".
+// - JOIN FETCH: traer también lo relacionado (ej. el cliente de cada venta). LEFT = aunque no tenga.
+// - WHERE: "solo los que cumplen...".
+// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
+// - List: una lista de cosas, en orden.
+// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class VentaDAO {
 
     // ─── Guardar una venta ───
