@@ -1,16 +1,14 @@
 package com.kiosco.constants;
 
 /**
- * La lista de cosas que se anotan en Logs. Cada una tiene su frase.
+ * acciones que se anotan en logs, cada una tiene su frase.
  * Ejemplo: ABRIR_CAJA → "abrió la caja". En Logs se lee: "Ana Pérez abrió la caja".
- *
- * Es como un diccionario:
- * - en la base se guarda la palabra corta ("ABRIR_CAJA");
- * - en pantalla se muestra la frase ("abrió la caja").
- *
- * Para agregar una acción nueva, se agrega una línea a la lista. No se puede usar una acción que
- * no esté acá: el programa ni siquiera compila.
+
+ * - Para agregar una acción nueva, se agrega una línea a la lista. 
+ * NO se puede usar una acción que no esté acá: el programa ni siquiera compila.
  */
+
+ // en la base se guarda ("ABRIR_CAJA") y en pantalla se muestra ("abrió la caja").
 public enum AccionAuditoria {
     // Caja
     ABRIR_CAJA("abrió la caja"),
@@ -85,15 +83,15 @@ public enum AccionAuditoria {
     EXPORTAR_REPORTE_CSV("exportó un reporte a CSV"),
     IMPRIMIR_REPORTE("imprimió un reporte");
 
-    /** La frase de la acción. Ejemplo: "abrió la caja". */
+    // La frase de la acción. Ej: "abrió la caja".
     private final String frase;
 
-    /** Le pone a cada acción su frase. Ejemplo: ABRIR_CAJA("abrió la caja"). */
+    //a cada acción le pone su frase. Ej: ABRIR_CAJA("abrió la caja").
     AccionAuditoria(String frase) {
         this.frase = frase;
     }
 
-    /** Devuelve la frase. Ejemplo: ABRIR_CAJA.frase() → "abrió la caja". */
+    // Devuelve la frase. Ej: ABRIR_CAJA.frase() → "abrió la caja".
     public String frase() {
         return frase;
     }
@@ -127,7 +125,7 @@ public enum AccionAuditoria {
 
     /**
      * El final que se agrega si la acción no está en la lista.
-     * Ejemplo: "productos" → " en productos". Sin tabla → nada.
+     * Ej: "productos" → " en productos". Sin tabla → nada.
      */
     private static String enTabla(String tabla) {
         return (tabla == null || tabla.isBlank()) ? "" : " en " + tabla;

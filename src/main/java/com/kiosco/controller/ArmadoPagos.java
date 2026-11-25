@@ -10,17 +10,12 @@ import java.util.List;
 
 /**
  * Convierte lo que se tipeó en cada forma de pago en los pagos que se guardan.
- * Ejemplo: total $1.000, el cliente da $2.000 en efectivo → se guarda un pago de $1.000 en
- * efectivo (los otros $1.000 son vuelto y no entran a la caja).
- * Otro: total $1.000, $400 por transferencia y $1.000 en efectivo → transferencia $400 y
- * efectivo $600.
+ * ej: total $1.000, $400 por transferencia y $1.000 en efectivo → transferencia $400 y efectivo $600.
  *
- * Reglas (nunca se inventa plata):
- * - Transferencia y fiado no dan vuelto: se toman por lo tipeado. Si entre ellos pasan el
- *   total, se rechaza.
+ * Reglas:
+ * - Transferencia y fiado no dan vuelto: se toman por lo tipeado. Si entre ellos pasan el total, se rechaza.
  * - El efectivo se guarda solo por lo que falta cubrir; lo de más es vuelto.
  * - Si no se llega al total, se rechaza diciendo cuánto falta.
- * No usa pantalla ni base, así se puede probar caso por caso.
  */
 public final class ArmadoPagos {
 

@@ -13,11 +13,10 @@ import javax.persistence.TypedQuery;
 
 /**
  * Lee y escribe Logs (la tabla auditoria): quién hizo qué, sobre qué y cuándo.
- * Ejemplo: insert(3, "ventas", 124, "ANULAR_VENTA", null, "Motivo: ...", "localhost").
+ * Ej: insert(3, "ventas", 124, "ANULAR_VENTA", null, "Motivo: ...", "localhost").
  * Las reglas (qué se anota y si un error corta la operación) están en AuditoriaService.
  */
 public class AuditoriaDAO {
-
     /**
      * Guarda una fila en Logs, en su propia transacción.
      * Qué guarda: quién (usuarioId), sobre qué tabla y fila (registroId; null → 0), qué acción, cómo

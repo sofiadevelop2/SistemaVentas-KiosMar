@@ -3,26 +3,23 @@ package com.kiosco.session;
 import com.kiosco.model.Usuario;
 
 /**
- * Recuerda quién está usando el sistema ahora, para que cualquier pantalla lo sepa sin
- * pasarlo de mano en mano.
- * Ejemplo: Ana entra con su contraseña → LoginFrame llama a iniciar(ana). Al salir, cerrar().
+ * Recuerda quién está usando el sist ahora, para que cualquier pantalla lo sepa sin pasarlo de mano en mano.
+ * Ej: Ana entra con su contraseña → LoginFrame llama a iniciar(ana). Al salir, cerrar().
  *
- * Solo recuerda al usuario: no decide permisos. Los permisos los controlan los services.
- * Es "static" (una sola para todo el programa) porque en el kiosco usa el sistema una persona
- * a la vez.
+ * SOLO recuerda al usuario: NO decide permisos. Los permisos los controlan los services.
  */
 public final class SesionActual {
 
-    /** Quién entró. null = nadie entró todavía (o ya salió). */
+    /** Quién entró */
     private static Usuario usuario;
 
-    /** Nadie crea objetos de esta clase: se usa directo, SesionActual.getUsuario(). */
+    /** Nadie crea objetos de esta clase. */
     private SesionActual() {
     }
 
     /**
      * Recuerda a quien acaba de entrar. Si ya había alguien, lo reemplaza.
-     * Ejemplo: iniciar(ana) → desde ahora getUsuario() devuelve a Ana.
+     * Ej: iniciar(ana) → desde ahora getUsuario() devuelve a Ana.
      * Si llega vacío (null), da error: no se puede entrar sin usuario.
      */
     public static void iniciar(Usuario usuarioAutenticado) {
@@ -31,7 +28,7 @@ public final class SesionActual {
     }
 
     /**
-     * Olvida a quien estaba (al cerrar sesión o salir). No toca la base ni la caja.
+     * Olvida a quien estaba (al cerrar sesión o salir).
      */
     public static void cerrar() {
         usuario = null;
