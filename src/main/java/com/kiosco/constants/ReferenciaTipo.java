@@ -1,19 +1,18 @@
 package com.kiosco.constants;
 
 /**
- * ¿De dónde vino un movimiento de caja o de stock? Se guarda junto con el número de esa
- * venta o compra.
- * Ejemplo: salen $1.500 del cajón → ¿por qué? DEVOLUCION de la venta V-00000124.
+ * ¿De dónde vino un movimiento de caja o de stock? Se guarda junto con el número de venta o compra.
+ * Ej: salen $1.500 del cajón → ¿por qué? DEVOLUCION de la venta V-00000124.
  *
- * Ojo: CUENTA_CORRIENTE acá quiere decir "vino de un cobro de fiado". En FormaPago, la misma
- * palabra quiere decir "se pagó fiado". Misma palabra, dos sentidos.
+ * !: CUENTA_CORRIENTE acá quiere decir "vino de un cobro de fiado". 
+ * En FormaPago, la misma palabra quiere decir "se pagó fiado". Misma palabra, dos sentidos.
  */
 public final class ReferenciaTipo {
 
     /** Esta clase solo guarda palabras: no se crean objetos. */
     private ReferenciaTipo() {}
 
-    /** Vino de una venta. Ejemplo: el efectivo de la venta V-00000012. */
+    /** Vino de una venta. Ej: el efectivo de la venta V-00000012. */
     public static final String VENTA             = "VENTA";
 
     /** Vino de anular una venta entera (vuelve la plata y el stock). */

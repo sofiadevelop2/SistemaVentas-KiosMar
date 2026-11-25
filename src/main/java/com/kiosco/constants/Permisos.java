@@ -1,17 +1,14 @@
 package com.kiosco.constants;
 
 /**
- * Los permisos: qué puede hacer cada uno.
- * Ejemplo: anular una venta pide VENTAS_ANULAR. Lo tienen Administrador y Encargado; la vendedora no.
+ * qué puede hacer cada uno.
+ * Eje: anular una venta pide VENTAS_ANULAR. Lo tienen Administrador y Encargado; la vendedora NO.
  *
  * Funciona así:
  * - Cada usuario tiene un rol (Administrador, Encargado o Vendedor).
  * - Cada rol tiene su lista de permisos.
  * - Antes de hacer algo, el programa pregunta: "¿este usuario tiene el permiso?". Si no, avisa
  *   "No tiene permiso..." y no lo hace.
- *
- * Se escriben con estas palabras fijas para no equivocarse: si alguien escribe VENTAS_ANULR (mal),
- * el programa no compila.
  */
 public final class Permisos {
 

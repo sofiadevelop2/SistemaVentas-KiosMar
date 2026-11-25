@@ -2,9 +2,8 @@ package com.kiosco.constants;
 
 /**
  * ¿La mercadería de una compra ya llegó?
- * Ejemplo: se registra una compra de 24 Coca → queda RECIBIDA y el stock sube 24.
- *
- * Ojo: no dice si está pagada. Eso se ve en Cuentas a Pagar (lo que falta pagar).
+ * Ej: se registra una compra de 24 Coca → queda RECIBIDA y el stock sube 24.
+ * pero...no dice si está pagada. Eso se ve en Cuentas a Pagar (lo que falta pagar).
  */
 public final class EstadoCompra {
 
