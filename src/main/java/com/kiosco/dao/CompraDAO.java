@@ -11,6 +11,7 @@ import java.util.List;
 // Lee las compras a proveedores (la cabecera: proveedor, factura, fecha, total y saldo).
 // Ej: findByProveedor(3) → las compras a Distribuidora Sur, la más nueva primero.
 // Guardar y anular las compras lo hace CompraService.
+// Camino: CompraService o CuentaPagarService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class CompraDAO {
 
     // ─── Leer ───
@@ -86,7 +87,7 @@ public class CompraDAO {
                 .getResultList());
     }
 
-    // ─── Buscar por id ───
+    // ─── Buscar ───
 
     // La compra con ese id, o null.
     public Compra findById(Integer id) throws SQLException {

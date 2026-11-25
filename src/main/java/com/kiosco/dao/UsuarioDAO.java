@@ -16,7 +16,10 @@ import javax.persistence.TypedQuery;
 // Ej: findByUsername("rocio") → rocio, rol VENDEDOR.
 // Ojo: editar (save) NUNCA cambia la contraseña; eso solo lo hace updatePassword.
 // Las reglas y los permisos están en UsuarioService.
+// Camino: UsuarioService (y las herramientas de consola) → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class UsuarioDAO {
+
+    // ─── Leer ───
 
     // Todos los usuarios (activos o no), por nombre, con su rol.
     public List<Usuario> findAll() throws SQLException {
@@ -46,6 +49,8 @@ public class UsuarioDAO {
         });
     }
 
+    // ─── Preguntas para las reglas ───
+
     // ¿Ya hay otro con ese nombre de usuario (sin importar mayúsculas)? idExcluir = el que se edita.
     public boolean existeUsername(String username, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.existeUsername", em -> {
@@ -67,6 +72,8 @@ public class UsuarioDAO {
             return consulta.getSingleResult() > 0;
         });
     }
+
+    // ─── Guardar ───
 
     // Guarda el usuario.
     // 1) Nuevo (sin id): lo crea, con la huella de su contraseña.
@@ -95,6 +102,8 @@ public class UsuarioDAO {
         });
     }
 
+    // ─── Contraseña ───
+
     // Cambia la contraseña que eligió la persona (ya no tiene que cambiarla al entrar).
     public void updatePassword(Integer id, String passwordHash) throws SQLException {
         updatePassword(id, passwordHash, false);
@@ -114,6 +123,8 @@ public class UsuarioDAO {
         });
     }
 
+    // ─── Borrar ───
+
     // Lo borra. Que no tenga historia ya lo revisó el service (con historia, se da de baja).
     public void delete(Integer id) throws SQLException {
         BaseDeDatos.enTransaccion("Error en UsuarioDAO.delete", em -> {
@@ -122,6 +133,8 @@ public class UsuarioDAO {
         });
     }
 
+    // ─── Bloqueo por contraseñas equivocadas ───
+
     // Suma un intento de contraseña equivocada. Al llegar al máximo, bloquea la cuenta un rato.
     // Ej: registrarIntentoFallido(3, 5, 15) en el 5.º intento → bloqueada 15 minutos.
     // Devuelve hasta cuándo quedó bloqueada, o null si todavía no llegó al máximo.
@@ -129,9 +142,11 @@ public class UsuarioDAO {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
             em.getTransaction().begin();
+            // 1) Leer al usuario.
             Usuario managed = em.find(Usuario.class, usuarioId);
             java.time.LocalDateTime resultado = null;
             if (managed != null) {
+                // 2) Sumar el intento; si llegó al máximo, bloquear y volver a 0.
                 int intentos = managed.getIntentosFallidos() + 1;
                 if (intentos >= maxIntentos) {
                     resultado = java.time.LocalDateTime.now().plusMinutes(minutosBloqueo);
@@ -162,6 +177,8 @@ public class UsuarioDAO {
         });
     }
 
+    // ─── Activar / dar de baja ───
+
     // Lo activa o lo da de baja, sin borrarlo. Si no existe, nada.
     public void cambiarEstado(Integer id, boolean activo) throws SQLException {
         BaseDeDatos.enTransaccion("Error en UsuarioDAO.cambiarEstado", em -> {
@@ -169,6 +186,8 @@ public class UsuarioDAO {
             if (managed != null) managed.setActivo(activo);
         });
     }
+
+    // ─── Roles y login ───
 
     // Todos los roles. Ej: [ADMINISTRADOR, ENCARGADO, VENDEDOR].
     public List<Rol> findAllRoles() throws SQLException {
@@ -186,6 +205,8 @@ public class UsuarioDAO {
             ).setParameter("username", username)
              .getResultList().stream().findFirst().orElse(null));
     }
+
+    // ─── ¿Se puede borrar? ───
 
     // Dónde queda anotado quién hizo cada cosa: ventas, compras, caja, stock, fiado y Logs.
     private static final String[][] REFERENCIAS_A_USUARIO = {

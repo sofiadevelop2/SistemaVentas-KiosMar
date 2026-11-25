@@ -15,13 +15,18 @@ import javax.persistence.EntityManager;
 
 // Guarda y lee los pagos de una venta. Una venta puede tener varios.
 // Ej: venta de $3.000 → [EFECTIVO $1.000, FIADO $2.000].
+// Camino: VentaService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class VentaPagoDAO {
+
+    // ─── Guardar (dentro de la venta) ───
 
     // Guarda un pago, dentro de la venta que se está guardando. La fecha la pone la base.
     public void insert(Pago pago, Venta venta, Usuario usuario, EntityManager em) {
         VentaPago ventaPago = VentaPago.desdePago(pago, venta, usuario);
         em.persist(ventaPago);
     }
+
+    // ─── Leer ───
 
     // Los pagos de muchas ventas juntas, de a 500 por consulta: {venta → sus pagos}.
     // Así el historial no hace una consulta por cada fila.

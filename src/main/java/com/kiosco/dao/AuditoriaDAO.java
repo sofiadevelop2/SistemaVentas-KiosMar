@@ -14,7 +14,10 @@ import javax.persistence.TypedQuery;
 // Lee y guarda Logs: quién hizo qué, sobre qué y cuándo.
 // Ej: rocio · ANULAR_VENTA · ventas 124 · "Motivo: se equivocó de producto".
 // Qué se anota y qué pasa si falla lo decide AuditoriaService.
+// Camino: AuditoriaService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class AuditoriaDAO {
+
+    // ─── Guardar ───
 
     // Guarda una fila en Logs, en su propia transacción.
     // Guarda: quién, sobre qué tabla y fila, qué acción, cómo estaba antes, el detalle y desde dónde.
@@ -40,6 +43,8 @@ public class AuditoriaDAO {
 
         em.persist(registro);
     }
+
+    // ─── Leer ───
 
     // Las filas de Logs entre dos momentos, como mucho "max".
     // Ej: findByFecha(1/11 0:00, 24/11 0:00, "ANULAR_VENTA", null, 500) → las anulaciones de noviembre.

@@ -13,7 +13,10 @@ import javax.persistence.EntityManager;
 // Ej: buscarActivosParaPOS("coca", 8) → [Coca 1.5L, Coca 500].
 // Los cambios de stock de una venta o compra (restar, sumar) van junto con la venta o la compra:
 // si algo falla, el stock vuelve a como estaba. Las reglas están en ProductoService.
+// Camino: ProductoService, VentaService o CompraService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class ProductoDAO {
+
+    // ─── Leer ───
 
     // Todos los productos (activos o no), por nombre.
     public List<Producto> findAll() throws SQLException {
@@ -26,6 +29,8 @@ public class ProductoDAO {
                 Producto.class
             ).getResultList());
     }
+
+    // ─── Guardar y borrar ───
 
     // Guarda el producto, junto con su movimiento de stock (todo junto o nada).
     // 1) Nuevo (sin id): lo crea.
@@ -71,8 +76,10 @@ public class ProductoDAO {
     public int delete(Integer id) throws SQLException {
         int[] movimientosBorrados = {0};
         BaseDeDatos.enTransaccion("Error al eliminar producto", em -> {
+            // 1) Buscarlo.
             Producto producto = em.find(Producto.class, id);
             if (producto != null) {
+                // 2) Primero sus movimientos (apuntan al producto), después el producto.
                 movimientosBorrados[0] = em.createQuery("DELETE FROM MovimientoStock m WHERE m.producto.id = :id")
                     .setParameter("id", id)
                     .executeUpdate();
@@ -81,6 +88,8 @@ public class ProductoDAO {
         });
         return movimientosBorrados[0];
     }
+
+    // ─── Buscar ───
 
     // El producto con ese id, o null.
     public Producto findById(Integer id) throws SQLException {
@@ -151,6 +160,8 @@ public class ProductoDAO {
         });
     }
 
+    // ─── Preguntas para las reglas ───
+
     // ¿Ya hay otro con ese nombre (sin importar mayúsculas)? idExcluir = el que se edita.
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeNombre", em -> {
@@ -191,6 +202,8 @@ public class ProductoDAO {
         });
     }
 
+    // ─── Activar / dar de baja ───
+
     // Lo activa o lo da de baja, sin borrarlo (dado de baja no aparece en Ventas). Si no existe, nada.
     public void cambiarEstado(Integer productoId, boolean activar) throws SQLException {
         BaseDeDatos.enTransaccion("Error en cambiarEstado", em -> {
@@ -198,6 +211,8 @@ public class ProductoDAO {
             if (producto != null) producto.setActivo(activar);
         });
     }
+
+    // ─── Stock (dentro de una venta, compra o anulación) ───
 
     // Resta stock SIN revisar si alcanza (el administrador puede vender sin stock: queda negativo).
     // Ej: hay 1 y se venden 2 → queda -1.
@@ -239,6 +254,8 @@ public class ProductoDAO {
             .getSingleResult();
         return stock != null ? stock : 0;
     }
+
+    // ─── Aumento masivo de precios ───
 
     // Los activos de una categoría y/o un proveedor (null = no filtrar por eso).
     // Son los productos del aumento masivo: la vista previa y el aumento usan esta misma lista, así

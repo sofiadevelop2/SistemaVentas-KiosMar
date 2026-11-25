@@ -12,9 +12,10 @@ import javax.persistence.EntityManager;
 // Lee y guarda las cuentas del fiado: cuánto debe cada cliente y hasta cuánto puede fiar.
 // Ej: cuenta de Ana Pérez → debe $3.000, tope $10.000.
 // Lo que debe solo lo cambia CuentaCorrienteService. Los permisos los revisan los services.
+// Camino: CuentaCorrienteService o VentaService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class CuentaCorrienteDAO {
 
-    // ─── Con la conexión de quien llama ───
+    // ─── Dentro de la operación (venta o cobro) ───
 
     // La cuenta de un cliente (por el id del CLIENTE), con la conexión de quien llama.
     // null si el cliente no tiene cuenta.
@@ -28,7 +29,7 @@ public class CuentaCorrienteDAO {
         return result.isEmpty() ? null : result.get(0);
     }
 
-    // ─── Lecturas (con su propia conexión) ───
+    // ─── Leer ───
 
     // Lo mismo, con su propia conexión.
     public CuentaCorriente findByClienteId(Integer clienteId) throws SQLException {
@@ -53,7 +54,7 @@ public class CuentaCorrienteDAO {
                 CuentaCorriente.class).getResultList());
     }
 
-    // ─── Guardar (con su propia transacción) ───
+    // ─── Guardar ───
 
     // Cambia solo el tope de fiado. Ej: actualizarLimite(3, 10000). Si la cuenta no existe, nada.
     public void actualizarLimite(Integer ccId, BigDecimal nuevoLimite) throws SQLException {

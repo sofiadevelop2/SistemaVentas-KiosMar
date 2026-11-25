@@ -10,7 +10,10 @@ import java.util.List;
 // Lee y guarda las categorías. (DAO = la clase que habla con la base.)
 // Ej: findAll() → [Bebidas, Golosinas, Helados].
 // No revisa permisos ni reglas: eso lo hace CategoriaService.
+// Camino: CategoriaService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class CategoriaDAO {
+
+    // ─── Leer ───
 
     // Todas, por nombre.
     public List<Categoria> findAll() throws SQLException {
@@ -38,6 +41,8 @@ public class CategoriaDAO {
         return BaseDeDatos.leer("Error en findById categoria", em ->
             em.find(Categoria.class, id));
     }
+
+    // ─── Preguntas para las reglas ───
 
     // ¿Ya hay otra con ese nombre (sin importar mayúsculas)? Ej: "bebidas" y ya existe "Bebidas" → sí.
     // idExcluir = la que se está editando, para no contarse a sí misma (null al crear).
@@ -91,6 +96,8 @@ public class CategoriaDAO {
                      .getSingleResult() > 0;
         });
     }
+
+    // ─── Guardar, borrar y dar de baja ───
 
     // Guarda la categoría.
     // 1) Nueva (sin id): la crea.

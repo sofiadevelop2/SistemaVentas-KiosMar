@@ -10,7 +10,10 @@ import java.util.List;
 // Lee y guarda las opciones del sistema, como "nombre = valor".
 // Ej: "dias_plazo_fiado" = "30".
 // No revisa permisos: eso lo hace ConfiguracionService.
+// Camino: ConfiguracionService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class ConfiguracionDAO {
+
+    // ─── Leer ───
 
     // El valor de una opción, o null si no existe. Ej: "nombre_negocio" → "KiosMar".
     public String findValorByClave(String clave) throws SQLException {
@@ -20,6 +23,8 @@ public class ConfiguracionDAO {
                 .getResultList());
         return valores.isEmpty() ? null : valores.get(0);
     }
+
+    // ─── Guardar ───
 
     // Guarda una opción: si existe, le cambia el valor; si no, la crea.
     // Ej: upsert("dias_plazo_fiado", "15", null). La descripción solo cambia si viene.

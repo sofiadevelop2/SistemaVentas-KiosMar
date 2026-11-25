@@ -18,7 +18,10 @@ import javax.persistence.EntityManager;
 // ingresos, egresos y cierre).
 // Ej: sumarEgresosPorTurno(5) → $3.000 (todo lo que salió del cajón en ese turno).
 // Las sumas sirven para el arqueo: lo que tendría que haber contra lo que se contó.
+// Camino: CajaService o VentaService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class CajaMovimientoDAO {
+
+    // ─── Dentro de la operación (venta, devolución, retiro…) ───
 
     // Guarda el movimiento junto con la operación que lo causa (todo junto o nada).
     public void save(CajaMovimiento mov, EntityManager em) {
@@ -39,6 +42,8 @@ public class CajaMovimientoDAO {
         return total != null ? total : BigDecimal.ZERO;
     }
 
+    // ─── Leer ───
+
     // Los movimientos de un turno, del más nuevo al más viejo.
     public List<CajaMovimiento> findByTurno(Integer cajaTurnoId) throws SQLException {
         return BaseDeDatos.leer("Error en findByTurno", em ->
@@ -50,6 +55,8 @@ public class CajaMovimientoDAO {
                 CajaMovimiento.class
             ).setParameter("turnoId", cajaTurnoId).getResultList());
     }
+
+    // ─── Sumas para el arqueo ───
 
     // Lo que entró en el turno: ventas en efectivo + ingresos a mano.
     public BigDecimal sumarIngresosPorTurno(Integer turnoId) throws SQLException {
@@ -86,10 +93,12 @@ public class CajaMovimientoDAO {
     // Las sumas de muchos turnos juntos: {turno → {tipo → suma}}. Lo usa el Historial de Caja.
     // Una consulta cada 500 turnos, en vez de varias por turno.
     public Map<Integer, Map<String, BigDecimal>> sumarPorTurnoYTipo(Collection<Integer> turnoIds) throws SQLException {
+        // 1) Sin turnos → vacío.
         Map<Integer, Map<String, BigDecimal>> sumas = new HashMap<>();
         if (turnoIds == null || turnoIds.isEmpty()) return sumas;
         List<Integer> ids = new ArrayList<>(turnoIds);
         return BaseDeDatos.leer("Error sumando movimientos de caja por turno", em -> {
+            // 2) De a 500 turnos: una consulta que suma por turno y tipo.
             for (int desde = 0; desde < ids.size(); desde += 500) {
                 List<Integer> lote = ids.subList(desde, Math.min(desde + 500, ids.size()));
                 List<Object[]> filas = em.createQuery(

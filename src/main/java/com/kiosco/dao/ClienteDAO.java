@@ -16,7 +16,10 @@ import javax.persistence.EntityManager;
 // Ej: buscarActivosParaPOS("ana", 10) → [Ana Pérez].
 // También responde preguntas para las reglas: ¿DNI repetido?, ¿debe plata?, ¿tiene historia?
 // (un cliente con deuda o con historia no se puede borrar). Las reglas están en ClienteService.
+// Camino: ClienteService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class ClienteDAO {
+
+    // ─── Leer ───
 
     // Todos los clientes (activos o no), por apellido y nombre.
     public List<Cliente> findAll() throws SQLException {
@@ -51,6 +54,8 @@ public class ClienteDAO {
             .setMaxResults(max)
             .getResultList());
     }
+
+    // ─── Guardar y borrar ───
 
     // Guarda los cambios de un cliente que ya existe.
     public void save(Cliente cliente) throws SQLException {
@@ -98,12 +103,14 @@ public class ClienteDAO {
     public boolean delete(Integer id) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
         try {
+            // 1) Buscarlo.
             em.getTransaction().begin();
             Cliente cliente = em.find(Cliente.class, id);
             if (cliente != null) {
-                // Primero su cuenta (está vacía); si quedara, no dejaría borrar al cliente.
+                // 2) Primero su cuenta (está vacía); si quedara, no dejaría borrar al cliente.
                 em.createQuery("DELETE FROM CuentaCorriente cc WHERE cc.cliente.id = :id")
                     .setParameter("id", id).executeUpdate();
+                // 3) Después el cliente, y confirmar.
                 em.remove(cliente);
                 em.getTransaction().commit();
                 return true;
@@ -117,6 +124,8 @@ public class ClienteDAO {
             em.close();
         }
     }
+
+    // ─── Preguntas para las reglas ───
 
     // ¿Ya hay otro cliente con ese DNI? idExcluir = el que se edita (null al crear).
     public boolean existeDocumento(String documento, Integer idExcluir) throws SQLException {

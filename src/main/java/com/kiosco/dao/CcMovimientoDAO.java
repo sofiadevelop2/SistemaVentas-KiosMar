@@ -11,7 +11,10 @@ import javax.persistence.EntityManager;
 // Lee y guarda los movimientos del fiado: cada deuda y cada pago.
 // Ej: Ana fía $2.000 → "DEUDA $2.000 (debía 1.000 → ahora 3.000)".
 // Lo que debe hoy está en la cuenta; estos movimientos son su historia.
+// Camino: CuentaCorrienteService o VentaService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class CcMovimientoDAO {
+
+    // ─── Dentro de la operación (venta, cobro, anulación) ───
 
     // Guarda el movimiento, junto con el cambio de deuda (todo junto o nada).
     public void save(CcMovimiento mov, EntityManager em) {
@@ -31,6 +34,8 @@ public class CcMovimientoDAO {
             .getSingleResult();
         return total != null ? total : java.math.BigDecimal.ZERO;
     }
+
+    // ─── Leer ───
 
     // La historia de una cuenta, de lo más nuevo a lo más viejo (con cliente, venta y usuario).
     public List<CcMovimiento> findByCuentaCorriente(Integer ccId) throws SQLException {

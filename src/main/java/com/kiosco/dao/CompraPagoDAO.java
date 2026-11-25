@@ -10,6 +10,7 @@ import java.util.List;
 // Lee los pagos que se le hicieron al proveedor por una compra (se puede pagar en varias veces).
 // Ej: findByCompra(7) → [23/11 $10.000 efectivo, 20/11 $5.000 transferencia].
 // Solo lee: pagar lo hace CuentaPagarService, porque también cambia la deuda y la caja.
+// Camino: CuentaPagarService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class CompraPagoDAO {
 
     // Los pagos de una compra, del más nuevo al más viejo, con quién los registró.

@@ -14,7 +14,10 @@ import javax.persistence.EntityManager;
 // Lee y guarda el historial de stock: qué producto cambió, cuánto, el stock antes y después,
 // quién y cuándo. Explica por qué un producto tiene el stock que tiene.
 // Ej: "Helado palito frutilla · ENTRADA 24 · 6 → 30 · Compra #7 · admin · 23/11 10:15".
+// Camino: ProductoService (y las ventas y compras, junto con el stock) → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class MovimientoStockDAO {
+
+    // ─── Leer ───
 
     // Los movimientos entre dos fechas (las dos incluidas), del más nuevo al más viejo.
     public List<MovimientoStock> findByFecha(LocalDateTime desde, LocalDateTime hasta) throws SQLException {
@@ -30,6 +33,8 @@ public class MovimientoStockDAO {
                 .setParameter("hasta", hasta)
                 .getResultList());
     }
+
+    // ─── Guardar ───
 
     // Guarda el movimiento junto con el cambio de stock (todo junto o nada).
     // Del producto y el usuario alcanza con el id: no hace falta leerlos enteros.

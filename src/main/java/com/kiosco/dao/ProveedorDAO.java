@@ -11,7 +11,10 @@ import java.util.List;
 // Ej: findByFiltro("sur") → [Distribuidora Sur].
 // También responde preguntas para las reglas: ¿nombre o CUIT repetido?, ¿tiene compras o
 // productos?, ¿se le debe plata? Las reglas están en ProveedorService.
+// Camino: ProveedorService o CompraService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class ProveedorDAO {
+
+    // ─── Leer ───
 
     // Todos los proveedores (activos o no), por nombre.
     public List<Proveedor> findAll() throws SQLException {
@@ -40,6 +43,8 @@ public class ProveedorDAO {
         return BaseDeDatos.leer("Error en findById proveedor", em ->
             em.find(Proveedor.class, id));
     }
+
+    // ─── Guardar y borrar ───
 
     // Guarda el proveedor.
     // 1) Nuevo (sin id): lo crea.
@@ -135,6 +140,8 @@ public class ProveedorDAO {
                 .setParameter("cancelada", com.kiosco.constants.EstadoCompra.CANCELADA)
                 .getSingleResult() > 0);
     }
+
+    // ─── Activar / dar de baja ───
 
     // Lo activa o desactiva, sin borrarlo (queda con sus compras). Si no existe, nada.
     public void cambiarEstado(Integer proveedorId, boolean activar) throws SQLException {

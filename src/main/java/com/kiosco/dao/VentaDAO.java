@@ -15,7 +15,10 @@ import javax.persistence.LockModeType;
 // Lee y guarda la cabecera de las ventas: número, fecha, cliente, cajero, turno, estado y total.
 // Ej: V-00000124 · 23/11 18:30 · Ana Pérez · rocio · $3.000 · ACTIVA.
 // Los productos y los pagos de la venta tienen su propio DAO (VentaDetalleDAO y VentaPagoDAO).
+// Camino: VentaService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class VentaDAO {
+
+    // ─── Guardar (dentro de la venta) ───
 
     // Guarda la cabecera, dentro de la venta que está guardando VentaService (todo junto o nada).
     // 1) Sin turno de caja → error.  2) Le da el número siguiente.  3) Estado ACTIVA.

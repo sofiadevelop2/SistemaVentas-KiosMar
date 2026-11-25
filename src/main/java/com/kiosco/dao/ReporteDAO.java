@@ -27,6 +27,7 @@ import javax.persistence.Query;
 // - Las anuladas nunca se suman.
 // - Las de ventas usan SQL propio de MySQL: las pruebas automáticas (con H2) no las corren, se
 //   revisan a mano.
+// Camino: ReporteService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class ReporteDAO {
 
     // ─── "Lo vendido": la misma cuenta en todos los reportes de ventas ───
@@ -78,6 +79,8 @@ public class ReporteDAO {
     private static BigDecimal decimal(Object numero) {
         return numero instanceof BigDecimal ? (BigDecimal) numero : new BigDecimal(numero.toString());
     }
+
+    // ─── Reportes de ventas ───
 
     // Lo vendido y cuántas ventas, por día. Los días sin ventas no aparecen.
     // Ej: "2026-11-02 · $52.300 · 41" (41 ventas).
@@ -151,6 +154,8 @@ public class ReporteDAO {
         return ventasDelRango(sql, desde, hasta, 0, "(sin forma)");
     }
 
+    // ─── Caja ───
+
     // Un renglón por turno: apertura, ventas en efectivo, ingresos, egresos, lo que tenía que haber
     // y la diferencia con lo contado. Del más nuevo al más viejo.
     // Ej: "rocio · 23/11 8:00 · esperado $22.000 · contado $21.900 · diferencia -$100".
@@ -203,6 +208,8 @@ public class ReporteDAO {
         }
         return items;
     }
+
+    // ─── Fiado ───
 
     // Los clientes que más deben (los primeros "limit"). Ej: "Ana Pérez · $12.000 · venció 10/11 · 13 días".
     // Sin fecha de vencimiento, la fecha y los días quedan vacíos.

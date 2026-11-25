@@ -12,7 +12,10 @@ import java.util.List;
 // Lee los turnos de caja (desde que se abre hasta que se cierra).
 // Ej: findTurnoActivo() → el turno que abrió Lucía hoy a las 8:00, o null si la caja está cerrada.
 // Solo lee: abrir y cerrar lo hace CajaService.
+// Camino: CajaService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
 public class CajaTurnoDAO {
+
+    // ─── Leer ───
 
     // El turno abierto, o null si la caja está cerrada (sin turno abierto no se vende).
     // Si por un error hubiera dos, el más nuevo.
