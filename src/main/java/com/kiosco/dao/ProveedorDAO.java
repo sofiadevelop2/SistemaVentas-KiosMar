@@ -7,15 +7,13 @@ import java.sql.SQLException;
 import java.util.List;
 
 
-/**
- * Lee y escribe la tabla proveedores.
- * Ejemplo: findByFiltro("norte") → [Distribuidora Norte].
- * También pregunta cosas para las reglas del service: ¿nombre o CUIT repetido?, ¿tiene compras o
- * productos?, ¿se le debe plata? Los permisos y las reglas están en ProveedorService, no acá.
- */
+// Lee y guarda los proveedores.
+// Ej: findByFiltro("sur") → [Distribuidora Sur].
+// También responde preguntas para las reglas: ¿nombre o CUIT repetido?, ¿tiene compras o
+// productos?, ¿se le debe plata? Las reglas están en ProveedorService.
 public class ProveedorDAO {
 
-    /** Todos los proveedores (activos o no), por nombre. */
+    // Todos los proveedores (activos o no), por nombre.
     public List<Proveedor> findAll() throws SQLException {
         return BaseDeDatos.leer("Error en findAll proveedores", em ->
             em.createQuery(
@@ -23,10 +21,8 @@ public class ProveedorDAO {
             ).getResultList());
     }
 
-    /**
-     * Los que tienen el texto en el nombre, CUIT, teléfono, email o dirección, por nombre.
-     * Ejemplo: "376" → los que tienen ese número en el teléfono. El texto va como parámetro.
-     */
+    // Los que tienen el texto en el nombre, CUIT, teléfono, email o dirección.
+    // Ej: "376" → los que tienen ese número en el teléfono.
     public List<Proveedor> findByFiltro(String filtro) throws SQLException {
         return BaseDeDatos.leer("Error en findByFiltro proveedores", em -> {
             String patron = "%" + filtro + "%";
@@ -39,26 +35,24 @@ public class ProveedorDAO {
         });
     }
 
-    /** El proveedor con ese id, o null si no existe. */
+    // El proveedor con ese id, o null.
     public Proveedor findById(Integer id) throws SQLException {
         return BaseDeDatos.leer("Error en findById proveedor", em ->
             em.find(Proveedor.class, id));
     }
 
-    /**
-     * Crea (sin id) o actualiza (con id) el proveedor, en su propia transacción.
-     * 1) Nuevo: lo guarda y le pone su id.
-     * 2) Existente: le copia solo los datos de la ficha a la fila de la base.
-     * No revisa repetidos: eso lo hace el service con existeNombre y existeCUIT.
-     */
+    // Guarda el proveedor.
+    // 1) Nuevo (sin id): lo crea.
+    // 2) Existente: le copia los datos de la ficha a la fila de la base.
+    // Los repetidos los revisa antes el service.
     public void save(Proveedor proveedor) throws SQLException {
         BaseDeDatos.enTransaccion("Error al guardar proveedor", em -> {
             if (proveedor.getId() == null) {
+                // 1) Nuevo.
                 em.persist(proveedor);
-                em.flush();          // asigna el id generado al objeto recibido
+                em.flush();          // así ya tiene su id
             } else {
-                // 2) Solo los datos de la ficha. No se usa em.merge(): copiaría el objeto de la pantalla tal
-                //    como estaba al abrirla.
+                // 2) Existente: solo los datos de la ficha.
                 Proveedor enBase = em.find(Proveedor.class, proveedor.getId());
                 if (enBase == null) throw new IllegalArgumentException("El proveedor ya no existe.");
                 enBase.setNombre(proveedor.getNombre());
@@ -71,10 +65,7 @@ public class ProveedorDAO {
         });
     }
 
-    /**
-     * Borra al proveedor. Que no tenga compras ni productos lo revisa antes el service
-     * (si los tuviera, la base no dejaría). Si no existe, no hace nada.
-     */
+    // Lo borra. Que no tenga compras ni productos ya lo revisó el service. Si no existe, nada.
     public void delete(Integer id) throws SQLException {
         BaseDeDatos.enTransaccion("Error al eliminar proveedor", em -> {
             Proveedor proveedor = em.find(Proveedor.class, id);
@@ -84,9 +75,7 @@ public class ProveedorDAO {
 
     // ─── Preguntas para las reglas ───
 
-    /**
-     * ¿Ya hay otro con ese nombre (sin importar mayúsculas ni espacios)? idExcluir = el que se edita.
-     */
+    // ¿Ya hay otro con ese nombre (sin importar mayúsculas)? idExcluir = el que se edita.
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeNombre proveedor", em -> {
             String jpql = idExcluir == null
@@ -98,10 +87,7 @@ public class ProveedorDAO {
         });
     }
 
-    /**
-     * ¿Ya hay otro con ese CUIT? Compara sin guiones: "20-12345678-6" = "20123456786".
-     * idExcluir = el que se edita; null al crear.
-     */
+    // ¿Ya hay otro con ese CUIT? Compara sin guiones: "20-12345678-6" = "20123456786".
     public boolean existeCUIT(String cuit, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeCUIT proveedor", em -> {
             String jpql = "SELECT COUNT(p) FROM Proveedor p WHERE FUNCTION('REPLACE', p.cuit, '-', '') = :cuit"
@@ -112,21 +98,17 @@ public class ProveedorDAO {
         });
     }
 
-    /**
-     * ¿Tiene algo que no deja borrarlo? 1) Compras. 2) Productos asignados.
-     * Hay que mirar las dos: lo normal es dar de alta al proveedor, cargar sus productos y comprarle
-     * después; con productos y sin compras, la base tampoco dejaría borrarlo.
-     */
+    // ¿Tiene algo que no deja borrarlo? 1) Compras. 2) Productos que lo tienen como proveedor.
     public boolean tieneHistorial(Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneHistorial proveedor", em -> {
-            // 1) Compras registradas a este proveedor.
+            // 1) Compras.
             long compras = em.createQuery(
                 "SELECT COUNT(c) FROM Compra c WHERE c.proveedor.id = :id", Long.class)
                 .setParameter("id", proveedorId)
                 .getSingleResult();
             if (compras > 0) return true;
 
-            // 2) Si no hay compras, productos que lo tienen asignado.
+            // 2) Productos.
             return em.createQuery(
                 "SELECT COUNT(p) FROM Producto p WHERE p.proveedor.id = :id", Long.class)
                 .setParameter("id", proveedorId)
@@ -134,7 +116,7 @@ public class ProveedorDAO {
         });
     }
 
-    /** ¿Lo tiene asignado algún producto activo? */
+    // ¿Algún producto activo lo tiene como proveedor?
     public boolean tieneProductosActivos(Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneProductosActivos proveedor", em ->
             em.createQuery(
@@ -143,9 +125,7 @@ public class ProveedorDAO {
                 .getSingleResult() > 0);
     }
 
-    /**
-     * ¿Se le debe plata? (alguna compra no cancelada con saldo mayor a 0, lo que muestra Cuentas a Pagar).
-     */
+    // ¿Se le debe plata? (alguna compra no anulada con saldo, lo que muestra Cuentas a Pagar)
     public boolean tieneComprasPendientes(Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneComprasPendientes proveedor", em ->
             em.createQuery(
@@ -156,9 +136,7 @@ public class ProveedorDAO {
                 .getSingleResult() > 0);
     }
 
-    /**
-     * Activa o desactiva al proveedor, sin borrarlo (queda con sus compras). Si no existe, no hace nada.
-     */
+    // Lo activa o desactiva, sin borrarlo (queda con sus compras). Si no existe, nada.
     public void cambiarEstado(Integer proveedorId, boolean activar) throws SQLException {
         BaseDeDatos.enTransaccion("Error en cambiarEstado proveedor", em -> {
             Proveedor proveedor = em.find(Proveedor.class, proveedorId);

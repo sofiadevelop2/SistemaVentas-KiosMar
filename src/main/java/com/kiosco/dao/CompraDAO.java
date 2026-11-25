@@ -8,20 +8,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 
-/**
- * Lee y borra compras a proveedores (la cabecera; sus productos y pagos van con ella).
- * Ejemplo: findByProveedor(norte) → las compras a Distribuidora Norte, la más nueva primero.
- * Cada consulta trae también el proveedor y el usuario (JOIN FETCH), para poder mostrarlos
- * después de cerrar la conexión.
- */
+// Lee las compras a proveedores (la cabecera: proveedor, factura, fecha, total y saldo).
+// Ej: findByProveedor(3) → las compras a Distribuidora Sur, la más nueva primero.
+// Guardar y anular las compras lo hace CompraService.
 public class CompraDAO {
 
     // ─── Leer ───
 
-    /**
-     * ¿El proveedor ya tiene una compra (no cancelada) con ese número de factura?
-     * Así no se carga dos veces la misma factura.
-     */
+    // ¿Ese proveedor ya tiene una compra con esa factura (sin contar las anuladas)?
+    // Así no se carga dos veces la misma factura.
     public boolean existeFactura(Integer proveedorId, String numeroFactura) throws SQLException {
         return BaseDeDatos.leer("Error en existeFactura", em -> {
             Long cantidad = em.createQuery(
@@ -36,7 +31,7 @@ public class CompraDAO {
         });
     }
 
-    /** Todas las compras, con proveedor y usuario. */
+    // Todas las compras, la más nueva primero.
     public List<Compra> findAll() throws SQLException {
         return BaseDeDatos.leer("Error en findAll compras", em ->
             em.createQuery(
@@ -45,10 +40,7 @@ public class CompraDAO {
                 "ORDER BY c.fechaCompraDate DESC", Compra.class).getResultList());
     }
 
-    /**
-     * Las compras entre dos días (los dos incluidos). La compra guarda solo el día, sin hora, así
-     * que se compara por día.
-     */
+    // Las compras entre dos días (los dos incluidos). La compra guarda solo el día, sin hora.
     public List<Compra> findByFecha(LocalDateTime fechaInicio, LocalDateTime fechaFin) throws SQLException {
         return BaseDeDatos.leer("Error en findByFecha compras", em ->
             em.createQuery(
@@ -61,12 +53,9 @@ public class CompraDAO {
                 .getResultList());
     }
 
-    /**
-     * Las compras que todavía se deben, por urgencia: primero las vencidas, después las que vencen en
-     * 7 días y al final el resto (en cada grupo, la que vence antes primero). Sin vencimiento, al fondo.
-     * Así una factura vencida no queda tapada por compras nuevas. (El historial, en cambio, se
-     * ordena por fecha de compra: ahí la pregunta es "qué compré", no "qué debo".)
-     */
+    // Las compras que todavía se deben, por urgencia:
+    // 1) las vencidas, 2) las que vencen en 7 días, 3) el resto. Las sin vencimiento, al final.
+    // Así una factura vencida no queda tapada por compras nuevas.
     public List<Compra> findComprasCreditoPendientes() throws SQLException {
         java.time.LocalDate hoy = java.time.LocalDate.now();
         return BaseDeDatos.leer("Error en findComprasCreditoPendientes", em ->
@@ -85,7 +74,7 @@ public class CompraDAO {
                 .getResultList());
     }
 
-    /** Las compras a un proveedor, la más nueva primero. */
+    // Las compras a un proveedor, la más nueva primero.
     public List<Compra> findByProveedor(int proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en findByProveedor compras", em ->
             em.createQuery(
@@ -99,7 +88,7 @@ public class CompraDAO {
 
     // ─── Buscar por id ───
 
-    /** La compra con ese id, o null si no existe. */
+    // La compra con ese id, o null.
     public Compra findById(Integer id) throws SQLException {
         return BaseDeDatos.leer("Error en findById compra", em ->
             em.find(Compra.class, id));

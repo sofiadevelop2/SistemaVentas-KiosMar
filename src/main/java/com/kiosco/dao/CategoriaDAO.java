@@ -7,15 +7,12 @@ import java.sql.SQLException;
 import java.util.List;
 
 
-/**
- * Lee y escribe la tabla categorias. (DAO = la clase que habla con la base.)
- * Ejemplo: findAll() → [Bebidas, Golosinas, Helados].
- * No revisa permisos ni reglas: eso lo hace CategoriaService. Cada método abre y cierra su
- * propia conexión con BaseDeDatos.leer o BaseDeDatos.enTransaccion.
- */
+// Lee y guarda las categorías. (DAO = la clase que habla con la base.)
+// Ej: findAll() → [Bebidas, Golosinas, Helados].
+// No revisa permisos ni reglas: eso lo hace CategoriaService.
 public class CategoriaDAO {
 
-    /** Todas las categorías, por nombre. */
+    // Todas, por nombre.
     public List<Categoria> findAll() throws SQLException {
         return BaseDeDatos.leer("Error en findAll categorias", em ->
             em.createQuery(
@@ -23,10 +20,8 @@ public class CategoriaDAO {
             ).getResultList());
     }
 
-    /**
-     * Las que tienen el texto en el nombre o la descripción. Ejemplo: "beb" → [Bebidas].
-     * El texto va como parámetro (:patron), nunca pegado a la consulta: así nadie puede meter SQL.
-     */
+    // Las que tienen el texto en el nombre o la descripción. Ej: "beb" → [Bebidas].
+    // El texto va aparte de la consulta (:patron): así nadie puede meter SQL escribiendo en el buscador.
     public List<Categoria> findByFiltro(String texto) throws SQLException {
         return BaseDeDatos.leer("Error en findByFiltro categorias", em -> {
             String patron = "%" + texto + "%";
@@ -38,16 +33,14 @@ public class CategoriaDAO {
         });
     }
 
-    /** La categoría con ese id, o null si no existe. */
+    // La categoría con ese id, o null.
     public Categoria findById(Integer id) throws SQLException {
         return BaseDeDatos.leer("Error en findById categoria", em ->
             em.find(Categoria.class, id));
     }
 
-    /**
-     * ¿Ya hay una con ese nombre (sin importar mayúsculas)?
-     * idExcluir = la que se está editando (no se cuenta a sí misma); null al crear.
-     */
+    // ¿Ya hay otra con ese nombre (sin importar mayúsculas)? Ej: "bebidas" y ya existe "Bebidas" → sí.
+    // idExcluir = la que se está editando, para no contarse a sí misma (null al crear).
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeNombre categoria", em -> {
             String jpql = idExcluir == null
@@ -59,20 +52,18 @@ public class CategoriaDAO {
         });
     }
 
-    /** ¿Tiene algún producto, activo o no? */
+    // ¿Tiene algún producto, activo o no? (si tiene, no se puede borrar)
     public boolean tieneProductos(Integer categoriaId) throws SQLException {
         return contarProductos(categoriaId, false);
     }
 
-    /** ¿Tiene algún producto activo? */
+    // ¿Tiene algún producto activo?
     public boolean tieneProductosActivos(Integer categoriaId) throws SQLException {
         return contarProductos(categoriaId, true);
     }
 
-    /**
-     * Cuántos productos tiene cada categoría: {id → [activos, total]}. Ejemplo: 1 → [12, 15].
-     * Una sola consulta para todas (no una por fila de la tabla, que sería lento).
-     */
+    // Cuántos productos tiene cada categoría: {id → [activos, total]}. Ej: Bebidas → [12, 15].
+    // Una sola consulta para todas, no una por fila.
     public java.util.Map<Integer, int[]> contarProductosPorCategoria() throws SQLException {
         return BaseDeDatos.leer("Error en contarProductosPorCategoria", em -> {
             List<Object[]> filas = em.createQuery(
@@ -90,7 +81,7 @@ public class CategoriaDAO {
         });
     }
 
-    /** ¿Tiene productos? (soloActivos = true cuenta solo los activos). */
+    // ¿Tiene productos? (con soloActivos, cuenta solo los activos)
     private boolean contarProductos(Integer categoriaId, boolean soloActivos) throws SQLException {
         return BaseDeDatos.leer("Error contando productos de categoria", em -> {
             String jpql = "SELECT COUNT(p) FROM Producto p WHERE p.categoria.id = :catId"
@@ -101,12 +92,9 @@ public class CategoriaDAO {
         });
     }
 
-    /**
-     * Crea (sin id) o actualiza (con id) la categoría.
-     * 1) Nueva: la guarda y le pone su id.
-     * 2) Existente: busca la fila y le copia solo los datos de la ficha. No se usa em.merge(): copiaría
-     *    la categoría tal como estaba cuando se abrió la pantalla.
-     */
+    // Guarda la categoría.
+    // 1) Nueva (sin id): la crea.
+    // 2) Existente: le copia los datos de la ficha a la fila de la base (no la reemplaza entera).
     public void save(Categoria categoria) throws SQLException {
         BaseDeDatos.enTransaccion("Error al guardar categoria", em -> {
             if (categoria.getId() == null) {
@@ -114,7 +102,7 @@ public class CategoriaDAO {
                 em.persist(categoria);
                 em.flush();          // ahora tiene su id
             } else {
-                // 2) Existente: solo los datos de la ficha, sobre la fila de la base.
+                // 2) Existente.
                 Categoria enBase = em.find(Categoria.class, categoria.getId());
                 if (enBase == null) throw new IllegalArgumentException("La categoría ya no existe.");
                 enBase.setNombre(categoria.getNombre());
@@ -125,9 +113,7 @@ public class CategoriaDAO {
         });
     }
 
-    /**
-     * Borra la categoría (que no tenga productos lo revisa el service). Si no existe, no hace nada.
-     */
+    // La borra. Que no tenga productos ya lo revisó el service. Si no existe, nada.
     public void delete(Integer id) throws SQLException {
         BaseDeDatos.enTransaccion("Error al eliminar categoria", em -> {
             Categoria categoria = em.find(Categoria.class, id);
@@ -135,7 +121,7 @@ public class CategoriaDAO {
         });
     }
 
-    /** Activa o desactiva la categoría, sin borrarla. Si no existe, no hace nada. */
+    // La activa o desactiva, sin borrarla. Si no existe, nada.
     public void cambiarEstado(Integer id, boolean activa) throws SQLException {
         BaseDeDatos.enTransaccion("Error en cambiarEstado categoria", em -> {
             Categoria categoria = em.find(Categoria.class, id);
