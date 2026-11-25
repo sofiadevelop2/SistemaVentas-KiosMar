@@ -4,14 +4,16 @@ import com.kiosco.model.VentaDetalle;
 
 import javax.persistence.EntityManager;
 
-// Guarda los productos de una venta: cada uno con su cantidad y su precio.
-// Ej: 2 × Helado palito frutilla a $1.500.
-// Va dentro de la venta: si algo falla, se deshace todo y no quedan productos sueltos.
-// Camino: VentaService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
+// ESCRIBE los productos de cada venta (los "renglones" del ticket).
+// Cada fila dice: qué producto, cuántos y a qué precio.
+// Ej: venta V-00000124 → 2 × Helado palito frutilla a $1.500
+//
+// Quién lo usa: VentaService, mientras guarda la venta.
 public class VentaDetalleDAO {
 
-    // Agrega el producto a la venta que se está guardando (se graba al confirmar la venta).
+    // Guarda un producto de la venta, JUNTO con la venta (o todo, o nada).
+    // Ej: 2 × Helado palito frutilla a $1.500.
     public void insert(VentaDetalle detalle, EntityManager em) {
-        em.persist(detalle);
+        em.persist(detalle);  // se guarda (queda escrito al confirmar la venta)
     }
 }

@@ -11,65 +11,74 @@ import java.util.List;
 import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 
-// Lee y guarda Logs: quién hizo qué, sobre qué y cuándo.
-// Ej: rocio · ANULAR_VENTA · ventas 124 · "Motivo: se equivocó de producto".
-// Qué se anota y qué pasa si falla lo decide AuditoriaService.
-// Camino: AuditoriaService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
+// ESCRIBE y LEE la tabla de Logs (lo que se ve en la pantalla "Logs").
+// Cada fila de Logs dice: QUIÉN hizo QUÉ, SOBRE QUÉ y CUÁNDO.
+// Ej: rocio · anuló una venta · venta 124 · "Motivo: se equivocó de producto" · 23/11 18:40
+//
+// Quién lo usa: AuditoriaService (que decide QUÉ se anota).
+// Este archivo solo sabe guardar y buscar filas; no decide nada.
 public class AuditoriaDAO {
 
-    // ─── Guardar ───
+    // ─── Anotar una acción ───
 
-    // Guarda una fila en Logs, en su propia transacción.
-    // Guarda: quién, sobre qué tabla y fila, qué acción, cómo estaba antes, el detalle y desde dónde.
+    // Anota una acción en Logs, sola (no depende de otra operación).
+    // Ej: rocio entra al sistema → se anota "rocio · inició sesión".
+    // Si no se puede guardar, avisa con un error.
     public void insert(Integer usuarioId, String tablaAfectada, Integer registroId, String accion,
                        String valoresAnteriores, String valoresNuevos, String ipAddress) throws SQLException {
+        // Abre una conexión, guarda la fila (con el método de abajo) y cierra.
         BaseDeDatos.enTransaccion("Error al registrar auditoría", em ->
             insert(em, usuarioId, tablaAfectada, registroId, accion, valoresAnteriores, valoresNuevos, ipAddress));
     }
 
-    // Lo mismo, pero junto con la operación que anota: se guardan las dos o ninguna.
+    // Anota una acción en Logs JUNTO con la operación que se está haciendo.
+    // Ej: al anular la venta 124, se guarda la anulación y la fila de Logs a la vez.
+    // Si la anulación falla, la fila de Logs tampoco queda (o las dos, o ninguna).
     public void insert(EntityManager em, Integer usuarioId, String tablaAfectada, Integer registroId,
                        String accion, String valoresAnteriores, String valoresNuevos, String ipAddress) {
+        // Se arma la fila con sus datos:
         Auditoria registro = new Auditoria();
-        // Del usuario alcanza con el id.
-        registro.setUsuario(em.getReference(Usuario.class, usuarioId));
-        registro.setTablaAfectada(tablaAfectada);
-        registro.setRegistroId(registroId != null ? registroId : 0); // sin fila → 0 (no puede quedar vacío)
-        registro.setAccion(accion);
-        registro.setValoresAnteriores(valoresAnteriores);
-        registro.setValoresNuevos(valoresNuevos);
-        registro.setIpAddress(ipAddress);
-        // La fecha la pone la base.
+        registro.setUsuario(em.getReference(Usuario.class, usuarioId)); // QUIÉN (alcanza con su número)
+        registro.setTablaAfectada(tablaAfectada);                        // SOBRE QUÉ: "ventas"
+        registro.setRegistroId(registroId != null ? registroId : 0);     // ...cuál: la 124 (si no hay, 0)
+        registro.setAccion(accion);                                       // QUÉ: "ANULAR_VENTA"
+        registro.setValoresAnteriores(valoresAnteriores);                 // cómo estaba antes (si cambió algo)
+        registro.setValoresNuevos(valoresNuevos);                         // el detalle: "Motivo: ..."
+        registro.setIpAddress(ipAddress);                                 // desde qué computadora
+        // CUÁNDO: la fecha y hora las pone la base sola.
 
-        em.persist(registro);
+        em.persist(registro); // se guarda
     }
 
-    // ─── Leer ───
+    // ─── Buscar en Logs ───
 
-    // Las filas de Logs entre dos momentos, como mucho "max".
-    // Ej: findByFecha(1/11 0:00, 24/11 0:00, "ANULAR_VENTA", null, 500) → las anulaciones de noviembre.
-    // - "desde" entra; "hasta" no (se pasa el comienzo del día siguiente).
-    // - La acción y el usuario se filtran ANTES del máximo: así busca en todo el rango, no solo
-    //   entre las últimas 500 filas.
+    // Busca las acciones entre dos fechas, para la pantalla Logs.
+    // Ej: del 1/11 al 23/11, solo "anuló una venta" → las anulaciones de esos días.
+    // Trae como mucho "max" filas (la pantalla pide 500), de la más nueva a la más vieja.
     public List<Auditoria> findByFecha(LocalDateTime desde, LocalDateTime hasta,
                                        String accion, Integer usuarioId, int max) throws SQLException {
+        // Sin fechas no se busca: traería todo Logs de una vez.
         if (desde == null || hasta == null) {
             throw new IllegalArgumentException("El rango de fechas es obligatorio.");
         }
         return BaseDeDatos.leer("Error al listar auditoría", em -> {
+            // Se arma la pregunta a la base, de a pedacitos:
             StringBuilder jpql = new StringBuilder(
-                "SELECT a FROM Auditoria a LEFT JOIN FETCH a.usuario u " +
-                "WHERE a.fechaAccion >= :desde AND a.fechaAccion < :hasta");
-            if (accion != null)    jpql.append(" AND a.accion = :accion");
-            if (usuarioId != null) jpql.append(" AND u.id = :usuarioId");
-            jpql.append(" ORDER BY a.fechaAccion DESC");
+                "SELECT a FROM Auditoria a LEFT JOIN FETCH a.usuario u " +        // traer filas de Logs, con el nombre de quién lo hizo
+                "WHERE a.fechaAccion >= :desde AND a.fechaAccion < :hasta");      // solo entre esas fechas
+            if (accion != null)    jpql.append(" AND a.accion = :accion");       // si se eligió una acción, solo esa
+            if (usuarioId != null) jpql.append(" AND u.id = :usuarioId");        // si se eligió un usuario, solo ese
+            jpql.append(" ORDER BY a.fechaAccion DESC");                          // la más nueva primero
 
+            // Se completan los valores (:desde, :hasta...). Van aparte, nunca pegados al texto:
+            // así nadie puede meter instrucciones raras escribiendo en el buscador.
             TypedQuery<Auditoria> consulta = em.createQuery(jpql.toString(), Auditoria.class)
                 .setParameter("desde", desde)
                 .setParameter("hasta", hasta);
             if (accion != null)    consulta.setParameter("accion", accion);
             if (usuarioId != null) consulta.setParameter("usuarioId", usuarioId);
 
+            // Se pregunta y se cortan las primeras "max" (por ejemplo, 500).
             return consulta.setMaxResults(max).getResultList();
         });
     }

@@ -7,11 +7,11 @@ import java.sql.SQLException;
 import java.util.List;
 
 
-// Lee y guarda los proveedores.
-// Ej: findByFiltro("sur") → [Distribuidora Sur].
-// También responde preguntas para las reglas: ¿nombre o CUIT repetido?, ¿tiene compras o
-// productos?, ¿se le debe plata? Las reglas están en ProveedorService.
-// Camino: ProveedorService o CompraService → este DAO → la base (la conexión la abre y cierra BaseDeDatos).
+// ESCRIBE y LEE la tabla de proveedores (lo que se ve en la pantalla Proveedores).
+// Cada fila es un proveedor: nombre, CUIT, teléfono, email, dirección y si está activo.
+// Ej: Distribuidora Sur · 20-12345678-6 · 11 4444-5555 · Activo
+//
+// Quién lo usa: ProveedorService y CompraService.
 public class ProveedorDAO {
 
     // ─── Leer ───
@@ -24,21 +24,20 @@ public class ProveedorDAO {
             ).getResultList());
     }
 
-    // Los que tienen el texto en el nombre, CUIT, teléfono, email o dirección.
-    // Ej: "376" → los que tienen ese número en el teléfono.
+    // Busca proveedores mientras se escribe. Ej: "sur" → [Distribuidora Sur] · "376" → por teléfono.
     public List<Proveedor> findByFiltro(String filtro) throws SQLException {
         return BaseDeDatos.leer("Error en findByFiltro proveedores", em -> {
-            String patron = "%" + filtro + "%";
+            String patron = "%" + filtro + "%";  // "%" = "lo que sea": que contenga el texto en cualquier parte
             return em.createQuery(
                 "SELECT p FROM Proveedor p WHERE " +
-                "p.nombre LIKE :patron OR p.cuit LIKE :patron OR p.telefono LIKE :patron " +
-                "OR p.email LIKE :patron OR p.direccion LIKE :patron " +
+                "p.nombre LIKE :patron OR p.cuit LIKE :patron OR p.telefono LIKE :patron " +  // en el nombre, CUIT, teléfono...
+                "OR p.email LIKE :patron OR p.direccion LIKE :patron " +  // ...email o dirección
                 "ORDER BY p.nombre", Proveedor.class
             ).setParameter("patron", patron).getResultList();
         });
     }
 
-    // El proveedor con ese id, o null.
+    // El proveedor con ese número, o null si no existe.
     public Proveedor findById(Integer id) throws SQLException {
         return BaseDeDatos.leer("Error en findById proveedor", em ->
             em.find(Proveedor.class, id));
@@ -46,10 +45,9 @@ public class ProveedorDAO {
 
     // ─── Guardar y borrar ───
 
-    // Guarda el proveedor.
-    // 1) Nuevo (sin id): lo crea.
-    // 2) Existente: le copia los datos de la ficha a la fila de la base.
-    // Los repetidos los revisa antes el service.
+    // Guarda un proveedor desde la pantalla.
+    // 1) Nuevo (sin número): lo crea.
+    // 2) Ya existía: le copia los datos que se editaron.
     public void save(Proveedor proveedor) throws SQLException {
         BaseDeDatos.enTransaccion("Error al guardar proveedor", em -> {
             if (proveedor.getId() == null) {
@@ -70,7 +68,7 @@ public class ProveedorDAO {
         });
     }
 
-    // Lo borra. Que no tenga compras ni productos ya lo revisó el service. Si no existe, nada.
+    // Lo borra. (Que no tenga compras ni productos ya lo revisó ProveedorService.)
     public void delete(Integer id) throws SQLException {
         BaseDeDatos.enTransaccion("Error al eliminar proveedor", em -> {
             Proveedor proveedor = em.find(Proveedor.class, id);
@@ -80,7 +78,7 @@ public class ProveedorDAO {
 
     // ─── Preguntas para las reglas ───
 
-    // ¿Ya hay otro con ese nombre (sin importar mayúsculas)? idExcluir = el que se edita.
+    // ¿Ya hay otro con ese nombre? (sin importar mayúsculas) idExcluir = el que se edita.
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeNombre proveedor", em -> {
             String jpql = idExcluir == null
@@ -92,10 +90,10 @@ public class ProveedorDAO {
         });
     }
 
-    // ¿Ya hay otro con ese CUIT? Compara sin guiones: "20-12345678-6" = "20123456786".
+    // ¿Ya hay otro con ese CUIT? Compara sin guiones: "20-12345678-6" es lo mismo que "20123456786".
     public boolean existeCUIT(String cuit, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en existeCUIT proveedor", em -> {
-            String jpql = "SELECT COUNT(p) FROM Proveedor p WHERE FUNCTION('REPLACE', p.cuit, '-', '') = :cuit"
+            String jpql = "SELECT COUNT(p) FROM Proveedor p WHERE FUNCTION('REPLACE', p.cuit, '-', '') = :cuit"  // contar los que tienen ese CUIT, sacándole los guiones
                 + (idExcluir != null ? " AND p.id <> :id" : "");
             var consulta = em.createQuery(jpql, Long.class).setParameter("cuit", cuit.replace("-", ""));
             if (idExcluir != null) consulta.setParameter("id", idExcluir);
@@ -104,6 +102,7 @@ public class ProveedorDAO {
     }
 
     // ¿Tiene algo que no deja borrarlo? 1) Compras. 2) Productos que lo tienen como proveedor.
+    // Si tiene, no se borra: se desactiva.
     public boolean tieneHistorial(Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneHistorial proveedor", em -> {
             // 1) Compras.
@@ -130,12 +129,12 @@ public class ProveedorDAO {
                 .getSingleResult() > 0);
     }
 
-    // ¿Se le debe plata? (alguna compra no anulada con saldo, lo que muestra Cuentas a Pagar)
+    // ¿Se le debe plata? (alguna compra no anulada con saldo; lo que muestra Cuentas a Pagar)
     public boolean tieneComprasPendientes(Integer proveedorId) throws SQLException {
         return BaseDeDatos.leer("Error en tieneComprasPendientes proveedor", em ->
             em.createQuery(
                 "SELECT COUNT(c) FROM Compra c WHERE c.proveedor.id = :id "
-                + "AND c.saldoPendiente > 0 AND (c.estadoCompra IS NULL OR c.estadoCompra <> :cancelada)", Long.class)
+                + "AND c.saldoPendiente > 0 AND (c.estadoCompra IS NULL OR c.estadoCompra <> :cancelada)", Long.class)  // que se deba algo y no esté anulada
                 .setParameter("id", proveedorId)
                 .setParameter("cancelada", com.kiosco.constants.EstadoCompra.CANCELADA)
                 .getSingleResult() > 0);
@@ -143,7 +142,7 @@ public class ProveedorDAO {
 
     // ─── Activar / dar de baja ───
 
-    // Lo activa o desactiva, sin borrarlo (queda con sus compras). Si no existe, nada.
+    // Lo activa o desactiva, sin borrarlo (quedan sus compras). Si no existe, nada.
     public void cambiarEstado(Integer proveedorId, boolean activar) throws SQLException {
         BaseDeDatos.enTransaccion("Error en cambiarEstado proveedor", em -> {
             Proveedor proveedor = em.find(Proveedor.class, proveedorId);
