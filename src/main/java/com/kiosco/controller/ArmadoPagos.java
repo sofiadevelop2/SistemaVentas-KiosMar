@@ -9,27 +9,20 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Convierte lo que se tipeó en cada forma de pago en los pagos que se guardan.
- * Ejemplo: total $1.000, el cliente da $2.000 en efectivo → se guarda un pago de $1.000 en
- * efectivo (los otros $1.000 son vuelto y no entran a la caja).
- * Otro: total $1.000, $400 por transferencia y $1.000 en efectivo → transferencia $400 y
- * efectivo $600.
+ * Convierte lo que se escribió en cada forma de pago en los pagos que se guardan.
+ * Ejemplo: total $1.000, el cliente da $2.000 en efectivo → se guarda $1.000 en efectivo (lo otro
+ * es vuelto).
  *
  * Reglas (nunca se inventa plata):
- * - Transferencia y fiado no dan vuelto: se toman por lo tipeado. Si entre ellos pasan el
- *   total, se rechaza.
- * - El efectivo se guarda solo por lo que falta cubrir; lo de más es vuelto.
- * - Si no se llega al total, se rechaza diciendo cuánto falta.
- * No usa pantalla ni base, así se puede probar caso por caso.
+ * - Transferencia y fiado no dan vuelto: si pasan el total, error.
+ * - El efectivo se guarda solo por lo que falta; lo de más es vuelto.
+ * - Si no se llega al total, error con cuánto falta.
  */
 public final class ArmadoPagos {
 
     private ArmadoPagos() {}
 
-    /**
-     * La respuesta de armar: los pagos listos para guardar, o el motivo por el que no se puede cobrar.
-     * Ejemplo de motivo: "Faltan $200,00 para cubrir el total."
-     */
+    /** La respuesta: los pagos para guardar, o por qué no. Ejemplo: "Faltan $200,00 para cubrir el total." */
     public static final class Resultado {
         private final List<Pago> pagos;
         private final String error;
@@ -45,24 +38,23 @@ public final class ArmadoPagos {
         /** Por qué no se puede cobrar, o null si se puede. */
         public String getError() { return error; }
 
-        /** true si se puede cobrar (no hay error). */
+        /** ¿Se puede cobrar? (sí, si no hay error) */
         public boolean esValido() { return error == null; }
     }
 
     /**
-     * Arma los pagos a guardar a partir de lo tipeado (en efectivo, lo que entregó el cliente).
-     * Ejemplo: armar(1000, [efectivo 2000]) → [efectivo 1000].
-     * 1) Revisa cada pago: todos con monto mayor a cero. Separa el efectivo del resto.
-     * 2) Transferencia + fiado no pueden pasar el total (no dan vuelto).
-     * 3) El efectivo cubre solo lo que falta; lo de más es vuelto.
-     * 4) Si todavía falta algo, se rechaza diciendo cuánto.
+     * Arma los pagos a guardar. Ejemplo: armar(1000, [efectivo 2000]) → [efectivo 1000].
+     * 1) Revisa que cada monto sea mayor a cero y separa el efectivo.
+     * 2) Transferencia + fiado no pueden pasar el total.
+     * 3) El efectivo cubre lo que falta.
+     * 4) Si todavía falta algo, error.
      */
     public static Resultado armar(BigDecimal total, List<Pago> tipeados) {
         List<Pago> pagos = new ArrayList<>();
         List<Pago> efectivos = new ArrayList<>();
         BigDecimal sinVuelto = BigDecimal.ZERO;
 
-        // 1) Revisar y separar.
+        // 1)
         for (Pago pago : tipeados) {
             if (pago.getMonto() == null || pago.getMonto().signum() <= 0)
                 return error("Ingresá el monto de " + etiqueta(pago) + ".");
@@ -73,12 +65,12 @@ public final class ArmadoPagos {
                 sinVuelto = sinVuelto.add(pago.getMonto());
             }
         }
-        // 2) Sin vuelto no pueden pasar el total.
+        // 2)
         if (sinVuelto.compareTo(total) > 0)
             return error("Los pagos sin efectivo (" + moneda(sinVuelto) + ") superan el total ("
                 + moneda(total) + "): una transferencia o un fiado no dan vuelto.");
 
-        // 3) El efectivo cubre lo que falta.
+        // 3)
         BigDecimal falta = total.subtract(sinVuelto);
         for (Pago efectivo : efectivos) {
             BigDecimal registrado = efectivo.getMonto().min(falta);
@@ -88,7 +80,7 @@ public final class ArmadoPagos {
                 falta = falta.subtract(registrado);
             }
         }
-        // 4) ¿Falta algo?
+        // 4)
         if (falta.signum() > 0)
             return error("Faltan " + moneda(falta) + " para cubrir el total.");
         return new Resultado(Collections.unmodifiableList(pagos), null);

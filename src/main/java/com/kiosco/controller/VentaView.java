@@ -7,16 +7,12 @@ import com.kiosco.model.Pago;
 import com.kiosco.model.VentaDetalle;
 
 /**
- * Lo que el presenter de ventas (VentaPresenter) le puede pedir a la pantalla de ventas.
- * Ejemplo: el presenter dice view.mostrarError("El carrito está vacío.") y la pantalla lo muestra.
+ * Lo que el presenter le puede pedir a la pantalla de ventas.
+ * Ejemplo: el presenter pide mostrarError("El carrito está vacío.") y la pantalla lo muestra.
  *
- * - El presenter decide QUÉ pasa (agregar un producto, validar el pago, guardar la venta).
- * - La pantalla decide CÓMO se ve.
- * - Al revés, cuando el usuario toca un botón, la pantalla llama al presenter.
- *
- * Es una interfaz (una lista de métodos sin código). La pantalla real que la cumple es
- * PointOfSaleFrame; en los tests se usa una pantalla falsa, sin abrir ventanas.
- * Está en controller y no en ui porque la define el presenter: lo que él necesita de una pantalla.
+ * El presenter decide QUÉ pasa; la pantalla decide CÓMO se ve.
+ * Es una lista de métodos sin código: la cumple PointOfSaleFrame (y en las pruebas, una pantalla
+ * de mentira, sin ventanas).
  */
 public interface VentaView {
     // ─── Mensajes al usuario ───
@@ -29,7 +25,7 @@ public interface VentaView {
     /** Una pregunta de sí o no. Ejemplo: "¿Venderlo igual?" → true si dice que sí. */
     boolean confirmarAccion(String mensaje);
 
-    /** Muestra el ticket. El texto lo arma VentaService; la pantalla solo abre la ventana. */
+    /** Muestra el ticket (el texto ya viene armado). */
     void mostrarTicket(String textoTicket);
     
     // ─── Carrito (izquierda y centro) ───
@@ -41,24 +37,19 @@ public interface VentaView {
     // ─── Cliente y totales (derecha) ───
     /** Muestra el cliente y, si debe, la deuda en rojo. Ejemplo: "Ana Pérez — debe $3.500,00". */
     void mostrarInfoCliente(String nombre, BigDecimal deudaActual);
-    /**
-     * Pregunta si quiere pagar ahora lo que debía. Ejemplo: "Debe $3.500. ¿Lo paga ahora?" → true si sí.
-     */
+    /** Pregunta si paga ahora lo que debía. Ejemplo: "Debe $3.500. ¿Lo paga ahora?" → sí o no. */
     boolean preguntarPagarDeudaAnterior(BigDecimal deuda);
     
-    /**
-     * Actualiza los importes de la derecha.
-     * Ejemplo: subtotal $1.000 + deuda que paga ahora $500 = total $1.500; pagado $1.000; falta $500.
-     */
+    /** Los importes. Ejemplo: subtotal $1.000 + deuda $500 = total $1.500; pagado $1.000; falta $500. */
     void actualizarTotales(BigDecimal subtotalVenta, BigDecimal deudaAPagarAhora, BigDecimal totalFinal, BigDecimal pagado, BigDecimal faltante);
     
     // ─── Pagos (derecha abajo) ───
-    /** Vuelve a dibujar la lista de pagos cargados (efectivo, transferencia, fiado). */
+    /** Vuelve a dibujar la lista de pagos. */
     void actualizarListaPagos(List<Pago> pagos);
     /** Vacía el campo del monto, para cargar otro pago. */
     void limpiarCampoMontoPago();
     
     // ─── Venta nueva ───
-    /** Deja todo en blanco para una venta nueva: carrito, cliente, totales y pagos. */
+    /** Deja todo en blanco para una venta nueva. */
     void resetearVista();
 }
