@@ -8,24 +8,18 @@ import java.util.List;
 
 import javax.persistence.EntityManager;
 
-/**
- * Lee y escribe los movimientos del fiado (cuenta corriente): cada deuda y cada pago.
- * Ejemplo: Ana fía $2.000 → se agrega "DEUDA $2.000 (saldo 1.000 → 3.000)".
- * Lo que debe ahora está en la cuenta; estos movimientos son su historia.
- * Guardar usa la conexión de quien llama, así el movimiento y el cambio de deuda van juntos.
- */
+// Lee y guarda los movimientos del fiado: cada deuda y cada pago.
+// Ej: Ana fía $2.000 → "DEUDA $2.000 (debía 1.000 → ahora 3.000)".
+// Lo que debe hoy está en la cuenta; estos movimientos son su historia.
 public class CcMovimientoDAO {
 
-    /** Guarda el movimiento dentro de la transacción de quien llama. */
+    // Guarda el movimiento, junto con el cambio de deuda (todo junto o nada).
     public void save(CcMovimiento mov, EntityManager em) {
         em.persist(mov);
     }
 
-    /**
-     * Cuánto pagó de deuda vieja el cliente junto con una venta (los PAGO de esa venta que empiezan
-     * con ese texto). Ejemplo: 500 si con la venta pagó $500 de lo que debía; 0 si no.
-     * Sirve al anular: ese dato no se guarda en la venta. Usa la transacción de quien llama.
-     */
+    // Cuánto pagó de deuda vieja el cliente con una venta. Ej: $500 si con la venta pagó $500 que debía.
+    // Sirve al anular: ese dato no queda en la venta, se saca de acá.
     public java.math.BigDecimal sumarPagosPorDescripcion(Integer ventaId, String prefijoDescripcion, EntityManager em) {
         java.math.BigDecimal total = em.createQuery(
             "SELECT SUM(cm.monto) FROM CcMovimiento cm " +
@@ -38,10 +32,7 @@ public class CcMovimientoDAO {
         return total != null ? total : java.math.BigDecimal.ZERO;
     }
 
-    /**
-     * La historia de una cuenta, para la pantalla. Trae también el cliente, la venta y el usuario
-     * en la misma consulta, para poder mostrarlos después de cerrar la conexión.
-     */
+    // La historia de una cuenta, de lo más nuevo a lo más viejo (con cliente, venta y usuario).
     public List<CcMovimiento> findByCuentaCorriente(Integer ccId) throws SQLException {
         return BaseDeDatos.leer("Error en findByCuentaCorriente", em ->
             em.createQuery(

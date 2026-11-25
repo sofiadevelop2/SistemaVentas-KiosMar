@@ -13,28 +13,18 @@ import java.util.Map;
 
 import javax.persistence.EntityManager;
 
-/**
- * Guarda y lee los pagos de una venta. Una venta puede pagarse de varias formas a la vez
- * (parte en efectivo y parte fiado): cada una es una fila de venta_pagos.
- * Ejemplo: venta de $3.000 → [EFECTIVO $1.000, FIADO $2.000].
- * Guardar va dentro de la transacción de la venta; leer abre su propia conexión.
- */
+// Guarda y lee los pagos de una venta. Una venta puede tener varios.
+// Ej: venta de $3.000 → [EFECTIVO $1.000, FIADO $2.000].
 public class VentaPagoDAO {
 
-    /**
-     * Guarda un pago de la venta, dentro de la transacción de la venta.
-     * La pantalla arma un Pago (liviano) y acá se pasa a VentaPago con VentaPago.desdePago(), el único
-     * lugar que hace esa copia. La fecha la pone la base.
-     */
+    // Guarda un pago, dentro de la venta que se está guardando. La fecha la pone la base.
     public void insert(Pago pago, Venta venta, Usuario usuario, EntityManager em) {
         VentaPago ventaPago = VentaPago.desdePago(pago, venta, usuario);
         em.persist(ventaPago);
     }
 
-    /**
-     * Los pagos de muchas ventas en pocas consultas (de a 500), {id de venta → sus pagos}.
-     * Así el historial no hace una consulta por fila. Las ventas sin pagos no aparecen.
-     */
+    // Los pagos de muchas ventas juntas, de a 500 por consulta: {venta → sus pagos}.
+    // Así el historial no hace una consulta por cada fila.
     public Map<Integer, List<VentaPago>> findByVentaIds(java.util.Collection<Integer> ventaIds) throws SQLException {
         Map<Integer, List<VentaPago>> porVenta = new LinkedHashMap<>();
         if (ventaIds == null || ventaIds.isEmpty()) return porVenta;

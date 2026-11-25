@@ -4,18 +4,12 @@ import com.kiosco.model.VentaDetalle;
 
 import javax.persistence.EntityManager;
 
-/**
- * Guarda los renglones de una venta: cada producto con su cantidad y su precio.
- * Ejemplo: 2 × Helado palito frutilla a $1.500.
- * Usa la conexión (EntityManager) de la venta: si algo falla después, se deshace todo y no
- * quedan renglones sueltos sin su venta.
- */
+// Guarda los productos de una venta: cada uno con su cantidad y su precio.
+// Ej: 2 × Helado palito frutilla a $1.500.
+// Va dentro de la venta: si algo falla, se deshace todo y no quedan productos sueltos.
 public class VentaDetalleDAO {
 
-    /**
-     * Agrega el renglón a la transacción de la venta. Se guarda de verdad al confirmar la venta.
-     * El renglón ya tiene que tener su venta (con id).
-     */
+    // Agrega el producto a la venta que se está guardando (se graba al confirmar la venta).
     public void insert(VentaDetalle detalle, EntityManager em) {
         em.persist(detalle);
     }

@@ -11,36 +11,27 @@ import java.util.List;
 import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 
-/**
- * Lee y escribe Logs (la tabla auditoria): quién hizo qué, sobre qué y cuándo.
- * Ejemplo: insert(3, "ventas", 124, "ANULAR_VENTA", null, "Motivo: ...", "localhost").
- * Las reglas (qué se anota y si un error corta la operación) están en AuditoriaService.
- */
+// Lee y guarda Logs: quién hizo qué, sobre qué y cuándo.
+// Ej: rocio · ANULAR_VENTA · ventas 124 · "Motivo: se equivocó de producto".
+// Qué se anota y qué pasa si falla lo decide AuditoriaService.
 public class AuditoriaDAO {
 
-    /**
-     * Guarda una fila en Logs, en su propia transacción.
-     * Qué guarda: quién (usuarioId), sobre qué tabla y fila (registroId; null → 0), qué acción, cómo
-     * estaba antes (valoresAnteriores), el detalle (valoresNuevos) y desde dónde (ipAddress).
-     * Si falla, se deshace y lanza SQLException; el service decide si eso corta la operación.
-     */
+    // Guarda una fila en Logs, en su propia transacción.
+    // Guarda: quién, sobre qué tabla y fila, qué acción, cómo estaba antes, el detalle y desde dónde.
     public void insert(Integer usuarioId, String tablaAfectada, Integer registroId, String accion,
                        String valoresAnteriores, String valoresNuevos, String ipAddress) throws SQLException {
         BaseDeDatos.enTransaccion("Error al registrar auditoría", em ->
             insert(em, usuarioId, tablaAfectada, registroId, accion, valoresAnteriores, valoresNuevos, ipAddress));
     }
 
-    /**
-     * Lo mismo, pero dentro de la transacción de quien llama (no confirma): la fila de Logs se
-     * guarda o se deshace junto con la operación que cuenta.
-     */
+    // Lo mismo, pero junto con la operación que anota: se guardan las dos o ninguna.
     public void insert(EntityManager em, Integer usuarioId, String tablaAfectada, Integer registroId,
                        String accion, String valoresAnteriores, String valoresNuevos, String ipAddress) {
         Auditoria registro = new Auditoria();
-        // Del usuario alcanza con el id (no se lee entero).
+        // Del usuario alcanza con el id.
         registro.setUsuario(em.getReference(Usuario.class, usuarioId));
         registro.setTablaAfectada(tablaAfectada);
-        registro.setRegistroId(registroId != null ? registroId : 0); // registro_id es NOT NULL
+        registro.setRegistroId(registroId != null ? registroId : 0); // sin fila → 0 (no puede quedar vacío)
         registro.setAccion(accion);
         registro.setValoresAnteriores(valoresAnteriores);
         registro.setValoresNuevos(valoresNuevos);
@@ -50,16 +41,11 @@ public class AuditoriaDAO {
         em.persist(registro);
     }
 
-    /**
-     * Las filas de Logs entre dos momentos, y si se pide de una acción o un usuario, hasta "max".
-     * Ejemplo: findByFecha(1/11 0:00, 24/11 0:00, "ANULAR_VENTA", null, 500).
-     * - "desde" entra; "hasta" NO entra (se pasa el comienzo del día siguiente).
-     * - La acción y el usuario se filtran en la base, antes del máximo: si se filtraran después,
-     *   "buscar anulaciones" buscaría solo entre las últimas 500 filas, no en todo el rango.
-     * - La fecha se compara directo con la columna, así la base usa su índice y es rápido.
-     * - Trae el usuario en la misma consulta (LEFT: también las filas sin usuario).
-     * Sin fechas → error.
-     */
+    // Las filas de Logs entre dos momentos, como mucho "max".
+    // Ej: findByFecha(1/11 0:00, 24/11 0:00, "ANULAR_VENTA", null, 500) → las anulaciones de noviembre.
+    // - "desde" entra; "hasta" no (se pasa el comienzo del día siguiente).
+    // - La acción y el usuario se filtran ANTES del máximo: así busca en todo el rango, no solo
+    //   entre las últimas 500 filas.
     public List<Auditoria> findByFecha(LocalDateTime desde, LocalDateTime hasta,
                                        String accion, Integer usuarioId, int max) throws SQLException {
         if (desde == null || hasta == null) {
