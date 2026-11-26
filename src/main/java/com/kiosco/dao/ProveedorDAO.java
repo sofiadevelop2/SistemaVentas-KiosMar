@@ -35,7 +35,7 @@ import java.util.List;
 // - LOWER(...): pasar a minúsculas (para comparar sin importar mayúsculas).
 // - List: una lista de cosas, en orden.
 // - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
 // - null: "nada" (no hay valor).
 // ═══════════════════════════════════════════════════════════════════════════════
 public class ProveedorDAO {

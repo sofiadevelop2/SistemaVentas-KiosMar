@@ -12,8 +12,8 @@ import java.time.LocalDateTime;
 // Tabla: permisos.
 //
 // Quién lo usa:
-//   - AuditoriaService, BackupService, CajaService y otros services.
-//   - pantallas: ExportacionFrame, HistorialVentasFrame, ListadoAbm y otras.
+//   - pantallas: GestorDePermisos.
+//   - otras clases del modelo: Rol.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

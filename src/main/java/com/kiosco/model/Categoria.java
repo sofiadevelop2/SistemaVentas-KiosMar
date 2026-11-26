@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 //   - CategoriaDAO, ProductoDAO (lee y guarda en la base).
 //   - CategoriaService, ProductoService.
 //   - pantallas: CategoriaDialog, CategoriasFrame, PriceUpdateFrame y otras.
+//   - otras clases del modelo: Producto.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

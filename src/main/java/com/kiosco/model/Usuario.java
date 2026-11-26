@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 //   - AuditoriaDAO, ClienteDAO, MovimientoStockDAO y otros DAO (lee y guarda en la base).
 //   - AuditoriaService, BackupService, CajaService y otros services.
 //   - pantallas: AperturaCajaDialog, BloqueoInactividad, CambiarPasswordDialog y otras.
+//   - otras clases del modelo: Auditoria, CajaMovimiento, CajaTurno y más.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

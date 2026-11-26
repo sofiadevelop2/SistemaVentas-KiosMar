@@ -34,7 +34,7 @@ import javax.persistence.EntityManager;
 // - IN :lista: "que esté en esta lista".
 // - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
 // - List: una lista de cosas, en orden.
-// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
 // - null: "nada" (no hay valor).
 // ═══════════════════════════════════════════════════════════════════════════════
 public class VentaPagoDAO {

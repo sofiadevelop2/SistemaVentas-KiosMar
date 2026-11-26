@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 //   - UsuarioDAO, VentaPagoDAO (lee y guarda en la base).
 //   - VentaService.
 //   - pantallas: DetalleVentaDialog, HistorialVentasFrame.
+//   - otras clases del modelo: Venta.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

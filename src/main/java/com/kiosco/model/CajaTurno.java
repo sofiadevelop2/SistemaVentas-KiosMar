@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 //   - CajaTurnoDAO, ReporteDAO, UsuarioDAO (lee y guarda en la base).
 //   - CajaService, UsuarioService, VentaService.
 //   - pantallas: AperturaCajaDialog, CierreCajaDialog, ControlCajaPanel y otras.
+//   - otras clases del modelo: CajaMovimiento, Venta.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

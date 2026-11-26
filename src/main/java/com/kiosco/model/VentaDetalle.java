@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 //   - ProductoDAO, VentaDetalleDAO (lee y guarda en la base).
 //   - VentaService.
 //   - pantallas: DetalleVentaDialog, PointOfSaleFrame, TicketTexto y otras.
+//   - otras clases del modelo: Venta.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

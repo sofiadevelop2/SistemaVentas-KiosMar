@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 //   - VentaPagoDAO (lee y guarda en la base).
 //   - CompraService, CuentaCorrienteService, CuentaPagarService y otros services.
 //   - pantallas: ArmadoPagos, CuentasCorrientesFrame, CuentasPagarFrame y otras.
+//   - otras clases del modelo: Compra, CompraPago, Venta y más.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - BigDecimal: número exacto para la plata (no pierde centavos).

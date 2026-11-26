@@ -21,9 +21,10 @@ import java.util.List;
 // Tabla: compras.
 //
 // Quién lo usa:
-//   - CompraDAO, CompraDetalleDAO, MovimientoStockDAO y otros DAO (lee y guarda en la base).
+//   - CompraDAO, ProveedorDAO, UsuarioDAO (lee y guarda en la base).
 //   - CompraService, CuentaPagarService.
-//   - pantallas: CarritoDeProductos, ColumnaDeCobro, CuentasPagarFrame y otras.
+//   - pantallas: CuentasPagarFrame, DetalleCompraDialog, HistorialComprasFrame y otras.
+//   - otras clases del modelo: CompraDetalle, CompraPago.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

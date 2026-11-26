@@ -11,8 +11,9 @@ import java.time.LocalDateTime;
 //
 // Quién lo usa:
 //   - ClienteDAO (lee y guarda en la base).
-//   - AuditoriaService, ClienteService, CuentaCorrienteService y otros services.
-//   - pantallas: Accesibilidad, Avisos, ClienteDialog y otras.
+//   - ClienteService, CuentaCorrienteService, VentaService.
+//   - pantallas: ClienteDialog, ClientesFrame, CuentasCorrientesFrame y otras.
+//   - otras clases del modelo: CuentaCorriente, Venta.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

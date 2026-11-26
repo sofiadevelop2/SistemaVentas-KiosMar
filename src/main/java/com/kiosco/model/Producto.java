@@ -20,7 +20,8 @@ import java.time.LocalDateTime;
 // Quién lo usa:
 //   - CategoriaDAO, MovimientoStockDAO, ProductoDAO y otros DAO (lee y guarda en la base).
 //   - CompraService, ProductoService, VentaService.
-//   - pantallas: CarritoDeProductos, DetalleCompraDialog, DetalleVentaDialog y otras.
+//   - pantallas: DetalleCompraDialog, DetalleVentaDialog, ExportacionFrame y otras.
+//   - otras clases del modelo: CompraDetalle, MovimientoStock, Venta y más.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

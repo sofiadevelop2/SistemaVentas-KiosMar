@@ -45,7 +45,7 @@ import javax.persistence.EntityManager;
 // - LOWER(...): pasar a minúsculas (para comparar sin importar mayúsculas).
 // - DELETE FROM ...: borrar las filas que cumplen el WHERE.
 // - List: una lista de cosas, en orden.
-// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
 // - null: "nada" (no hay valor).
 // ═══════════════════════════════════════════════════════════════════════════════
 public class ClienteDAO {

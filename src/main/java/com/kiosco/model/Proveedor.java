@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 //   - ProductoDAO, ProveedorDAO (lee y guarda en la base).
 //   - CompraService, ProductoService, ProveedorService.
 //   - pantallas: CuentasPagarFrame, DetalleCompraDialog, ExportacionFrame y otras.
+//   - otras clases del modelo: Compra, Producto.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

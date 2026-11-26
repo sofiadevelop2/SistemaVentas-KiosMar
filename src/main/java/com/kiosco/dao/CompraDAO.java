@@ -32,7 +32,7 @@ import java.util.List;
 // - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
 // - BETWEEN :a AND :b: "entre a y b" (los dos incluidos).
 // - List: una lista de cosas, en orden.
-// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
 // ═══════════════════════════════════════════════════════════════════════════════
 public class CompraDAO {
 

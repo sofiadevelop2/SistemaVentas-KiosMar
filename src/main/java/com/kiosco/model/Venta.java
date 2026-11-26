@@ -20,9 +20,10 @@ import java.util.List;
 // Tabla: ventas.
 //
 // Quién lo usa:
-//   - CajaMovimientoDAO, ClienteDAO, ProductoDAO y otros DAO (lee y guarda en la base).
-//   - CajaService, CuentaCorrienteService, VentaService.
-//   - pantallas: ColumnaDeCobro, ControlCajaPanel, CuentasCorrientesFrame y otras.
+//   - ClienteDAO, UsuarioDAO, VentaDAO y otros DAO (lee y guarda en la base).
+//   - CuentaCorrienteService, VentaService.
+//   - pantallas: CuentasCorrientesFrame, DetalleVentaDialog, ExportacionFrame y otras.
+//   - otras clases del modelo: CcMovimiento, VentaDetalle, VentaPago.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

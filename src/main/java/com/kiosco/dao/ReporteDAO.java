@@ -52,7 +52,7 @@ import javax.persistence.Query;
 // - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
 // - List: una lista de cosas, en orden.
 // - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
 // - null: "nada" (no hay valor).
 // ═══════════════════════════════════════════════════════════════════════════════
 public class ReporteDAO {

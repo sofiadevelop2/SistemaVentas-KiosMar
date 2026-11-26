@@ -16,6 +16,7 @@ import java.time.format.DateTimeFormatter;
 //   - CompraPagoDAO, UsuarioDAO (lee y guarda en la base).
 //   - CompraService, CuentaPagarService.
 //   - pantallas: CuentasPagarFrame, DetalleCompraDialog, NuevaCompraFrame y otras.
+//   - otras clases del modelo: Compra.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

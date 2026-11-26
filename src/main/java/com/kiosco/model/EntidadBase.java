@@ -16,7 +16,7 @@ import org.hibernate.Hibernate;
 // @MappedSuperclass: el id va en la tabla de cada una; no existe una tabla "entidad_base".
 //
 // Quién lo usa:
-//   - otras clases del modelo..
+//   - otras clases del modelo: Auditoria, CajaMovimiento, CajaTurno y más.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @MappedSuperclass: una clase "madre" con columnas que heredan las tablas (no es una tabla sola).

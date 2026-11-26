@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 //   - CompraDetalleDAO, ProductoDAO (lee y guarda en la base).
 //   - CompraService.
 //   - pantallas: DetalleCompraDialog, NuevaCompraFrame.
+//   - otras clases del modelo: Compra.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

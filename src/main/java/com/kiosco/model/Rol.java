@@ -21,6 +21,7 @@ import java.util.Set;
 //   - UsuarioDAO (lee y guarda en la base).
 //   - UsuarioService.
 //   - pantallas: UsuarioDialog, UsuariosFrame.
+//   - otras clases del modelo: Usuario.
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.

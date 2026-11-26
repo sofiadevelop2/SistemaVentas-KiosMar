@@ -22,40 +22,63 @@ import com.kiosco.model.Usuario;
 import com.kiosco.model.Venta;
 import com.kiosco.infra.HibernateUtil;
 
-/**
- * El fiado de los clientes (cuenta corriente): cuánto debe cada uno, su tope y sus pagos.
- * Ejemplo: Ana Pérez fía $3.000 → debe $3.000. Después paga $1.000 en efectivo → debe $2.000
- * y entran $1.000 a la caja.
- *
- * Mapa del archivo:
- * - findAll / findByClienteId / findConDeuda / getMovimientos: consultar (no piden permiso:
- *   la vendedora tiene que poder ver la cuenta para fiar).
- * - registrarPagoDeuda: el cliente paga lo que debe.
- * - actualizarConfiguracion: cambiar el tope de fiado (límite de crédito).
- * - aplicarMovimiento: el único lugar que cambia lo que debe un cliente.
- *
- * Reglas:
- * - Cada cambio de deuda deja un movimiento con cuánto debía antes y cuánto después, así se
- *   puede ver la historia completa.
- * - Una deuda nueva no puede pasar el tope del cliente (tope 0 o vacío = sin tope).
- * - Un pago en efectivo entra a la caja; por transferencia no (no entra plata al cajón).
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// El fiado de los clientes (cuenta corriente): cuánto debe cada uno, su tope y sus pagos.
+// Ejemplo: Ana Pérez fía $3.000 → debe $3.000. Después paga $1.000 en efectivo → debe $2.000
+// y entran $1.000 a la caja.
+//
+// Mapa del archivo:
+// - findAll / findByClienteId / findConDeuda / getMovimientos: consultar (no piden permiso:
+//   la vendedora tiene que poder ver la cuenta para fiar).
+// - registrarPagoDeuda: el cliente paga lo que debe.
+// - actualizarConfiguracion: cambiar el tope de fiado (límite de crédito).
+// - aplicarMovimiento: el único lugar que cambia lo que debe un cliente.
+//
+// Reglas:
+// - Cada cambio de deuda deja un movimiento con cuánto debía antes y cuánto después, así se
+//   puede ver la historia completa.
+// - Una deuda nueva no puede pasar el tope del cliente (tope 0 o vacío = sin tope).
+// - Un pago en efectivo entra a la caja; por transferencia no (no entra plata al cajón).
+//
+// Quién lo usa:
+//   - pantallas: CuentasCorrientesFrame, ExportacionFrame, PointOfSaleFrame, VentaPresenter.
+//   - herramientas de consola: CargarDatosDemo.
+//   - otros services: VentaService.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - em.getTransaction().begin() / commit() / rollback(): empezar / confirmar / deshacer los cambios.
+// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
+// - em.flush(): escribir en la base ahora mismo (así lo nuevo ya tiene su número).
+// - em.getReference(Clase, número): usar algo solo por su número, sin leerlo entero.
+// - PESSIMISTIC_WRITE: "trabar" la fila mientras se usa, para que nadie la cambie a la vez.
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
+// - null: "nada" (no hay valor).
+// - exigirPermiso(usuario, PERMISO, "mensaje"): si el usuario no tiene ese permiso, corta con el mensaje (va al principio de cada operación).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - auditoriaService.registrar...: anotar la acción en Logs (quién hizo qué).
+// - XDAO: la clase que lee y guarda esa tabla en la base (el service le pide los datos).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class CuentaCorrienteService {
 
-    /** Lee y escribe las cuentas corrientes. */
+    // Lee y escribe las cuentas corrientes.
     private final CuentaCorrienteDAO ccDAO;
-    /** Lee y escribe los movimientos (deudas y pagos) de cada cuenta. */
+    // Lee y escribe los movimientos (deudas y pagos) de cada cuenta.
     private final CcMovimientoDAO movDAO;
-    /** Para que un pago en efectivo entre a la caja abierta. */
+    // Para que un pago en efectivo entre a la caja abierta.
     private final CajaService cajaService;
-    /** Deja en Logs los cobros y los cambios de tope. */
+    // Deja en Logs los cobros y los cambios de tope.
     private final AuditoriaService auditoriaService;
-    /** Para revisar los permisos. */
+    // Para revisar los permisos.
     private final UsuarioService usuarioService;
-    /** Para leer el plazo del fiado (días). */
+    // Para leer el plazo del fiado (días).
     private final ConfiguracionService configuracionService;
 
-    /** Crea el service con sus ayudantes. */
+    // Crea el service con sus ayudantes.
     public CuentaCorrienteService() {
         this.ccDAO = new CuentaCorrienteDAO();
         this.movDAO = new CcMovimientoDAO();
@@ -65,48 +88,44 @@ public class CuentaCorrienteService {
         this.configuracionService = new ConfiguracionService();
     }
 
-    /**
-     * Si el usuario no tiene CUENTAS_CORRIENTES_GESTION, corta con un error.
-     * Ejemplo: exigirGestionCC(lucia, "modificar el límite de crédito") → "No tiene permiso para ...".
-     * Solo para cambiar el tope. Las consultas no lo piden: la vendedora tiene que ver la cuenta para fiar.
-     */
+    // Si el usuario no tiene CUENTAS_CORRIENTES_GESTION, corta con un error.
+    // Ejemplo: exigirGestionCC(lucia, "modificar el límite de crédito") → "No tiene permiso para ...".
+    // Solo para cambiar el tope. Las consultas no lo piden: la vendedora tiene que ver la cuenta para fiar.
     private void exigirGestionCC(Usuario usuario, String accion) {
         usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_CORRIENTES_GESTION,
             "No tiene permiso para " + accion + ".");
     }
 
-    /** Todas las cuentas corrientes. */
+    // Todas las cuentas corrientes.
     public List<CuentaCorriente> findAll() throws SQLException {
         return ccDAO.findAll();
     }
 
-    /** La historia de una cuenta: cada deuda y cada pago, con cuánto debía antes y después. */
+    // La historia de una cuenta: cada deuda y cada pago, con cuánto debía antes y después.
     public List<CcMovimiento> getMovimientos(Integer ccId) throws SQLException {
         return movDAO.findByCuentaCorriente(ccId);
     }
 
-    /** La cuenta de un cliente, o null si nunca fió. */
+    // La cuenta de un cliente, o null si nunca fió.
     public CuentaCorriente findByClienteId(Integer clienteId) throws SQLException {
         return ccDAO.findByClienteId(clienteId);
     }
 
-    /** Solo las cuentas que deben algo. */
+    // Solo las cuentas que deben algo.
     public List<CuentaCorriente> findConDeuda() throws SQLException {
         return ccDAO.findConDeuda();
     }
 
-    /**
-     * El cliente paga lo que debe (una parte o todo).
-     * Ejemplo: Ana debe $3.000 y paga $1.000 en efectivo → debe $2.000 y entran $1.000 a la caja.
-     * 1) Permiso CAJA_MOVIMIENTOS (cobrar es trabajo de caja: también lo hace la vendedora).
-     *    Monto mayor a cero, hasta 2 decimales, y una forma de pago válida.
-     * 2) Busca la cuenta.
-     * 3) Si es efectivo, entra a la caja (si está cerrada, error y no se guarda nada).
-     * 4) Bloquea la cuenta y revisa que no pague más de lo que debe.
-     * 5) Baja la deuda y deja el movimiento PAGO.
-     * 6) Confirma todo junto y lo deja en Logs.
-     * Todo junto: así lo que debe el cliente y la plata del cajón siempre coinciden.
-     */
+    // El cliente paga lo que debe (una parte o todo).
+    // Ejemplo: Ana debe $3.000 y paga $1.000 en efectivo → debe $2.000 y entran $1.000 a la caja.
+    // 1) Permiso CAJA_MOVIMIENTOS (cobrar es trabajo de caja: también lo hace la vendedora).
+    //    Monto mayor a cero, hasta 2 decimales, y una forma de pago válida.
+    // 2) Busca la cuenta.
+    // 3) Si es efectivo, entra a la caja (si está cerrada, error y no se guarda nada).
+    // 4) Bloquea la cuenta y revisa que no pague más de lo que debe.
+    // 5) Baja la deuda y deja el movimiento PAGO.
+    // 6) Confirma todo junto y lo deja en Logs.
+    // Todo junto: así lo que debe el cliente y la plata del cajón siempre coinciden.
     public void registrarPagoDeuda(Integer ccId, BigDecimal monto, String formaPago, Usuario usuario) throws SQLException {
         // 1) Permiso (el mismo que usa ventas para cobrar deuda vieja), monto y forma de pago.
         usuarioService.exigirPermiso(usuario, Permisos.CAJA_MOVIMIENTOS,
@@ -163,14 +182,12 @@ public class CuentaCorrienteService {
         }
     }
 
-    /**
-     * Cambia el tope de fiado de un cliente (límite de crédito). 0 = sin tope.
-     * Ejemplo: tope de Ana de $5.000 a $10.000 → Logs: "Cliente: Ana Pérez | Límite: $5.000,00 → $10.000,00".
-     * Bajarlo por debajo de lo que ya debe no la obliga a pagar: solo no puede fiar más.
-     * 1) Permiso CUENTAS_CORRIENTES_GESTION. No negativo, hasta 2 decimales.
-     * 2) Lee el tope de antes (para Logs).
-     * 3) Guarda el nuevo y lo deja en Logs.
-     */
+    // Cambia el tope de fiado de un cliente (límite de crédito). 0 = sin tope.
+    // Ejemplo: tope de Ana de $5.000 a $10.000 → Logs: "Cliente: Ana Pérez | Límite: $5.000,00 → $10.000,00".
+    // Bajarlo por debajo de lo que ya debe no la obliga a pagar: solo no puede fiar más.
+    // 1) Permiso CUENTAS_CORRIENTES_GESTION. No negativo, hasta 2 decimales.
+    // 2) Lee el tope de antes (para Logs).
+    // 3) Guarda el nuevo y lo deja en Logs.
     public void actualizarConfiguracion(Integer ccId, BigDecimal nuevoLimite, Usuario usuario) throws SQLException {
         // 1) Permiso y monto.
         exigirGestionCC(usuario, "modificar el límite de crédito");
@@ -200,23 +217,21 @@ public class CuentaCorrienteService {
 
     }
 
-    /** El tope como se lee en Logs. Ejemplo: 5000 → "$5.000,00"; 0 o vacío → "Sin tope". */
+    // El tope como se lee en Logs. Ejemplo: 5000 → "$5.000,00"; 0 o vacío → "Sin tope".
     private static String textoDeLimite(BigDecimal limite) {
         if (limite == null || limite.signum() == 0) return "Sin tope";
         return com.kiosco.util.Formato.moneda(limite);
     }
 
-    /**
-     * El único lugar que cambia lo que debe un cliente. Lo usan: fiar en una venta, cobrar deuda
-     * vieja en una venta, anular o devolver, y cobrar desde Cuentas Corrientes.
-     * Ejemplo: debe $2.000 y se aplica DEUDA de $500 → debe $2.500, y queda el movimiento "2.000 → 2.500".
-     * 1) Bloquea la cuenta y lee lo que debe ahora en la base (dos operaciones a la vez no se pisan).
-     * 2) DEUDA suma; PAGO resta. Nunca queda menos de cero.
-     * 3) Actualiza el vencimiento (empieza con la primera deuda, se borra al pagar todo).
-     * 4) Guarda el movimiento con lo que debía antes y después.
-     * Usa la transacción de quien llama. No es public a propósito: no pide permiso, así que solo
-     * lo pueden llamar los services de este paquete, que ya pidieron el suyo.
-     */
+    // El único lugar que cambia lo que debe un cliente. Lo usan: fiar en una venta, cobrar deuda
+    // vieja en una venta, anular o devolver, y cobrar desde Cuentas Corrientes.
+    // Ejemplo: debe $2.000 y se aplica DEUDA de $500 → debe $2.500, y queda el movimiento "2.000 → 2.500".
+    // 1) Bloquea la cuenta y lee lo que debe ahora en la base (dos operaciones a la vez no se pisan).
+    // 2) DEUDA suma; PAGO resta. Nunca queda menos de cero.
+    // 3) Actualiza el vencimiento (empieza con la primera deuda, se borra al pagar todo).
+    // 4) Guarda el movimiento con lo que debía antes y después.
+    // Usa la transacción de quien llama. No es public a propósito: no pide permiso, así que solo
+    // lo pueden llamar los services de este paquete, que ya pidieron el suyo.
     CcMovimiento aplicarMovimiento(CuentaCorriente cuenta, String tipo, BigDecimal monto, Venta venta,
                                    String descripcion, Usuario usuario, EntityManager em) {
         // 1) Bloquear y leer. (flush: manda antes lo pendiente, para que refresh no lo pierda.)
@@ -246,7 +261,7 @@ public class CuentaCorrienteService {
         return ccm;
     }
 
-    /** Los días de plazo del fiado según Configuración (30 si no está cargado). */
+    // Los días de plazo del fiado según Configuración (30 si no está cargado).
     private int diasPlazoFiado() {
         return Math.max(0, configuracionService.getInt(
             ConfiguracionService.DIAS_PLAZO_FIADO, ConfiguracionService.DIAS_PLAZO_FIADO_DEFAULT));

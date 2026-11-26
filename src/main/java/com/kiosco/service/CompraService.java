@@ -29,45 +29,69 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Las compras a proveedores: registrarlas, cancelarlas y buscarlas.
- * Ejemplo: se compran 24 Helados palito frutilla a Distribuidora Norte por $36.000, se pagan
- * $10.000 en efectivo → el stock sube 24, salen $10.000 de la caja y se le deben $26.000.
- *
- * Cómo es una compra:
- * - La mercadería entra al stock en el momento (la compra queda RECIBIDA).
- * - Se paga de una o varias formas; lo que no se paga se le debe al proveedor (saldo_pendiente)
- *   y se paga después desde Cuentas a Pagar.
- * - Solo el efectivo saca plata de la caja (si la caja está cerrada, no se puede).
- * - Cada entrada de stock deja un movimiento con el stock de antes y el de después.
- * - El precio de la compra pasa a ser el costo del producto.
- * - Todo se guarda junto (compra, productos, pagos, stock y caja): o todo o nada.
- *
- * Mapa del archivo:
- * - registrarCompra: la compra completa (permiso COMPRAS_NUEVA).
- * - cancelarCompra: cancelar y sacar del stock lo que había entrado (permiso COMPRAS_ANULAR).
- * - findById / findByFecha / findByProveedor / ...: buscar.
- * - Ayudantes: validarPrevioAGuardar, validarPrecios, calcularTotal, sumarAbonos,
- *   ingresarStockPorCompra, revertirStockPorCompra, registrarPagosDeCompra.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Las compras a proveedores: registrarlas, cancelarlas y buscarlas.
+// Ejemplo: se compran 24 Helados palito frutilla a Distribuidora Norte por $36.000, se pagan
+// $10.000 en efectivo → el stock sube 24, salen $10.000 de la caja y se le deben $26.000.
+//
+// Cómo es una compra:
+// - La mercadería entra al stock en el momento (la compra queda RECIBIDA).
+// - Se paga de una o varias formas; lo que no se paga se le debe al proveedor (saldo_pendiente)
+//   y se paga después desde Cuentas a Pagar.
+// - Solo el efectivo saca plata de la caja (si la caja está cerrada, no se puede).
+// - Cada entrada de stock deja un movimiento con el stock de antes y el de después.
+// - El precio de la compra pasa a ser el costo del producto.
+// - Todo se guarda junto (compra, productos, pagos, stock y caja): o todo o nada.
+//
+// Mapa del archivo:
+// - registrarCompra: la compra completa (permiso COMPRAS_NUEVA).
+// - cancelarCompra: cancelar y sacar del stock lo que había entrado (permiso COMPRAS_ANULAR).
+// - findById / findByFecha / findByProveedor / ...: buscar.
+// - Ayudantes: validarPrevioAGuardar, validarPrecios, calcularTotal, sumarAbonos,
+//   ingresarStockPorCompra, revertirStockPorCompra, registrarPagosDeCompra.
+//
+// Quién lo usa:
+//   - pantallas: DetalleCompraDialog, HistorialComprasFrame, MovimientosStockFrame, NuevaCompraFrame y otras.
+//   - herramientas de consola: CargarDatosDemo.
+//   - otros services: CuentaPagarService.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - em (EntityManager): la conexión abierta con la base de datos.
+// - em.getTransaction().begin() / commit() / rollback(): empezar / confirmar / deshacer los cambios.
+// - em.persist(x): guardar x en la base (una fila nueva).
+// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
+// - em.flush(): escribir en la base ahora mismo (así lo nuevo ya tiene su número).
+// - PESSIMISTIC_WRITE: "trabar" la fila mientras se usa, para que nadie la cambie a la vez.
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
+// - null: "nada" (no hay valor).
+// - exigirPermiso(usuario, PERMISO, "mensaje"): si el usuario no tiene ese permiso, corta con el mensaje (va al principio de cada operación).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
+// - auditoriaService.registrar...: anotar la acción en Logs (quién hizo qué).
+// - XDAO: la clase que lee y guarda esa tabla en la base (el service le pide los datos).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class CompraService {
 
-    /** Lee y escribe la tabla compras. */
+    // Lee y escribe la tabla compras.
     private final CompraDAO compraDAO;
-    /** Lee los productos de cada compra. */
+    // Lee los productos de cada compra.
     private final CompraDetalleDAO compraDetalleDAO;
-    /** Para revisar que los productos existan y estén activos. */
+    // Para revisar que los productos existan y estén activos.
     private final ProductoDAO productoDAO;
-    /** Para revisar que el proveedor exista y esté activo. */
+    // Para revisar que el proveedor exista y esté activo.
     private final ProveedorDAO proveedorDAO;
-    /** Deja en Logs cada compra y cada cancelación. */
+    // Deja en Logs cada compra y cada cancelación.
     private final AuditoriaService auditoriaService;
-    /** Para sacar de la caja abierta lo pagado en efectivo. */
+    // Para sacar de la caja abierta lo pagado en efectivo.
     private final CajaService cajaService;
-    /** Para revisar los permisos. */
+    // Para revisar los permisos.
     private final UsuarioService usuarioService;
 
-    /** Crea el service con sus ayudantes. */
+    // Crea el service con sus ayudantes.
     public CompraService() {
         this.compraDAO = new CompraDAO();
         this.compraDetalleDAO = new CompraDetalleDAO();
@@ -80,17 +104,15 @@ public class CompraService {
 
     // ─── Validaciones ───
 
-    /**
-     * Revisa la compra antes de guardarla. Si algo está mal, lanza un error con el motivo.
-     * Ejemplo: misma factura dos veces → "Ya hay una compra con la factura A-123 de Distribuidora Norte."
-     * 1) Al menos un producto.
-     * 2) El proveedor existe y está activo.
-     * 3) Número de factura obligatorio y sin repetir para ese proveedor (así no se carga dos veces
-     *    la misma compra: stock y deuda dobles). Las canceladas no cuentan.
-     * 4) Fecha de compra obligatoria.
-     * 5) Cada producto: cantidad y precio mayores a cero, que exista y esté activo.
-     * 6) A crédito: fecha de vencimiento obligatoria.
-     */
+    // Revisa la compra antes de guardarla. Si algo está mal, lanza un error con el motivo.
+    // Ejemplo: misma factura dos veces → "Ya hay una compra con la factura A-123 de Distribuidora Norte."
+    // 1) Al menos un producto.
+    // 2) El proveedor existe y está activo.
+    // 3) Número de factura obligatorio y sin repetir para ese proveedor (así no se carga dos veces
+    //    la misma compra: stock y deuda dobles). Las canceladas no cuentan.
+    // 4) Fecha de compra obligatoria.
+    // 5) Cada producto: cantidad y precio mayores a cero, que exista y esté activo.
+    // 6) A crédito: fecha de vencimiento obligatoria.
     private void validarPrevioAGuardar(Compra compra) throws SQLException {
         // 1) Al menos un producto.
         if (compra.getDetalles() == null || compra.getDetalles().isEmpty())
@@ -144,11 +166,9 @@ public class CompraService {
                 "Las compras a crédito requieren fecha de vencimiento.");
     }
 
-    /**
-     * Revisa que la forma de pago sirva para pagarle a un proveedor (efectivo o transferencia).
-     * Ejemplo: "FIADO" → error "Forma de pago no disponible para pagar a un proveedor".
-     * Lo que no se paga queda "a crédito": eso no es un pago, es lo que se debe.
-     */
+    // Revisa que la forma de pago sirva para pagarle a un proveedor (efectivo o transferencia).
+    // Ejemplo: "FIADO" → error "Forma de pago no disponible para pagar a un proveedor".
+    // Lo que no se paga queda "a crédito": eso no es un pago, es lo que se debe.
     static MedioPago exigirMedioDeCompras(String formaPago) {
         MedioPago medio = MedioPago.desdeCodigo(formaPago);
         if (medio == null || !MedioPago.paraCompras().contains(medio))
@@ -161,19 +181,17 @@ public class CompraService {
     // "Pago parcial" sale de saldo_pendiente; el estado (PENDIENTE/RECIBIDA/CANCELADA) solo
     // dice si llegó la mercadería.
 
-    /**
-     * Cancela una compra y saca del stock lo que había entrado. Devuelve cuánto se le había pagado.
-     * Ejemplo: compra de 24 helados, pagada $10.000 → el stock baja 24, ya no se debe nada y devuelve
-     * 10.000, para que la pantalla avise "el proveedor tiene que devolver $10.000".
-     * 1) Permiso COMPRAS_ANULAR. La compra tiene que existir y no estar ya cancelada.
-     * 2) Si había llegado (RECIBIDA), se leen sus productos para sacarlos del stock.
-     * 3) Dentro de la transacción: se vuelve a leer la compra (bloqueada) y se mira otra vez.
-     * 4) Pasa a CANCELADA y ya no se debe nada (lo pagado = total - lo que se debía).
-     * 5) Saca del stock lo que había entrado.
-     * 6) Confirma y lo deja en Logs.
-     * Los pagos no se tocan y la caja no se mueve: lo que el proveedor devuelva se carga a mano
-     * como ingreso en la caja.
-     */
+    // Cancela una compra y saca del stock lo que había entrado. Devuelve cuánto se le había pagado.
+    // Ejemplo: compra de 24 helados, pagada $10.000 → el stock baja 24, ya no se debe nada y devuelve
+    // 10.000, para que la pantalla avise "el proveedor tiene que devolver $10.000".
+    // 1) Permiso COMPRAS_ANULAR. La compra tiene que existir y no estar ya cancelada.
+    // 2) Si había llegado (RECIBIDA), se leen sus productos para sacarlos del stock.
+    // 3) Dentro de la transacción: se vuelve a leer la compra (bloqueada) y se mira otra vez.
+    // 4) Pasa a CANCELADA y ya no se debe nada (lo pagado = total - lo que se debía).
+    // 5) Saca del stock lo que había entrado.
+    // 6) Confirma y lo deja en Logs.
+    // Los pagos no se tocan y la caja no se mueve: lo que el proveedor devuelva se carga a mano
+    // como ingreso en la caja.
     public BigDecimal cancelarCompra(Integer compraId, Usuario usuario) throws SQLException {
         // 1) Permiso, que exista y que no esté cancelada.
         usuarioService.exigirPermiso(usuario, Permisos.COMPRAS_ANULAR,
@@ -236,48 +254,44 @@ public class CompraService {
 
     // ─── Buscar ───
 
-    /** La compra con ese id, o null si no existe. */
+    // La compra con ese id, o null si no existe.
     public Compra findById(Integer id) throws SQLException {
         return compraDAO.findById(id);
     }
 
-    /**
-     * Las compras entre dos fechas (el historial). Pide el permiso COMPRAS_HISTORIAL.
-     * Ejemplo: findByFecha(1/11 0:00, 23/11 23:59, admin) → las compras de noviembre.
-     */
+    // Las compras entre dos fechas (el historial). Pide el permiso COMPRAS_HISTORIAL.
+    // Ejemplo: findByFecha(1/11 0:00, 23/11 23:59, admin) → las compras de noviembre.
     public List<Compra> findByFecha(LocalDateTime fechaInicio, LocalDateTime fechaFin, Usuario usuario) throws SQLException {
         usuarioService.exigirPermiso(usuario, Permisos.COMPRAS_HISTORIAL,
             "No tiene permiso para ver el historial de compras.");
         return compraDAO.findByFecha(fechaInicio, fechaFin);
     }
 
-    /** Las compras hechas a un proveedor. */
+    // Las compras hechas a un proveedor.
     public List<Compra> findByProveedor(int proveedorId) throws SQLException {
         return compraDAO.findByProveedor(proveedorId);
     }
 
-    /** Las compras a crédito que todavía se deben. */
+    // Las compras a crédito que todavía se deben.
     public List<Compra> findComprasCreditoPendientes() throws SQLException {
         return compraDAO.findComprasCreditoPendientes();
     }
 
-    /** Los productos de una compra (producto, cantidad y precio). */
+    // Los productos de una compra (producto, cantidad y precio).
     public List<CompraDetalle> getDetallesDeCompra(Integer compraId) throws SQLException {
         return compraDetalleDAO.findByCompra(compraId);
     }
 
     // ─── Ayudantes ───
 
-    /**
-     * Suma al stock lo que se compró. Ejemplo: había 6 helados, se compran 24 → quedan 30.
-     * Por cada producto:
-     * 1) Lo lee bloqueado (una venta a la vez no se mezcla).
-     * 2) Suma la cantidad al stock.
-     * 3) Si el precio de esta compra es otro, pasa a ser el costo del producto.
-     * 4) Guarda el movimiento ENTRADA (6 → 30), unido a la compra.
-     * No hace falta llamar a "guardar" en el producto: JPA ve que cambió y lo guarda solo al
-     * confirmar. Usa la transacción de quien llama.
-     */
+    // Suma al stock lo que se compró. Ejemplo: había 6 helados, se compran 24 → quedan 30.
+    // Por cada producto:
+    // 1) Lo lee bloqueado (una venta a la vez no se mezcla).
+    // 2) Suma la cantidad al stock.
+    // 3) Si el precio de esta compra es otro, pasa a ser el costo del producto.
+    // 4) Guarda el movimiento ENTRADA (6 → 30), unido a la compra.
+    // No hace falta llamar a "guardar" en el producto: JPA ve que cambió y lo guarda solo al
+    // confirmar. Usa la transacción de quien llama.
     private void ingresarStockPorCompra(Compra compra, List<CompraDetalle> detalles,
                                         Usuario usuario, EntityManager em) {
         for (CompraDetalle detalle : detalles) {
@@ -309,15 +323,13 @@ public class CompraService {
         }
     }
 
-    /**
-     * Saca del stock lo que había entrado con la compra (al cancelarla).
-     * Ejemplo: entraron 24 y quedan 30 → quedan 6.
-     * Por cada producto:
-     * 1) Lo lee bloqueado.
-     * 2) Si ya se vendió parte (quedan menos de los que entraron), no se puede cancelar: el
-     *    mensaje dice cuántos se vendieron y que se corrija con un ajuste de stock.
-     * 3) Resta y guarda el movimiento SALIDA "Cancelación Compra #...".
-     */
+    // Saca del stock lo que había entrado con la compra (al cancelarla).
+    // Ejemplo: entraron 24 y quedan 30 → quedan 6.
+    // Por cada producto:
+    // 1) Lo lee bloqueado.
+    // 2) Si ya se vendió parte (quedan menos de los que entraron), no se puede cancelar: el
+    //    mensaje dice cuántos se vendieron y que se corrija con un ajuste de stock.
+    // 3) Resta y guarda el movimiento SALIDA "Cancelación Compra #...".
     private void revertirStockPorCompra(Compra compra, List<CompraDetalle> detalles,
                                         Usuario usuario, EntityManager em) {
         for (CompraDetalle detalle : detalles) {
@@ -347,11 +359,9 @@ public class CompraService {
         }
     }
 
-    /**
-     * Saca de la caja abierta lo pagado en efectivo (EGRESO), unido a la compra.
-     * Ejemplo: EGRESO $10.000 "Compra #7 - Prov: Distribuidora Norte".
-     * Si la caja está cerrada, lanza un error y se deshace toda la compra.
-     */
+    // Saca de la caja abierta lo pagado en efectivo (EGRESO), unido a la compra.
+    // Ejemplo: EGRESO $10.000 "Compra #7 - Prov: Distribuidora Norte".
+    // Si la caja está cerrada, lanza un error y se deshace toda la compra.
     private void registrarMovimientoCajaCompra(Compra compra, BigDecimal monto,
                                                String tipo, String descripcion,
                                                Usuario usuario, EntityManager em) throws SQLException {
@@ -359,19 +369,17 @@ public class CompraService {
             "pagar", usuario, em);
     }
 
-    /**
-     * Registra una compra, con uno o varios pagos y lo que quede debiendo.
-     * Ejemplo: total $36.000, pagos [efectivo $10.000] → se deben $26.000 (con fecha de vencimiento).
-     * 1) Permiso COMPRAS_NUEVA. Sin pagos = todo a deber.
-     * 2) Precios válidos.
-     * 3) Subtotales y total.
-     * 4) Suma de lo pagado (no puede pasar el total). Lo que falta es lo que se debe.
-     * 5) La forma de pago que se muestra: la única, MIXTO o CREDITO.
-     * 6) Reglas de la compra; si se debe algo, fecha de vencimiento obligatoria.
-     * 7) Todo junto: compra con sus productos, stock, pagos y la salida de efectivo de la caja.
-     * 8) Logs.
-     * Si algo falla, se deshace todo.
-     */
+    // Registra una compra, con uno o varios pagos y lo que quede debiendo.
+    // Ejemplo: total $36.000, pagos [efectivo $10.000] → se deben $26.000 (con fecha de vencimiento).
+    // 1) Permiso COMPRAS_NUEVA. Sin pagos = todo a deber.
+    // 2) Precios válidos.
+    // 3) Subtotales y total.
+    // 4) Suma de lo pagado (no puede pasar el total). Lo que falta es lo que se debe.
+    // 5) La forma de pago que se muestra: la única, MIXTO o CREDITO.
+    // 6) Reglas de la compra; si se debe algo, fecha de vencimiento obligatoria.
+    // 7) Todo junto: compra con sus productos, stock, pagos y la salida de efectivo de la caja.
+    // 8) Logs.
+    // Si algo falla, se deshace todo.
     public void registrarCompra(Compra compra, List<CompraPago> pagos, Usuario usuario) throws SQLException {
         // 1) Permiso.
         usuarioService.exigirPermiso(usuario, Permisos.COMPRAS_NUEVA,
@@ -432,11 +440,9 @@ public class CompraService {
             " | Pagos: " + pagos.size());
     }
 
-    /**
-     * Cada precio: mayor a cero, hasta 2 decimales y no más del máximo.
-     * Se revisa antes de calcular: un precio vacío rompería la cuenta, y uno con 3 decimales se
-     * redondearía en la base.
-     */
+    // Cada precio: mayor a cero, hasta 2 decimales y no más del máximo.
+    // Se revisa antes de calcular: un precio vacío rompería la cuenta, y uno con 3 decimales se
+    // redondearía en la base.
     private void validarPrecios(Compra compra) {
         for (CompraDetalle detalle : compra.getDetalles()) {
             if (detalle.getPrecioUnitario() == null || detalle.getPrecioUnitario().signum() <= 0)
@@ -445,10 +451,8 @@ public class CompraService {
         }
     }
 
-    /**
-     * Calcula el subtotal de cada producto (precio × cantidad) y el total.
-     * Ejemplo: 24 × $1.500 = $36.000.
-     */
+    // Calcula el subtotal de cada producto (precio × cantidad) y el total.
+    // Ejemplo: 24 × $1.500 = $36.000.
     private BigDecimal calcularTotal(Compra compra) {
         BigDecimal total = BigDecimal.ZERO;
         for (CompraDetalle detalle : compra.getDetalles()) {
@@ -460,13 +464,11 @@ public class CompraService {
         return total;
     }
 
-    /**
-     * Suma lo pagado. Ejemplo: [efectivo 10.000, transferencia 5.000] → 15.000.
-     * 1) Cada pago con una forma válida, y una sola vez cada forma (dos pagos en efectivo se
-     *    revisarían por separado contra la caja y podría salir más plata de la que hay).
-     * 2) Cada monto mayor a cero, con hasta 2 decimales.
-     * 3) La suma no puede pasar el total.
-     */
+    // Suma lo pagado. Ejemplo: [efectivo 10.000, transferencia 5.000] → 15.000.
+    // 1) Cada pago con una forma válida, y una sola vez cada forma (dos pagos en efectivo se
+    //    revisarían por separado contra la caja y podría salir más plata de la que hay).
+    // 2) Cada monto mayor a cero, con hasta 2 decimales.
+    // 3) La suma no puede pasar el total.
     private BigDecimal sumarAbonos(List<CompraPago> pagos, BigDecimal total) {
         BigDecimal abono = BigDecimal.ZERO;
         java.util.Set<MedioPago> usados = java.util.EnumSet.noneOf(MedioPago.class);
@@ -491,21 +493,17 @@ public class CompraService {
         return abono;
     }
 
-    /**
-     * La forma de pago que se muestra: la única que se usó, MIXTO si hubo varias, o CREDITO si no
-     * se pagó nada. Ejemplo: [efectivo] → "EFECTIVO"; [] → "CREDITO".
-     */
+    // La forma de pago que se muestra: la única que se usó, MIXTO si hubo varias, o CREDITO si no
+    // se pagó nada. Ejemplo: [efectivo] → "EFECTIVO"; [] → "CREDITO".
     private String formaDePagoDeLaCompra(List<CompraPago> pagos) {
         if (pagos.isEmpty())   return FormaPago.CREDITO;
         if (pagos.size() == 1) return pagos.get(0).getFormaPago();
         return FormaPago.MIXTO;
     }
 
-    /**
-     * Vuelve a leer de la base, por id, el usuario, el proveedor y cada producto.
-     * ¿Por qué? Los de la pantalla pueden estar viejos: copiarlos pisaría, por ejemplo, el stock
-     * que se vendió mientras se armaba la compra. Cada producto queda unido a la compra.
-     */
+    // Vuelve a leer de la base, por id, el usuario, el proveedor y cada producto.
+    // ¿Por qué? Los de la pantalla pueden estar viejos: copiarlos pisaría, por ejemplo, el stock
+    // que se vendió mientras se armaba la compra. Cada producto queda unido a la compra.
     private Usuario prepararCompraEnTransaccion(Compra compra, Usuario usuario, EntityManager em) {
         compra.setUsuario(em.find(Usuario.class, usuario.getId()));
         compra.setProveedor(em.find(Proveedor.class, compra.getProveedor().getId()));
@@ -521,10 +519,8 @@ public class CompraService {
         return usuarioGestionado;
     }
 
-    /**
-     * Guarda cada pago con su forma, y si es efectivo lo saca de la caja.
-     * La referencia dice: "Pago mixto" si hay varios, "Abono inicial" si queda deuda, "Pago total" si no.
-     */
+    // Guarda cada pago con su forma, y si es efectivo lo saca de la caja.
+    // La referencia dice: "Pago mixto" si hay varios, "Abono inicial" si queda deuda, "Pago total" si no.
     private void registrarPagosDeCompra(Compra compra, List<CompraPago> pagos, BigDecimal saldo,
                                         Usuario usuarioGestionado, EntityManager em) throws SQLException {
         for (CompraPago pago : pagos) {

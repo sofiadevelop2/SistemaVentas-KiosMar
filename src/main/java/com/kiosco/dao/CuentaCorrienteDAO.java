@@ -33,7 +33,7 @@ import javax.persistence.EntityManager;
 // - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
 // - List: una lista de cosas, en orden.
 // - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
+// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
 // - null: "nada" (no hay valor).
 // ═══════════════════════════════════════════════════════════════════════════════
 public class CuentaCorrienteDAO {
