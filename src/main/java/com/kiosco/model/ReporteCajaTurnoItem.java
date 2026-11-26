@@ -3,13 +3,24 @@ package com.kiosco.model;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * Una fila del reporte de caja: un turno con quién lo abrió, cuándo, los montos y la diferencia.
- * Ejemplo: rocio · 23/11 8:00 a 16:00 · esperado $22.000 · contado $21.900 · diferencia -$100.
- * Lo que tenía que haber = apertura + ventas en efectivo + ingresos − retiros.
- * Diferencia = contado − lo que tenía que haber (negativa = falta; positiva = sobra).
- * No es una tabla: lo arma ReporteDAO.resumenCajaPorTurno.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Una fila del reporte de caja: un turno con quién lo abrió, cuándo, los montos y la diferencia.
+// Ejemplo: rocio · 23/11 8:00 a 16:00 · esperado $22.000 · contado $21.900 · diferencia -$100.
+// Lo que tenía que haber = apertura + ventas en efectivo + ingresos − retiros.
+// Diferencia = contado − lo que tenía que haber (negativa = falta; positiva = sobra).
+// No es una tabla: lo arma ReporteDAO.resumenCajaPorTurno.
+//
+// Quién lo usa:
+//   - ReporteDAO (lee y guarda en la base).
+//   - ReporteService.
+//   - pantallas: ReportesFrame.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - BigDecimal: número exacto para la plata (no pierde centavos).
+// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
+// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ReporteCajaTurnoItem {
     // Id del turno de caja (tabla caja_turnos).
     private Integer turnoId;

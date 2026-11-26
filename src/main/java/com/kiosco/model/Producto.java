@@ -6,16 +6,40 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/**
- * Un producto que vende el kiosco. Ejemplo: Helado palito frutilla, costo $1.000, venta $1.500,
- * stock 30, mínimo 10, vence 15/12.
- * - Cada uno elige si controla stock y vencimiento.
- * - La categoría y el proveedor se cargan junto (EAGER), para usarlos después de cerrar la conexión.
- * - El código de barras no se repite.
- * - Con ventas o compras no se borra: se da de baja (marca activo).
- * - isStockBajo(), isVencido() e isPorVencer() se calculan al preguntar; no son columnas.
- * Tabla: productos.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Un producto que vende el kiosco. Ejemplo: Helado palito frutilla, costo $1.000, venta $1.500,
+// stock 30, mínimo 10, vence 15/12.
+// - Cada uno elige si controla stock y vencimiento.
+// - La categoría y el proveedor se cargan junto (EAGER), para usarlos después de cerrar la conexión.
+// - El código de barras no se repite.
+// - Con ventas o compras no se borra: se da de baja (marca activo).
+// - isStockBajo(), isVencido() e isPorVencer() se calculan al preguntar; no son columnas.
+// Tabla: productos.
+//
+// Quién lo usa:
+//   - CategoriaDAO, MovimientoStockDAO, ProductoDAO y otros DAO (lee y guarda en la base).
+//   - CompraService, ProductoService, VentaService.
+//   - pantallas: CarritoDeProductos, DetalleCompraDialog, DetalleVentaDialog y otras.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
+// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
+// - @Table(name = "..."): el nombre de la tabla en MySQL.
+// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
+// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
+// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
+// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
+// - EAGER: lo relacionado se trae siempre, junto.
+// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
+// - BigDecimal: número exacto para la plata (no pierde centavos).
+// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
+// - Boolean (con mayúscula): sí / no / vacío (null). boolean (minúscula): solo sí / no.
+// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
+// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
+// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 @Entity
 @Table(name = "productos")
 public class Producto extends EntidadBase {
@@ -82,19 +106,19 @@ public class Producto extends EntidadBase {
     @Column(name = "activo")
     private Boolean activo;
 
-    // Momento en que la base insertó la fila; la completa la base y JPA nunca la escribe.
+    // Momento en que la base insertó la fila; la completa la base y Java nunca la escribe.
     // Nadie lo lee en Java: está para que la clase sea igual a la tabla (lo llena la base).
     @SuppressWarnings("unused")
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    // La base de datos la actualiza sola (ON UPDATE CURRENT_TIMESTAMP); JPA no la escribe.
+    // La base de datos la actualiza sola (ON UPDATE CURRENT_TIMESTAMP); Java no la escribe.
     // Nadie lo lee en Java: está para que la clase sea igual a la tabla (lo llena la base).
     @SuppressWarnings("unused")
     @Column(name = "fecha_actualizacion", insertable = false, updatable = false)
     private LocalDateTime fechaActualizacion;
 
-    /** Constructor vacío que exige JPA para poder crear el objeto al leer de la base. */
+    // Constructor vacío: lo usa Hibernate para armar el objeto cuando lee una fila de la base.
     public Producto() {}
 
     // ── Getters y Setters ────────────────────────────────────────────────────
@@ -141,15 +165,13 @@ public class Producto extends EntidadBase {
     public Boolean getControlaVencimiento() { return controlaVencimiento; }
     public void setControlaVencimiento(Boolean controlaVencimiento) { this.controlaVencimiento = controlaVencimiento; }
 
-    /** Null-safe: la columna admite NULL, y un producto sin marca no está activo. */
+    // Seguro si está vacío: la columna admite NULL, y un producto sin marca no está activo.
     public boolean isActivo() { return activo != null && activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
 
-    /**
-     * Indica si el stock actual llegó al mínimo o por debajo; sólo aplica si el producto controla stock.
-     * Un stock o un mínimo sin cargar se toman como 0 para esta comparación. Es la regla simple
-     * (stock actual menor o igual al mínimo) y no usa el porcentaje configurable de aviso.
-     */
+    // Indica si el stock actual llegó al mínimo o por debajo; sólo aplica si el producto controla stock.
+    // Un stock o un mínimo sin cargar se toman como 0 para esta comparación. Es la regla simple
+    // (stock actual menor o igual al mínimo) y no usa el porcentaje configurable de aviso.
     public boolean isStockBajo() {
         // Boolean.TRUE.equals tolera valores nulos.
         if (Boolean.TRUE.equals(this.controlaStock)) {
@@ -160,45 +182,39 @@ public class Producto extends EntidadBase {
         return false; // Sin control de stock (o nulo) nunca se considera bajo
     }
 
-    /** Indica si el producto controla vencimiento y su fecha ya pasó (la fecha es anterior a hoy). */
+    // Indica si el producto controla vencimiento y su fecha ya pasó (la fecha es anterior a hoy).
     public boolean isVencido() {
         // Boolean.TRUE.equals tolera el valor nulo (productos cargados con el alta rápida).
         return Boolean.TRUE.equals(controlaVencimiento) && fechaVencimiento != null &&
                fechaVencimiento.isBefore(LocalDate.now());
     }
 
-    /**
-     * Indica si el producto controla vencimiento y su fecha es anterior a dentro de 7 días.
-     * La comparación es "anterior a hoy + 7", por lo que un producto ya vencido también da true.
-     */
+    // Indica si el producto controla vencimiento y su fecha es anterior a dentro de 7 días.
+    // La comparación es "anterior a hoy + 7", por lo que un producto ya vencido también da true.
     public boolean isPorVencer() {
         if (!Boolean.TRUE.equals(controlaVencimiento) || fechaVencimiento == null) return false;
         return fechaVencimiento.isBefore(LocalDate.now().plusDays(7));
     }
 
-    /** Nombre de la categoría, o "Sin categoría" si no tiene una asignada. */
+    // Nombre de la categoría, o "Sin categoría" si no tiene una asignada.
     public String getNombreCategoria() {
         return categoria != null ? categoria.getNombre() : "Sin categoría";
     }
 
-    /** Nombre del proveedor, o "Sin proveedor" si no tiene uno asignado. */
+    // Nombre del proveedor, o "Sin proveedor" si no tiene uno asignado.
     public String getNombreProveedor() {
         return proveedor != null ? proveedor.getNombre() : "Sin proveedor";
     }
 
-    /**
-     * Ganancia por unidad: precio de venta menos costo. Es null si falta el costo o el precio,
-     * o si alguno no es mayor a cero (sin esos dos datos la ganancia no se puede saber).
-     */
+    // Ganancia por unidad: precio de venta menos costo. Es null si falta el costo o el precio,
+    // o si alguno no es mayor a cero (sin esos dos datos la ganancia no se puede saber).
     public BigDecimal getMargen() {
         if (!tieneCostoYPrecio()) return null;
         return precioVenta.subtract(precioCompra);
     }
 
-    /**
-     * Ganancia como porcentaje del precio de venta (por ejemplo, costo $80 y precio $100 da 20).
-     * Es null en los mismos casos que getMargen().
-     */
+    // Ganancia como porcentaje del precio de venta (por ejemplo, costo $80 y precio $100 da 20).
+    // Es null en los mismos casos que getMargen().
     public BigDecimal getMargenPorcentaje() {
         if (!tieneCostoYPrecio()) return null;
         BigDecimal parteDelPrecio = getMargen().divide(precioVenta, 4, RoundingMode.HALF_UP);
@@ -210,16 +226,14 @@ public class Producto extends EntidadBase {
             && precioVenta != null && precioVenta.compareTo(BigDecimal.ZERO) > 0;
     }
 
-    /** Cuánto vale lo que hay en el depósito, a precio de venta (precio × stock actual). */
+    // Cuánto vale lo que hay en el depósito, a precio de venta (precio × stock actual).
     public BigDecimal getValorEnStock() {
         if (precioVenta == null || stockActual == null) return BigDecimal.ZERO;
         return precioVenta.multiply(new BigDecimal(stockActual));
     }
 
-    /**
-     * Estado del producto para los reportes. Gana el primero que se cumple, así un producto
-     * agotado figura como SIN STOCK aunque además esté vencido.
-     */
+    // Estado del producto para los reportes. Gana el primero que se cumple, así un producto
+    // agotado figura como SIN STOCK aunque además esté vencido.
     public String getEstado() {
         if (stockActual == null || stockActual <= 0) return "SIN STOCK";
         if (isVencido()) return "VENCIDO";
@@ -228,7 +242,7 @@ public class Producto extends EntidadBase {
         return "NORMAL";
     }
 
-    /** Nombre del producto seguido del código de barras entre paréntesis, si lo tiene. */
+    // Nombre del producto seguido del código de barras entre paréntesis, si lo tiene.
     @Override
     public String toString() {
         return nombre + (codigoBarras != null ? " (" + codigoBarras + ")" : "");

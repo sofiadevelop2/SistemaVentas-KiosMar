@@ -3,11 +3,31 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
-/**
- * Un proveedor: a quien el kiosco le compra. Ejemplo: Distribuidora Norte, CUIT 20-12345678-6.
- * Tiene nombre, CUIT, contacto y la marca "activo". Dado de baja no recibe compras nuevas; con
- * compras o productos no se puede borrar. Las reglas están en ProveedorService. Tabla: proveedores.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Un proveedor: a quien el kiosco le compra. Ejemplo: Distribuidora Norte, CUIT 20-12345678-6.
+// Tiene nombre, CUIT, contacto y la marca "activo". Dado de baja no recibe compras nuevas; con
+// compras o productos no se puede borrar. Las reglas están en ProveedorService. Tabla: proveedores.
+//
+// Quién lo usa:
+//   - ProductoDAO, ProveedorDAO (lee y guarda en la base).
+//   - CompraService, ProductoService, ProveedorService.
+//   - pantallas: CuentasPagarFrame, DetalleCompraDialog, ExportacionFrame y otras.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
+// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
+// - @Table(name = "..."): el nombre de la tabla en MySQL.
+// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
+// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
+// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
+// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
+// - Boolean (con mayúscula): sí / no / vacío (null). boolean (minúscula): solo sí / no.
+// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
+// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
+// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 @Entity
 @Table(name = "proveedores")
 public class Proveedor extends EntidadBase {
@@ -36,16 +56,16 @@ public class Proveedor extends EntidadBase {
     // Un proveedor nuevo arranca activo, igual que el valor por defecto de la columna.
     private Boolean activo = true;
 
-    // Momento en que la base insertó la fila; la completa la base y JPA nunca la escribe.
+    // Momento en que la base insertó la fila; la completa la base y Java nunca la escribe.
     // Nadie lo lee en Java: está para que la clase sea igual a la tabla (lo llena la base).
     @SuppressWarnings("unused")
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    /** Constructor vacío que exige JPA para poder crear el objeto al leer de la base. */
+    // Constructor vacío: lo usa Hibernate para armar el objeto cuando lee una fila de la base.
     public Proveedor() {}
 
-    /** Proveedor con solo id y nombre; sirve para referenciarlo (por ejemplo, en listas o combos) sin cargar el resto. */
+    // Proveedor con solo id y nombre; sirve para referenciarlo (por ejemplo, en listas o combos) sin cargar el resto.
     public Proveedor(Integer id, String nombre) {
         setId(id);
         this.nombre = nombre;
@@ -68,11 +88,11 @@ public class Proveedor extends EntidadBase {
     public String getDireccion() { return direccion; }
     public void setDireccion(String direccion) { this.direccion = direccion; }
 
-    /** Null-safe: la columna admite NULL, y un proveedor sin marca no está activo. */
+    // Seguro si está vacío: la columna admite NULL, y un proveedor sin marca no está activo.
     public boolean isActivo() { return activo != null && activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
 
-    /** Devuelve el nombre (o texto vacío si no tiene); así se muestra el proveedor en listas y combos. */
+    // Devuelve el nombre (o texto vacío si no tiene); así se muestra el proveedor en listas y combos.
     @Override
     public String toString() { return nombre != null ? nombre : ""; }
 }

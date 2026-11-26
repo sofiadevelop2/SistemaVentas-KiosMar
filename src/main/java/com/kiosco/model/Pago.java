@@ -2,12 +2,23 @@ package com.kiosco.model;
 
 import java.math.BigDecimal;
 
-/**
- * Un pago que se carga en la pantalla de ventas, mientras se arma la venta.
- * Ejemplo: Pago("EFECTIVO", 1000) y Pago("FIADO", 2000) en una venta de $3.000.
- * No es una tabla: vive en memoria. Al cobrar, VentaService lo pasa a VentaPago, que sí se guarda.
- * Los datos extra (referencia, banco, CUIT) son opcionales.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Un pago que se carga en la pantalla de ventas, mientras se arma la venta.
+// Ejemplo: Pago("EFECTIVO", 1000) y Pago("FIADO", 2000) en una venta de $3.000.
+// No es una tabla: vive en memoria. Al cobrar, VentaService lo pasa a VentaPago, que sí se guarda.
+// Los datos extra (referencia, banco, CUIT) son opcionales.
+//
+// Quién lo usa:
+//   - VentaPagoDAO (lee y guarda en la base).
+//   - CompraService, CuentaCorrienteService, CuentaPagarService y otros services.
+//   - pantallas: ArmadoPagos, CuentasCorrientesFrame, CuentasPagarFrame y otras.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - BigDecimal: número exacto para la plata (no pierde centavos).
+// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
+// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class Pago {
     // Forma de pago (FormaPago): EFECTIVO, TRANSFERENCIA, FIADO...
     private String formaPago;
@@ -22,9 +33,7 @@ public class Pago {
     private String cuit;         // transferencia (opcional)
     private String cbu;          // transferencia: CBU / Alias
 
-    /**
-     * Un pago con la forma y el monto. Ejemplo: new Pago("EFECTIVO", 1000). Lo demás, con los setters.
-     */
+    // Un pago con la forma y el monto. Ejemplo: new Pago("EFECTIVO", 1000). Lo demás, con los setters.
     public Pago(String formaPago, BigDecimal monto) {
         this.formaPago = formaPago;
         this.monto = monto;
@@ -54,7 +63,7 @@ public class Pago {
     public String getCbu() { return cbu; }
     public void setCbu(String cbu) { this.cbu = cbu; }
 
-    /** Texto corto: "EFECTIVO: $1000". */
+    // Texto corto: "EFECTIVO: $1000".
     @Override
     public String toString() {
         return formaPago + ": $" + monto;

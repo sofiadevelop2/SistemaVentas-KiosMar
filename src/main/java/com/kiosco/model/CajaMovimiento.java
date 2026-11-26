@@ -4,13 +4,35 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * Una entrada o salida de efectivo en un turno de caja.
- * Ejemplo: VENTA_EFECTIVO $1.500 "Venta V-00000124" · EGRESO $800 "Bolsas".
- * Tipos: APERTURA, VENTA_EFECTIVO, INGRESO, EGRESO y CIERRE (TipoMovimientoCaja).
- * Puede decir de dónde vino (referenciaId + referenciaTipo): un EGRESO puede ser de una
- * devolución o de una compra. Tabla: caja_movimientos.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Una entrada o salida de efectivo en un turno de caja.
+// Ejemplo: VENTA_EFECTIVO $1.500 "Venta V-00000124" · EGRESO $800 "Bolsas".
+// Tipos: APERTURA, VENTA_EFECTIVO, INGRESO, EGRESO y CIERRE (TipoMovimientoCaja).
+// Puede decir de dónde vino (referenciaId + referenciaTipo): un EGRESO puede ser de una
+// devolución o de una compra. Tabla: caja_movimientos.
+//
+// Quién lo usa:
+//   - CajaMovimientoDAO, ReporteDAO, UsuarioDAO (lee y guarda en la base).
+//   - CajaService.
+//   - pantallas: ControlCajaPanel, DetalleTurnoDialog.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
+// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
+// - @Table(name = "..."): el nombre de la tabla en MySQL.
+// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
+// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
+// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
+// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
+// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
+// - @Transient: un dato que NO se guarda en la base (solo se usa mientras el programa anda).
+// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
+// - BigDecimal: número exacto para la plata (no pierde centavos).
+// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
+// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 @Entity
 @Table(name = "caja_movimientos")
 public class CajaMovimiento extends EntidadBase {
@@ -20,7 +42,7 @@ public class CajaMovimiento extends EntidadBase {
     @JoinColumn(name = "caja_turno_id", nullable = false)
     private CajaTurno cajaTurno;
 
-    // Id del turno para quien aun no tiene el objeto completo (no se persiste; la columna se escribe a través de cajaTurno).
+    // Id del turno para quien aun no tiene el objeto completo (no se guarda en la base; la columna se escribe a través de cajaTurno).
     @Transient
     private Integer cajaTurnoId;
 
@@ -50,14 +72,12 @@ public class CajaMovimiento extends EntidadBase {
     @Column(name = "referencia_tipo", length = 50)
     private String referenciaTipo;
 
-    // Momento del movimiento; lo completa la base al insertar (no insertable desde JPA).
+    // Momento del movimiento; lo completa la base al insertar (Java no la escribe).
     @Column(name = "fecha_movimiento", insertable = false, updatable = false)
     private LocalDateTime fechaMovimiento;
 
-    /**
-     * Constructor vacío (también lo usa JPA). Deja la fecha en la hora actual solo para
-     * que el objeto sea coherente en memoria; al guardar, la fecha que vale es la de la base.
-     */
+    // Constructor vacío (también lo usa Hibernate al leer de la base). Deja la fecha en la hora actual solo para
+    // que el objeto sea coherente en memoria; al guardar, la fecha que vale es la de la base.
     public CajaMovimiento() {
         this.fechaMovimiento = LocalDateTime.now();
     }
@@ -65,17 +85,17 @@ public class CajaMovimiento extends EntidadBase {
     // --- Getters / Setters; los de objeto y los de id se mantienen sincronizados ---
 
     public CajaTurno getCajaTurno() { return cajaTurno; }
-    /** Asigna el turno (la relación que se guarda) y copia su id al campo transitorio. */
+    // Asigna el turno (la relación que se guarda) y copia su id al campo transitorio.
     public void setCajaTurno(CajaTurno cajaTurno) {
         this.cajaTurno = cajaTurno;
         if (cajaTurno != null) this.cajaTurnoId = cajaTurno.getId();
     }
 
     public Integer getCajaTurnoId() { return cajaTurnoId; }
-    /** Permite asignar el turno sólo por id (lo usa VentaService) antes de tener el objeto completo. */
+    // Permite asignar el turno sólo por id (lo usa VentaService) antes de tener el objeto completo.
     public void setCajaTurnoId(Integer cajaTurnoId) {
         this.cajaTurnoId = cajaTurnoId;
-        // Si ya hay objeto lo sincroniza; si no, el DAO (objeto de acceso a datos) resuelve la referencia antes de persistir.
+        // Si ya hay objeto lo sincroniza; si no, el DAO lo completa antes de guardar.
         if (this.cajaTurno != null && cajaTurnoId != null) this.cajaTurno.setId(cajaTurnoId);
     }
 

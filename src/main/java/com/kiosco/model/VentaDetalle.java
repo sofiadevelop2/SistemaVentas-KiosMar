@@ -3,13 +3,33 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.math.BigDecimal;
 
-/**
- * Un renglón de una venta: producto, cantidad, precio, descuento y subtotal.
- * Ejemplo: 2 × Helado palito frutilla a $1.500 = $3.000 (1 devuelta).
- * El precio se guarda en el renglón: si después el producto cambia de precio, la venta queda con
- * el precio cobrado. El subtotal se recalcula solo. cantidadDevuelta sirve para las devoluciones.
- * Tabla: venta_detalles.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Un renglón de una venta: producto, cantidad, precio, descuento y subtotal.
+// Ejemplo: 2 × Helado palito frutilla a $1.500 = $3.000 (1 devuelta).
+// El precio se guarda en el renglón: si después el producto cambia de precio, la venta queda con
+// el precio cobrado. El subtotal se recalcula solo. cantidadDevuelta sirve para las devoluciones.
+// Tabla: venta_detalles.
+//
+// Quién lo usa:
+//   - ProductoDAO, VentaDetalleDAO (lee y guarda en la base).
+//   - VentaService.
+//   - pantallas: DetalleVentaDialog, PointOfSaleFrame, TicketTexto y otras.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
+// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
+// - @Table(name = "..."): el nombre de la tabla en MySQL.
+// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
+// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
+// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
+// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
+// - EAGER: lo relacionado se trae siempre, junto.
+// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
+// - BigDecimal: número exacto para la plata (no pierde centavos).
+// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 @Entity
 @Table(name = "venta_detalles")
 public class VentaDetalle extends EntidadBase {
@@ -45,13 +65,13 @@ public class VentaDetalle extends EntidadBase {
     @Column(name = "cantidad_devuelta")
     private Integer cantidadDevuelta = 0;
 
-    /** Constructor vacío que JPA necesita; deja descuento y subtotal en cero. */
+    // Constructor vacío (lo usa Hibernate al leer de la base); deja descuento y subtotal en cero.
     public VentaDetalle() {
         this.descuentoPorcentaje = BigDecimal.ZERO;
         this.subtotal            = BigDecimal.ZERO;
     }
 
-    /** Crea la línea con el precio indicado, sin descuento, y calcula su subtotal. */
+    // Crea la línea con el precio indicado, sin descuento, y calcula su subtotal.
     public VentaDetalle(Producto producto, int cantidad, BigDecimal precioUnitario) {
         this.producto             = producto;
         this.cantidad             = cantidad;
@@ -60,16 +80,14 @@ public class VentaDetalle extends EntidadBase {
         calcularSubtotal();
     }
 
-    /**
-     * Recalcula el subtotal: precio x cantidad, menos el descuento porcentual si lo hay.
-     * Queda en cero si falta el precio o la cantidad no es positiva.
-     *
-     * Se usa BigDecimal y no double para que el dinero no tenga errores de redondeo
-     * (con double, 0.1 + 0.2 no da exactamente 0.3). Dividir por 100 es exacto en
-     * BigDecimal, por eso no hace falta indicar modo de redondeo. Lo llaman los
-     * constructores y los setters de cantidad, precio y descuento, así el subtotal nunca
-     * queda desactualizado.
-     */
+    // Recalcula el subtotal: precio x cantidad, menos el descuento porcentual si lo hay.
+    // Queda en cero si falta el precio o la cantidad no es positiva.
+    //
+    // Se usa BigDecimal y no double para que el dinero no tenga errores de redondeo
+    // (con double, 0.1 + 0.2 no da exactamente 0.3). Dividir por 100 es exacto en
+    // BigDecimal, por eso no hace falta indicar modo de redondeo. Lo llaman los
+    // constructores y los setters de cantidad, precio y descuento, así el subtotal nunca
+    // queda desactualizado.
     public void calcularSubtotal() {
         if (precioUnitario != null && cantidad > 0) {
             BigDecimal totalBruto = precioUnitario.multiply(new BigDecimal(cantidad));
@@ -108,10 +126,10 @@ public class VentaDetalle extends EntidadBase {
     public BigDecimal getDescuentoPorcentaje() { return descuentoPorcentaje; }
 
     public Integer getCantidadDevuelta() { return cantidadDevuelta; }
-    /** Guarda las unidades devueltas; quien devuelve (VentaService) valida antes que no exceda lo vendido. */
+    // Guarda las unidades devueltas; quien devuelve (VentaService) valida antes que no exceda lo vendido.
     public void setCantidadDevuelta(Integer cantidadDevuelta) { this.cantidadDevuelta = cantidadDevuelta; }
 
-    /** Unidades de este ítem que todavía NO fueron devueltas. */
+    // Unidades de este ítem que todavía NO fueron devueltas.
     public Integer getCantidadDisponible() {
         return cantidad - (cantidadDevuelta != null ? cantidadDevuelta : 0);
     }

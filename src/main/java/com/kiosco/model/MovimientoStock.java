@@ -3,14 +3,35 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
-/**
- * Un renglón del "libro de stock": cada cambio en la cantidad de un producto.
- * Ejemplo: Helado palito frutilla · ENTRADA 24 · 6 → 30 · "Compra #7" · admin.
- * Tipo ENTRADA o SALIDA (TipoMovimientoStock); un ajuste a mano también es ENTRADA o SALIDA,
- * con referencia AJUSTE. Se guarda junto con el cambio de stock y nunca se edita.
- * referenciaId + referenciaTipo dicen de dónde salió (por ejemplo COMPRA y su id).
- * Tabla: movimientos_stock.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Un renglón del "libro de stock": cada cambio en la cantidad de un producto.
+// Ejemplo: Helado palito frutilla · ENTRADA 24 · 6 → 30 · "Compra #7" · admin.
+// Tipo ENTRADA o SALIDA (TipoMovimientoStock); un ajuste a mano también es ENTRADA o SALIDA,
+// con referencia AJUSTE. Se guarda junto con el cambio de stock y nunca se edita.
+// referenciaId + referenciaTipo dicen de dónde salió (por ejemplo COMPRA y su id).
+// Tabla: movimientos_stock.
+//
+// Quién lo usa:
+//   - MovimientoStockDAO, ProductoDAO, UsuarioDAO (lee y guarda en la base).
+//   - CompraService, ProductoService, VentaService.
+//   - pantallas: MovimientosStockFrame.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
+// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
+// - @Table(name = "..."): el nombre de la tabla en MySQL.
+// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
+// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
+// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
+// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
+// - EAGER: lo relacionado se trae siempre, junto.
+// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
+// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
+// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
+// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 @Entity
 @Table(name = "movimientos_stock")
 public class MovimientoStock extends EntidadBase {
@@ -45,7 +66,7 @@ public class MovimientoStock extends EntidadBase {
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
-    // Momento del movimiento; lo asigna la base (JPA no la escribe).
+    // Momento del movimiento; lo asigna la base (Java no la escribe).
     @Column(name = "fecha_movimiento", insertable = false, updatable = false)
     private LocalDateTime fechaMovimiento;
 
@@ -57,17 +78,15 @@ public class MovimientoStock extends EntidadBase {
     @Column(name = "referencia_tipo", length = 50)
     private String referenciaTipo;
 
-    /** Constructor vacío que exige JPA para poder crear el objeto al leer de la base. */
+    // Constructor vacío: lo usa Hibernate para armar el objeto cuando lee una fila de la base.
     public MovimientoStock() {}
 
-    /**
-     * Arma un movimiento completo listo para guardar. La fecha no se pasa: la pone la base.
-     *
-     * stockAnterior = stock del producto antes del cambio
-     * stockNuevo = stock del producto después del cambio
-     * referenciaId = id del documento de origen, o null si no hay (ej. ajuste manual)
-     * referenciaTipo = tipo del documento de origen (constantes de ReferenciaTipo)
-     */
+    // Arma un movimiento completo listo para guardar. La fecha no se pasa: la pone la base.
+    //
+    // stockAnterior = stock del producto antes del cambio
+    // stockNuevo = stock del producto después del cambio
+    // referenciaId = id del documento de origen, o null si no hay (ej. ajuste manual)
+    // referenciaTipo = tipo del documento de origen (constantes de ReferenciaTipo)
     public MovimientoStock(Producto producto, String tipoMovimiento, Integer cantidad,
                            Integer stockAnterior, Integer stockNuevo, String motivo,
                            Usuario usuario, Integer referenciaId, String referenciaTipo) {
@@ -109,7 +128,7 @@ public class MovimientoStock extends EntidadBase {
     public String getReferenciaTipo() { return referenciaTipo; }
     public void setReferenciaTipo(String referenciaTipo) { this.referenciaTipo = referenciaTipo; }
 
-    /** Texto corto para listas: tipo, nombre del producto, cantidad y el cambio de stock (anterior → nuevo). */
+    // Texto corto para listas: tipo, nombre del producto, cantidad y el cambio de stock (anterior → nuevo).
     @Override
     public String toString() {
         return String.format("%s - %s: %d unidades (%d → %d)",

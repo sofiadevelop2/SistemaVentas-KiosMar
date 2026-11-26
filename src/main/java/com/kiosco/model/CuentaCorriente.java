@@ -5,13 +5,38 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/**
- * La cuenta de fiado de un cliente: cuánto debe, su tope y hasta cuándo tiene para pagar.
- * Ejemplo: Ana Pérez debe $3.000, tope $10.000, vence el 10/12.
- * Lo que debe solo lo cambia CuentaCorrienteService (junto con su movimiento de historial).
- * El estado que se muestra (AL DÍA, CON DEUDA, VENCIDA, EXCEDIDA, BLOQUEADA) no se guarda: se
- * calcula en getEstado(). Tabla: cuentas_corrientes.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// La cuenta de fiado de un cliente: cuánto debe, su tope y hasta cuándo tiene para pagar.
+// Ejemplo: Ana Pérez debe $3.000, tope $10.000, vence el 10/12.
+// Lo que debe solo lo cambia CuentaCorrienteService (junto con su movimiento de historial).
+// El estado que se muestra (AL DÍA, CON DEUDA, VENCIDA, EXCEDIDA, BLOQUEADA) no se guarda: se
+// calcula en getEstado(). Tabla: cuentas_corrientes.
+//
+// Quién lo usa:
+//   - ClienteDAO, CuentaCorrienteDAO, ReporteDAO y otros DAO (lee y guarda en la base).
+//   - CuentaCorrienteService, VentaService.
+//   - pantallas: CuentasCorrientesFrame, ExportacionFrame, VentaPresenter.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
+// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
+// - @Table(name = "..."): el nombre de la tabla en MySQL.
+// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
+// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
+// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
+// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
+// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
+// - EAGER: lo relacionado se trae siempre, junto.
+// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
+// - BigDecimal: número exacto para la plata (no pierde centavos).
+// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
+// - Boolean (con mayúscula): sí / no / vacío (null). boolean (minúscula): solo sí / no.
+// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
+// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
+// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 @Entity
 @Table(name = "cuentas_corrientes")
 public class CuentaCorriente extends EntidadBase {
@@ -42,50 +67,44 @@ public class CuentaCorriente extends EntidadBase {
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
-    // Momento en que la base insertó la fila; la completa la base y JPA nunca la escribe.
+    // Momento en que la base insertó la fila; la completa la base y Java nunca la escribe.
     // Nadie lo lee en Java: está para que la clase sea igual a la tabla (lo llena la base).
     @SuppressWarnings("unused")
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    /** Cuenta nueva: sin deuda y activa. El tope arranca en 10000, pero al dar de alta un cliente ClienteDAO lo deja en 0 (sin tope). */
+    // Cuenta nueva: sin deuda y activa. El tope arranca en 10000, pero al dar de alta un cliente ClienteDAO lo deja en 0 (sin tope).
     public CuentaCorriente() {
         this.limiteCredito = new BigDecimal("10000.00");
         this.saldoDeuda = BigDecimal.ZERO;
         this.activa = true;
     }
 
-    /** Indica si el saldo de deuda es mayor que cero (un saldo nulo cuenta como sin deuda). */
+    // Indica si el saldo de deuda es mayor que cero (un saldo nulo cuenta como sin deuda).
     public boolean tieneDeuda() {
         return saldoDeuda != null && saldoDeuda.compareTo(BigDecimal.ZERO) > 0;
     }
 
-    /**
-     * Si la cuenta tiene un tope de fiado. Un límite vacío o en cero significa "sin tope": así
-     * nace la cuenta de todo cliente, y así lo entiende la venta al fiar.
-     */
+    // Si la cuenta tiene un tope de fiado. Un límite vacío o en cero significa "sin tope": así
+    // nace la cuenta de todo cliente, y así lo entiende la venta al fiar.
     public boolean tieneTope() {
         return limiteCredito != null && limiteCredito.compareTo(BigDecimal.ZERO) > 0;
     }
 
-    /**
-     * Crédito que le queda al cliente: límite menos deuda (negativo si se excedió). Sin tope
-     * devuelve null, porque no hay un número que mostrar. Un saldo nulo se toma como cero.
-     */
+    // Crédito que le queda al cliente: límite menos deuda (negativo si se excedió). Sin tope
+    // devuelve null, porque no hay un número que mostrar. Un saldo nulo se toma como cero.
     public BigDecimal getCreditoDisponible() {
         if (!tieneTope()) return null;
         return limiteCredito.subtract(saldoDeuda != null ? saldoDeuda : BigDecimal.ZERO);
     }
 
-    /**
-     * Estado de la cuenta para mostrar en pantalla. No se guarda: se calcula cada vez, por
-     * orden de prioridad (el primero que se cumple gana):
-     * - BLOQUEADA: la cuenta está inactiva (o sin marca de activa).
-     * - EXCEDIDA: tiene tope y la deuda es mayor que el límite (crédito disponible negativo).
-     * - VENCIDA: tiene deuda y la fecha de vencimiento ya pasó (hoy es posterior a esa fecha).
-     * - CON DEUDA: tiene deuda dentro del plazo.
-     * - AL DÍA: no debe nada.
-     */
+    // Estado de la cuenta para mostrar en pantalla. No se guarda: se calcula cada vez, por
+    // orden de prioridad (el primero que se cumple gana):
+    // - BLOQUEADA: la cuenta está inactiva (o sin marca de activa).
+    // - EXCEDIDA: tiene tope y la deuda es mayor que el límite (crédito disponible negativo).
+    // - VENCIDA: tiene deuda y la fecha de vencimiento ya pasó (hoy es posterior a esa fecha).
+    // - CON DEUDA: tiene deuda dentro del plazo.
+    // - AL DÍA: no debe nada.
     public String getEstado() {
         if (activa == null || !activa) return "BLOQUEADA";
         if (tieneTope() && getCreditoDisponible().compareTo(BigDecimal.ZERO) < 0) return "EXCEDIDA";
@@ -96,20 +115,18 @@ public class CuentaCorriente extends EntidadBase {
         return "AL DÍA";
     }
 
-    /**
-     * Fecha de vencimiento que corresponde después de un cambio de saldo. La deuda "arranca"
-     * cuando la cuenta pasa de no deber nada a deber: ahí se fija hoy + plazoDias. Mientras
-     * siga debiendo, la fecha no se mueve (los fiados nuevos y los pagos parciales no la corren,
-     * porque la antigüedad la define la deuda más vieja que sigue impaga). Cuando la cuenta
-     * queda saldada, la fecha se borra. Si debe pero no tiene fecha (deuda anterior a esta regla),
-     * se completa con hoy + plazoDias.
-     *
-     * saldoAnterior = saldo antes del movimiento
-     * saldoNuevo = saldo después del movimiento
-     * vencimientoActual = fecha guardada hasta ahora (puede ser null)
-     * plazoDias = días de plazo de fiado de la configuración
-     * Devuelve: la fecha que debe quedar guardada (null si la cuenta no debe nada)
-     */
+    // Fecha de vencimiento que corresponde después de un cambio de saldo. La deuda "arranca"
+    // cuando la cuenta pasa de no deber nada a deber: ahí se fija hoy + plazoDias. Mientras
+    // siga debiendo, la fecha no se mueve (los fiados nuevos y los pagos parciales no la corren,
+    // porque la antigüedad la define la deuda más vieja que sigue impaga). Cuando la cuenta
+    // queda saldada, la fecha se borra. Si debe pero no tiene fecha (deuda anterior a esta regla),
+    // se completa con hoy + plazoDias.
+    //
+    // saldoAnterior = saldo antes del movimiento
+    // saldoNuevo = saldo después del movimiento
+    // vencimientoActual = fecha guardada hasta ahora (puede ser null)
+    // plazoDias = días de plazo de fiado de la configuración
+    // Devuelve: la fecha que debe quedar guardada (null si la cuenta no debe nada)
     public static LocalDate vencimientoTrasMovimiento(BigDecimal saldoAnterior, BigDecimal saldoNuevo,
                                                       LocalDate vencimientoActual, int plazoDias) {
         if (saldoNuevo == null || saldoNuevo.signum() <= 0) return null;
@@ -118,13 +135,11 @@ public class CuentaCorriente extends EntidadBase {
         return vencimientoActual;
     }
 
-    /**
-     * Recalcula la fecha de vencimiento de esta cuenta con el saldo que tiene ahora, según
-     * vencimientoTrasMovimiento. Se llama justo después de cambiar saldoDeuda.
-     *
-     * saldoAnterior = saldo que tenía la cuenta antes del movimiento
-     * plazoDias = días de plazo de fiado de la configuración
-     */
+    // Recalcula la fecha de vencimiento de esta cuenta con el saldo que tiene ahora, según
+    // vencimientoTrasMovimiento. Se llama justo después de cambiar saldoDeuda.
+    //
+    // saldoAnterior = saldo que tenía la cuenta antes del movimiento
+    // plazoDias = días de plazo de fiado de la configuración
     public void actualizarVencimiento(BigDecimal saldoAnterior, int plazoDias) {
         this.fechaVencimiento = vencimientoTrasMovimiento(saldoAnterior, this.saldoDeuda, this.fechaVencimiento, plazoDias);
     }
@@ -144,14 +159,14 @@ public class CuentaCorriente extends EntidadBase {
     public LocalDate getFechaVencimiento() { return fechaVencimiento; }
     public void setFechaVencimiento(LocalDate fechaVencimiento) { this.fechaVencimiento = fechaVencimiento; }
 
-    /** Sin marca (NULL en la base) se considera inactiva. */
+    // Sin marca (NULL en la base) se considera inactiva.
     public boolean isActiva() { return activa != null && activa; }
     public void setActiva(boolean activa) { this.activa = activa; }
 
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
-    /** Nombre completo del cliente, o "Cuenta #id" si todavía no tiene cliente asignado. */
+    // Nombre completo del cliente, o "Cuenta #id" si todavía no tiene cliente asignado.
     @Override
     public String toString() {
         return cliente != null ? cliente.getNombreCompleto() : "Cuenta #" + getId();

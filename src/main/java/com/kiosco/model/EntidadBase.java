@@ -8,12 +8,25 @@ import javax.persistence.MappedSuperclass;
 
 import org.hibernate.Hibernate;
 
-/**
- * Lo que tienen todas las tablas con id automático: el id y cómo saber si dos objetos son la
- * misma fila. Las demás entidades heredan de acá para no repetir ese código.
- * Ejemplo: dos objetos Producto con id 12 son "iguales" (son la misma fila).
- * @MappedSuperclass: el id va en la tabla de cada una; no existe una tabla "entidad_base".
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Lo que tienen todas las tablas con id automático: el id y cómo saber si dos objetos son la
+// misma fila. Las demás entidades heredan de acá para no repetir ese código.
+// Ejemplo: dos objetos Producto con id 12 son "iguales" (son la misma fila).
+// @MappedSuperclass: el id va en la tabla de cada una; no existe una tabla "entidad_base".
+//
+// Quién lo usa:
+//   - otras clases del modelo..
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - @MappedSuperclass: una clase "madre" con columnas que heredan las tablas (no es una tabla sola).
+// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
+// - @Id: la columna que identifica cada fila (el número único, id).
+// - @GeneratedValue: ese número lo pone la base sola (1, 2, 3...).
+// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
+// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 @MappedSuperclass
 public abstract class EntidadBase {
 
@@ -25,11 +38,10 @@ public abstract class EntidadBase {
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
 
-    /**
-     * Igualdad por id de base. Se usa Hibernate.getClass() para que un proxy LAZY
-     * (subclase generada) sea igual a la instancia real de la misma fila. Con id null
-     * (entidad aún no guardada) solo es igual a sí misma.
-     */
+    // ¿Son el mismo registro? Dos objetos son iguales si son de la misma tabla y tienen el mismo id.
+    // Ej: dos objetos Cliente con id 7 → iguales (son la misma fila de la base).
+    // Uno todavía sin guardar (id vacío) solo es igual a sí mismo.
+    // (Hibernate.getClass: por si Hibernate armó un objeto "de reemplazo" para la misma fila.)
     @Override
     public boolean equals(Object objeto) {
         if (this == objeto) return true;
@@ -38,11 +50,9 @@ public abstract class EntidadBase {
         return id != null && id.equals(otroId);
     }
 
-    /**
-     * Constante por clase, a propósito: si dependiera del id cambiaría al guardar
-     * (null → valor) y la entidad se perdería dentro de un HashSet. Se usa
-     * Hibernate.getClass() para que un proxy dé el mismo número que la clase real.
-     */
+    // Un número que Java usa para ordenar los objetos en listas rápidas (HashSet, HashMap).
+    // Es el mismo para toda la tabla, a propósito: si dependiera del id, cambiaría al guardar
+    // (de vacío a 7) y el objeto "se perdería" dentro de esa lista.
     @Override
     public int hashCode() {
         return Hibernate.getClass(this).hashCode();

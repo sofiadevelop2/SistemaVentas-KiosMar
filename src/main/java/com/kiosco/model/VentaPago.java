@@ -4,12 +4,34 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * Un pago de una venta, ya guardado. Ejemplo: EFECTIVO $1.000 y FIADO $2.000 de la venta V-00000124.
- * Lo usan los reportes por forma de pago, la reimpresión del ticket y la anulación (que devuelve
- * cada pago según su forma: el efectivo sale de la caja, el fiado baja la deuda).
- * Se arma desde un Pago con desdePago. Tabla: venta_pagos.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Un pago de una venta, ya guardado. Ejemplo: EFECTIVO $1.000 y FIADO $2.000 de la venta V-00000124.
+// Lo usan los reportes por forma de pago, la reimpresión del ticket y la anulación (que devuelve
+// cada pago según su forma: el efectivo sale de la caja, el fiado baja la deuda).
+// Se arma desde un Pago con desdePago. Tabla: venta_pagos.
+//
+// Quién lo usa:
+//   - UsuarioDAO, VentaPagoDAO (lee y guarda en la base).
+//   - VentaService.
+//   - pantallas: DetalleVentaDialog, HistorialVentasFrame.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
+// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
+// - @Table(name = "..."): el nombre de la tabla en MySQL.
+// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
+// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
+// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
+// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
+// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
+// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
+// - BigDecimal: número exacto para la plata (no pierde centavos).
+// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
+// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
+// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 @Entity
 @Table(name = "venta_pagos")
 public class VentaPago extends EntidadBase {
@@ -54,21 +76,19 @@ public class VentaPago extends EntidadBase {
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
-    // Fecha y hora del pago. JPA no la escribe: la completa la base con su valor por defecto.
+    // Fecha y hora del pago. Java no la escribe: la completa la base con su valor por defecto.
     @Column(name = "fecha_pago", insertable = false, updatable = false)
     private LocalDateTime fechaPago;
 
-    /** Constructor vacío que JPA necesita para crear instancias al leer filas de la base. */
+    // Constructor vacío: lo usa Hibernate para armar el objeto cuando lee una fila de la base.
     public VentaPago() {}
 
-    /**
-     * Crea el pago persistible a partir del objeto de pantalla, copiando forma, monto y datos del medio.
-     * Lo llama la capa de datos al guardar la venta, dentro de su transacción.
-     *
-     * pago = pago ingresado en pantalla
-     * venta = venta a la que se asocia
-     * usuario = usuario que cobró
-     */
+    // Crea el pago que se guarda en la base a partir del objeto de pantalla, copiando forma, monto y datos del medio.
+    // Lo llama la capa de datos al guardar la venta, dentro de su transacción.
+    //
+    // pago = pago ingresado en pantalla
+    // venta = venta a la que se asocia
+    // usuario = usuario que cobró
     public static VentaPago desdePago(Pago pago, Venta venta, Usuario usuario) {
         VentaPago nuevo = new VentaPago();
         nuevo.venta       = venta;
@@ -118,7 +138,7 @@ public class VentaPago extends EntidadBase {
 
     public LocalDateTime getFechaPago() { return fechaPago; }
 
-    /** Texto corto del pago, con los datos que tenga. Ejemplo: "TRANSFERENCIA: $2000 ref:4471". */
+    // Texto corto del pago, con los datos que tenga. Ejemplo: "TRANSFERENCIA: $2000 ref:4471".
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder(formaPago + ": $" + monto);

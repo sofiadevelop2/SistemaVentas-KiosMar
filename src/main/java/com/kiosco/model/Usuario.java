@@ -8,12 +8,35 @@ import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import java.time.LocalDateTime;
 
-/**
- * Un usuario del sistema. Ejemplo: rocio, Rocío Gómez, rol VENDEDOR.
- * La contraseña se guarda como huella BCrypt, nunca el texto: ni mirando la base se puede leer.
- * Guarda también los intentos fallidos y hasta cuándo está bloqueado (5 errores → 15 minutos;
- * lo aplica UsuarioService). Tabla: usuarios.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Un usuario del sistema. Ejemplo: rocio, Rocío Gómez, rol VENDEDOR.
+// La contraseña se guarda como huella BCrypt, nunca el texto: ni mirando la base se puede leer.
+// Guarda también los intentos fallidos y hasta cuándo está bloqueado (5 errores → 15 minutos;
+// lo aplica UsuarioService). Tabla: usuarios.
+//
+// Quién lo usa:
+//   - AuditoriaDAO, ClienteDAO, MovimientoStockDAO y otros DAO (lee y guarda en la base).
+//   - AuditoriaService, BackupService, CajaService y otros services.
+//   - pantallas: AperturaCajaDialog, BloqueoInactividad, CambiarPasswordDialog y otras.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
+// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
+// - @Table(name = "..."): el nombre de la tabla en MySQL.
+// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
+// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
+// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
+// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
+// - EAGER: lo relacionado se trae siempre, junto.
+// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
+// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
+// - Boolean (con mayúscula): sí / no / vacío (null). boolean (minúscula): solo sí / no.
+// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
+// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
+// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 @Entity
 @Table(name = "usuarios")
 public class Usuario extends EntidadBase {
@@ -47,14 +70,14 @@ public class Usuario extends EntidadBase {
     @Column(name = "activo")
     private Boolean activo;
 
-    // La base de datos asigna el valor por defecto (CURRENT_TIMESTAMP); JPA no lo escribe.
+    // La base de datos asigna el valor por defecto (la fecha y hora de ese momento); Java no lo escribe.
     // Nadie lo lee en Java: está para que la clase sea igual a la tabla (lo llena la base).
     @SuppressWarnings("unused")
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
     // Indica que el usuario debe cambiar su contraseña en el próximo inicio de sesión
-    // (al crearlo o tras un reseteo). Se persiste: el DAO la lee en el login.
+    // (al crearlo o tras un reseteo). Se guarda en la base: se lee al entrar.
     @Column(name = "debe_cambiar_password")
     private boolean debeCambiarPassword;
 
@@ -69,7 +92,7 @@ public class Usuario extends EntidadBase {
     @Column(name = "bloqueado_hasta")
     private LocalDateTime bloqueadoHasta;
 
-    /** Constructor vacío que JPA necesita; deja el cambio de contraseña y los intentos fallidos en su valor inicial. */
+    // Constructor vacío (lo usa Hibernate al leer de la base); deja el cambio de contraseña y los intentos fallidos en su valor inicial.
     public Usuario() {
         this.debeCambiarPassword = false;
         this.intentosFallidos = 0;
@@ -106,26 +129,24 @@ public class Usuario extends EntidadBase {
     public Rol getRol() { return rol; }
     public void setRol(Rol rol) { this.rol = rol; }
 
-    /** Null-safe: la columna admite NULL, y un usuario sin marca no está activo. */
+    // Seguro si está vacío: la columna admite NULL, y un usuario sin marca no está activo.
     public boolean isActivo() { return activo != null && activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
 
-    /** Nombre y apellido; si no hay apellido, sólo el nombre. */
+    // Nombre y apellido; si no hay apellido, sólo el nombre.
     public String getNombreCompleto() {
         if (apellido == null || apellido.isEmpty()) return nombre;
         return nombre + " " + apellido;
     }
 
-    /**
-     * Indica si el rol del usuario es el de administrador. Se usa, por ejemplo, para
-     * permitir vender con stock insuficiente: sólo el administrador puede hacerlo.
-     */
+    // Indica si el rol del usuario es el de administrador. Se usa, por ejemplo, para
+    // permitir vender con stock insuficiente: sólo el administrador puede hacerlo.
     public boolean isAdmin() {
         // Comparación exacta del nombre del rol (ver Roles.esAdministrador), no "contiene ADMIN".
         return rol != null && com.kiosco.util.Roles.esAdministrador(rol.getNombre());
     }
 
-    /** Devuelve el nombre de usuario, para mostrarlo en listas y combos de pantalla. */
+    // Devuelve el nombre de usuario, para mostrarlo en listas y combos de pantalla.
     @Override
     public String toString() {
         return username;
