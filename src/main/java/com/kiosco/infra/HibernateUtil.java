@@ -12,44 +12,44 @@ import javax.persistence.EntityManager;
 import javax.persistence.EntityManagerFactory;
 import javax.persistence.Persistence;
 
-/**
- * La conexión con la base de datos. Todo el que necesita leer o guardar le pide aquí un
- * EntityManager (el objeto con el que se habla con la base).
- * Ejemplo: EntityManager em = HibernateUtil.getEntityManager(); ... em.close();
- *
- * Mapa del archivo:
- * - getEntityManager: entrega un EntityManager nuevo (quien lo pide lo cierra).
- * - obtenerEmf / buildEmf: crean, una sola vez, la "fábrica" de EntityManager.
- * - loadDbProperties y los load...: leen los datos de conexión (URL, usuario, contraseña).
- * - exigirPasswordPropia: no deja arrancar con la contraseña de ejemplo.
- * - conTiempoMaximo / baseResponde: para no quedarse colgado si MySQL no contesta.
- * - propiedadesConexion: copia de los datos de conexión (la usa el respaldo).
- *
- * De dónde salen los datos de conexión:
- * - Uso real: del archivo ~/.kiosco-sistema/.env (fuera del proyecto, así nunca viaja la
- *   contraseña dentro del programa).
- * - Tests (kiosco.env=test): de db-test.properties, que apunta a H2, una base en memoria.
- *
- * Hibernate es la herramienta que pasa los objetos Java (Producto, Venta...) a las tablas
- * de MySQL. Las conexiones se reusan (pool de HikariCP): abrir una nueva para cada consulta
- * sería lento.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// La CONEXIÓN con la base de datos MySQL. Todo el que necesita leer o guardar le pide acá un
+// "em" (EntityManager), que es el objeto con el que se le habla a la base.
+// Ej: EntityManager em = HibernateUtil.getEntityManager(); ... em.close();
+// (En la práctica casi nadie lo pide directo: lo hace BaseDeDatos, que además lo cierra solo.)
+//
+// De dónde saca el usuario y la contraseña de MySQL:
+// - Uso real: del archivo C:\Users\<usuario>\.kiosco-sistema\.env, FUERA del proyecto, así
+//   la contraseña nunca viaja dentro del programa ni se sube a GitHub.
+// - Pruebas automáticas: de db-test.properties, que usa H2 (una base de mentira en memoria).
+//
+// Quién lo usa: BaseDeDatos (y unos pocos services que manejan su propia transacción).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - Hibernate: la herramienta que pasa los objetos Java (Producto, Venta...) a las tablas de MySQL.
+// - EntityManager (em): la conexión abierta con la base. Quien la pide la tiene que cerrar.
+// - EntityManagerFactory (emf): la "fábrica" de conexiones. Se crea UNA vez y entrega muchas.
+// - pool (HikariCP): un grupo de conexiones ya abiertas que se reusan (abrir una cada vez es lento).
+// - Properties: una lista de "nombre = valor" leída de un archivo. Ej: db.username = kiosco
+// - static: que pertenece a la clase y no a un objeto: hay uno solo para todo el programa.
+// - volatile / synchronized: cuidan que dos partes del programa a la vez no creen dos fábricas.
+// - try (...) { }: abre algo y lo cierra solo al terminar (ej. un archivo).
+// - throw new IllegalStateException(...): frena el programa con un mensaje que explica qué falta.
+// ═══════════════════════════════════════════════════════════════════════════════
 public class HibernateUtil {
 
-    /**
-     * La fábrica de EntityManager. Arranca vacía y se crea la primera vez que se pide.
-     * ¿Por qué no al arrancar el programa? Si MySQL estuviera apagado justo en ese momento, la
-     * clase quedaría rota para siempre, aunque después se prenda MySQL. Así, si falla, el
-     * próximo intento vuelve a probar.
-     */
+    // ─── Crear la conexión (una sola vez) ───
+
+    // La fábrica de conexiones. Arranca vacía y se crea la primera vez que alguien pide una.
+    // ¿Por qué no al abrir el programa? Si MySQL estuviera apagado justo ahí, quedaría rota para
+    // siempre. Así, si falla, el próximo intento vuelve a probar.
     private static volatile EntityManagerFactory emf;
 
-    /**
-     * Devuelve la fábrica; la primera vez la crea.
-     * 1) Si ya existe, la devuelve enseguida.
-     * 2) Si no: synchronized hace pasar de a uno, y se vuelve a mirar (por si otro la creó
-     *    mientras se esperaba). Así nunca se crean dos.
-     */
+    // Devuelve la fábrica; si todavía no existe, la crea.
+    // 1) Si ya existe, la devuelve enseguida.
+    // 2) Si no: "synchronized" hace pasar de a uno, y se vuelve a mirar (por si otro la creó
+    //    mientras se esperaba). Así nunca se crean dos.
     private static EntityManagerFactory obtenerEmf() {
         // 1) ¿Ya existe?
         EntityManagerFactory local = emf;
@@ -66,13 +66,11 @@ public class HibernateUtil {
         return local;
     }
 
-    /**
-     * Crea la fábrica con los datos de conexión.
-     * 1) Lee los datos (URL, usuario, contraseña) y los pone en vez de los de persistence.xml.
-     * 2) Elige el "idioma" SQL (MySQL o H2) y si se revisan o se crean las tablas.
-     * 3) Cuántas conexiones se tienen abiertas y cuánto se espera una libre.
-     * Si MySQL no responde o falta el .env, lanza un error.
-     */
+    // Crea la fábrica con los datos de conexión.
+    // 1) Usuario, contraseña y dirección de MySQL (del .env).
+    // 2) El "idioma" de la base (MySQL o H2) y qué hacer con las tablas.
+    // 3) Cuántas conexiones tener abiertas y cuánto esperar una libre.
+    // Si MySQL no responde o falta el .env, da error.
     private static EntityManagerFactory buildEmf() {
         // 1) Datos de conexión.
         Properties dbProps = loadDbProperties();
@@ -88,15 +86,15 @@ public class HibernateUtil {
         overrides.put("javax.persistence.jdbc.driver",
             dbProps.getProperty("db.driver"));
 
-        // 2) Idioma SQL y tablas. Uso real: MySQL + "validate" (solo revisa que las tablas estén
-        //    bien, nunca las cambia). Tests: H2 + "create" (las crea de cero).
+        // 2) Idioma y tablas. Uso real: MySQL + "validate" = solo revisa que las tablas estén bien,
+        //    NUNCA las cambia. Pruebas: H2 + "create" = las crea de cero.
         overrides.put("hibernate.dialect",
             dbProps.getProperty("db.hibernate.dialect", "org.hibernate.dialect.MySQL8Dialect"));
         overrides.put("hibernate.hbm2ddl.auto",
             dbProps.getProperty("db.hibernate.hbm2ddl.auto", "validate"));
 
         // 3) Conexiones: hasta 10 abiertas, 2 siempre listas, y se espera 3 segundos una libre.
-        //    Con MySQL apagado, cada consulta falla a los 3 s en vez de trabar la pantalla.
+        //    Con MySQL apagado, falla a los 3 segundos en vez de dejar la pantalla trabada.
         overrides.put("hibernate.hikari.maximumPoolSize",
             dbProps.getProperty("db.pool.maximumPoolSize", "10"));
         overrides.put("hibernate.hikari.minimumIdle",
@@ -104,28 +102,25 @@ public class HibernateUtil {
         overrides.put("hibernate.hikari.connectionTimeout",
             dbProps.getProperty("db.pool.connectionTimeout", "3000"));
 
-        return Persistence.createEntityManagerFactory("kioscoPU", overrides);
+        return Persistence.createEntityManagerFactory("kioscoPU", overrides);  // crear la fábrica ("kioscoPU" está en persistence.xml)
     }
 
-    /**
-     * Una copia de los datos de conexión (URL, usuario, contraseña).
-     * La usa BackupService para que el respaldo se conecte a la misma base.
-     * Es una copia: quien la reciba no puede cambiar la del programa.
-     */
+    // ─── Leer los datos de conexión ───
+
+    // Una COPIA de los datos de conexión. La usa el respaldo de la base (BackupService) para
+    // conectarse a la misma base. Es copia: quien la recibe no puede cambiar la del programa.
     public static Properties propiedadesConexion() {
         Properties copia = new Properties();
-        copia.putAll(loadDbProperties()); // copia: quien la use no puede alterar la de la app
+        copia.putAll(loadDbProperties());  // copiar todo
         return copia;
     }
 
-    /** Los datos de conexión ya leídos, y si se leyeron para tests o para uso real. */
+    // Los datos ya leídos (para no leer el archivo en cada consulta) y si son de pruebas o reales.
     private static volatile Properties propiedadesLeidas;
     private static volatile String modoLeido;
 
-    /**
-     * Los datos de conexión, leídos una sola vez y recordados (leer el disco en cada consulta
-     * sería lento). Si cambia el modo (tests o real), se vuelven a leer.
-     */
+    // Los datos de conexión: se leen una vez y se recuerdan. Si cambia el modo (pruebas o real),
+    // se vuelven a leer.
     private static Properties loadDbProperties() {
         String modo = String.valueOf(System.getProperty("kiosco.env"));
         Properties propiedades = propiedadesLeidas;
@@ -137,10 +132,7 @@ public class HibernateUtil {
         return propiedades;
     }
 
-    /**
-     * Elige de dónde leer: en tests, db-test.properties (H2, sin contraseñas reales);
-     * si no, el .env de la PC.
-     */
+    // Elige de dónde leer: en pruebas, db-test.properties (H2); si no, el .env de la PC.
     private static Properties leerDbProperties() {
         if ("test".equals(System.getProperty("kiosco.env"))) {
             return loadDesdeClasspath("db-test.properties");
@@ -148,10 +140,7 @@ public class HibernateUtil {
         return loadDesdeEnv();
     }
 
-    /**
-     * Lee un archivo que viene dentro del programa. Ejemplo: "db-test.properties".
-     * Si no está o no se puede leer, lanza un error.
-     */
+    // Lee un archivo que viene dentro del programa. Ej: "db-test.properties". Si no está, error.
     private static Properties loadDesdeClasspath(String resourceName) {
         Properties props = new Properties();
         try (InputStream entrada = HibernateUtil.class
@@ -168,14 +157,10 @@ public class HibernateUtil {
         return props;
     }
 
-    /**
-     * Lee los datos reales de conexión desde ~/.kiosco-sistema/.env.
-     * Ejemplo en Windows: C:\Users\Usuario\.kiosco-sistema\.env
-     * 1) Si el archivo no existe, avisa cómo crearlo.
-     * 2) Lo lee.
-     * 3) Revisa que la contraseña no sea la de ejemplo.
-     * Está fuera del proyecto a propósito: así la contraseña nunca queda dentro del .jar.
-     */
+    // Lee los datos reales de conexión del .env. Ej en Windows: C:\Users\Usuario\.kiosco-sistema\.env
+    // 1) Si no existe, avisa cómo crearlo.
+    // 2) Lo lee.
+    // 3) Revisa que la contraseña no sea la de ejemplo.
     private static Properties loadDesdeEnv() {
         Path archivo = Path.of(System.getProperty("user.home"), ".kiosco-sistema", ".env");
         // 1) ¿Existe?
@@ -196,17 +181,15 @@ public class HibernateUtil {
         return props;
     }
 
-    /**
-     * Contraseñas de ejemplo que trae el proyecto. Como cualquiera las puede ver, no sirven
-     * para una base real. Ejemplo: "COMPLETAR" (del .env.example).
-     */
+    // ─── Cuidados ───
+
+    // Contraseñas de ejemplo que trae el proyecto. Como cualquiera las puede ver, no sirven para
+    // una base real. Ej: "COMPLETAR" (la del .env.example).
     private static final java.util.List<String> PASSWORDS_DE_EJEMPLO =
         java.util.List.of("COMPLETAR", "CAMBIAR_ESTA_PASSWORD");
 
-    /**
-     * Si la contraseña es una de ejemplo, no deja arrancar y avisa qué cambiar y dónde.
-     * Ejemplo: password=COMPLETAR → error "sigue siendo la de ejemplo".
-     */
+    // Si la contraseña es una de ejemplo, no deja arrancar y avisa qué cambiar y dónde.
+    // Ej: password=COMPLETAR → "La contraseña de la base de datos sigue siendo la de ejemplo".
     static void exigirPasswordPropia(String password, Path archivo) {
         if (password != null && PASSWORDS_DE_EJEMPLO.contains(password.trim())) {
             throw new IllegalStateException(
@@ -216,14 +199,12 @@ public class HibernateUtil {
         }
     }
 
-    /**
-     * Le agrega a la dirección de MySQL cuánto esperar como máximo, si no lo tiene.
-     * Ejemplo: "jdbc:mysql://localhost/kiosco" → "...kiosco?connectTimeout=5000&socketTimeout=30000".
-     * - connectTimeout: cuánto esperar para conectarse.
-     * - socketTimeout: cuánto esperar la respuesta de una consulta. Sin esto, un MySQL colgado
-     *   dejaría la caja congelada para siempre.
-     * Si no es MySQL (H2 en los tests), la devuelve igual.
-     */
+    // Le agrega a la dirección de MySQL cuánto esperar como máximo (si no lo tiene).
+    // Ej: "jdbc:mysql://localhost/kiosco" → "...kiosco?connectTimeout=5000&socketTimeout=30000"
+    // - connectTimeout: cuánto esperar para conectarse (5 segundos).
+    // - socketTimeout: cuánto esperar la respuesta (30 segundos). Sin esto, un MySQL colgado
+    //   dejaría la caja congelada para siempre.
+    // Si no es MySQL (H2 en las pruebas), la devuelve igual.
     static String conTiempoMaximo(String url, String connectTimeout, String socketTimeout) {
         if (url == null || !url.startsWith("jdbc:mysql:")) return url;
         String resultado = url;
@@ -234,13 +215,10 @@ public class HibernateUtil {
         return resultado;
     }
 
-    /**
-     * ¿MySQL contesta? Prueba rápida antes de cobrar, para avisar enseguida si está apagado.
-     * Ejemplo: MySQL apagado → false al instante; colgado → false a los 2 segundos.
-     * 1) Si no es MySQL (H2 en los tests), true: no hay servidor que se pueda caer.
-     * 2) Abre una conexión de prueba con 2 segundos de máximo y la cierra.
-     * Si no se pudo conectar → false.
-     */
+    // ¿MySQL contesta? Prueba rápida antes de cobrar, para avisar enseguida si está apagado.
+    // Ej: MySQL apagado → false al instante; colgado → false a los 2 segundos.
+    // 1) Si no es MySQL (H2 en las pruebas), true.
+    // 2) Abre una conexión de prueba (2 segundos como máximo) y la cierra.
     public static boolean baseResponde() {
         Properties propiedades = loadDbProperties();
         String url = propiedades.getProperty("db.url");
@@ -255,14 +233,14 @@ public class HibernateUtil {
         }
     }
 
+    // Nadie crea objetos de esta clase: se usa directo, HibernateUtil.getEntityManager().
     private HibernateUtil() {}
 
-    /**
-     * Entrega un EntityManager nuevo, para una consulta o un guardado.
-     * Ejemplo: EntityManager em = HibernateUtil.getEntityManager(); try { ... } finally { em.close(); }
-     * Quien lo pide tiene que cerrarlo con close(); si no, la conexión queda ocupada.
-     * La primera vez tarda un poco más (crea la fábrica) y falla si MySQL está apagado.
-     */
+    // ─── Pedir una conexión ───
+
+    // Entrega una conexión nueva. Quien la pide la tiene que cerrar con close() (si no, queda ocupada).
+    // Ej: EntityManager em = HibernateUtil.getEntityManager(); try { ... } finally { em.close(); }
+    // La primera vez tarda un poco más (crea la fábrica) y falla si MySQL está apagado.
     public static EntityManager getEntityManager() {
         return obtenerEmf().createEntityManager();
     }
