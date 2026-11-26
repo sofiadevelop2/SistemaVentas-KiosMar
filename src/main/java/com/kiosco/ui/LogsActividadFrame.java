@@ -45,36 +45,65 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableRowSorter;
 
-/**
- * Logs: quién hizo qué y cuándo. Sirve para revisar cambios y reconstruir qué pasó (por ejemplo,
- * ante un faltante en la caja).
- * Ejemplo: "rocio · Anular venta · ventas · Rocío Gómez anuló una venta · Motivo: ... · 23/11 18:30".
- * Columnas: Usuario, Acción, Tabla, Detalle (una frase en castellano), Datos (lo que anotó el
- * service) y Fecha. Arriba: buscador, filtros de acción y usuario, y fechas (por defecto, el
- * último mes). La acción va en rojo si es una baja y en ámbar si es de contraseñas.
- * Pide el permiso AUDITORIA_VER (lo revisa AuditoriaService).
- *
- * Mapa del archivo:
- * - LogsActividadFrame: Arma la pantalla y carga Logs del último mes.
- * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Buscar, Limpiar y cambiar un filtro recargan; Enter en el buscador también
- *   busca.
- * - cargarDatos: Recarga con el texto y los filtros de ahora.
- * - contiene: ¿El campo tiene el texto?
- * - actualizarBotones: Deja prendidos Buscar y Limpiar (no dependen de nada elegido).
- * - buscarRegistros: Botón Buscar (y Enter): recarga.
- * - limpiarFiltros: Botón Limpiar: borra texto y filtros, vuelve al último mes y recarga.
- * - alCambiarFiltroDeAccion: Al elegir otra acción, recarga.
- * - alCambiarFiltroDeUsuario: Al elegir otro usuario, recarga.
- * - accionAmigable: El nombre de la acción para la pantalla.
- * - descripcionLegible: La frase de la columna Detalle, con el usuario y la acción.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Arma la pantalla de Logs: arriba la búsqueda y los filtros, en el medio la
- *   tabla, abajo los totales.
- * - configurarVentana: Título, tamaño y posición fija dentro de la ventana principal.
- * - armarFiltros: Arriba: búsqueda y filtros.
- * - armarTabla: La tabla de registros.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Logs: quién hizo qué y cuándo. Sirve para revisar cambios y reconstruir qué pasó (por ejemplo,
+// ante un faltante en la caja).
+// Ejemplo: "rocio · Anular venta · ventas · Rocío Gómez anuló una venta · Motivo: ... · 23/11 18:30".
+// Columnas: Usuario, Acción, Tabla, Detalle (una frase en castellano), Datos (lo que anotó el
+// service) y Fecha. Arriba: buscador, filtros de acción y usuario, y fechas (por defecto, el
+// último mes). La acción va en rojo si es una baja y en ámbar si es de contraseñas.
+// Pide el permiso AUDITORIA_VER (lo revisa AuditoriaService).
+//
+// Mapa del archivo:
+// - LogsActividadFrame: Arma la pantalla y carga Logs del último mes.
+// LÓGICA (lo que hace la pantalla):
+// - conectarEventos: Buscar, Limpiar y cambiar un filtro recargan; Enter en el buscador también
+//   busca.
+// - cargarDatos: Recarga con el texto y los filtros de ahora.
+// - contiene: ¿El campo tiene el texto?
+// - actualizarBotones: Deja prendidos Buscar y Limpiar (no dependen de nada elegido).
+// - buscarRegistros: Botón Buscar (y Enter): recarga.
+// - limpiarFiltros: Botón Limpiar: borra texto y filtros, vuelve al último mes y recarga.
+// - alCambiarFiltroDeAccion: Al elegir otra acción, recarga.
+// - alCambiarFiltroDeUsuario: Al elegir otro usuario, recarga.
+// - accionAmigable: El nombre de la acción para la pantalla.
+// - descripcionLegible: La frase de la columna Detalle, con el usuario y la acción.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Arma la pantalla de Logs: arriba la búsqueda y los filtros, en el medio la
+//   tabla, abajo los totales.
+// - configurarVentana: Título, tamaño y posición fija dentro de la ventana principal.
+// - armarFiltros: Arriba: búsqueda y filtros.
+// - armarTabla: La tabla de registros.
+//
+// Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JComboBox: una lista desplegable para elegir una opción.
+// - JTable: una tabla con filas y columnas.
+// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
+// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
+// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
+// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class LogsActividadFrame extends JInternalFrame {
 
     // Índices de columna del modelo de la tabla (se usan para ocultar, ordenar y dar formato).
@@ -84,33 +113,33 @@ public class LogsActividadFrame extends JInternalFrame {
     private static final int COL_DATOS    = 5;   // el texto crudo del service
     private static final int COL_IP       = 6;
     private static final int COL_FECHA    = 7;
-    /** Logger (registro de eventos) de la pantalla. */
+    // Logger (registro de eventos) de la pantalla.
     private static final org.slf4j.Logger log =
         org.slf4j.LoggerFactory.getLogger(LogsActividadFrame.class);
     
-    /** Service de auditoría: busca los registros de actividad y las acciones distintas. */
+    // Service de auditoría: busca los registros de actividad y las acciones distintas.
     private final AuditoriaService auditoriaService;
-    /** Service de usuarios, usado para poblar el filtro por usuario. */
+    // Service de usuarios, usado para poblar el filtro por usuario.
     private final UsuarioService usuarioService;
-    /** Usuario logueado; el service valida que pueda ver la auditoría. */
+    // Usuario logueado; el service valida que pueda ver la auditoría.
     private final Usuario usuarioActual;
     
-    /** Tabla de registros y su modelo (no editable). */
+    // Tabla de registros y su modelo (no editable).
     private JTable table;
     private DefaultTableModel tableModel;
-    /** Texto libre a buscar en detalle, tabla, acción, usuario e IP. */
+    // Texto libre a buscar en detalle, tabla, acción, usuario e IP.
     private JTextField txtBuscar;
     private JButton btnBuscar;
     private JButton btnLimpiar;
-    /** Filtro por código de acción; el elemento null significa "Todas". */
+    // Filtro por código de acción; el elemento null significa "Todas".
     private JComboBox<String> cmbAccionFiltro;
-    /** Filtro por usuario; el elemento null significa "Todos". */
+    // Filtro por usuario; el elemento null significa "Todos".
     private JComboBox<Usuario> cmbUsuarioFiltro;
-    /** Selectores de fecha del rango consultado (ambos días inclusive). */
+    // Selectores de fecha del rango consultado (ambos días inclusive).
     private JSpinner spnDesde;
     private JSpinner spnHasta;
     
-    /** Arma la pantalla y carga Logs del último mes. */
+    // Arma la pantalla y carga Logs del último mes.
     public LogsActividadFrame(Usuario usuarioActual) {
         this.usuarioActual = usuarioActual;
         this.auditoriaService = new AuditoriaService();
@@ -123,7 +152,7 @@ public class LogsActividadFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Buscar, Limpiar y cambiar un filtro recargan; Enter en el buscador también busca. */
+    // Buscar, Limpiar y cambiar un filtro recargan; Enter en el buscador también busca.
     private void conectarEventos() {
         btnBuscar.addActionListener(this::buscarRegistros);
         btnLimpiar.addActionListener(this::limpiarFiltros);
@@ -134,22 +163,20 @@ public class LogsActividadFrame extends JInternalFrame {
         txtBuscar.addActionListener(this::buscarRegistros);
     }
 
-    /** Recarga con el texto y los filtros de ahora. */
+    // Recarga con el texto y los filtros de ahora.
     private void cargarDatos() {
         cargarDatos(txtBuscar.getText());
     }
     
-    /**
-     * Trae Logs y llena la tabla.
-     * 1) Lee los filtros y las fechas.
-     * 2) Pide los registros a AuditoriaService (que revisa el permiso). La acción y el usuario se
-     *    filtran en la base: si se filtraran después del máximo de 500, buscarían solo entre los
-     *    últimos 500 y no en todo el rango.
-     * 3) Saca los que no tienen el texto buscado (en los datos, la tabla, la acción, el usuario o la IP).
-     * 4) Pone cada fila con su frase en castellano.
-     * 5) Actualiza el contador y avisa si llegó al máximo.
-     * "Hasta" antes que "desde" → aviso para corregir. Sin permiso o falla de base → el aviso de siempre.
-     */
+    // Trae Logs y llena la tabla.
+    // 1) Lee los filtros y las fechas.
+    // 2) Pide los registros a AuditoriaService (que revisa el permiso). La acción y el usuario se
+    //    filtran en la base: si se filtraran después del máximo de 500, buscarían solo entre los
+    //    últimos 500 y no en todo el rango.
+    // 3) Saca los que no tienen el texto buscado (en los datos, la tabla, la acción, el usuario o la IP).
+    // 4) Pone cada fila con su frase en castellano.
+    // 5) Actualiza el contador y avisa si llegó al máximo.
+    // "Hasta" antes que "desde" → aviso para corregir. Sin permiso o falla de base → el aviso de siempre.
     private void cargarDatos(String filtro) {
         try {
             tableModel.setRowCount(0);
@@ -205,25 +232,23 @@ public class LogsActividadFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * ¿El campo tiene el texto? (sin mayúsculas; null → false). Ejemplo: contiene("Ana Pérez", "ana") → true.
-     */
+    // ¿El campo tiene el texto? (sin mayúsculas; null → false). Ejemplo: contiene("Ana Pérez", "ana") → true.
     private static boolean contiene(String campo, String textoLower) {
         return campo != null && campo.toLowerCase().contains(textoLower);
     }
     
-    /** Deja prendidos Buscar y Limpiar (no dependen de nada elegido). */
+    // Deja prendidos Buscar y Limpiar (no dependen de nada elegido).
     private void actualizarBotones() {
         btnBuscar.setEnabled(true);
         btnLimpiar.setEnabled(true);
     }
     
-    /** Botón Buscar (y Enter): recarga. */
+    // Botón Buscar (y Enter): recarga.
     private void buscarRegistros(ActionEvent e) {
         cargarDatos();
     }
     
-    /** Botón Limpiar: borra texto y filtros, vuelve al último mes y recarga. */
+    // Botón Limpiar: borra texto y filtros, vuelve al último mes y recarga.
     private void limpiarFiltros(ActionEvent e) {
         txtBuscar.setText("");
         cmbAccionFiltro.setSelectedItem(null);
@@ -235,20 +260,18 @@ public class LogsActividadFrame extends JInternalFrame {
         cargarDatos();
     }
     
-    /** Al elegir otra acción, recarga. */
+    // Al elegir otra acción, recarga.
     private void alCambiarFiltroDeAccion(ActionEvent e) {
         cargarDatos();
     }
     
-    /** Al elegir otro usuario, recarga. */
+    // Al elegir otro usuario, recarga.
     private void alCambiarFiltroDeUsuario(ActionEvent e) {
         cargarDatos();
     }
     
-    /**
-     * El nombre de la acción para la pantalla. Ejemplo: "CC_PAGO" → "Cobro de fiado";
-     * "REGISTRAR_COMPRA" → "Registrar compra". Lo que se filtra y se guarda sigue siendo el código.
-     */
+    // El nombre de la acción para la pantalla. Ejemplo: "CC_PAGO" → "Cobro de fiado";
+    // "REGISTRAR_COMPRA" → "Registrar compra". Lo que se filtra y se guarda sigue siendo el código.
     private static String accionAmigable(String raw) {
         if (raw == null) return "";
         switch (raw) {
@@ -272,10 +295,8 @@ public class LogsActividadFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * La frase de la columna Detalle, con el usuario y la acción.
-     * Ejemplo: Rocío Gómez + EDITAR_CLIENTE → "Rocío Gómez editó al cliente".
-     */
+    // La frase de la columna Detalle, con el usuario y la acción.
+    // Ejemplo: Rocío Gómez + EDITAR_CLIENTE → "Rocío Gómez editó al cliente".
     private static String descripcionLegible(Auditoria registro) {
         if (registro == null) return "";
         String quien = (registro.getUsuario() != null && registro.getUsuario().getNombreCompleto() != null)
@@ -285,11 +306,9 @@ public class LogsActividadFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /**
-     * Arma la pantalla de Logs: arriba la búsqueda y los filtros, en el medio la tabla, abajo los totales.
-     * Los filtros de Acción y Usuario se llenan con lo que hay en la base (acciones ya registradas y
-     * usuarios); si eso falla, la pantalla abre igual con "Todas" / "Todos".
-     */
+    // Arma la pantalla de Logs: arriba la búsqueda y los filtros, en el medio la tabla, abajo los totales.
+    // Los filtros de Acción y Usuario se llenan con lo que hay en la base (acciones ya registradas y
+    // usuarios); si eso falla, la pantalla abre igual con "Todas" / "Todos".
     private void construirPantalla() {
         configurarVentana();
 
@@ -301,7 +320,7 @@ public class LogsActividadFrame extends JInternalFrame {
         conectarEventos();
     }
 
-    /** Título, tamaño y posición fija dentro de la ventana principal. */
+    // Título, tamaño y posición fija dentro de la ventana principal.
     private void configurarVentana() {
         setTitle("Logs de Actividad");
         setSize(1200, 700);
@@ -312,15 +331,13 @@ public class LogsActividadFrame extends JInternalFrame {
         setLocation(0, 0);
     }
 
-    /**
-     * Arriba: búsqueda y filtros.
-     * Ejemplo: Buscar: [rocio]   Acción: [Baja ▼]  Usuario: [Todos ▼]  Desde: [23/10/2026]  Hasta: [23/11/2026]
-     * 1) La búsqueda por texto.
-     * 2) Acción: las que ya están en el registro, con nombre fácil ("Baja" en vez del código).
-     * 3) Usuario: los que existen.
-     * 4) Fechas: el último mes, igual que en Historial de Ventas y Movimientos de Stock (así no se trae
-     *    todo el registro de una vez).
-     */
+    // Arriba: búsqueda y filtros.
+    // Ejemplo: Buscar: [rocio]   Acción: [Baja ▼]  Usuario: [Todos ▼]  Desde: [23/10/2026]  Hasta: [23/11/2026]
+    // 1) La búsqueda por texto.
+    // 2) Acción: las que ya están en el registro, con nombre fácil ("Baja" en vez del código).
+    // 3) Usuario: los que existen.
+    // 4) Fechas: el último mes, igual que en Historial de Ventas y Movimientos de Stock (así no se trae
+    //    todo el registro de una vez).
     private JPanel armarFiltros() {
         JPanel panelSuperior = new JPanel(new BorderLayout());
         
@@ -392,14 +409,12 @@ public class LogsActividadFrame extends JInternalFrame {
         return panelSuperior;
     }
 
-    /**
-     * La tabla de registros.
-     * 1) Columnas; ID e IP quedan escondidas (la IP no le sirve al usuario).
-     * 2) Anchos: Detalle es la más ancha, porque es lo que se lee acá.
-     * 3) Colores de fila en todas las columnas.
-     * 4) Orden por columna; arranca con lo más reciente arriba.
-     * Ejemplo de fila: rocio · Baja · clientes · "Desactivó el cliente Ana Pérez" · 23/11/2026 18:40:05.
-     */
+    // La tabla de registros.
+    // 1) Columnas; ID e IP quedan escondidas (la IP no le sirve al usuario).
+    // 2) Anchos: Detalle es la más ancha, porque es lo que se lee acá.
+    // 3) Colores de fila en todas las columnas.
+    // 4) Orden por columna; arranca con lo más reciente arriba.
+    // Ejemplo de fila: rocio · Baja · clientes · "Desactivó el cliente Ana Pérez" · 23/11/2026 18:40:05.
     private JComponent armarTabla() {
         tableModel = new DefaultTableModel() {
             @Override
@@ -407,10 +422,8 @@ public class LogsActividadFrame extends JInternalFrame {
                 return false;
             }
 
-            /**
-             * La Fecha es una fecha y no un texto, así ordena por día y hora (como texto, todos los
-             * "01/..." de cualquier mes quedarían juntos).
-             */
+            // La Fecha es una fecha y no un texto, así ordena por día y hora (como texto, todos los
+            // "01/..." de cualquier mes quedarían juntos).
             @Override
             public Class<?> getColumnClass(int columna) {
                 if (columna == COL_ID) return Integer.class;
@@ -472,15 +485,13 @@ public class LogsActividadFrame extends JInternalFrame {
         return scrollPane;
     }
 
-    /**
-     * Cómo se ve cada celda del registro.
-     * 1) Formato: la fecha dd/MM/yyyy HH:mm:ss, la acción con nombre fácil, y en Detalle y Datos el
-     *    texto entero al pasar el mouse (son las que se cortan).
-     * 2) Color, solo en la columna Acción: rojo las bajas, ámbar los cambios de contraseña (lo que más
-     *    interesa revisar).
-     * La fila elegida conserva el color de selección. La acción se lee de la fila real (la tabla se
-     * puede reordenar).
-     */
+    // Cómo se ve cada celda del registro.
+    // 1) Formato: la fecha dd/MM/yyyy HH:mm:ss, la acción con nombre fácil, y en Detalle y Datos el
+    //    texto entero al pasar el mouse (son las que se cortan).
+    // 2) Color, solo en la columna Acción: rojo las bajas, ámbar los cambios de contraseña (lo que más
+    //    interesa revisar).
+    // La fila elegida conserva el color de selección. La acción se lee de la fila real (la tabla se
+    // puede reordenar).
     private class FilaLogRenderer extends DefaultTableCellRenderer {
         private final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 

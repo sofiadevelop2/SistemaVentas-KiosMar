@@ -41,62 +41,89 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * El reporte de stock: todos los productos con su estado, filtros y exportar a CSV o TXT.
- * Ejemplo: tildar "Stock bajo" → "Helado palito frutilla · Helados · stock 4 · mínimo 10 · STOCK BAJO".
- * Estado de cada producto (el primero que se cumple): SIN STOCK, VENCIDO, POR VENCER (menos de
- * 7 días), STOCK BAJO (en el mínimo o menos) y NORMAL. Las reglas están en Producto.
- * Filtros: texto (nombre o código), categoría y cuatro casillas; se combinan con "y" y se
- * aplican sobre la lista completa en memoria.
- * Exportar: de lo que se ve en la tabla, y queda en Logs.
- * Es la pestaña "Stock" de Reportes (permiso REPORTES_VER).
- *
- * Mapa del archivo:
- * - ReporteStockFrame: Arma la pantalla y carga todos los productos.
- * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Buscar, Limpiar y Exportar; Enter y cualquier cambio de filtro vuelven a
- *   buscar.
- * - cargarDatos: Vuelve a llenar la tabla.
- * - cumpleFiltros: ¿El producto se muestra?
- * - mostrarEstadisticas: Guarda el texto de las cifras para el TXT.
- * - actualizarEstadisticas: Recalcula las tres cifras con lo que se ve en la tabla (no con toda la
- *   base): cantidad, valor total y alertas (lo que no está NORMAL).
- * - buscarProductos: Aplica los filtros: recarga la tabla y las cifras.
- * - limpiarFiltros: Vuelve los filtros a como arrancan y recarga con todos los productos.
- * - alExportarCsv: Botón Exportar CSV: si tiene permiso, exporta.
- * - alExportarTxt: Botón Exportar TXT: si tiene permiso, exporta.
- * - puedeExportar: ¿Tiene REPORTES_EXPORTAR?
- * - exportarCSV: Exporta a CSV (para Excel) lo que se ve en la tabla.
- * - exportarTXT: Exporta a un TXT para leer: la fecha, los filtros, las cifras y una línea por
- *   producto con las columnas alineadas.
- * - describirFiltros: Los filtros usados, en una línea, para el TXT.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Arma la pantalla de Stock: arriba los filtros; debajo los botones de
- *   exportar y, a la derecha, los números; el resto, la tabla.
- * - configurarVentana: Título, tamaño y posición fija dentro de la ventana principal.
- * - armarFiltros: Arriba, en tres partes: 1) Búsqueda y categoría ("Todas" = sin filtrar).
- * - armarTabla: La tabla de productos con su estado como etiqueta de color y los importes como
- *   moneda.
- * - rendererDeMoneda: La plata con el formato de siempre ("$1.200,00").
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// El reporte de stock: todos los productos con su estado, filtros y exportar a CSV o TXT.
+// Ejemplo: tildar "Stock bajo" → "Helado palito frutilla · Helados · stock 4 · mínimo 10 · STOCK BAJO".
+// Estado de cada producto (el primero que se cumple): SIN STOCK, VENCIDO, POR VENCER (menos de
+// 7 días), STOCK BAJO (en el mínimo o menos) y NORMAL. Las reglas están en Producto.
+// Filtros: texto (nombre o código), categoría y cuatro casillas; se combinan con "y" y se
+// aplican sobre la lista completa en memoria.
+// Exportar: de lo que se ve en la tabla, y queda en Logs.
+// Es la pestaña "Stock" de Reportes (permiso REPORTES_VER).
+//
+// Mapa del archivo:
+// - ReporteStockFrame: Arma la pantalla y carga todos los productos.
+// LÓGICA (lo que hace la pantalla):
+// - conectarEventos: Buscar, Limpiar y Exportar; Enter y cualquier cambio de filtro vuelven a
+//   buscar.
+// - cargarDatos: Vuelve a llenar la tabla.
+// - cumpleFiltros: ¿El producto se muestra?
+// - mostrarEstadisticas: Guarda el texto de las cifras para el TXT.
+// - actualizarEstadisticas: Recalcula las tres cifras con lo que se ve en la tabla (no con toda la
+//   base): cantidad, valor total y alertas (lo que no está NORMAL).
+// - buscarProductos: Aplica los filtros: recarga la tabla y las cifras.
+// - limpiarFiltros: Vuelve los filtros a como arrancan y recarga con todos los productos.
+// - alExportarCsv: Botón Exportar CSV: si tiene permiso, exporta.
+// - alExportarTxt: Botón Exportar TXT: si tiene permiso, exporta.
+// - puedeExportar: ¿Tiene REPORTES_EXPORTAR?
+// - exportarCSV: Exporta a CSV (para Excel) lo que se ve en la tabla.
+// - exportarTXT: Exporta a un TXT para leer: la fecha, los filtros, las cifras y una línea por
+//   producto con las columnas alineadas.
+// - describirFiltros: Los filtros usados, en una línea, para el TXT.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Arma la pantalla de Stock: arriba los filtros; debajo los botones de
+//   exportar y, a la derecha, los números; el resto, la tabla.
+// - configurarVentana: Título, tamaño y posición fija dentro de la ventana principal.
+// - armarFiltros: Arriba, en tres partes: 1) Búsqueda y categoría ("Todas" = sin filtrar).
+// - armarTabla: La tabla de productos con su estado como etiqueta de color y los importes como
+//   moneda.
+// - rendererDeMoneda: La plata con el formato de siempre ("$1.200,00").
+//
+// Quién lo usa: ReportesFrame.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JComboBox: una lista desplegable para elegir una opción.
+// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
+// - JTable: una tabla con filas y columnas.
+// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
+// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ReporteStockFrame extends JInternalFrame {
     private static final org.slf4j.Logger log =
         org.slf4j.LoggerFactory.getLogger(ReporteStockFrame.class);
     
-    /** Acceso a los productos (lectura de todo el catálogo). */
+    // Acceso a los productos (lectura de todo el catálogo).
     private final ProductoService productoService;
-    /** Origen de las categorías para el combo de filtro. */
+    // Origen de las categorías para el combo de filtro.
     private final CategoriaService categoriaService;
-    /** Exige el permiso de exportar, escribe el archivo y lo registra en la auditoría. */
+    // Exige el permiso de exportar, escribe el archivo y lo registra en la auditoría.
     private final ReporteService reporteService;
-    /** Usuario con la sesión iniciada; figura como autor en la auditoría. */
+    // Usuario con la sesión iniciada; figura como autor en la auditoría.
     private final Usuario usuarioActual;
 
     private JTable table;
-    /** Datos de la tabla. Es la única fuente de las estadísticas y de las exportaciones. */
+    // Datos de la tabla. Es la única fuente de las estadísticas y de las exportaciones.
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
-    /** Filtro de categoría; el primer ítem es "Todas" (id 0), que no filtra. */
+    // Filtro de categoría; el primer ítem es "Todas" (id 0), que no filtra.
     private JComboBox<Categoria> cmbCategoria;
     private JCheckBox chkStockBajo;
     private JCheckBox chkSinStock;
@@ -107,11 +134,11 @@ public class ReporteStockFrame extends JInternalFrame {
     private JButton btnExportarCSV;
     private JButton btnExportarTXT;
     private final BarraResumen barraResumen = new BarraResumen();
-    /** Las tres cifras del resumen, con el texto que va en la exportación TXT. */
+    // Las tres cifras del resumen, con el texto que va en la exportación TXT.
     private String[] lineasEstadisticas = {"Total Productos: 0",
         "Valor Total Stock: " + Formato.moneda(BigDecimal.ZERO), "Alertas: 0"};
     
-    /** Arma la pantalla y carga todos los productos. */
+    // Arma la pantalla y carga todos los productos.
     public ReporteStockFrame(Usuario usuarioActual) {
         this.usuarioActual = usuarioActual;
         this.productoService = new ProductoService();
@@ -125,7 +152,7 @@ public class ReporteStockFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Buscar, Limpiar y Exportar; Enter y cualquier cambio de filtro vuelven a buscar. */
+    // Buscar, Limpiar y Exportar; Enter y cualquier cambio de filtro vuelven a buscar.
     private void conectarEventos() {
         btnBuscar.addActionListener(this::buscarProductos);
         btnLimpiar.addActionListener(this::limpiarFiltros);
@@ -142,13 +169,11 @@ public class ReporteStockFrame extends JInternalFrame {
         chkPorVencer.addActionListener(this::buscarProductos);
     }
     
-    /**
-     * Vuelve a llenar la tabla.
-     * 1) Vacía la tabla.
-     * 2) Pide todos los productos y se queda con los que pasan los filtros (cumpleFiltros).
-     * 3) Por cada uno, una fila con su estado y el valor total (precio de venta × stock).
-     * Ejemplo: 24 × $1.500 = $36.000. Si falla la base, avisa.
-     */
+    // Vuelve a llenar la tabla.
+    // 1) Vacía la tabla.
+    // 2) Pide todos los productos y se queda con los que pasan los filtros (cumpleFiltros).
+    // 3) Por cada uno, una fila con su estado y el valor total (precio de venta × stock).
+    // Ejemplo: 24 × $1.500 = $36.000. Si falla la base, avisa.
     private void cargarDatos() {
         try {
             tableModel.setRowCount(0);
@@ -186,12 +211,10 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
-    /**
-     * ¿El producto se muestra? Tiene que pasar TODOS los filtros.
-     * 1) Texto: en el nombre o el código (sin mayúsculas).
-     * 2) Categoría: si no es "Todas", la misma.
-     * 3) Casillas: stock bajo, vencido, por vencer, sin stock (0 o menos).
-     */
+    // ¿El producto se muestra? Tiene que pasar TODOS los filtros.
+    // 1) Texto: en el nombre o el código (sin mayúsculas).
+    // 2) Categoría: si no es "Todas", la misma.
+    // 3) Casillas: stock bajo, vencido, por vencer, sin stock (0 o menos).
     private boolean cumpleFiltros(Producto producto) {
         // 1) Texto.
         String textoBusqueda = txtBuscar.getText().trim().toLowerCase();
@@ -230,19 +253,15 @@ public class ReporteStockFrame extends JInternalFrame {
         return true;
     }
     
-    /**
-     * Guarda el texto de las cifras para el TXT. Ejemplo: "Total Productos: 120", "Valor Total Stock: $1.250.000,00", "Alertas: 8".
-     */
+    // Guarda el texto de las cifras para el TXT. Ejemplo: "Total Productos: 120", "Valor Total Stock: $1.250.000,00", "Alertas: 8".
     private void mostrarEstadisticas(int totalProductos, BigDecimal valorTotal, int alertas) {
         String valor = Formato.moneda(valorTotal);
         lineasEstadisticas = new String[]{"Total Productos: " + totalProductos,
             "Valor Total Stock: " + valor, "Alertas: " + alertas};
     }
 
-    /**
-     * Recalcula las tres cifras con lo que se ve en la tabla (no con toda la base): cantidad, valor
-     * total y alertas (lo que no está NORMAL). Si algo falla, solo se anota en el registro.
-     */
+    // Recalcula las tres cifras con lo que se ve en la tabla (no con toda la base): cantidad, valor
+    // total y alertas (lo que no está NORMAL). Si algo falla, solo se anota en el registro.
     private void actualizarEstadisticas() {
         try {
             int totalProductos = tableModel.getRowCount();
@@ -266,13 +285,13 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
-    /** Aplica los filtros: recarga la tabla y las cifras. */
+    // Aplica los filtros: recarga la tabla y las cifras.
     private void buscarProductos(ActionEvent e) {
         cargarDatos();
         actualizarEstadisticas();
     }
     
-    /** Vuelve los filtros a como arrancan y recarga con todos los productos. */
+    // Vuelve los filtros a como arrancan y recarga con todos los productos.
     private void limpiarFiltros(ActionEvent e) {
         txtBuscar.setText("");
         cmbCategoria.setSelectedIndex(0);
@@ -284,20 +303,18 @@ public class ReporteStockFrame extends JInternalFrame {
         actualizarEstadisticas();
     }
     
-    /** Botón Exportar CSV: si tiene permiso, exporta. */
+    // Botón Exportar CSV: si tiene permiso, exporta.
     private void alExportarCsv(ActionEvent e) {
         if (puedeExportar()) exportarCSV();
     }
     
-    /** Botón Exportar TXT: si tiene permiso, exporta. */
+    // Botón Exportar TXT: si tiene permiso, exporta.
     private void alExportarTxt(ActionEvent e) {
         if (puedeExportar()) exportarTXT();
     }
 
-    /**
-     * ¿Tiene REPORTES_EXPORTAR? Se pregunta antes de abrir la ventana para elegir el archivo (así no
-     * lo elige en vano). ReporteService lo vuelve a pedir.
-     */
+    // ¿Tiene REPORTES_EXPORTAR? Se pregunta antes de abrir la ventana para elegir el archivo (así no
+    // lo elige en vano). ReporteService lo vuelve a pedir.
     private boolean puedeExportar() {
         try {
             reporteService.exigirExportar(usuarioActual);
@@ -308,12 +325,10 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
-    /**
-     * Exporta a CSV (para Excel) lo que se ve en la tabla.
-     * 1) Pregunta dónde guardar (nombre sugerido con fecha y hora). Si cancela, nada.
-     * 2) Arma el texto con CsvUtil (sin fórmulas peligrosas, con tildes bien).
-     * 3) ReporteService lo guarda y deja Logs.
-     */
+    // Exporta a CSV (para Excel) lo que se ve en la tabla.
+    // 1) Pregunta dónde guardar (nombre sugerido con fecha y hora). Si cancela, nada.
+    // 2) Arma el texto con CsvUtil (sin fórmulas peligrosas, con tildes bien).
+    // 3) ReporteService lo guarda y deja Logs.
     private void exportarCSV() {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setDialogTitle("Exportar Reporte de Stock - CSV");
@@ -345,10 +360,8 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
-    /**
-     * Exporta a un TXT para leer: la fecha, los filtros, las cifras y una línea por producto con las
-     * columnas alineadas. Queda en Logs. Si cancela la ventana del archivo, nada.
-     */
+    // Exporta a un TXT para leer: la fecha, los filtros, las cifras y una línea por producto con las
+    // columnas alineadas. Queda en Logs. Si cancela la ventana del archivo, nada.
     private void exportarTXT() {
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setDialogTitle("Exportar Reporte de Stock - TXT");
@@ -405,9 +418,7 @@ public class ReporteStockFrame extends JInternalFrame {
         }
     }
     
-    /**
-     * Los filtros usados, en una línea, para el TXT. Ejemplo: "Categoría: Helados, Stock bajo". Sin filtros → "Ninguno".
-     */
+    // Los filtros usados, en una línea, para el TXT. Ejemplo: "Categoría: Helados, Stock bajo". Sin filtros → "Ninguno".
     private String describirFiltros() {
         StringBuilder filtros = new StringBuilder();
         
@@ -429,12 +440,10 @@ public class ReporteStockFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /**
-     * Arma la pantalla de Stock: arriba los filtros; debajo los botones de exportar y, a la derecha,
-     * los números; el resto, la tabla.
-     * Ejemplo: "Total Productos: 43 · Valor Total Stock: $1.250.000,00 · Alertas: 2".
-     * Cualquier cambio en un filtro (o Enter en la búsqueda) vuelve a cargar la tabla.
-     */
+    // Arma la pantalla de Stock: arriba los filtros; debajo los botones de exportar y, a la derecha,
+    // los números; el resto, la tabla.
+    // Ejemplo: "Total Productos: 43 · Valor Total Stock: $1.250.000,00 · Alertas: 2".
+    // Cualquier cambio en un filtro (o Enter en la búsqueda) vuelve a cargar la tabla.
     private void construirPantalla() {
         configurarVentana();
 
@@ -451,7 +460,7 @@ public class ReporteStockFrame extends JInternalFrame {
         conectarEventos();
     }
 
-    /** Título, tamaño y posición fija dentro de la ventana principal. */
+    // Título, tamaño y posición fija dentro de la ventana principal.
     private void configurarVentana() {
         setTitle("Reporte de Stock");
         setSize(1200, 800);
@@ -462,12 +471,10 @@ public class ReporteStockFrame extends JInternalFrame {
         setLocation(0, 0);
     }
 
-    /**
-     * Arriba, en tres partes:
-     * 1) Búsqueda y categoría ("Todas" = sin filtrar).
-     * 2) Filtros de estado (por ejemplo, solo stock bajo).
-     * 3) Botones: buscar y exportar.
-     */
+    // Arriba, en tres partes:
+    // 1) Búsqueda y categoría ("Todas" = sin filtrar).
+    // 2) Filtros de estado (por ejemplo, solo stock bajo).
+    // 3) Botones: buscar y exportar.
     private JPanel armarFiltros() {
         JPanel panelFiltros = new JPanel(new BorderLayout());
         // 1) Búsqueda y categoría.
@@ -528,7 +535,7 @@ public class ReporteStockFrame extends JInternalFrame {
         return panelFiltros;
     }
 
-    /** La tabla de productos con su estado como etiqueta de color y los importes como moneda. */
+    // La tabla de productos con su estado como etiqueta de color y los importes como moneda.
     private JPanel armarTabla() {
         JPanel panelTabla = new JPanel(new BorderLayout());
         
@@ -569,10 +576,8 @@ public class ReporteStockFrame extends JInternalFrame {
         return panelTabla;
     }
 
-    /**
-     * La plata con el formato de siempre ("$1.200,00"). Es solo cómo se ve: las exportaciones leen el
-     * número sin formato.
-     */
+    // La plata con el formato de siempre ("$1.200,00"). Es solo cómo se ve: las exportaciones leen el
+    // número sin formato.
     private static DefaultTableCellRenderer rendererDeMoneda() {
         return new DefaultTableCellRenderer() {
             @Override
@@ -584,19 +589,17 @@ public class ReporteStockFrame extends JInternalFrame {
         };
     }
 
-    /** Modelo de la tabla de stock: solo lectura (ninguna celda se edita) y con el tipo real de cada columna. */
+    // Modelo de la tabla de stock: solo lectura (ninguna celda se edita) y con el tipo real de cada columna.
     private static final class ModeloDeStock extends DefaultTableModel {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
         }
         
-        /**
-         * El tipo real de cada columna, para ordenar bien (tiene que coincidir con lo que se
-         * guarda: si no, ordenar da error).
-         * Vencimiento (columna 9) es texto y ordena por letras: pasarla a fecha obligaría a
-         * cambiar las dos exportaciones.
-         */
+        // El tipo real de cada columna, para ordenar bien (tiene que coincidir con lo que se
+        // guarda: si no, ordenar da error).
+        // Vencimiento (columna 9) es texto y ordena por letras: pasarla a fecha obligaría a
+        // cambiar las dos exportaciones.
         @Override
         public Class<?> getColumnClass(int columnIndex) {
             switch (columnIndex) {

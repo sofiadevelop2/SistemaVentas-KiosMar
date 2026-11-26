@@ -28,110 +28,131 @@ import java.util.prefs.Preferences;
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicInternalFrameUI;
 
-/**
- * La ventana principal: después de entrar, todo el trabajo pasa acá.
- * Ejemplo: entra rocio → a la izquierda el menú (solo lo que su rol puede usar) y a la derecha
- * el Punto de Venta; si la caja está cerrada, ofrece abrirla.
- * - Izquierda: el menú, con el nombre y el rol arriba y "Cerrar Sesión" abajo. Se puede ocultar
- *   (botón de tres rayas o Ctrl+B).
- * - Derecha: una sola pantalla a la vez; al abrir otra, se cierra la anterior.
- * Reglas:
- * - Cada pantalla del menú aparece solo con su permiso (lo mismo los atajos F1, F2, Ctrl+Shift+L).
- *   Es una comodidad: la seguridad de verdad la revisan los services.
- * - Cerrar sesión pide la caja cerrada; cerrar el programa con la X, no (la caja queda abierta en
- *   la base y el próximo que entra la encuentra igual).
- * - Sin uso por un rato, se bloquea la pantalla (BloqueoInactividad).
- *
- * Mapa del archivo:
- * - MainWindow: Arma la ventana para quien acaba de entrar.
- * LÓGICA (lo que hace la pantalla):
- * - iniciarBloqueoPorInactividad: Arranca el bloqueo después de los minutos de Configuración (0 =
- *   nunca).
- * - volverAlLogin: "Cambiar de usuario" desde la pantalla bloqueada.
- * - mostrarMenuLateral: Muestra u oculta el menú de la izquierda.
- * - menuLateralVisible: true si el menú de la izquierda está a la vista.
- * - alternarMenuLateral: Muestra u oculta el menú (botón de tres rayas o Ctrl+B).
- * - nombreDelNegocio: El nombre del local de Configuración ("KiosMar" si no se cargó).
- * - mostrarNombreYLogo: Pone el nombre y el logo del local arriba del menú.
- * - refrescarNombreYLogo: Vuelve a leer el nombre y el logo y los actualiza.
- * - rolLegible: El rol con mayúscula inicial.
- * - marcarActivo: Resalta en el menú la pantalla que se acaba de abrir.
- * - tienePermiso: ¿El usuario de la sesión tiene este permiso?
- * - abrir: Abre la pantalla de ese módulo con su título.
- * - cajaListaParaVender: Si la caja está cerrada, ofrece abrirla (lleva a Control de Caja) y
- *   devuelve false.
- * - abrirCuentasAPagar: Abre Cuentas a Pagar (lo usa el movimiento manual de caja para ir a
- *   pagarle a un proveedor).
- * - abrirInternalFrame: Muestra una pantalla en el lado derecho, en lugar de la que estaba.
- * - ajustarFrameAlContenedor: Pone la pantalla en la esquina y la estira a todo el espacio.
- * - ajustarFrameActivoAlContenedor: Si se cambia el tamaño de la ventana, vuelve a estirar la
- *   pantalla abierta.
- * - cerrarAplicacion: La X (o Alt+F4): cerrar el programa NO es cerrar sesión.
- * - cerrarSesion: Botón "Cerrar Sesión" (o Ctrl+Shift+L): vuelve al login.
- * - cerrarFramesHijos: Cierra todas las otras ventanas abiertas del programa (antes de cerrar
- *   sesión, cambiar de usuario o salir).
- * DISEÑO (cómo se ve):
- * - construirPantalla: Prepara la ventana principal.
- * - construirSidebar: Arma el menú de la izquierda, solo con lo que el usuario puede usar.
- * - armarCabecera: Usuario a la izquierda y, a la derecha, el botón que oculta el menú.
- * - armarListaDeModulos: Los grupos del menú con los módulos que el rol puede usar; un grupo sin
- *   ítems no se muestra.
- * - armarTiraMenu: Con el menú oculto queda solo esta tira angosta, con el botón para volver a
- *   mostrarlo.
- * - crearBotonMenu: Botón de tres rayas que alterna el menú.
- * - crearMarcaDelNegocio: Arma la línea con el logo (chico) y el nombre del local que se cargaron
- *   en Configuración.
- * - crearTarjetaUsuario: La tarjeta del menú: el rol arriba y el nombre completo abajo.
- * - crearGrupo: Encabezado de grupo (ej.
- * - crearItem: Un botón del menú.
- * - lineaSeparadora: Línea fina entre zonas del menú.
- * - crearItemCerrarSesion: Botón "Cerrar Sesión", fijo abajo del todo: siempre visible, no se
- *   desplaza con el resto del menú.
- * - construirAtajosTeclado: Las teclas rápidas de la ventana: 1) Los módulos que tienen atajo: F1
- *   (Punto de Venta) y F2 (Control de Caja), solo si el usuario    tiene su permiso (si no, la
- *   tecla no hace nada).
- * - configurarComoVistaPrincipal: Hace que una pantalla ocupe todo el escritorio, como una página:
- *   le pone arriba el nombre del módulo y le saca la barra de título, el borde y los botones de
- *   cerrar, minimizar y agrandar.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// La ventana principal: después de entrar, todo el trabajo pasa acá.
+// Ejemplo: entra rocio → a la izquierda el menú (solo lo que su rol puede usar) y a la derecha
+// el Punto de Venta; si la caja está cerrada, ofrece abrirla.
+// - Izquierda: el menú, con el nombre y el rol arriba y "Cerrar Sesión" abajo. Se puede ocultar
+//   (botón de tres rayas o Ctrl+B).
+// - Derecha: una sola pantalla a la vez; al abrir otra, se cierra la anterior.
+// Reglas:
+// - Cada pantalla del menú aparece solo con su permiso (lo mismo los atajos F1, F2, Ctrl+Shift+L).
+//   Es una comodidad: la seguridad de verdad la revisan los services.
+// - Cerrar sesión pide la caja cerrada; cerrar el programa con la X, no (la caja queda abierta en
+//   la base y el próximo que entra la encuentra igual).
+// - Sin uso por un rato, se bloquea la pantalla (BloqueoInactividad).
+//
+// Mapa del archivo:
+// - MainWindow: Arma la ventana para quien acaba de entrar.
+// LÓGICA (lo que hace la pantalla):
+// - iniciarBloqueoPorInactividad: Arranca el bloqueo después de los minutos de Configuración (0 =
+//   nunca).
+// - volverAlLogin: "Cambiar de usuario" desde la pantalla bloqueada.
+// - mostrarMenuLateral: Muestra u oculta el menú de la izquierda.
+// - menuLateralVisible: true si el menú de la izquierda está a la vista.
+// - alternarMenuLateral: Muestra u oculta el menú (botón de tres rayas o Ctrl+B).
+// - nombreDelNegocio: El nombre del local de Configuración ("KiosMar" si no se cargó).
+// - mostrarNombreYLogo: Pone el nombre y el logo del local arriba del menú.
+// - refrescarNombreYLogo: Vuelve a leer el nombre y el logo y los actualiza.
+// - rolLegible: El rol con mayúscula inicial.
+// - marcarActivo: Resalta en el menú la pantalla que se acaba de abrir.
+// - tienePermiso: ¿El usuario de la sesión tiene este permiso?
+// - abrir: Abre la pantalla de ese módulo con su título.
+// - cajaListaParaVender: Si la caja está cerrada, ofrece abrirla (lleva a Control de Caja) y
+//   devuelve false.
+// - abrirCuentasAPagar: Abre Cuentas a Pagar (lo usa el movimiento manual de caja para ir a
+//   pagarle a un proveedor).
+// - abrirInternalFrame: Muestra una pantalla en el lado derecho, en lugar de la que estaba.
+// - ajustarFrameAlContenedor: Pone la pantalla en la esquina y la estira a todo el espacio.
+// - ajustarFrameActivoAlContenedor: Si se cambia el tamaño de la ventana, vuelve a estirar la
+//   pantalla abierta.
+// - cerrarAplicacion: La X (o Alt+F4): cerrar el programa NO es cerrar sesión.
+// - cerrarSesion: Botón "Cerrar Sesión" (o Ctrl+Shift+L): vuelve al login.
+// - cerrarFramesHijos: Cierra todas las otras ventanas abiertas del programa (antes de cerrar
+//   sesión, cambiar de usuario o salir).
+// DISEÑO (cómo se ve):
+// - construirPantalla: Prepara la ventana principal.
+// - construirSidebar: Arma el menú de la izquierda, solo con lo que el usuario puede usar.
+// - armarCabecera: Usuario a la izquierda y, a la derecha, el botón que oculta el menú.
+// - armarListaDeModulos: Los grupos del menú con los módulos que el rol puede usar; un grupo sin
+//   ítems no se muestra.
+// - armarTiraMenu: Con el menú oculto queda solo esta tira angosta, con el botón para volver a
+//   mostrarlo.
+// - crearBotonMenu: Botón de tres rayas que alterna el menú.
+// - crearMarcaDelNegocio: Arma la línea con el logo (chico) y el nombre del local que se cargaron
+//   en Configuración.
+// - crearTarjetaUsuario: La tarjeta del menú: el rol arriba y el nombre completo abajo.
+// - crearGrupo: Encabezado de grupo (ej.
+// - crearItem: Un botón del menú.
+// - lineaSeparadora: Línea fina entre zonas del menú.
+// - crearItemCerrarSesion: Botón "Cerrar Sesión", fijo abajo del todo: siempre visible, no se
+//   desplaza con el resto del menú.
+// - construirAtajosTeclado: Las teclas rápidas de la ventana: 1) Los módulos que tienen atajo: F1
+//   (Punto de Venta) y F2 (Control de Caja), solo si el usuario    tiene su permiso (si no, la
+//   tecla no hace nada).
+// - configurarComoVistaPrincipal: Hace que una pantalla ocupe todo el escritorio, como una página:
+//   le pone arriba el nombre del módulo y le saca la barra de título, el borde y los botones de
+//   cerrar, minimizar y agrandar.
+//
+// Quién lo usa: ConfiguracionFrame, LoginFrame, MovimientoManualDialog.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JFrame: una ventana común de Windows (con su barra y la X).
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JButton: un botón.
+// - JScrollPane: le agrega barra para bajar cuando no entra todo.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
+// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class MainWindow extends JFrame {
 
-    /** Usuario con la sesión iniciada; de él salen el nombre, el rol y los permisos del menú. */
+    // Usuario con la sesión iniciada; de él salen el nombre, el rol y los permisos del menú.
     private final Usuario usuarioActual;
-    /** Consulta el estado de la caja (abierta/cerrada) para el Punto de Venta y el cierre de sesión. */
+    // Consulta el estado de la caja (abierta/cerrada) para el Punto de Venta y el cierre de sesión.
     private final CajaService cajaService;
-    /** Se reutiliza para el bloqueo por inactividad y para reabrir el login. */
+    // Se reutiliza para el bloqueo por inactividad y para reabrir el login.
     private final UsuarioService usuarioService;
-    /** Bloqueo de pantalla por inactividad; queda en null si la configuración lo desactiva (0 minutos). */
+    // Bloqueo de pantalla por inactividad; queda en null si la configuración lo desactiva (0 minutos).
     private BloqueoInactividad bloqueoInactividad;
     
-    /** Escritorio donde se muestran las pantallas internas (una sola a la vez). */
+    // Escritorio donde se muestran las pantallas internas (una sola a la vez).
     private JDesktopPane desktopPane;
 
-    /** Ítem del sidebar que corresponde a la pantalla abierta (resaltado); null hasta que se abre una. */
+    // Ítem del sidebar que corresponde a la pantalla abierta (resaltado); null hasta que se abre una.
     private JButton botonSidebarActivo;
 
-    /** Preferencias del usuario de Windows (no de la base): sobreviven a cerrar la aplicación. */
+    // Preferencias del usuario de Windows (no de la base): sobreviven a cerrar la aplicación.
     private static final Preferences PREFERENCIAS =
         Preferences.userNodeForPackage(MainWindow.class);
-    /** Clave de preferencia: true si el usuario dejó el menú lateral oculto. */
+    // Clave de preferencia: true si el usuario dejó el menú lateral oculto.
     private static final String PREF_MENU_OCULTO = "menuLateralOculto";
 
-    /** Menú lateral completo y la tira angosta que lo reemplaza cuando está oculto. */
+    // Menú lateral completo y la tira angosta que lo reemplaza cuando está oculto.
     private JPanel sidebar;
     private JPanel tiraMenu;
 
-    /** Tarjeta con nombre y rol del usuario logueado, arriba del todo del sidebar. */
-    /** Logo y nombre del local, arriba de todo del sidebar. Se actualizan con refrescarNombreYLogo(). */
+    // Tarjeta con nombre y rol del usuario logueado, arriba del todo del sidebar.
+    // Logo y nombre del local, arriba de todo del sidebar. Se actualizan con refrescarNombreYLogo().
     private JLabel lblMarcaDelNegocio;
 
-    /**
-     * Arma la ventana para quien acaba de entrar.
-     * 1) Toma el usuario de SesionActual (si no estaba, la inicia).
-     * 2) Arma la pantalla, el menú y los atajos.
-     * 3) Abre el Punto de Venta (si puede vender): es donde se pasa el turno.
-     * 4) Arranca el bloqueo por inactividad.
-     */
+    // Arma la ventana para quien acaba de entrar.
+    // 1) Toma el usuario de SesionActual (si no estaba, la inicia).
+    // 2) Arma la pantalla, el menú y los atajos.
+    // 3) Abre el Punto de Venta (si puede vender): es donde se pasa el turno.
+    // 4) Arranca el bloqueo por inactividad.
     public MainWindow(Usuario usuario) {
         // 1) El usuario de la sesión.
         if (!SesionActual.haySesion()) {
@@ -151,10 +172,8 @@ public class MainWindow extends JFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /**
-     * Arranca el bloqueo después de los minutos de Configuración (0 = nunca). Se lee al entrar: un
-     * cambio en Configuración rige desde el próximo ingreso.
-     */
+    // Arranca el bloqueo después de los minutos de Configuración (0 = nunca). Se lee al entrar: un
+    // cambio en Configuración rige desde el próximo ingreso.
     private void iniciarBloqueoPorInactividad() {
         int minutos = new ConfiguracionService().getInt(
             ConfiguracionService.BLOQUEO_INACTIVIDAD_MINUTOS,
@@ -164,10 +183,8 @@ public class MainWindow extends JFrame {
         bloqueoInactividad.iniciar();
     }
 
-    /**
-     * "Cambiar de usuario" desde la pantalla bloqueada. No pide cerrar la caja: el siguiente usuario
-     * encuentra el mismo turno. Solo se pierde lo que no se guardó (por ejemplo, un carrito sin cobrar).
-     */
+    // "Cambiar de usuario" desde la pantalla bloqueada. No pide cerrar la caja: el siguiente usuario
+    // encuentra el mismo turno. Solo se pierde lo que no se guardó (por ejemplo, un carrito sin cobrar).
     private void volverAlLogin() {
         cerrarFramesHijos();
         usuarioService.registrarCierreSesion(usuarioActual, "Cambio de usuario desde la pantalla bloqueada");
@@ -176,10 +193,8 @@ public class MainWindow extends JFrame {
         SwingUtilities.invokeLater(() -> new LoginFrame(usuarioService).setVisible(true));
     }
 
-    /**
-     * Muestra u oculta el menú de la izquierda. Oculto, la pantalla gana ese ancho y queda una tira
-     * con el botón para volver a mostrarlo. Se recuerda para la próxima vez.
-     */
+    // Muestra u oculta el menú de la izquierda. Oculto, la pantalla gana ese ancho y queda una tira
+    // con el botón para volver a mostrarlo. Se recuerda para la próxima vez.
     void mostrarMenuLateral(boolean visible) {
         sidebar.setVisible(visible);
         tiraMenu.setVisible(!visible);
@@ -188,23 +203,23 @@ public class MainWindow extends JFrame {
         repaint();
     }
 
-    /** true si el menú de la izquierda está a la vista. */
+    // true si el menú de la izquierda está a la vista.
     boolean menuLateralVisible() {
         return sidebar != null && sidebar.isVisible();
     }
 
-    /** Muestra u oculta el menú (botón de tres rayas o Ctrl+B). */
+    // Muestra u oculta el menú (botón de tres rayas o Ctrl+B).
     private void alternarMenuLateral() {
         mostrarMenuLateral(!menuLateralVisible());
     }
 
-    /** El nombre del local de Configuración ("KiosMar" si no se cargó). */
+    // El nombre del local de Configuración ("KiosMar" si no se cargó).
     private String nombreDelNegocio() {
         String nombre = new ConfiguracionService().getString("nombre_negocio", "KiosMar");
         return nombre == null || nombre.isBlank() ? "KiosMar" : nombre.trim();
     }
 
-    /** Pone el nombre y el logo del local arriba del menú. */
+    // Pone el nombre y el logo del local arriba del menú.
     private void mostrarNombreYLogo() {
         String nombre = nombreDelNegocio();
         lblMarcaDelNegocio.setText(nombre);
@@ -213,10 +228,8 @@ public class MainWindow extends JFrame {
         lblMarcaDelNegocio.setIcon(LogoDelNegocio.escalado(rutaLogo, 48, 40));
     }
 
-    /**
-     * Vuelve a leer el nombre y el logo y los actualiza. Lo llama Configuración al guardar, así se
-     * ven enseguida sin cerrar sesión.
-     */
+    // Vuelve a leer el nombre y el logo y los actualiza. Lo llama Configuración al guardar, así se
+    // ven enseguida sin cerrar sesión.
     public void refrescarNombreYLogo() {
         setTitle(nombreDelNegocio() + " - " + usuarioActual.getNombreCompleto());
         mostrarNombreYLogo();
@@ -224,13 +237,13 @@ public class MainWindow extends JFrame {
         lblMarcaDelNegocio.repaint();
     }
 
-    /** El rol con mayúscula inicial. Ejemplo: "ADMINISTRADOR" → "Administrador". */
+    // El rol con mayúscula inicial. Ejemplo: "ADMINISTRADOR" → "Administrador".
     private static String rolLegible(Usuario usuario) {
         String rol = usuario.getRol() != null ? usuario.getRol().getNombre() : "";
         return rol.isEmpty() ? rol : rol.substring(0, 1).toUpperCase() + rol.substring(1).toLowerCase();
     }
 
-    /** Resalta en el menú la pantalla que se acaba de abrir. */
+    // Resalta en el menú la pantalla que se acaba de abrir.
     private void marcarActivo(JButton boton) {
         if (botonSidebarActivo != null) {
             botonSidebarActivo.setBackground(Theme.CARD_WHITE);
@@ -247,15 +260,13 @@ public class MainWindow extends JFrame {
         botonSidebarActivo = boton;
     }
 
-    /** ¿El usuario de la sesión tiene este permiso? (pregunta a UsuarioService). */
+    // ¿El usuario de la sesión tiene este permiso? (pregunta a UsuarioService).
     private boolean tienePermiso(String permiso) {
         return usuarioActual != null && usuarioService.tienePermiso(usuarioActual, permiso);
     }
 
-    /**
-     * Abre la pantalla de ese módulo con su título. Ventas pide antes la caja abierta (sin turno
-     * no hay dónde anotar las ventas). Si la pantalla falla al armarse, avisa y lo anota.
-     */
+    // Abre la pantalla de ese módulo con su título. Ventas pide antes la caja abierta (sin turno
+    // no hay dónde anotar las ventas). Si la pantalla falla al armarse, avisa y lo anota.
     private void abrir(Modulo modulo) {
         if (modulo == Modulo.PUNTO_DE_VENTA && !cajaListaParaVender()) return;
         // Si falla al armarse, se avisa (si no, el clic parecería no hacer nada).
@@ -268,10 +279,8 @@ public class MainWindow extends JFrame {
         }
     }
 
-    /**
-     * Si la caja está cerrada, ofrece abrirla (lleva a Control de Caja) y devuelve false. Si no se
-     * puede saber, avisa y deja seguir (el service lo vuelve a revisar al cobrar).
-     */
+    // Si la caja está cerrada, ofrece abrirla (lleva a Control de Caja) y devuelve false. Si no se
+    // puede saber, avisa y deja seguir (el service lo vuelve a revisar al cobrar).
     private boolean cajaListaParaVender() {
         try {
             if (!cajaService.hayCajaAbierta()) {
@@ -287,9 +296,7 @@ public class MainWindow extends JFrame {
         return true;
     }
 
-    /**
-     * Abre Cuentas a Pagar (lo usa el movimiento manual de caja para ir a pagarle a un proveedor).
-     */
+    // Abre Cuentas a Pagar (lo usa el movimiento manual de caja para ir a pagarle a un proveedor).
     public void abrirCuentasAPagar() {
         if (!tienePermiso(Permisos.CUENTAS_PAGAR)) {
             Avisos.advertencia(this, "No tiene permiso para usar Cuentas a Pagar. Pida a un administrador que registre el pago.");
@@ -300,13 +307,11 @@ public class MainWindow extends JFrame {
 
     // ─── Abrir pantallas ───
 
-    /**
-     * Muestra una pantalla en el lado derecho, en lugar de la que estaba.
-     * 1) Cierra la anterior (hay una sola).
-     * 2) Le saca los botones y la barra de título y le pone el título del módulo.
-     * 3) Le aplica los colores, la letra y la accesibilidad.
-     * 4) La estira a todo el espacio, la muestra y le da el foco.
-     */
+    // Muestra una pantalla en el lado derecho, en lugar de la que estaba.
+    // 1) Cierra la anterior (hay una sola).
+    // 2) Le saca los botones y la barra de título y le pone el título del módulo.
+    // 3) Le aplica los colores, la letra y la accesibilidad.
+    // 4) La estira a todo el espacio, la muestra y le da el foco.
     private void abrirInternalFrame(JInternalFrame frame) {
         // 1) Cerrar la anterior.
         for (JInternalFrame ventana : desktopPane.getAllFrames()) {
@@ -330,14 +335,14 @@ public class MainWindow extends JFrame {
         }
     }
 
-    /** Pone la pantalla en la esquina y la estira a todo el espacio. */
+    // Pone la pantalla en la esquina y la estira a todo el espacio.
     private void ajustarFrameAlContenedor(JInternalFrame frame) {
         Dimension size = desktopPane.getSize();
         frame.setLocation(0, 0);
         frame.setSize(size);
     }
 
-    /** Si se cambia el tamaño de la ventana, vuelve a estirar la pantalla abierta. */
+    // Si se cambia el tamaño de la ventana, vuelve a estirar la pantalla abierta.
     private void ajustarFrameActivoAlContenedor() {
         JInternalFrame[] frames = desktopPane.getAllFrames();
         if (frames.length == 0) return;
@@ -346,12 +351,10 @@ public class MainWindow extends JFrame {
         ajustarFrameAlContenedor(frames[0]);
     }
 
-    /**
-     * La X (o Alt+F4): cerrar el programa NO es cerrar sesión.
-     * Cerrar sesión pide la caja cerrada. Cerrar el programa no: la caja está en la base, no en el
-     * programa, y al volver a entrar (el mismo u otro usuario) aparece el mismo turno abierto.
-     * Pide confirmación y lo deja en Logs.
-     */
+    // La X (o Alt+F4): cerrar el programa NO es cerrar sesión.
+    // Cerrar sesión pide la caja cerrada. Cerrar el programa no: la caja está en la base, no en el
+    // programa, y al volver a entrar (el mismo u otro usuario) aparece el mismo turno abierto.
+    // Pide confirmación y lo deja en Logs.
     private void cerrarAplicacion() {
         int resp = JOptionPane.showConfirmDialog(this,
             "¿Cerrar KiosMar?",
@@ -366,13 +369,11 @@ public class MainWindow extends JFrame {
         System.exit(0);
     }
 
-    /**
-     * Botón "Cerrar Sesión" (o Ctrl+Shift+L): vuelve al login.
-     * 1) Con la caja abierta no se puede (el cambio de turno pasa por el cierre con arqueo). Si no se
-     *    puede saber cómo está la caja, tampoco.
-     * 2) Cierra las demás ventanas.
-     * 3) Lo deja en Logs, borra la sesión y vuelve al login.
-     */
+    // Botón "Cerrar Sesión" (o Ctrl+Shift+L): vuelve al login.
+    // 1) Con la caja abierta no se puede (el cambio de turno pasa por el cierre con arqueo). Si no se
+    //    puede saber cómo está la caja, tampoco.
+    // 2) Cierra las demás ventanas.
+    // 3) Lo deja en Logs, borra la sesión y vuelve al login.
     private void cerrarSesion() {
         // 1) ¿Caja abierta?
         try {
@@ -398,9 +399,7 @@ public class MainWindow extends JFrame {
         SwingUtilities.invokeLater(() -> new LoginFrame(usuarioService).setVisible(true));
     }
 
-    /**
-     * Cierra todas las otras ventanas abiertas del programa (antes de cerrar sesión, cambiar de usuario o salir).
-     */
+    // Cierra todas las otras ventanas abiertas del programa (antes de cerrar sesión, cambiar de usuario o salir).
     private void cerrarFramesHijos() {
         // Se recorren todas las ventanas abiertas de la aplicación.
         for (Window window : Window.getWindows()) {
@@ -412,15 +411,13 @@ public class MainWindow extends JFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /**
-     * Prepara la ventana principal.
-     * 1) Título con el nombre del usuario y tamaño inicial.
-     * 2) La X no cierra de una: pasa por cerrarAplicacion(), que pregunta antes.
-     * 3) El escritorio donde se abren las pantallas; si se agranda la ventana, la pantalla abierta
-     *    se agranda con ella.
-     * Al cerrar la ventana se apaga el temporizador del bloqueo por inactividad. No hay barra de abajo:
-     * el usuario se ve arriba del menú.
-     */
+    // Prepara la ventana principal.
+    // 1) Título con el nombre del usuario y tamaño inicial.
+    // 2) La X no cierra de una: pasa por cerrarAplicacion(), que pregunta antes.
+    // 3) El escritorio donde se abren las pantallas; si se agranda la ventana, la pantalla abierta
+    //    se agranda con ella.
+    // Al cerrar la ventana se apaga el temporizador del bloqueo por inactividad. No hay barra de abajo:
+    // el usuario se ve arriba del menú.
     private void construirPantalla() {
         setTitle(nombreDelNegocio() + " - " + usuarioActual.getNombreCompleto());
         setSize(1200, 800);
@@ -453,17 +450,15 @@ public class MainWindow extends JFrame {
 
     }
 
-    /**
-     * Arma el menú de la izquierda, solo con lo que el usuario puede usar.
-     * Ejemplo: una vendedora ve "Operación diaria" (Punto de Venta, Caja) y no ve "Sistema" (Usuarios,
-     * Logs, Configuración).
-     * 1) Arriba, el usuario y el botón para ocultar el menú.
-     * 2) Los grupos con sus módulos: un módulo aparece solo si tiene el permiso, y un grupo solo si le
-     *    quedó alguno. "Operación diaria" va primero y "Sistema" al final.
-     * 3) Abajo, fijo, "Cerrar Sesión".
-     * Esconder un botón es solo comodidad: los services vuelven a pedir el permiso en cada operación.
-     * Los atajos (F1, F2, Ctrl+B, Ctrl+Shift+L) se registran aparte, en construirAtajosTeclado.
-     */
+    // Arma el menú de la izquierda, solo con lo que el usuario puede usar.
+    // Ejemplo: una vendedora ve "Operación diaria" (Punto de Venta, Caja) y no ve "Sistema" (Usuarios,
+    // Logs, Configuración).
+    // 1) Arriba, el usuario y el botón para ocultar el menú.
+    // 2) Los grupos con sus módulos: un módulo aparece solo si tiene el permiso, y un grupo solo si le
+    //    quedó alguno. "Operación diaria" va primero y "Sistema" al final.
+    // 3) Abajo, fijo, "Cerrar Sesión".
+    // Esconder un botón es solo comodidad: los services vuelven a pedir el permiso en cada operación.
+    // Los atajos (F1, F2, Ctrl+B, Ctrl+Shift+L) se registran aparte, en construirAtajosTeclado.
     private void construirSidebar() {
         JPanel sidebar = new JPanel();
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
@@ -490,7 +485,7 @@ public class MainWindow extends JFrame {
         revalidate();
     }
 
-    /** Usuario a la izquierda y, a la derecha, el botón que oculta el menú. */
+    // Usuario a la izquierda y, a la derecha, el botón que oculta el menú.
     private JPanel armarCabecera() {
         JPanel cabecera = new JPanel(new BorderLayout());
         cabecera.setBackground(Theme.CARD_WHITE);
@@ -506,7 +501,7 @@ public class MainWindow extends JFrame {
         return cabecera;
     }
 
-    /** Los grupos del menú con los módulos que el rol puede usar; un grupo sin ítems no se muestra. */
+    // Los grupos del menú con los módulos que el rol puede usar; un grupo sin ítems no se muestra.
     private JScrollPane armarListaDeModulos() {
         JPanel scrollContent = new JPanel();
         scrollContent.setLayout(new BoxLayout(scrollContent, BoxLayout.Y_AXIS));
@@ -548,7 +543,7 @@ public class MainWindow extends JFrame {
         return scroll;
     }
 
-    /** Con el menú oculto queda solo esta tira angosta, con el botón para volver a mostrarlo. */
+    // Con el menú oculto queda solo esta tira angosta, con el botón para volver a mostrarlo.
     private JPanel armarTiraMenu() {
         JPanel tira = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 12));
         tira.setBackground(Theme.CARD_WHITE);
@@ -557,10 +552,8 @@ public class MainWindow extends JFrame {
         return tira;
     }
 
-    /**
-     * Botón de tres rayas que alterna el menú. El ícono se dibuja (no es un carácter): así
-     * se ve igual en cualquier PC, aunque la fuente no tenga el símbolo ☰.
-     */
+    // Botón de tres rayas que alterna el menú. El ícono se dibuja (no es un carácter): así
+    // se ve igual en cualquier PC, aunque la fuente no tenga el símbolo ☰.
     private JButton crearBotonMenu(String ayuda) {
         JButton boton = new JButton(new Icon() {
             public int getIconWidth()  { return 16; }
@@ -580,10 +573,8 @@ public class MainWindow extends JFrame {
         return boton;
     }
 
-    /**
-     * Arma la línea con el logo (chico) y el nombre del local que se cargaron en Configuración.
-     * Si no hay logo configurado se muestra solo el nombre.
-     */
+    // Arma la línea con el logo (chico) y el nombre del local que se cargaron en Configuración.
+    // Si no hay logo configurado se muestra solo el nombre.
     private JPanel crearMarcaDelNegocio() {
         lblMarcaDelNegocio = new JLabel();
         lblMarcaDelNegocio.setFont(new Font("Segoe UI", Font.BOLD, 15));
@@ -600,7 +591,7 @@ public class MainWindow extends JFrame {
         return marca;
     }
 
-    /** La tarjeta del menú: el rol arriba y el nombre completo abajo. */
+    // La tarjeta del menú: el rol arriba y el nombre completo abajo.
     private JPanel crearTarjetaUsuario() {
         JPanel tarjeta = new JPanel();
         tarjeta.setLayout(new BoxLayout(tarjeta, BoxLayout.Y_AXIS));
@@ -627,7 +618,7 @@ public class MainWindow extends JFrame {
         return tarjeta;
     }
 
-    /** Encabezado de grupo (ej. "OPERACIÓN DIARIA") + panel donde le siguen sus ítems. */
+    // Encabezado de grupo (ej. "OPERACIÓN DIARIA") + panel donde le siguen sus ítems.
     private JPanel crearGrupo(String titulo) {
         JPanel grupo = new JPanel();
         grupo.setLayout(new BoxLayout(grupo, BoxLayout.Y_AXIS));
@@ -644,12 +635,10 @@ public class MainWindow extends JFrame {
         return grupo;
     }
 
-    /**
-     * Un botón del menú. Ejemplo: crearItem("Punto de Venta", "F1", ..., true) → "Punto de Venta   F1",
-     * resaltado al abrir (es la primera pantalla).
-     * atajo = el texto del atajo que se muestra a la derecha, o null (la tecla en sí se registra en
-     * construirAtajosTeclado).
-     */
+    // Un botón del menú. Ejemplo: crearItem("Punto de Venta", "F1", ..., true) → "Punto de Venta   F1",
+    // resaltado al abrir (es la primera pantalla).
+    // atajo = el texto del atajo que se muestra a la derecha, o null (la tecla en sí se registra en
+    // construirAtajosTeclado).
     private JButton crearItem(String texto, String atajo, Runnable accion, boolean marcarActivoAlInicio) {
         // El atajo va en el mismo texto del botón (a la derecha), no como otra etiqueta adentro:
         // un botón con piezas adentro da error al calcular su tamaño.
@@ -696,17 +685,15 @@ public class MainWindow extends JFrame {
         return boton;
     }
 
-    /**
-     * Línea fina entre zonas del menú. Alto fijo: en un BoxLayout un JSeparator sin tope se
-     * estira y deja huecos cuando el rol tiene pocos módulos.
-     */
+    // Línea fina entre zonas del menú. Alto fijo: en un BoxLayout un JSeparator sin tope se
+    // estira y deja huecos cuando el rol tiene pocos módulos.
     private static JSeparator lineaSeparadora() {
         JSeparator linea = new JSeparator();
         linea.setMaximumSize(new Dimension(Integer.MAX_VALUE, linea.getPreferredSize().height));
         return linea;
     }
 
-    /** Botón "Cerrar Sesión", fijo abajo del todo: siempre visible, no se desplaza con el resto del menú. */
+    // Botón "Cerrar Sesión", fijo abajo del todo: siempre visible, no se desplaza con el resto del menú.
     private JPanel crearItemCerrarSesion() {
         JPanel cont = new JPanel(new BorderLayout());
         cont.setBackground(Theme.CARD_WHITE);
@@ -734,13 +721,11 @@ public class MainWindow extends JFrame {
         return cont;
     }
 
-    /**
-     * Las teclas rápidas de la ventana:
-     * 1) Los módulos que tienen atajo: F1 (Punto de Venta) y F2 (Control de Caja), solo si el usuario
-     *    tiene su permiso (si no, la tecla no hace nada).
-     * 2) Ctrl+B oculta o muestra el menú.
-     * 3) Ctrl+Shift+L cierra la sesión.
-     */
+    // Las teclas rápidas de la ventana:
+    // 1) Los módulos que tienen atajo: F1 (Punto de Venta) y F2 (Control de Caja), solo si el usuario
+    //    tiene su permiso (si no, la tecla no hace nada).
+    // 2) Ctrl+B oculta o muestra el menú.
+    // 3) Ctrl+Shift+L cierra la sesión.
     private void construirAtajosTeclado() {
         JRootPane root = getRootPane();
         InputMap teclas = root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
@@ -766,12 +751,10 @@ public class MainWindow extends JFrame {
         });
     }
 
-    /**
-     * Hace que una pantalla ocupe todo el escritorio, como una página: le pone arriba el nombre del
-     * módulo y le saca la barra de título, el borde y los botones de cerrar, minimizar y agrandar.
-     * Ejemplo: Historial de Ventas se ve con su título grande arriba, sin marco de ventana.
-     * El encabezado se pone una sola vez; el nombre sale del módulo (o, si no, del título).
-     */
+    // Hace que una pantalla ocupe todo el escritorio, como una página: le pone arriba el nombre del
+    // módulo y le saca la barra de título, el borde y los botones de cerrar, minimizar y agrandar.
+    // Ejemplo: Historial de Ventas se ve con su título grande arriba, sin marco de ventana.
+    // El encabezado se pone una sola vez; el nombre sale del módulo (o, si no, del título).
     private void configurarComoVistaPrincipal(JInternalFrame frame) {
         if (!Boolean.TRUE.equals(frame.getClientProperty("kiosco.headerWrapped"))) {
             Container originalContent = frame.getContentPane();

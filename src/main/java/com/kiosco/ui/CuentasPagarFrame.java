@@ -31,50 +31,84 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
-/**
- * Cuentas a Pagar: lo que el kiosco les debe a los proveedores por compras a crédito.
- * Ejemplo: Distribuidora Norte · factura A-0001-123 · total $36.000 · debe $26.000 · vence 10/12
- * → "Registrar Pago" $10.000 en efectivo → debe $16.000 y salen $10.000 de la caja.
- * (Es lo contrario del fiado: ahí los clientes le deben al kiosco; acá el kiosco debe.)
- * - Arriba: las compras con su total, lo que se debe, el vencimiento y el estado. Se busca por
- *   proveedor o factura. Colores: gris si está pagada, rojo si venció, ámbar si vence en 7 días.
- * - Abajo: los pagos de la compra elegida.
- * - Botones: registrar un pago (todo o una parte) y anular un pago.
- * Todo lo revisa y guarda CuentaPagarService (permiso CUENTAS_PAGAR; el efectivo sale de la caja).
- *
- * Mapa del archivo:
- * - CuentasPagarFrame: Arma la pantalla; los datos se cargan un instante después, así la ventana
- *   aparece primero.
- * LÓGICA (lo que hace la pantalla):
- * - mostrarTotales: Rearma la línea de abajo de los pagos.
- * - conectarEventos: Conecta todo: "Solo con deuda" vuelve a consultar; el buscador filtra lo ya
- *   cargado; Limpiar vuelve a como abre; elegir una compra muestra sus pagos; elegir un pago
- *   prende "Anular pago".
- * - cargarDatos: Trae las compras y llena la tabla.
- * - aplicarFiltros: Filtra lo que se ve por proveedor o factura (sin mayúsculas) y recalcula el
- *   total con lo que queda.
- * - limpiarSeleccion: Deja la tabla sin compra elegida: los pagos vacíos (con el aviso) y
- *   "Registrar Pago" apagado.
- * - getCompraSeleccionada: La compra de la fila elegida, o null si no hay.
- * - cargarPagosSeleccionado: Pone abajo los pagos de la compra elegida (sin usuario → "Sistema").
- * - pagarAlProveedor: Botón "Registrar Pago".
- * - anularPagoSeleccionado: Botón "Anular pago": deshace el pago elegido; la compra vuelve a deber
- *   esa plata.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Crea las dos tablas (con sus modelos de solo lectura), los botones y los
- *   controles de filtro.
- * - crearTablaDeCompras: Arriba: las compras con su saldo, vencimiento y estado (id oculto,
- *   columnas tipadas para ordenar).
- * - crearTablaDePagos: La tabla de abajo: los pagos de la compra elegida (4 filas de alto; si hay
- *   más, aparece la barra).
- * - crearControles: Botones de pago, búsqueda y filtros.
- * - ubicarComponentes: Acomoda la pantalla:
- * - configurarVentana: Fija el tamaño inicial y habilita cerrar, maximizar, minimizar y
- *   redimensionar la ventana interna.
- * - configurarOrdenamiento: Orden por columna.
- * - aplicarColoresTabla: Cómo se ve la tabla de compras (filas blancas, solo la letra en color):
- *   1) Formato: plata "$150,00", fechas dd/MM/yyyy y "-" si no hay vencimiento.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Cuentas a Pagar: lo que el kiosco les debe a los proveedores por compras a crédito.
+// Ejemplo: Distribuidora Norte · factura A-0001-123 · total $36.000 · debe $26.000 · vence 10/12
+// → "Registrar Pago" $10.000 en efectivo → debe $16.000 y salen $10.000 de la caja.
+// (Es lo contrario del fiado: ahí los clientes le deben al kiosco; acá el kiosco debe.)
+// - Arriba: las compras con su total, lo que se debe, el vencimiento y el estado. Se busca por
+//   proveedor o factura. Colores: gris si está pagada, rojo si venció, ámbar si vence en 7 días.
+// - Abajo: los pagos de la compra elegida.
+// - Botones: registrar un pago (todo o una parte) y anular un pago.
+// Todo lo revisa y guarda CuentaPagarService (permiso CUENTAS_PAGAR; el efectivo sale de la caja).
+//
+// Mapa del archivo:
+// - CuentasPagarFrame: Arma la pantalla; los datos se cargan un instante después, así la ventana
+//   aparece primero.
+// LÓGICA (lo que hace la pantalla):
+// - mostrarTotales: Rearma la línea de abajo de los pagos.
+// - conectarEventos: Conecta todo: "Solo con deuda" vuelve a consultar; el buscador filtra lo ya
+//   cargado; Limpiar vuelve a como abre; elegir una compra muestra sus pagos; elegir un pago
+//   prende "Anular pago".
+// - cargarDatos: Trae las compras y llena la tabla.
+// - aplicarFiltros: Filtra lo que se ve por proveedor o factura (sin mayúsculas) y recalcula el
+//   total con lo que queda.
+// - limpiarSeleccion: Deja la tabla sin compra elegida: los pagos vacíos (con el aviso) y
+//   "Registrar Pago" apagado.
+// - getCompraSeleccionada: La compra de la fila elegida, o null si no hay.
+// - cargarPagosSeleccionado: Pone abajo los pagos de la compra elegida (sin usuario → "Sistema").
+// - pagarAlProveedor: Botón "Registrar Pago".
+// - anularPagoSeleccionado: Botón "Anular pago": deshace el pago elegido; la compra vuelve a deber
+//   esa plata.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Crea las dos tablas (con sus modelos de solo lectura), los botones y los
+//   controles de filtro.
+// - crearTablaDeCompras: Arriba: las compras con su saldo, vencimiento y estado (id oculto,
+//   columnas tipadas para ordenar).
+// - crearTablaDePagos: La tabla de abajo: los pagos de la compra elegida (4 filas de alto; si hay
+//   más, aparece la barra).
+// - crearControles: Botones de pago, búsqueda y filtros.
+// - ubicarComponentes: Acomoda la pantalla:
+// - configurarVentana: Fija el tamaño inicial y habilita cerrar, maximizar, minimizar y
+//   redimensionar la ventana interna.
+// - configurarOrdenamiento: Orden por columna.
+// - aplicarColoresTabla: Cómo se ve la tabla de compras (filas blancas, solo la letra en color):
+//   1) Formato: plata "$150,00", fechas dd/MM/yyyy y "-" si no hay vencimiento.
+//
+// Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JComboBox: una lista desplegable para elegir una opción.
+// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
+// - JTable: una tabla con filas y columnas.
+// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
+// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
+// - JScrollPane: le agrega barra para bajar cuando no entra todo.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
+// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
+// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
+// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class CuentasPagarFrame extends JInternalFrame {
 
     // Índices de columna del modelo de la tabla de compras. La columna 7 (Estado) solo se
@@ -88,43 +122,43 @@ public class CuentasPagarFrame extends JInternalFrame {
     private static final int COL_VENCIMIENTO = 6;
     private static final int COL_ESTADO      = 7;
 
-    /** Ordenador y filtro de la tabla de compras (trabaja sobre la vista, sin reconsultar la base). */
+    // Ordenador y filtro de la tabla de compras (trabaja sobre la vista, sin reconsultar la base).
     private TableRowSorter<DefaultTableModel> sorter;
 
-    /** Usuario logueado; el service verifica su permiso y lo registra en pagos y anulaciones. */
+    // Usuario logueado; el service verifica su permiso y lo registra en pagos y anulaciones.
     private final Usuario usuarioActual;
-    /** Service de cuentas a pagar: consulta deudas con proveedores y registra o anula pagos. */
+    // Service de cuentas a pagar: consulta deudas con proveedores y registra o anula pagos.
     private final CuentaPagarService cuentaPagarService;
 
     // Componentes UI
-    /** Tabla de arriba: una fila por factura de compra. */
+    // Tabla de arriba: una fila por factura de compra.
     private JTable tblCompras;
     private DefaultTableModel comprasModel;
 
-    /** Tabla de abajo: pagos de la factura seleccionada. */
+    // Tabla de abajo: pagos de la factura seleccionada.
     private JTable tblPagos;
     private DefaultTableModel pagosModel;
-    /** Saldo pendiente y total de la compra elegida, al pie de sus pagos; se rearma al elegir otra. */
+    // Saldo pendiente y total de la compra elegida, al pie de sus pagos; se rearma al elegir otra.
     private JPanel pieTotales;
 
-    /** Se habilita al elegir una factura. */
+    // Se habilita al elegir una factura.
     private JButton btnRegistrarPago;
-    /** Se habilita al elegir un pago de la tabla inferior. */
+    // Se habilita al elegir un pago de la tabla inferior.
     private JButton btnAnularPago;
-    /** Marcado: se consultan todas las compras; sin marcar: solo las que tienen saldo pendiente. */
+    // Marcado: se consultan todas las compras; sin marcar: solo las que tienen saldo pendiente.
     private JCheckBox chkSoloDeuda;
-    /** Filtro de vista: oculta las facturas con saldo cero. */
+    // Filtro de vista: oculta las facturas con saldo cero.
     private JButton btnLimpiar;
     private JTextField txtBuscar;
-    /** Pie de la tabla de facturas: cantidad visible y la suma de sus saldos pendientes. */
+    // Pie de la tabla de facturas: cantidad visible y la suma de sus saldos pendientes.
 
     // Datos
-    /** Compras cargadas, en el mismo orden que las filas del modelo (se usa para obtener la compra seleccionada). */
+    // Compras cargadas, en el mismo orden que las filas del modelo (se usa para obtener la compra seleccionada).
     private List<Compra> compras;
-    /** Formato día/mes/año con que se muestran las fechas de la tabla de compras. */
+    // Formato día/mes/año con que se muestran las fechas de la tabla de compras.
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    /** Compara importes poniendo los nulos primero (al final en orden descendente). */
+    // Compara importes poniendo los nulos primero (al final en orden descendente).
     private static final Comparator<BigDecimal> NUMERO_CON_NULOS = (primero, segundo) -> {
         if (primero == null && segundo == null) return 0;
         if (primero == null) return -1;
@@ -132,7 +166,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         return primero.compareTo(segundo);
     };
 
-    /** Compara fechas poniendo los nulos primero (al final en orden descendente). */
+    // Compara fechas poniendo los nulos primero (al final en orden descendente).
     private static final Comparator<LocalDate> FECHA_CON_NULOS = (primero, segundo) -> {
         if (primero == null && segundo == null) return 0;
         if (primero == null) return -1;
@@ -140,9 +174,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         return primero.compareTo(segundo);
     };
 
-    /**
-     * Arma la pantalla; los datos se cargan un instante después, así la ventana aparece primero.
-     */
+    // Arma la pantalla; los datos se cargan un instante después, así la ventana aparece primero.
     public CuentasPagarFrame(Usuario usuarioActual) {
         super("Cuentas a Pagar - Proveedores", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -159,9 +191,7 @@ public class CuentasPagarFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /**
-     * Rearma la línea de abajo de los pagos. Ejemplo: "Saldo pendiente: $26.000 · Total: $36.000".
-     */
+    // Rearma la línea de abajo de los pagos. Ejemplo: "Saldo pendiente: $26.000 · Total: $36.000".
     private void mostrarTotales(BigDecimal saldo, BigDecimal total) {
         pieTotales.removeAll();
         pieTotales.add(CuadroDeTotales.lineas(saldo, total), BorderLayout.CENTER);
@@ -169,10 +199,8 @@ public class CuentasPagarFrame extends JInternalFrame {
         pieTotales.repaint();
     }
 
-    /**
-     * Conecta todo: "Solo con deuda" vuelve a consultar; el buscador filtra lo ya cargado; Limpiar
-     * vuelve a como abre; elegir una compra muestra sus pagos; elegir un pago prende "Anular pago".
-     */
+    // Conecta todo: "Solo con deuda" vuelve a consultar; el buscador filtra lo ya cargado; Limpiar
+    // vuelve a como abre; elegir una compra muestra sus pagos; elegir un pago prende "Anular pago".
     private void conectarEventos() {
         // "Solo con deuda": vuelve a consultar.
         chkSoloDeuda.addActionListener(e -> cargarDatos());
@@ -220,13 +248,11 @@ public class CuentasPagarFrame extends JInternalFrame {
 
     // ─── Cargar ───
 
-    /**
-     * Trae las compras y llena la tabla.
-     * 1) Con "Solo con deuda" tildado, las que se deben; si no, todas.
-     * 2) Una fila por compra (fechas e importes como valores, no texto, para que se ordenen bien).
-     *    Sin proveedor → "Sin proveedor".
-     * 3) Aplica el buscador y deja la tabla sin compra elegida.
-     */
+    // Trae las compras y llena la tabla.
+    // 1) Con "Solo con deuda" tildado, las que se deben; si no, todas.
+    // 2) Una fila por compra (fechas e importes como valores, no texto, para que se ordenen bien).
+    //    Sin proveedor → "Sin proveedor".
+    // 3) Aplica el buscador y deja la tabla sin compra elegida.
     private void cargarDatos() {
         try {
             // 1) ¿Todas o solo las que se deben?
@@ -261,11 +287,9 @@ public class CuentasPagarFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Filtra lo que se ve por proveedor o factura (sin mayúsculas) y recalcula el total con lo que queda.
-     * Ejemplo: "norte" → solo las de Distribuidora Norte, y abajo "3 facturas · $45.000".
-     * Filtra la vista, sin ir a la base: así la lista de compras y las filas siguen alineadas.
-     */
+    // Filtra lo que se ve por proveedor o factura (sin mayúsculas) y recalcula el total con lo que queda.
+    // Ejemplo: "norte" → solo las de Distribuidora Norte, y abajo "3 facturas · $45.000".
+    // Filtra la vista, sin ir a la base: así la lista de compras y las filas siguen alineadas.
     private void aplicarFiltros() {
         String texto = txtBuscar.getText().trim().toLowerCase();
         if (texto.isEmpty()) {
@@ -287,9 +311,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         limpiarSeleccion();
     }
 
-    /**
-     * Deja la tabla sin compra elegida: los pagos vacíos (con el aviso) y "Registrar Pago" apagado.
-     */
+    // Deja la tabla sin compra elegida: los pagos vacíos (con el aviso) y "Registrar Pago" apagado.
     private void limpiarSeleccion() {
         tblCompras.clearSelection();
         pagosModel.setRowCount(0);
@@ -297,7 +319,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         btnRegistrarPago.setEnabled(false);
     }
 
-    /** La compra de la fila elegida, o null si no hay. */
+    // La compra de la fila elegida, o null si no hay.
     private Compra getCompraSeleccionada() {
         int row = tblCompras.getSelectedRow();
         if (row < 0) return null;
@@ -308,7 +330,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         return compras.get(modelRow);
     }
 
-    /** Pone abajo los pagos de la compra elegida (sin usuario → "Sistema"). */
+    // Pone abajo los pagos de la compra elegida (sin usuario → "Sistema").
     private void cargarPagosSeleccionado() {
         Compra compra = getCompraSeleccionada();
         if (compra == null) {
@@ -338,16 +360,14 @@ public class CuentasPagarFrame extends JInternalFrame {
 
     // ─── Botones ───
 
-    /**
-     * Botón "Registrar Pago".
-     * Ejemplo: debe $26.000 → se propone $26.000; se escribe 10.000, Efectivo → debe $16.000.
-     * 1) Si ya está pagada, avisa.
-     * 2) Una ventana pide el monto (propone todo lo que se debe), la forma de pago y una referencia
-     *    (opcional, por ejemplo el número de transferencia).
-     * 3) El monto: mayor a cero y no más de lo que se debe (acepta coma o punto).
-     * 4) CuentaPagarService.registrarPago: baja la deuda y, si es efectivo, saca la plata de la caja
-     *    (si está cerrada, no se guarda nada). Después recarga.
-     */
+    // Botón "Registrar Pago".
+    // Ejemplo: debe $26.000 → se propone $26.000; se escribe 10.000, Efectivo → debe $16.000.
+    // 1) Si ya está pagada, avisa.
+    // 2) Una ventana pide el monto (propone todo lo que se debe), la forma de pago y una referencia
+    //    (opcional, por ejemplo el número de transferencia).
+    // 3) El monto: mayor a cero y no más de lo que se debe (acepta coma o punto).
+    // 4) CuentaPagarService.registrarPago: baja la deuda y, si es efectivo, saca la plata de la caja
+    //    (si está cerrada, no se guarda nada). Después recarga.
     private void pagarAlProveedor() {
         Compra compra = getCompraSeleccionada();
         if (compra == null) return;
@@ -426,13 +446,11 @@ public class CuentasPagarFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Botón "Anular pago": deshace el pago elegido; la compra vuelve a deber esa plata.
-     * 1) Pregunta si está seguro.
-     * 2) Vuelve a leer los pagos, para tomar el que corresponde a la fila elegida.
-     * 3) CuentaPagarService.anularPago: si fue en efectivo, la plata vuelve a la caja (tiene que
-     *    estar abierta) y el pago se borra. Después recarga.
-     */
+    // Botón "Anular pago": deshace el pago elegido; la compra vuelve a deber esa plata.
+    // 1) Pregunta si está seguro.
+    // 2) Vuelve a leer los pagos, para tomar el que corresponde a la fila elegida.
+    // 3) CuentaPagarService.anularPago: si fue en efectivo, la plata vuelve a la caja (tiene que
+    //    estar abierta) y el pago se borra. Después recarga.
     private void anularPagoSeleccionado() {
         int row = tblPagos.getSelectedRow();
         if (row < 0) return;
@@ -466,24 +484,22 @@ public class CuentasPagarFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /** Crea las dos tablas (con sus modelos de solo lectura), los botones y los controles de filtro. */
+    // Crea las dos tablas (con sus modelos de solo lectura), los botones y los controles de filtro.
     private void construirPantalla() {
         crearTablaDeCompras();
         crearTablaDePagos();
         crearControles();
     }
 
-    /** Arriba: las compras con su saldo, vencimiento y estado (id oculto, columnas tipadas para ordenar). */
+    // Arriba: las compras con su saldo, vencimiento y estado (id oculto, columnas tipadas para ordenar).
     private void crearTablaDeCompras() {
         comprasModel = new DefaultTableModel() {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
 
-            /**
-             * Cada columna dice su tipo real (número, fecha); el formato se pone al dibujar.
-             * Así ordena bien: como texto, "01/12/2025" iría antes que "05/03/2026" y "$9,00"
-             * después de "$10,00".
-             */
+            // Cada columna dice su tipo real (número, fecha); el formato se pone al dibujar.
+            // Así ordena bien: como texto, "01/12/2025" iría antes que "05/03/2026" y "$9,00"
+            // después de "$10,00".
             @Override
             public Class<?> getColumnClass(int columna) {
                 switch (columna) {
@@ -519,9 +535,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         configurarOrdenamiento();
     }
 
-    /**
-     * La tabla de abajo: los pagos de la compra elegida (4 filas de alto; si hay más, aparece la barra).
-     */
+    // La tabla de abajo: los pagos de la compra elegida (4 filas de alto; si hay más, aparece la barra).
     private void crearTablaDePagos() {
         pagosModel = new DefaultTableModel() {
             @Override
@@ -540,7 +554,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         tblPagos.setPreferredScrollableViewportSize(new java.awt.Dimension(600, 4 * tblPagos.getRowHeight()));
     }
 
-    /** Botones de pago, búsqueda y filtros. */
+    // Botones de pago, búsqueda y filtros.
     private void crearControles() {
         btnRegistrarPago = new JButton("Registrar Pago");
         btnRegistrarPago.setEnabled(false);
@@ -559,18 +573,16 @@ public class CuentasPagarFrame extends JInternalFrame {
         btnLimpiar = new JButton("Limpiar");
     }
 
-    /**
-     * Acomoda la pantalla:
-     * Ejemplo:
-     *   Buscar: [____] [Limpiar]
-     *   [ ] Solo con deuda   [Registrar Pago]
-     *   (compras: Fecha, Proveedor, Factura, Total, Saldo Pend., Vencimiento, Estado)
-     *   [Anular pago]
-     *   (pagos de la compra elegida, 4 filas)   Saldo pendiente ... Total ...
-     * 1) Arriba, la búsqueda y los botones.
-     * 2) En el medio, las compras (usan todo el espacio que sobra).
-     * 3) Abajo, fijo, los pagos de la compra elegida con "Anular pago" y el saldo y total al pie.
-     */
+    // Acomoda la pantalla:
+    // Ejemplo:
+    //   Buscar: [____] [Limpiar]
+    //   [ ] Solo con deuda   [Registrar Pago]
+    //   (compras: Fecha, Proveedor, Factura, Total, Saldo Pend., Vencimiento, Estado)
+    //   [Anular pago]
+    //   (pagos de la compra elegida, 4 filas)   Saldo pendiente ... Total ...
+    // 1) Arriba, la búsqueda y los botones.
+    // 2) En el medio, las compras (usan todo el espacio que sobra).
+    // 3) Abajo, fijo, los pagos de la compra elegida con "Anular pago" y el saldo y total al pie.
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
@@ -621,7 +633,7 @@ public class CuentasPagarFrame extends JInternalFrame {
         add(centro, BorderLayout.CENTER);
     }
 
-    /** Fija el tamaño inicial y habilita cerrar, maximizar, minimizar y redimensionar la ventana interna. */
+    // Fija el tamaño inicial y habilita cerrar, maximizar, minimizar y redimensionar la ventana interna.
     private void configurarVentana() {
         setSize(1100, 700);
         setClosable(true);
@@ -630,12 +642,10 @@ public class CuentasPagarFrame extends JInternalFrame {
         setResizable(true);
     }
 
-    /**
-     * Orden por columna.
-     * 1) En Total y Saldo, el primer clic ordena de mayor a menor: la pregunta de esta pantalla es
-     *    "¿a quién le debo más?".
-     * 2) Una compra sin vencimiento (al contado) no da error al ordenar.
-     */
+    // Orden por columna.
+    // 1) En Total y Saldo, el primer clic ordena de mayor a menor: la pregunta de esta pantalla es
+    //    "¿a quién le debo más?".
+    // 2) Una compra sin vencimiento (al contado) no da error al ordenar.
     private void configurarOrdenamiento() {
         sorter = new TableRowSorter<DefaultTableModel>(comprasModel) {
             @Override
@@ -658,14 +668,12 @@ public class CuentasPagarFrame extends JInternalFrame {
         tblCompras.setRowSorter(sorter);
     }
 
-    /**
-     * Cómo se ve la tabla de compras (filas blancas, solo la letra en color):
-     * 1) Formato: plata "$150,00", fechas dd/MM/yyyy y "-" si no hay vencimiento.
-     * 2) Colores: compra saldada, toda gris; Estado con su color (Pago parcial ámbar, Sin pagos rojo);
-     *    Saldo Pend. en rojo si queda algo; Vencimiento rojo si venció y ámbar si vence en 7 días.
-     * Ejemplo: vence el 25/11 y hoy es 23/11 → la fecha en ámbar.
-     * Se pone en TODAS las columnas: si no, las de plata y fecha quedarían sin el color de la fila.
-     */
+    // Cómo se ve la tabla de compras (filas blancas, solo la letra en color):
+    // 1) Formato: plata "$150,00", fechas dd/MM/yyyy y "-" si no hay vencimiento.
+    // 2) Colores: compra saldada, toda gris; Estado con su color (Pago parcial ámbar, Sin pagos rojo);
+    //    Saldo Pend. en rojo si queda algo; Vencimiento rojo si venció y ámbar si vence en 7 días.
+    // Ejemplo: vence el 25/11 y hoy es 23/11 → la fecha en ámbar.
+    // Se pone en TODAS las columnas: si no, las de plata y fecha quedarían sin el color de la fila.
     private void aplicarColoresTabla() {
         DefaultTableCellRenderer dibujante = new DefaultTableCellRenderer() {
             @Override

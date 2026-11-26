@@ -51,97 +51,126 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
-/**
- * Cuentas Corrientes: el fiado de cada cliente, sus cobros y su historia.
- * Ejemplo: Ana Pérez · DNI 30123456 · tope $10.000 · debe $3.000 · disponible $7.000 →
- * "Registrar Pago de Deuda" $1.000 en efectivo → debe $2.000 (y entran $1.000 a la caja).
- * - Arriba: una fila por cliente (deuda en rojo; cuentas bloqueadas en gris), con buscador y tres
- *   botones: cobrar, configurar el tope y editar los datos del cliente.
- * - Abajo: la historia de la cuenta elegida (cada deuda y cada cobro, con lo que debía después),
- *   con filtros de tipo y fechas.
- * Las deudas nacen al vender fiado, no acá. Los permisos los revisa el service: cobrar pide
- * CAJA_MOVIMIENTOS (también la vendedora); el tope pide CUENTAS_CORRIENTES_GESTION.
- *
- * Mapa del archivo:
- * - CuentasCorrientesFrame: Arma la pantalla y carga las cuentas.
- * LÓGICA (lo que hace la pantalla):
- * - valorFila: El valor de una celda, leído del modelo (no de lo que se ve).
- * - cargarDatos: Llena la tabla de cuentas (la más nueva arriba), con el filtro del buscador, y
- *   vacía la historia.
- * - mostrarResumen: La línea "Saldo · Límite · Disponible" (las palabras en negrita, los montos
- *   normales).
- * - buscar: Filtra los clientes por el texto.
- * - limpiar: Sin texto, Tipo en "Todos" y la lista completa (las fechas se ajustan al elegir un
- *   cliente).
- * - mostrarSinCuentaElegida: Sin cuenta elegida: el resumen queda en su lugar, con los tres
- *   valores en cero.
- * - alSeleccionarCuenta: Al elegir una cuenta: prende sus botones, carga su historia y muestra el
- *   resumen.
- * - filtrarMovimientos: Muestra la historia ya traída, con los filtros de tipo y fechas (los dos
- *   días incluidos), sin ir a la base.
- * - ajustarRangoFechas: Pone las fechas desde el primer movimiento de la cuenta hasta hoy, así se
- *   ve todo de entrada.
- * - abrirDialogoPago: Botón "Registrar Pago de Deuda": el cliente paga todo o una parte.
- * - editarCliente: Botón "Editar datos del cliente": abre ClienteDialog con el cliente de la
- *   cuenta y lo guarda con ClienteService (que revisa el permiso).
- * - volverASeleccionar: Vuelve a elegir al cliente recién editado (recargar la tabla pierde la
- *   selección).
- * - abrirConfiguracion: Botón "Configurar Límite/Estado": cambia el tope de fiado.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Arma la pantalla de Fiado, en tres partes: 1) Arriba: buscar cliente y los
- *   botones de la cuenta elegida.
- * - armarBusquedaYAcciones: Arriba, la búsqueda del cliente (filtra solo al escribir); debajo, los
- *   botones que actúan sobre la cuenta elegida.
- * - armarTablaDeCuentas: Tabla de cuentas: un renglón por cliente con su límite, deuda y
- *   disponible.
- * - armarHistorial: Abajo: filtros, resumen de la cuenta y la tabla de movimientos del cliente
- *   elegido.
- * - ocultarColumna: Deja la columna en el modelo pero fuera de la vista: el usuario no la ve, pero
- *   el código puede leer su valor (ids internos).
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Cuentas Corrientes: el fiado de cada cliente, sus cobros y su historia.
+// Ejemplo: Ana Pérez · DNI 30123456 · tope $10.000 · debe $3.000 · disponible $7.000 →
+// "Registrar Pago de Deuda" $1.000 en efectivo → debe $2.000 (y entran $1.000 a la caja).
+// - Arriba: una fila por cliente (deuda en rojo; cuentas bloqueadas en gris), con buscador y tres
+//   botones: cobrar, configurar el tope y editar los datos del cliente.
+// - Abajo: la historia de la cuenta elegida (cada deuda y cada cobro, con lo que debía después),
+//   con filtros de tipo y fechas.
+// Las deudas nacen al vender fiado, no acá. Los permisos los revisa el service: cobrar pide
+// CAJA_MOVIMIENTOS (también la vendedora); el tope pide CUENTAS_CORRIENTES_GESTION.
+//
+// Mapa del archivo:
+// - CuentasCorrientesFrame: Arma la pantalla y carga las cuentas.
+// LÓGICA (lo que hace la pantalla):
+// - valorFila: El valor de una celda, leído del modelo (no de lo que se ve).
+// - cargarDatos: Llena la tabla de cuentas (la más nueva arriba), con el filtro del buscador, y
+//   vacía la historia.
+// - mostrarResumen: La línea "Saldo · Límite · Disponible" (las palabras en negrita, los montos
+//   normales).
+// - buscar: Filtra los clientes por el texto.
+// - limpiar: Sin texto, Tipo en "Todos" y la lista completa (las fechas se ajustan al elegir un
+//   cliente).
+// - mostrarSinCuentaElegida: Sin cuenta elegida: el resumen queda en su lugar, con los tres
+//   valores en cero.
+// - alSeleccionarCuenta: Al elegir una cuenta: prende sus botones, carga su historia y muestra el
+//   resumen.
+// - filtrarMovimientos: Muestra la historia ya traída, con los filtros de tipo y fechas (los dos
+//   días incluidos), sin ir a la base.
+// - ajustarRangoFechas: Pone las fechas desde el primer movimiento de la cuenta hasta hoy, así se
+//   ve todo de entrada.
+// - abrirDialogoPago: Botón "Registrar Pago de Deuda": el cliente paga todo o una parte.
+// - editarCliente: Botón "Editar datos del cliente": abre ClienteDialog con el cliente de la
+//   cuenta y lo guarda con ClienteService (que revisa el permiso).
+// - volverASeleccionar: Vuelve a elegir al cliente recién editado (recargar la tabla pierde la
+//   selección).
+// - abrirConfiguracion: Botón "Configurar Límite/Estado": cambia el tope de fiado.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Arma la pantalla de Fiado, en tres partes: 1) Arriba: buscar cliente y los
+//   botones de la cuenta elegida.
+// - armarBusquedaYAcciones: Arriba, la búsqueda del cliente (filtra solo al escribir); debajo, los
+//   botones que actúan sobre la cuenta elegida.
+// - armarTablaDeCuentas: Tabla de cuentas: un renglón por cliente con su límite, deuda y
+//   disponible.
+// - armarHistorial: Abajo: filtros, resumen de la cuenta y la tabla de movimientos del cliente
+//   elegido.
+// - ocultarColumna: Deja la columna en el modelo pero fuera de la vista: el usuario no la ve, pero
+//   el código puede leer su valor (ids internos).
+//
+// Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JComboBox: una lista desplegable para elegir una opción.
+// - JTable: una tabla con filas y columnas.
+// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
+// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
+// - JScrollPane: le agrega barra para bajar cuando no entra todo.
+// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
+// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class CuentasCorrientesFrame extends JInternalFrame {
 
-    /**
-     * Índices de COLUMNA DEL MODELO de la tabla de cuentas.
-     *
-     * Se leen siempre contra el modelo, nunca contra la vista: la tabla permite
-     * mover columnas con el mouse, y JTable.getValueAt interpreta el
-     * índice como columna de la vista. Pasarle estos números directamente
-     * leería otra columna si el usuario reordenó los encabezados.
-     * Ver valorFila(int, int).
-     */
-    /** Oculta: id de la cuenta corriente, necesario para pagar, cambiar el límite y pedir los movimientos. */
+    // Índices de COLUMNA DEL MODELO de la tabla de cuentas.
+    //
+    // Se leen siempre contra el modelo, nunca contra la vista: la tabla permite
+    // mover columnas con el mouse, y JTable.getValueAt interpreta el
+    // índice como columna de la vista. Pasarle estos números directamente
+    // leería otra columna si el usuario reordenó los encabezados.
+    // Ver valorFila(int, int).
+    // Oculta: id de la cuenta corriente, necesario para pagar, cambiar el límite y pedir los movimientos.
     private static final int COL_ID          = 0;
     private static final int COL_CLIENTE     = 1;
-    /** Tope de deuda permitido al cliente. */
+    // Tope de deuda permitido al cliente.
     private static final int COL_LIMITE      = 3;
-    /** Lo que el cliente debe hoy. */
+    // Lo que el cliente debe hoy.
     private static final int COL_DEUDA       = 4;
-    /** Límite menos deuda: cuánto fiado más se le puede dar. */
+    // Límite menos deuda: cuánto fiado más se le puede dar.
     private static final int COL_DISPONIBLE  = 5;
     private static final int COL_ESTADO      = 6;
-    /** Oculta, como COL_ID: identifica al cliente para abrir su ficha. */
+    // Oculta, como COL_ID: identifica al cliente para abrir su ficha.
     private static final int COL_ID_CLIENTE  = 7;
-    /** Columna Tipo del historial de movimientos (la tabla de abajo). */
+    // Columna Tipo del historial de movimientos (la tabla de abajo).
     private static final int COL_MOV_TIPO    = 1;
 
-    /** Service de cuentas corrientes (CC): saldos, pagos y movimientos. */
+    // Service de cuentas corrientes (CC): saldos, pagos y movimientos.
     private final CuentaCorrienteService ccService;
-    /** Service de clientes, usado para editar los datos del cliente de la cuenta. */
+    // Service de clientes, usado para editar los datos del cliente de la cuenta.
     private final ClienteService clienteService;
-    /** Usuario logueado; queda registrado en los pagos y cambios que se hagan. */
+    // Usuario logueado; queda registrado en los pagos y cambios que se hagan.
     private final Usuario usuarioActual;
 
     // Cuentas (tabla de arriba)
-    /** Lo que se muestra en Límite y Disponible cuando la cuenta no tiene tope de fiado (límite en cero). */
+    // Lo que se muestra en Límite y Disponible cuando la cuenta no tiene tope de fiado (límite en cero).
     private static final String SIN_TOPE = "Sin tope";
 
     private JTable table;
     private DefaultTableModel tableModel;
     private JTextField txtBuscar;
-    /** true mientras "Buscar" vuelve a elegir el mismo cliente: no se pisan las fechas puestas. */
+    // true mientras "Buscar" vuelve a elegir el mismo cliente: no se pisan las fechas puestas.
     private boolean mantenerFechas = false;
-    /** Evita filtrar mientras se ajustan las fechas por código (al elegir una cuenta). */
+    // Evita filtrar mientras se ajustan las fechas por código (al elegir una cuenta).
     private boolean ajustandoFechas = false;
     private JButton btnConfig;
     private JButton btnPago;
@@ -151,14 +180,14 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     private JTable tblMov;
     private DefaultTableModel modelMov;
     private JComboBox<String> cmbTipo;
-    /** Rango de fechas del historial: selectores de fecha, como en las demás pantallas. */
+    // Rango de fechas del historial: selectores de fecha, como en las demás pantallas.
     private JSpinner spnDesde, spnHasta;
-    /** Pie del historial: saldo, límite y disponible de la cuenta elegida. */
+    // Pie del historial: saldo, límite y disponible de la cuenta elegida.
     private final BarraResumen barraResumen = new BarraResumen();
-    /** Movimientos de la cuenta seleccionada; sobre esta lista se aplican los filtros sin volver a consultar. */
+    // Movimientos de la cuenta seleccionada; sobre esta lista se aplican los filtros sin volver a consultar.
     private List<CcMovimiento> movimientosCargados;
 
-    /** Arma la pantalla y carga las cuentas. */
+    // Arma la pantalla y carga las cuentas.
     public CuentasCorrientesFrame(Usuario usuarioActual) {
         super("Cuentas Corrientes & Fiados", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -172,21 +201,17 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /**
-     * El valor de una celda, leído del modelo (no de lo que se ve).
-     * ¿Por qué? El usuario puede mover las columnas con el mouse; leyendo de la vista se tomaría otra
-     * columna. Se usa para cobrar, cambiar el tope, editar al cliente y pintar las filas.
-     */
+    // El valor de una celda, leído del modelo (no de lo que se ve).
+    // ¿Por qué? El usuario puede mover las columnas con el mouse; leyendo de la vista se tomaría otra
+    // columna. Se usa para cobrar, cambiar el tope, editar al cliente y pintar las filas.
     private Object valorFila(int row, int col) {
         if (row < 0) return null;
         return tableModel.getValueAt(table.convertRowIndexToModel(row), col);
     }
 
     // ─── Cuentas ───
-    /**
-     * Llena la tabla de cuentas (la más nueva arriba), con el filtro del buscador, y vacía la historia.
-     * Trae todas las cuentas (deban o no) y deja las que tienen el texto en el nombre.
-     */
+    // Llena la tabla de cuentas (la más nueva arriba), con el filtro del buscador, y vacía la historia.
+    // Trae todas las cuentas (deban o no) y deja las que tienen el texto en el nombre.
     private void cargarDatos() {
         try {
             List<CuentaCorriente> lista = new ArrayList<>(ccService.findAll());
@@ -222,16 +247,14 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         mostrarSinCuentaElegida();
     }
 
-    /** La línea "Saldo · Límite · Disponible" (las palabras en negrita, los montos normales). */
+    // La línea "Saldo · Límite · Disponible" (las palabras en negrita, los montos normales).
     private void mostrarResumen(String saldo, String limite, String disponible) {
         barraResumen.setDatos("<html><b>Saldo</b> " + saldo, "<b>Límite</b> " + limite,
             "<b>Disponible</b> " + disponible + "</html>");
     }
 
-    /**
-     * Filtra los clientes por el texto. Si el que estaba elegido sigue en la lista, lo vuelve a
-     * elegir sin tocar las fechas, y le aplica los filtros de abajo.
-     */
+    // Filtra los clientes por el texto. Si el que estaba elegido sigue en la lista, lo vuelve a
+    // elegir sin tocar las fechas, y le aplica los filtros de abajo.
     private void buscar() {
         int filaElegida = table.getSelectedRow();
         Integer idElegido = filaElegida >= 0 ? (Integer) valorFila(filaElegida, COL_ID) : null;
@@ -251,27 +274,23 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Sin texto, Tipo en "Todos" y la lista completa (las fechas se ajustan al elegir un cliente).
-     */
+    // Sin texto, Tipo en "Todos" y la lista completa (las fechas se ajustan al elegir un cliente).
     private void limpiar() {
         txtBuscar.setText("");
         cmbTipo.setSelectedIndex(0);
         cargarDatos();
     }
 
-    /** Sin cuenta elegida: el resumen queda en su lugar, con los tres valores en cero. */
+    // Sin cuenta elegida: el resumen queda en su lugar, con los tres valores en cero.
     private void mostrarSinCuentaElegida() {
         String cero = Formato.moneda(BigDecimal.ZERO);
         mostrarResumen(cero, cero, cero);
         barraResumen.setAlerta(null);
     }
 
-    /**
-     * Al elegir una cuenta: prende sus botones, carga su historia y muestra el resumen.
-     * Si ya no le queda crédito, lo marca (es lo que hay que mirar antes de fiarle).
-     * Sin fila elegida, vacía la historia.
-     */
+    // Al elegir una cuenta: prende sus botones, carga su historia y muestra el resumen.
+    // Si ya no le queda crédito, lo marca (es lo que hay que mirar antes de fiarle).
+    // Sin fila elegida, vacía la historia.
     private void alSeleccionarCuenta() {
         int row = table.getSelectedRow();
         btnEditarCliente.setEnabled(row >= 0);
@@ -306,10 +325,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         filtrarMovimientos();
     }
 
-    /**
-     * Muestra la historia ya traída, con los filtros de tipo y fechas (los dos días incluidos), sin
-     * ir a la base. "Desde" después que "Hasta" → aviso.
-     */
+    // Muestra la historia ya traída, con los filtros de tipo y fechas (los dos días incluidos), sin
+    // ir a la base. "Desde" después que "Hasta" → aviso.
     private void filtrarMovimientos() {
         modelMov.setRowCount(0);
         if (movimientosCargados == null) return;
@@ -348,9 +365,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Pone las fechas desde el primer movimiento de la cuenta hasta hoy, así se ve todo de entrada.
-     */
+    // Pone las fechas desde el primer movimiento de la cuenta hasta hoy, así se ve todo de entrada.
     private void ajustarRangoFechas() {
         LocalDate hoy = LocalDate.now();
         LocalDate primero = hoy;
@@ -371,16 +386,14 @@ public class CuentasCorrientesFrame extends JInternalFrame {
     }
 
     // ─── Botones ───
-    /**
-     * Botón "Registrar Pago de Deuda": el cliente paga todo o una parte.
-     * Ejemplo: debe $3.000 → se propone $3.000; se escribe 1.000 → botón "Efectivo" → debe $2.000.
-     * 1) Tiene que haber una cuenta elegida que deba algo.
-     * 2) Pide el monto (propone toda la deuda): mayor a cero y no más de lo que debe.
-     * 3) Un botón por forma de pago (Efectivo entra a la caja; Transferencia / QR no): elegir uno
-     *    es confirmar.
-     * 4) CuentaCorrienteService.registrarPagoDeuda baja la deuda, deja el movimiento y Logs, todo
-     *    junto. Si es efectivo y la caja está cerrada, no se guarda nada.
-     */
+    // Botón "Registrar Pago de Deuda": el cliente paga todo o una parte.
+    // Ejemplo: debe $3.000 → se propone $3.000; se escribe 1.000 → botón "Efectivo" → debe $2.000.
+    // 1) Tiene que haber una cuenta elegida que deba algo.
+    // 2) Pide el monto (propone toda la deuda): mayor a cero y no más de lo que debe.
+    // 3) Un botón por forma de pago (Efectivo entra a la caja; Transferencia / QR no): elegir uno
+    //    es confirmar.
+    // 4) CuentaCorrienteService.registrarPagoDeuda baja la deuda, deja el movimiento y Logs, todo
+    //    junto. Si es efectivo y la caja está cerrada, no se guarda nada.
     private void abrirDialogoPago() {
         int row = table.getSelectedRow();
         if (row < 0) {
@@ -435,11 +448,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Botón "Editar datos del cliente": abre ClienteDialog con el cliente de la cuenta y lo guarda con
-     * ClienteService (que revisa el permiso). El cliente se vuelve a leer de la base por su id (el de
-     * la cuenta viene de una conexión ya cerrada).
-     */
+    // Botón "Editar datos del cliente": abre ClienteDialog con el cliente de la cuenta y lo guarda con
+    // ClienteService (que revisa el permiso). El cliente se vuelve a leer de la base por su id (el de
+    // la cuenta viene de una conexión ya cerrada).
     private void editarCliente() {
         int row = table.getSelectedRow();
         if (row < 0) return;
@@ -467,10 +478,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Vuelve a elegir al cliente recién editado (recargar la tabla pierde la selección). Si con el
-     * filtro ya no aparece (por ejemplo, cambió el nombre), queda sin elegir.
-     */
+    // Vuelve a elegir al cliente recién editado (recargar la tabla pierde la selección). Si con el
+    // filtro ya no aparece (por ejemplo, cambió el nombre), queda sin elegir.
     private void volverASeleccionar(Integer idCliente) {
         for (int i = 0; i < table.getRowCount(); i++) {
             if (idCliente.equals(valorFila(i, COL_ID_CLIENTE))) {
@@ -481,14 +490,12 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Botón "Configurar Límite/Estado": cambia el tope de fiado.
-     * Ejemplo: tope $10.000 → $15.000. 0 = sin tope.
-     * 1) No puede ser negativo (acepta coma o punto).
-     * 2) Si es menor que lo que ya debe, pregunta (no la obliga a pagar, solo no puede fiar más;
-     *    suele ser un error de tipeo).
-     * 3) CuentaCorrienteService lo guarda (pide CUENTAS_CORRIENTES_GESTION) y deja Logs.
-     */
+    // Botón "Configurar Límite/Estado": cambia el tope de fiado.
+    // Ejemplo: tope $10.000 → $15.000. 0 = sin tope.
+    // 1) No puede ser negativo (acepta coma o punto).
+    // 2) Si es menor que lo que ya debe, pregunta (no la obliga a pagar, solo no puede fiar más;
+    //    suele ser un error de tipeo).
+    // 3) CuentaCorrienteService lo guarda (pide CUENTAS_CORRIENTES_GESTION) y deja Logs.
     private void abrirConfiguracion() {
         int row = table.getSelectedRow();
         if (row < 0) {
@@ -554,13 +561,11 @@ public class CuentasCorrientesFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /**
-     * Arma la pantalla de Fiado, en tres partes:
-     * 1) Arriba: buscar cliente y los botones de la cuenta elegida.
-     * 2) En el medio: la tabla de cuentas (un cliente por fila).
-     * 3) Abajo: los movimientos de la cuenta elegida, con sus filtros y el resumen (saldo, límite y disponible).
-     * Cuentas y movimientos ocupan mitad y mitad, fijos. Al elegir una cuenta se cargan sus movimientos.
-     */
+    // Arma la pantalla de Fiado, en tres partes:
+    // 1) Arriba: buscar cliente y los botones de la cuenta elegida.
+    // 2) En el medio: la tabla de cuentas (un cliente por fila).
+    // 3) Abajo: los movimientos de la cuenta elegida, con sus filtros y el resumen (saldo, límite y disponible).
+    // Cuentas y movimientos ocupan mitad y mitad, fijos. Al elegir una cuenta se cargan sus movimientos.
     private void construirPantalla() {
         setLayout(new BorderLayout());
         // 1) Búsqueda y botones.
@@ -573,10 +578,8 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         add(centro, BorderLayout.CENTER);
     }
 
-    /**
-     * Arriba, la búsqueda del cliente (filtra solo al escribir); debajo, los botones que actúan sobre
-     * la cuenta elegida. Los filtros de Tipo y fechas, con Limpiar, van abajo junto a los movimientos.
-     */
+    // Arriba, la búsqueda del cliente (filtra solo al escribir); debajo, los botones que actúan sobre
+    // la cuenta elegida. Los filtros de Tipo y fechas, con Limpiar, van abajo junto a los movimientos.
     private JPanel armarBusquedaYAcciones() {
         JPanel pTop = FilaDeControles.panel();
         pTop.add(new JLabel("Buscar Cliente:"));
@@ -623,7 +626,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         return pNorth;
     }
 
-    /** Tabla de cuentas: un renglón por cliente con su límite, deuda y disponible. */
+    // Tabla de cuentas: un renglón por cliente con su límite, deuda y disponible.
     private JPanel armarTablaDeCuentas() {
         // Tabla de cuentas.
         // "ID Cliente" va al final y oculta: como el nombre se guarda como texto,
@@ -655,7 +658,7 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         return pCuentas;
     }
 
-    /** Abajo: filtros, resumen de la cuenta y la tabla de movimientos del cliente elegido. */
+    // Abajo: filtros, resumen de la cuenta y la tabla de movimientos del cliente elegido.
     private JPanel armarHistorial() {
         JPanel pMov = new JPanel(new BorderLayout(5, 5));
         pMov.setBorder(BorderFactory.createTitledBorder("Historial de movimientos del cliente seleccionado"));
@@ -707,19 +710,17 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         return pMov;
     }
 
-    /** Deja la columna en el modelo pero fuera de la vista: el usuario no la ve, pero el código puede leer su valor (ids internos). */
+    // Deja la columna en el modelo pero fuera de la vista: el usuario no la ve, pero el código puede leer su valor (ids internos).
     private void ocultarColumna(int col) {
         TableColumn columna = table.getColumnModel().getColumn(col);
         columna.setMinWidth(0); columna.setMaxWidth(0); columna.setPreferredWidth(0); columna.setWidth(0);
     }
 
     // ── Renderers ──
-    /**
-     * Filas blancas, solo las letras en color: toda la fila en gris si la cuenta está BLOQUEADA y
-     * la Deuda en rojo si debe algo (el Estado tiene su propio color). Lee deuda y estado del
-     * modelo con valorFila, no de la celda que pinta. Una fila seleccionada conserva el
-     * color de selección.
-     */
+    // Filas blancas, solo las letras en color: toda la fila en gris si la cuenta está BLOQUEADA y
+    // la Deuda en rojo si debe algo (el Estado tiene su propio color). Lee deuda y estado del
+    // modelo con valorFila, no de la celda que pinta. Una fila seleccionada conserva el
+    // color de selección.
     class EstadoDeudaRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
@@ -741,12 +742,10 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Las columnas de plata (Límite, Deuda, Disponible): con formato "$1.500,00", a la derecha, y con
-     * el color de la fila. Si el límite es 0 (sin tope), dice "Sin tope".
-     * Hereda de EstadoDeudaRenderer para no perder el color de la fila (gris si está bloqueada, deuda
-     * en rojo): si heredara del común, estas columnas quedarían sin color.
-     */
+    // Las columnas de plata (Límite, Deuda, Disponible): con formato "$1.500,00", a la derecha, y con
+    // el color de la fila. Si el límite es 0 (sin tope), dice "Sin tope".
+    // Hereda de EstadoDeudaRenderer para no perder el color de la fila (gris si está bloqueada, deuda
+    // en rojo): si heredara del común, estas columnas quedarían sin color.
     private class MonedaRenderer extends EstadoDeudaRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
@@ -765,11 +764,9 @@ public class CuentasCorrientesFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * La columna Monto de los movimientos: con formato de plata, a la derecha y en color según el tipo.
-     * Ejemplo: "Deuda $2.000,00" en rojo (sube lo que debe); "Cobro $1.000,00" en verde (pagó).
-     * Las reversas de una anulación o devolución, en el color normal: bajan la deuda pero no son un cobro.
-     */
+    // La columna Monto de los movimientos: con formato de plata, a la derecha y en color según el tipo.
+    // Ejemplo: "Deuda $2.000,00" en rojo (sube lo que debe); "Cobro $1.000,00" en verde (pagó).
+    // Las reversas de una anulación o devolución, en el color normal: bajan la deuda pero no son un cobro.
     private class MontoRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {

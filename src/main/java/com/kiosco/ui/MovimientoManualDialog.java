@@ -34,61 +34,86 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
-/**
- * La ventana para meter (ingreso) o sacar (retiro) efectivo de la caja sin una venta.
- * Ejemplo: retiro de $800, motivo "Bolsas" → confirma → salen $800 de la caja y queda en Logs.
- * Pide el monto (mayor a cero), un motivo (se puede elegir o escribir) y una descripción opcional
- * (si queda vacía, se usa el motivo). Antes de guardar, confirma monto y motivo.
- * Lo guarda CajaService (permiso CAJA_MOVIMIENTOS y caja abierta).
- * Pagarle a un proveedor no se hace acá: en el retiro hay un botón que lleva a Cuentas a Pagar.
- * Atajos: Alt+R registrar, Alt+C cancelar; Enter en Monto o Descripción también registra.
- *
- * Mapa del archivo:
- * - MovimientoManualDialog: Arma el diálogo modal.
- * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Conecta los eventos.
- * - aceptarMovimiento: Valida el formulario, pide confirmación y registra el movimiento.
- * - cancelarMovimiento: Cierra el diálogo sin registrar nada.
- * - isAceptado: true si el movimiento se registró; false si se canceló o se cerró la ventana
- * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los campos y botones.
- * - ubicarComponentes: Acomoda los componentes en una grilla (GridBagLayout); el egreso suma el
- *   aviso hacia Cuentas a Pagar.
- * - armarFormulario: El formulario, en una grilla de 2 columnas:
- * - armarBotones: Aceptar y Cancelar; en un retiro, además, el atajo a Cuentas a Pagar.
- * - configurarVentana: Ajustes finales de la ventana.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// La ventana para meter (ingreso) o sacar (retiro) efectivo de la caja sin una venta.
+// Ejemplo: retiro de $800, motivo "Bolsas" → confirma → salen $800 de la caja y queda en Logs.
+// Pide el monto (mayor a cero), un motivo (se puede elegir o escribir) y una descripción opcional
+// (si queda vacía, se usa el motivo). Antes de guardar, confirma monto y motivo.
+// Lo guarda CajaService (permiso CAJA_MOVIMIENTOS y caja abierta).
+// Pagarle a un proveedor no se hace acá: en el retiro hay un botón que lleva a Cuentas a Pagar.
+// Atajos: Alt+R registrar, Alt+C cancelar; Enter en Monto o Descripción también registra.
+//
+// Mapa del archivo:
+// - MovimientoManualDialog: Arma el diálogo modal.
+// LÓGICA (lo que hace la pantalla):
+// - conectarEventos: Conecta los eventos.
+// - aceptarMovimiento: Valida el formulario, pide confirmación y registra el movimiento.
+// - cancelarMovimiento: Cierra el diálogo sin registrar nada.
+// - isAceptado: true si el movimiento se registró; false si se canceló o se cerró la ventana
+// DISEÑO (cómo se ve):
+// - construirPantalla: Crea los campos y botones.
+// - ubicarComponentes: Acomoda los componentes en una grilla (GridBagLayout); el egreso suma el
+//   aviso hacia Cuentas a Pagar.
+// - armarFormulario: El formulario, en una grilla de 2 columnas:
+// - armarBotones: Aceptar y Cancelar; en un retiro, además, el atajo a Cuentas a Pagar.
+// - configurarVentana: Ajustes finales de la ventana.
+//
+// Quién lo usa: ControlCajaPanel.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JComboBox: una lista desplegable para elegir una opción.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
+// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
+// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
+// ═══════════════════════════════════════════════════════════════════════════════
 public class MovimientoManualDialog extends JDialog {
     
-    /** Service que registra el movimiento y valida permiso, caja abierta y monto. */
+    // Service que registra el movimiento y valida permiso, caja abierta y monto.
     private final CajaService cajaService;
-    /** Usuario que registra el movimiento (queda como autor del movimiento de caja). */
+    // Usuario que registra el movimiento (queda como autor del movimiento de caja).
     private final Usuario usuarioActual;
-    /** true = ingreso de efectivo; false = egreso (retiro). Cambia motivos, textos y color del botón. */
+    // true = ingreso de efectivo; false = egreso (retiro). Cambia motivos, textos y color del botón.
     private final boolean esIngreso;
     
-    /** Monto a registrar, en pesos y con punto decimal. */
+    // Monto a registrar, en pesos y con punto decimal.
     private JTextField txtMonto;
-    /** Motivo elegido de la lista o escrito a mano (el combo es editable). */
+    // Motivo elegido de la lista o escrito a mano (el combo es editable).
     private JComboBox<String> cmbMotivo;
-    /** Detalle libre; es lo que se guarda como descripción del movimiento. */
+    // Detalle libre; es lo que se guarda como descripción del movimiento.
     private JTextField txtDescripcion;
     private JButton btnAceptar;
     private JButton btnCancelar;
-    /** Solo se crea en el retiro (egreso); en el ingreso queda null. */
+    // Solo se crea en el retiro (egreso); en el ingreso queda null.
     private JButton btnIrCuentasPagar;
     
-    /** true solo si el movimiento se registró; se consulta con isAceptado(). */
+    // true solo si el movimiento se registró; se consulta con isAceptado().
     private boolean aceptado = false;
     
-    /**
-     * Arma el diálogo modal.
-     *
-     * parent = ventana dueña (normalmente MainWindow)
-     * titulo = título de la ventana
-     * esIngreso = true para ingreso de efectivo, false para egreso
-     * usuario = operador que registra el movimiento
-     */
+    // Arma el diálogo modal.
+    //
+    // parent = ventana dueña (normalmente MainWindow)
+    // titulo = título de la ventana
+    // esIngreso = true para ingreso de efectivo, false para egreso
+    // usuario = operador que registra el movimiento
     public MovimientoManualDialog(Frame parent, String titulo, boolean esIngreso, Usuario usuario) {
         super(parent, titulo, true);
         this.cajaService = new CajaService();
@@ -103,14 +128,12 @@ public class MovimientoManualDialog extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
-    /**
-     * Conecta los eventos.
-     * 1) Botones Aceptar y Cancelar.
-     * 2) Solo en egreso: "Ir a Cuentas a Pagar", que cierra este diálogo y abre esa pantalla.
-     * 3) Enter en el monto o en la descripción acepta.
-     * 4) Al elegir un motivo, si la descripción está vacía se completa con él.
-     * 5) Al entrar al campo del monto, se selecciona todo para escribir encima.
-     */
+    // Conecta los eventos.
+    // 1) Botones Aceptar y Cancelar.
+    // 2) Solo en egreso: "Ir a Cuentas a Pagar", que cierra este diálogo y abre esa pantalla.
+    // 3) Enter en el monto o en la descripción acepta.
+    // 4) Al elegir un motivo, si la descripción está vacía se completa con él.
+    // 5) Al entrar al campo del monto, se selecciona todo para escribir encima.
     private void conectarEventos() {
         // 1) Aceptar y Cancelar.
         btnAceptar.addActionListener(this::aceptarMovimiento);
@@ -150,22 +173,20 @@ public class MovimientoManualDialog extends JDialog {
         });
     }
     
-    /**
-     * Valida el formulario, pide confirmación y registra el movimiento.
-     *
-     * 1) El monto no puede estar vacío, ni ser un número inválido, ni ser cero o menos (se
-     *    controla acá para avisar rápido).
-     * 2) Si no hay descripción, se usa el motivo.
-     * 3) Pedir confirmación mostrando el monto y el motivo.
-     * 4) Si confirma: registrarlo con CajaService (ingreso o egreso), avisar y cerrar el diálogo
-     *    marcado como aceptado.
-     * Si falla, según el error (el diálogo queda abierto para corregir):
-     * - SinPermisoException: se avisa que no tiene permiso.
-     * - SQLException: falló la base.
-     * - IllegalStateException: una regla del service (por ejemplo, la caja está cerrada).
-     * Un monto con más de 2 decimales o demasiado grande lo rechaza el service con
-     * IllegalArgumentException, que este método no captura.
-     */
+    // Valida el formulario, pide confirmación y registra el movimiento.
+    //
+    // 1) El monto no puede estar vacío, ni ser un número inválido, ni ser cero o menos (se
+    //    controla acá para avisar rápido).
+    // 2) Si no hay descripción, se usa el motivo.
+    // 3) Pedir confirmación mostrando el monto y el motivo.
+    // 4) Si confirma: registrarlo con CajaService (ingreso o egreso), avisar y cerrar el diálogo
+    //    marcado como aceptado.
+    // Si falla, según el error (el diálogo queda abierto para corregir):
+    // - SinPermisoException: se avisa que no tiene permiso.
+    // - SQLException: falló la base.
+    // - IllegalStateException: una regla del service (por ejemplo, la caja está cerrada).
+    // Un monto con más de 2 decimales o demasiado grande lo rechaza el service con
+    // IllegalArgumentException, que este método no captura.
     private void aceptarMovimiento(ActionEvent e) {
         try {
             // 1) Monto: no vacío, número válido y mayor a cero.
@@ -238,26 +259,24 @@ public class MovimientoManualDialog extends JDialog {
         }
     }
     
-    /** Cierra el diálogo sin registrar nada. */
+    // Cierra el diálogo sin registrar nada.
     private void cancelarMovimiento(ActionEvent e) {
         aceptado = false;
         dispose();
     }
     
-    /** true si el movimiento se registró; false si se canceló o se cerró la ventana */
+    // true si el movimiento se registró; false si se canceló o se cerró la ventana
     public boolean isAceptado() {
         return aceptado;
     }
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /**
-     * Crea los campos y botones.
-     * Los motivos dependen del tipo: en un retiro, por ejemplo, "Gasto operativo". Se puede escribir
-     * uno propio.
-     * "Pago de proveedor" no está a propósito: este retiro saca la plata del cajón pero no baja lo que
-     * se le debe al proveedor. Eso se hace en Cuentas a Pagar (registra el pago y el egreso juntos).
-     */
+    // Crea los campos y botones.
+    // Los motivos dependen del tipo: en un retiro, por ejemplo, "Gasto operativo". Se puede escribir
+    // uno propio.
+    // "Pago de proveedor" no está a propósito: este retiro saca la plata del cajón pero no baja lo que
+    // se le debe al proveedor. Eso se hace en Cuentas a Pagar (registra el pago y el egreso juntos).
     private void construirPantalla() {
         txtMonto = new JTextField(15);
         txtMonto.setFont(Theme.FONT_ENTRADA);
@@ -286,18 +305,16 @@ public class MovimientoManualDialog extends JDialog {
         btnCancelar.setMnemonic(KeyEvent.VK_C);
     }
     
-    /** Acomoda los componentes en una grilla (GridBagLayout); el egreso suma el aviso hacia Cuentas a Pagar. */
+    // Acomoda los componentes en una grilla (GridBagLayout); el egreso suma el aviso hacia Cuentas a Pagar.
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
         add(armarFormulario(), BorderLayout.CENTER);
         add(armarBotones(), BorderLayout.SOUTH);
     }
 
-    /**
-     * El formulario, en una grilla de 2 columnas:
-     * Ejemplo: "Egreso de Efectivo" / Operador: Lucía Gómez / Monto ($): [800] / Motivo: [Gasto operativo ▼] /
-     * Descripción: [Bolsas] / la instrucción de abajo.
-     */
+    // El formulario, en una grilla de 2 columnas:
+    // Ejemplo: "Egreso de Efectivo" / Operador: Lucía Gómez / Monto ($): [800] / Motivo: [Gasto operativo ▼] /
+    // Descripción: [Bolsas] / la instrucción de abajo.
     private JPanel armarFormulario() {
         JPanel panelPrincipal = new JPanel(new GridBagLayout());
         panelPrincipal.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
@@ -364,7 +381,7 @@ public class MovimientoManualDialog extends JDialog {
         return panelPrincipal;
     }
 
-    /** Aceptar y Cancelar; en un retiro, además, el atajo a Cuentas a Pagar. */
+    // Aceptar y Cancelar; en un retiro, además, el atajo a Cuentas a Pagar.
     private JPanel armarBotones() {
         JPanel panelBotones = new JPanel(new FlowLayout());
         panelBotones.setBorder(BorderFactory.createEmptyBorder(15, 0, 0, 0));
@@ -392,12 +409,10 @@ public class MovimientoManualDialog extends JDialog {
         return panelSur;
     }
     
-    /**
-     * Ajustes finales de la ventana.
-     * 1) Tamaño justo (el retiro tiene una fila más: "¿Vas a pagarle a un proveedor?"), centrada.
-     * 2) Color del botón: verde en un ingreso; amarillo en un retiro (no rojo: se corrige con un
-     *    ingreso, no es como Eliminar o Cerrar Caja).
-     */
+    // Ajustes finales de la ventana.
+    // 1) Tamaño justo (el retiro tiene una fila más: "¿Vas a pagarle a un proveedor?"), centrada.
+    // 2) Color del botón: verde en un ingreso; amarillo en un retiro (no rojo: se corrige con un
+    //    ingreso, no es como Eliminar o Cerrar Caja).
     private void configurarVentana() {
         // 1) Tamaño justo.
         pack();

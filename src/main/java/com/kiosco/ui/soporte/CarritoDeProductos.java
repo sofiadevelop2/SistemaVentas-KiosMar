@@ -24,12 +24,30 @@ import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
-/**
- * El carrito de productos, igual en Ventas y en Nueva Compra: el buscador, "Nuevo (+)",
- * "Limpiar carrito" y una fila por producto (nombre, − cantidad +, precio, subtotal y X).
- * Ejemplo de fila: "Helado palito frutilla   − 2 +   $1.500   $3.000   X".
- * Solo arma lo que se ve: qué pasa al tocar cada botón lo decide cada pantalla.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// El carrito de productos, igual en Ventas y en Nueva Compra: el buscador, "Nuevo (+)",
+// "Limpiar carrito" y una fila por producto (nombre, − cantidad +, precio, subtotal y X).
+// Ejemplo de fila: "Helado palito frutilla   − 2 +   $1.500   $3.000   X".
+// Solo arma lo que se ve: qué pasa al tocar cada botón lo decide cada pantalla.
+//
+// Quién lo usa: NuevaCompraFrame, PointOfSaleFrame.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JScrollPane: le agrega barra para bajar cuando no entra todo.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - null: "nada" (no hay valor).
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public final class CarritoDeProductos {
 
     // Anchos fijos de las columnas de la derecha: el encabezado y los renglones usan los mismos,
@@ -41,12 +59,10 @@ public final class CarritoDeProductos {
 
     private CarritoDeProductos() { }
 
-    /**
-     * La tarjeta PRODUCTOS entera.
-     * 1) Arriba: el título y la fila [buscador] [Nuevo (+)] [Limpiar carrito].
-     * 2) Abajo: el encabezado de columnas y los renglones, con barra para bajar si son muchos.
-     * renglones = panel vacío donde la pantalla va poniendo un renglón por producto.
-     */
+    // La tarjeta PRODUCTOS entera.
+    // 1) Arriba: el título y la fila [buscador] [Nuevo (+)] [Limpiar carrito].
+    // 2) Abajo: el encabezado de columnas y los renglones, con barra para bajar si son muchos.
+    // renglones = panel vacío donde la pantalla va poniendo un renglón por producto.
     public static JPanel tarjeta(JTextField buscador, JButton nuevo, JButton limpiar, JPanel renglones) {
         JPanel card = ColumnaDeCobro.tarjeta();
         card.setLayout(new BorderLayout(0, 8));
@@ -83,7 +99,7 @@ public final class CarritoDeProductos {
         return card;
     }
 
-    /** Encabezado de columnas: Producto | Cantidad | Precio u. | Subtotal (y el lugar de la X). */
+    // Encabezado de columnas: Producto | Cantidad | Precio u. | Subtotal (y el lugar de la X).
     static JPanel encabezado() {
         JPanel fila = new JPanel(new BorderLayout(5, 0));
         fila.setBackground(Theme.COOL_CREAM);
@@ -100,15 +116,13 @@ public final class CarritoDeProductos {
         return fila;
     }
 
-    /**
-     * Un renglón del carrito: nombre, − cantidad +, precio, subtotal y X.
-     * Ejemplo: renglon("Coca 500", 2, 1200, 2400, ...) → "Coca 500   − 2 +   $1.200   $2.400   X".
-     * 1) Los botones y el campo de cantidad, cada uno con lo que hace la pantalla al tocarlo.
-     *    Si se escribe algo que no es número (por ejemplo "dos") y Enter, queda la cantidad de antes.
-     * 2) Acomodarlos con el mismo ancho de columna que el encabezado.
-     * menos = "−" (la pantalla decide si con 1 unidad quita el renglón); mas = "+";
-     * escribirCantidad = al escribir y Enter; quitar = la X.
-     */
+    // Un renglón del carrito: nombre, − cantidad +, precio, subtotal y X.
+    // Ejemplo: renglon("Coca 500", 2, 1200, 2400, ...) → "Coca 500   − 2 +   $1.200   $2.400   X".
+    // 1) Los botones y el campo de cantidad, cada uno con lo que hace la pantalla al tocarlo.
+    //    Si se escribe algo que no es número (por ejemplo "dos") y Enter, queda la cantidad de antes.
+    // 2) Acomodarlos con el mismo ancho de columna que el encabezado.
+    // menos = "−" (la pantalla decide si con 1 unidad quita el renglón); mas = "+";
+    // escribirCantidad = al escribir y Enter; quitar = la X.
     public static JPanel renglon(String nombre, int cantidad, BigDecimal precioUnitario, BigDecimal subtotal,
                                  Runnable menos, Runnable mas, IntConsumer escribirCantidad, Runnable quitar) {
         // 1) Botones y cantidad.
@@ -152,10 +166,8 @@ public final class CarritoDeProductos {
         return fila;
     }
 
-    /**
-     * Después de redibujar: vuelve la lista arriba de todo, donde está el último producto agregado.
-     * Sin esto, la barra quedaba donde estaba y el primer renglón se veía tapado a medias.
-     */
+    // Después de redibujar: vuelve la lista arriba de todo, donde está el último producto agregado.
+    // Sin esto, la barra quedaba donde estaba y el primer renglón se veía tapado a medias.
     public static void mostrarDesdeArriba(JPanel renglones) {
         renglones.revalidate();
         renglones.repaint();
@@ -163,7 +175,7 @@ public final class CarritoDeProductos {
         if (vista != null) vista.setViewPosition(new Point(0, 0));
     }
 
-    /** Envuelve los renglones para que tomen el ancho de lo visible y queden pegados arriba. */
+    // Envuelve los renglones para que tomen el ancho de lo visible y queden pegados arriba.
     private static final class AnchoDeLaVista extends JPanel implements Scrollable {
         AnchoDeLaVista(JPanel renglones) {
             super(new BorderLayout());
@@ -180,7 +192,7 @@ public final class CarritoDeProductos {
         }
     }
 
-    /** Título de columna en negrita, igual que los encabezados de las tablas. */
+    // Título de columna en negrita, igual que los encabezados de las tablas.
     private static JLabel tituloDeColumna(String texto) {
         JLabel etiqueta = new JLabel(texto);
         etiqueta.setFont(Theme.FONT_HEADER);
@@ -188,7 +200,7 @@ public final class CarritoDeProductos {
         return etiqueta;
     }
 
-    /** Pone las columnas de la derecha (cantidad, precio, subtotal, X) una al lado de la otra. */
+    // Pone las columnas de la derecha (cantidad, precio, subtotal, X) una al lado de la otra.
     private static JPanel columnasDerecha(JComponent... columnas) {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         panel.setOpaque(false);
@@ -196,7 +208,7 @@ public final class CarritoDeProductos {
         return panel;
     }
 
-    /** Le da a un componente un ancho fijo (el de su columna). Ejemplo: el precio, 110 px. */
+    // Le da a un componente un ancho fijo (el de su columna). Ejemplo: el precio, 110 px.
     private static JComponent conAncho(JComponent componente, int ancho) {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setOpaque(false);
@@ -205,15 +217,13 @@ public final class CarritoDeProductos {
         return panel;
     }
 
-    /** Texto centrado, con el ancho de su columna (la cantidad). */
+    // Texto centrado, con el ancho de su columna (la cantidad).
     private static JComponent centrado(JLabel etiqueta, int ancho) {
         etiqueta.setHorizontalAlignment(SwingConstants.CENTER);
         return conAncho(etiqueta, ancho);
     }
 
-    /**
-     * Texto pegado a la derecha, con el ancho de su columna (la plata, para que las comas queden alineadas).
-     */
+    // Texto pegado a la derecha, con el ancho de su columna (la plata, para que las comas queden alineadas).
     private static JComponent aLaDerecha(JLabel etiqueta, int ancho) {
         etiqueta.setHorizontalAlignment(SwingConstants.RIGHT);
         return conAncho(etiqueta, ancho);

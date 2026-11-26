@@ -23,25 +23,43 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
-/**
- * La ventana para crear o editar una categoría: nombre, descripción y "Activa".
- * Ejemplo: "Nueva Categoría" → se escribe "Helados" → Guardar → CategoriasFrame la guarda.
- * "Guardar" (Alt+G) revisa los datos; "Limpiar Campos" (Alt+L) vacía todo; para salir sin guardar, la X.
- * No va a la base: solo arma el objeto. Lo guarda CategoriasFrame con CategoriaService (que revisa
- * el permiso y que el nombre no se repita) si isConfirmed() es true.
- *
- * Mapa del archivo:
- * - CategoriaDialog: Abre la ventana centrada sobre "parent".
- * LÓGICA (lo que hace la pantalla):
- * - limpiarCampos: Deja el formulario en blanco, listo para cargar otra categoría.
- * - cargarDatos: En una edición vuelca los datos de la categoría en el formulario; en un alta no
- *   hace nada.
- * - guardarCategoria: Botón "Guardar".
- * - getCategoria: La categoría con los datos cargados (sirve solo si isConfirmed() es true).
- * - isConfirmed: true si se guardó; false si se cerró con la X.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Arma el formulario de categoría.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// La ventana para crear o editar una categoría: nombre, descripción y "Activa".
+// Ejemplo: "Nueva Categoría" → se escribe "Helados" → Guardar → CategoriasFrame la guarda.
+// "Guardar" (Alt+G) revisa los datos; "Limpiar Campos" (Alt+L) vacía todo; para salir sin guardar, la X.
+// No va a la base: solo arma el objeto. Lo guarda CategoriasFrame con CategoriaService (que revisa
+// el permiso y que el nombre no se repita) si isConfirmed() es true.
+//
+// Mapa del archivo:
+// - CategoriaDialog: Abre la ventana centrada sobre "parent".
+// LÓGICA (lo que hace la pantalla):
+// - limpiarCampos: Deja el formulario en blanco, listo para cargar otra categoría.
+// - cargarDatos: En una edición vuelca los datos de la categoría en el formulario; en un alta no
+//   hace nada.
+// - guardarCategoria: Botón "Guardar".
+// - getCategoria: La categoría con los datos cargados (sirve solo si isConfirmed() es true).
+// - isConfirmed: true si se guardó; false si se cerró con la X.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Arma el formulario de categoría.
+//
+// Quién lo usa: CategoriasFrame, ProductoEditFrame.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
+// - JScrollPane: le agrega barra para bajar cuando no entra todo.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - null: "nada" (no hay valor).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// ═══════════════════════════════════════════════════════════════════════════════
 public class CategoriaDialog extends JDialog {
     
     private JTextField txtNombre;
@@ -49,14 +67,12 @@ public class CategoriaDialog extends JDialog {
     private JCheckBox chkActiva;
     private JButton btnGuardar, btnLimpiar;
     
-    /** Categoría que se edita; null en un alta hasta que se confirma y se crea el objeto. */
+    // Categoría que se edita; null en un alta hasta que se confirma y se crea el objeto.
     private Categoria categoria;
-    /** true solo si el usuario guardó con datos válidos; el llamador lo consulta antes de persistir. */
+    // true solo si el usuario guardó con datos válidos; el llamador lo consulta antes de persistir.
     private boolean confirmado = false;
     
-    /**
-     * Abre la ventana centrada sobre "parent". categoria = la que se edita, o null para una nueva.
-     */
+    // Abre la ventana centrada sobre "parent". categoria = la que se edita, o null para una nueva.
     public CategoriaDialog(Window parent, String title, Categoria categoria) {
         super(parent, title, ModalityType.APPLICATION_MODAL);
         this.categoria = categoria;
@@ -68,7 +84,7 @@ public class CategoriaDialog extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
-    /** Deja el formulario en blanco, listo para cargar otra categoría. */
+    // Deja el formulario en blanco, listo para cargar otra categoría.
     private void limpiarCampos() {
         txtNombre.setText("");
         txtDescripcion.setText("");
@@ -76,7 +92,7 @@ public class CategoriaDialog extends JDialog {
         txtNombre.requestFocus();
     }
 
-    /** En una edición vuelca los datos de la categoría en el formulario; en un alta no hace nada. */
+    // En una edición vuelca los datos de la categoría en el formulario; en un alta no hace nada.
     private void cargarDatos() {
         if (categoria != null) {
             txtNombre.setText(categoria.getNombre());
@@ -85,15 +101,13 @@ public class CategoriaDialog extends JDialog {
         }
     }
     
-    /**
-     * Botón "Guardar".
-     * Ejemplo: nombre "x" → aviso "debe tener al menos 2 letras" y la ventana sigue abierta.
-     * 1) Nombre obligatorio (si falta, se marca en rojo).
-     * 2) Revisa: nombre con al menos 2 letras y hasta 100; descripción hasta 500.
-     * 3) Pasa los datos al objeto (si es nueva, lo crea).
-     * 4) Marca "confirmado" y cierra.
-     * Si algo está mal, muestra el motivo. El nombre repetido lo revisa el service.
-     */
+    // Botón "Guardar".
+    // Ejemplo: nombre "x" → aviso "debe tener al menos 2 letras" y la ventana sigue abierta.
+    // 1) Nombre obligatorio (si falta, se marca en rojo).
+    // 2) Revisa: nombre con al menos 2 letras y hasta 100; descripción hasta 500.
+    // 3) Pasa los datos al objeto (si es nueva, lo crea).
+    // 4) Marca "confirmado" y cierra.
+    // Si algo está mal, muestra el motivo. El nombre repetido lo revisa el service.
     private void guardarCategoria(ActionEvent e) {
         // 1) ¿Hay nombre?
         if (!Formularios.completos(this, txtNombre)) return;
@@ -126,24 +140,22 @@ public class CategoriaDialog extends JDialog {
         }
     }
     
-    /** La categoría con los datos cargados (sirve solo si isConfirmed() es true). */
+    // La categoría con los datos cargados (sirve solo si isConfirmed() es true).
     public Categoria getCategoria() { return categoria; }
-    /** true si se guardó; false si se cerró con la X. */
+    // true si se guardó; false si se cerró con la X.
     public boolean isConfirmed() { return confirmado; }
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /**
-     * Arma el formulario de categoría.
-     * Ejemplo: Nombre (*): [Bebidas] / Descripción: [Gaseosas y aguas] / [x] Activa / [Limpiar Campos] ... [Guardar]
-     * 1) El formulario, en una grilla (GridBagLayout) de 2 columnas: etiqueta a la izquierda, campo a
-     *    la derecha.
-     * 2) Los campos: Nombre, Descripción (varias líneas) y "Activa" (marcada al empezar).
-     * 3) Abajo los botones: "Limpiar Campos" a la izquierda y "Guardar" a la derecha. No hay
-     *    "Cancelar": para salir, la X (igual que en Productos y Proveedores).
-     * 4) Qué hace cada botón.
-     * 5) Teclado: Enter guarda, el cursor arranca en Nombre y el nombre se revisa al salir del campo.
-     */
+    // Arma el formulario de categoría.
+    // Ejemplo: Nombre (*): [Bebidas] / Descripción: [Gaseosas y aguas] / [x] Activa / [Limpiar Campos] ... [Guardar]
+    // 1) El formulario, en una grilla (GridBagLayout) de 2 columnas: etiqueta a la izquierda, campo a
+    //    la derecha.
+    // 2) Los campos: Nombre, Descripción (varias líneas) y "Activa" (marcada al empezar).
+    // 3) Abajo los botones: "Limpiar Campos" a la izquierda y "Guardar" a la derecha. No hay
+    //    "Cancelar": para salir, la X (igual que en Productos y Proveedores).
+    // 4) Qué hace cada botón.
+    // 5) Teclado: Enter guarda, el cursor arranca en Nombre y el nombre se revisa al salir del campo.
     private void construirPantalla() {
         setLayout(new BorderLayout());
         

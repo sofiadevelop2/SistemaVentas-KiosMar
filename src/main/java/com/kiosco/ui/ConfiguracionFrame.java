@@ -38,79 +38,97 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-/**
- * Configuración del sistema: las opciones que se cambian sin tocar el código, y los backups.
- * Ejemplo: cambiar "Plazo del fiado" de 30 a 15 días → Guardar → queda en Logs "dias_plazo_fiado: 30 → 15".
- * Secciones: datos del local, datos de transferencia (CBU y alias), fiado, stock, ventas,
- * seguridad, ticket y logo, y respaldo de la base.
- * Cada opción es un par nombre/valor que guarda ConfiguracionService; los backups los hace
- * BackupService con mysqldump. Todo pide el permiso CONFIGURACION_SISTEMA (lo revisan los services).
- * CBU = el número de 22 dígitos de una cuenta bancaria; el alias es su nombre corto.
- *
- * Mapa del archivo:
- * - ConfiguracionFrame: Arma la ventana y la llena con lo guardado.
- * LÓGICA (lo que hace la pantalla):
- * - elegirLogo: Abre la ventana para elegir una imagen y pone su ruta en el campo del logo
- *   (todavía no se guarda).
- * - elegirCarpetaBackup: Abre la ventana para elegir la carpeta de los backups y la pone en su
- *   campo.
- * - respaldarAhora: Botón "Respaldar ahora": hace un backup ya, en la carpeta elegida.
- * - generarScriptProgramado: Botón para el backup diario: crea en la carpeta el .bat y el archivo
- *   de la contraseña, y explica cómo registrarlo en el Programador de Tareas de Windows (así se
- *   hace solo, sin depender de que alguien se acuerde).
- * - cargar: Llena cada campo con lo guardado.
- * - leerEntero: Lee un campo de número; si está mal, avisa y devuelve null.
- * - guardar: Botón "Guardar".
- * - guardarLogoLocal: Revisa el logo (que exista, sea PNG, JPG, JPEG o GIF y se pueda abrir) y lo
- *   copia a la carpeta del programa como "logo.png" (o la extensión que tenga).
- * - extension: La extensión en minúscula, sin el punto.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Arma el formulario de Configuración, por secciones, con etiquetas a la
- *   izquierda y campos a la derecha (con barra para bajar si no entra).
- * - agregarDatosGenerales: Las secciones generales, cada una con su título: DATOS DEL LOCAL
- *   (nombre, dirección, teléfono), TRANSFERENCIA (CBU, alias y banco que se le dictan al cliente),
- *   FIADO (plazo para pagar), STOCK (cuándo avisar), VENTAS (descuento máximo), SEGURIDAD (minutos
- *   sin usar para bloquear) y TICKET / LOGIN (pie del ticket).
- * - agregarLogo: El logo: la ruta del archivo y un botón para elegirlo.
- * - agregarRespaldo: RESPALDO DE LA BASE DE DATOS: la carpeta ("Examinar...") y dos botones:
- *   "Respaldar Ahora" y "Generar Script para Tarea Programada" (para que Windows haga el respaldo
- *   solo, todos los días).
- * - armarBotonGuardar: El botón Guardar, abajo a la derecha.
- * - seccion: Un título de sección en negrita, a lo ancho.
- * - campo: Una fila "Etiqueta: [campo]" y devuelve el campo.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Configuración del sistema: las opciones que se cambian sin tocar el código, y los backups.
+// Ejemplo: cambiar "Plazo del fiado" de 30 a 15 días → Guardar → queda en Logs "dias_plazo_fiado: 30 → 15".
+// Secciones: datos del local, datos de transferencia (CBU y alias), fiado, stock, ventas,
+// seguridad, ticket y logo, y respaldo de la base.
+// Cada opción es un par nombre/valor que guarda ConfiguracionService; los backups los hace
+// BackupService con mysqldump. Todo pide el permiso CONFIGURACION_SISTEMA (lo revisan los services).
+// CBU = el número de 22 dígitos de una cuenta bancaria; el alias es su nombre corto.
+//
+// Mapa del archivo:
+// - ConfiguracionFrame: Arma la ventana y la llena con lo guardado.
+// LÓGICA (lo que hace la pantalla):
+// - elegirLogo: Abre la ventana para elegir una imagen y pone su ruta en el campo del logo
+//   (todavía no se guarda).
+// - elegirCarpetaBackup: Abre la ventana para elegir la carpeta de los backups y la pone en su
+//   campo.
+// - respaldarAhora: Botón "Respaldar ahora": hace un backup ya, en la carpeta elegida.
+// - generarScriptProgramado: Botón para el backup diario: crea en la carpeta el .bat y el archivo
+//   de la contraseña, y explica cómo registrarlo en el Programador de Tareas de Windows (así se
+//   hace solo, sin depender de que alguien se acuerde).
+// - cargar: Llena cada campo con lo guardado.
+// - leerEntero: Lee un campo de número; si está mal, avisa y devuelve null.
+// - guardar: Botón "Guardar".
+// - guardarLogoLocal: Revisa el logo (que exista, sea PNG, JPG, JPEG o GIF y se pueda abrir) y lo
+//   copia a la carpeta del programa como "logo.png" (o la extensión que tenga).
+// - extension: La extensión en minúscula, sin el punto.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Arma el formulario de Configuración, por secciones, con etiquetas a la
+//   izquierda y campos a la derecha (con barra para bajar si no entra).
+// - agregarDatosGenerales: Las secciones generales, cada una con su título: DATOS DEL LOCAL
+//   (nombre, dirección, teléfono), TRANSFERENCIA (CBU, alias y banco que se le dictan al cliente),
+//   FIADO (plazo para pagar), STOCK (cuándo avisar), VENTAS (descuento máximo), SEGURIDAD (minutos
+//   sin usar para bloquear) y TICKET / LOGIN (pie del ticket).
+// - agregarLogo: El logo: la ruta del archivo y un botón para elegirlo.
+// - agregarRespaldo: RESPALDO DE LA BASE DE DATOS: la carpeta ("Examinar...") y dos botones:
+//   "Respaldar Ahora" y "Generar Script para Tarea Programada" (para que Windows haga el respaldo
+//   solo, todos los días).
+// - armarBotonGuardar: El botón Guardar, abajo a la derecha.
+// - seccion: Un título de sección en negrita, a lo ancho.
+// - campo: Una fila "Etiqueta: [campo]" y devuelve el campo.
+//
+// Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JScrollPane: le agrega barra para bajar cuando no entra todo.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ConfiguracionFrame extends JInternalFrame {
 
-    /**
-     * La carpeta del programa en la PC: ~/.kiosco-sistema (ahí quedan el logo y los backups por defecto).
-     */
+    // La carpeta del programa en la PC: ~/.kiosco-sistema (ahí quedan el logo y los backups por defecto).
     private static final Path APP_CONFIG_DIR = Path.of(System.getProperty("user.home"), ".kiosco-sistema");
 
-    /** Lee y guarda las opciones (y revisa el permiso al guardar). */
+    // Lee y guarda las opciones (y revisa el permiso al guardar).
     private final ConfiguracionService cfg;
-    /** Genera los respaldos de la base y el script de respaldo diario. */
+    // Genera los respaldos de la base y el script de respaldo diario.
     private final BackupService backupService;
-    /** Quien está usando el sistema: para el permiso y para Logs. */
+    // Quien está usando el sistema: para el permiso y para Logs.
     private final Usuario usuarioActual;
 
     // Un campo de texto por opción; se llenan en cargar() y se leen en guardar().
     private JTextField txtNombre, txtDireccion, txtTelefono;
     private JTextField txtCbu, txtAlias, txtBanco;
     private JTextField txtPie, txtLogo;
-    /**
-     * Días que tiene un cliente para pagar una deuda de fiado antes de considerarla
-     * vencida.
-     */
+    // Días que tiene un cliente para pagar una deuda de fiado antes de considerarla
+    // vencida.
     private JTextField txtPlazoFiado;
-    /** Porcentaje del stock mínimo a partir del cual se avisa "stock bajo". */
+    // Porcentaje del stock mínimo a partir del cual se avisa "stock bajo".
     private JTextField txtStockPorcentaje;
-    /** Tope de descuento (% de la venta) para quienes no son administrador. */
+    // Tope de descuento (% de la venta) para quienes no son administrador.
     private JTextField txtDescuentoMaximo;
-    /** Minutos sin actividad tras los cuales se bloquea la pantalla (0 = nunca). */
+    // Minutos sin actividad tras los cuales se bloquea la pantalla (0 = nunca).
     private JTextField txtBloqueoMinutos;
     private JTextField txtCarpetaBackup;
 
-    /** Arma la ventana y la llena con lo guardado. */
+    // Arma la ventana y la llena con lo guardado.
     public ConfiguracionFrame(Usuario usuarioActual) {
         super("Configuración del Sistema", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -126,9 +144,7 @@ public class ConfiguracionFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /**
-     * Abre la ventana para elegir una imagen y pone su ruta en el campo del logo (todavía no se guarda).
-     */
+    // Abre la ventana para elegir una imagen y pone su ruta en el campo del logo (todavía no se guarda).
     private void elegirLogo() {
         JFileChooser selector = new JFileChooser();
         selector.setDialogTitle("Elegir imagen de logo");
@@ -138,7 +154,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         }
     }
 
-    /** Abre la ventana para elegir la carpeta de los backups y la pone en su campo. */
+    // Abre la ventana para elegir la carpeta de los backups y la pone en su campo.
     private void elegirCarpetaBackup() {
         JFileChooser selector = new JFileChooser();
         selector.setDialogTitle("Elegir carpeta para los backups");
@@ -151,15 +167,13 @@ public class ConfiguracionFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Botón "Respaldar ahora": hace un backup ya, en la carpeta elegida.
-     * Ejemplo: → "Backup creado: C:/Respaldos/kiosco_ventas_2026-11-23_183000.sql".
-     * 1) Sin carpeta, avisa y no hace nada.
-     * 2) mysqldump tarda unos segundos: corre en otro hilo, con el cursor de espera, así la ventana
-     *    no se congela.
-     * 3) Al terminar, avisa (en el hilo de la pantalla): el archivo creado, el error de backup o
-     *    "sin permiso". El cursor vuelve a la normalidad.
-     */
+    // Botón "Respaldar ahora": hace un backup ya, en la carpeta elegida.
+    // Ejemplo: → "Backup creado: C:/Respaldos/kiosco_ventas_2026-11-23_183000.sql".
+    // 1) Sin carpeta, avisa y no hace nada.
+    // 2) mysqldump tarda unos segundos: corre en otro hilo, con el cursor de espera, así la ventana
+    //    no se congela.
+    // 3) Al terminar, avisa (en el hilo de la pantalla): el archivo creado, el error de backup o
+    //    "sin permiso". El cursor vuelve a la normalidad.
     private void respaldarAhora() {
         String carpetaTexto = txtCarpetaBackup.getText().trim();
         if (carpetaTexto.isEmpty()) {
@@ -190,11 +204,9 @@ public class ConfiguracionFrame extends JInternalFrame {
         }, "backup-manual").start();
     }
 
-    /**
-     * Botón para el backup diario: crea en la carpeta el .bat y el archivo de la contraseña, y explica
-     * cómo registrarlo en el Programador de Tareas de Windows (así se hace solo, sin depender de que
-     * alguien se acuerde). No guarda nada en la base.
-     */
+    // Botón para el backup diario: crea en la carpeta el .bat y el archivo de la contraseña, y explica
+    // cómo registrarlo en el Programador de Tareas de Windows (así se hace solo, sin depender de que
+    // alguien se acuerde). No guarda nada en la base.
     private void generarScriptProgramado() {
         String carpetaTexto = txtCarpetaBackup.getText().trim();
         if (carpetaTexto.isEmpty()) {
@@ -222,10 +234,8 @@ public class ConfiguracionFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Llena cada campo con lo guardado. Si una opción no está, su valor por defecto: el nombre
-     * "KIOSCO", los números de ConfiguracionService y, para los backups, ~/.kiosco-sistema/backups.
-     */
+    // Llena cada campo con lo guardado. Si una opción no está, su valor por defecto: el nombre
+    // "KIOSCO", los números de ConfiguracionService y, para los backups, ~/.kiosco-sistema/backups.
     private void cargar() {
         txtNombre.setText(cfg.getString("nombre_negocio", "KIOSCO"));
         txtDireccion.setText(cfg.getString("direccion", ""));
@@ -251,12 +261,10 @@ public class ConfiguracionFrame extends JInternalFrame {
                 APP_CONFIG_DIR.resolve("backups").toString()));
     }
 
-    /**
-     * Lee un campo de número; si está mal, avisa y devuelve null.
-     * Ejemplo: plazo "quince" → "El plazo para pagar el fiado (días) tiene que ser un número entero.".
-     * Se revisa ANTES de guardar: si no, un texto que no es número se guardaría y después se usaría
-     * el valor por defecto sin que nadie lo note.
-     */
+    // Lee un campo de número; si está mal, avisa y devuelve null.
+    // Ejemplo: plazo "quince" → "El plazo para pagar el fiado (días) tiene que ser un número entero.".
+    // Se revisa ANTES de guardar: si no, un texto que no es número se guardaría y después se usaría
+    // el valor por defecto sin que nadie lo note.
     private Integer leerEntero(JTextField campo, String queEs, int minimo) {
         int valor;
         try {
@@ -274,15 +282,13 @@ public class ConfiguracionFrame extends JInternalFrame {
         return valor;
     }
 
-    /**
-     * Botón "Guardar".
-     * 1) Revisa los cuatro números: plazo del fiado (0 o más), aviso de stock (1 o más), descuento
-     *    máximo (0 a 100) y minutos de bloqueo (0 o más). Ante el primer error, avisa y no guarda nada.
-     * 2) Revisa el logo y lo copia a la carpeta del programa.
-     * 3) Guarda cada opción (el service pide el permiso en cada una y deja Logs).
-     * 4) El nombre y el logo se ven enseguida en la ventana principal.
-     * No es una sola transacción para todas: por eso se revisa todo antes de guardar.
-     */
+    // Botón "Guardar".
+    // 1) Revisa los cuatro números: plazo del fiado (0 o más), aviso de stock (1 o más), descuento
+    //    máximo (0 a 100) y minutos de bloqueo (0 o más). Ante el primer error, avisa y no guarda nada.
+    // 2) Revisa el logo y lo copia a la carpeta del programa.
+    // 3) Guarda cada opción (el service pide el permiso en cada una y deja Logs).
+    // 4) El nombre y el logo se ven enseguida en la ventana principal.
+    // No es una sola transacción para todas: por eso se revisa todo antes de guardar.
     private void guardar() {
         try {
             // 1) Validar los números antes de escribir nada.
@@ -349,12 +355,10 @@ public class ConfiguracionFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Revisa el logo (que exista, sea PNG, JPG, JPEG o GIF y se pueda abrir) y lo copia a la carpeta
-     * del programa como "logo.png" (o la extensión que tenga). Devuelve la ruta de la copia.
-     * ¿Por qué copiarlo? Así el login lo sigue mostrando aunque el archivo original se mueva o se borre.
-     * Si no sirve, lanza un error.
-     */
+    // Revisa el logo (que exista, sea PNG, JPG, JPEG o GIF y se pueda abrir) y lo copia a la carpeta
+    // del programa como "logo.png" (o la extensión que tenga). Devuelve la ruta de la copia.
+    // ¿Por qué copiarlo? Así el login lo sigue mostrando aunque el archivo original se mueva o se borre.
+    // Si no sirve, lanza un error.
     private String guardarLogoLocal(String logoPath) throws IOException {
         if (logoPath == null || logoPath.isBlank()) {
             return "";
@@ -383,7 +387,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         return destino.toString();
     }
 
-    /** La extensión en minúscula, sin el punto. Ejemplo: "Logo.PNG" → "png"; sin extensión → "". */
+    // La extensión en minúscula, sin el punto. Ejemplo: "Logo.PNG" → "png"; sin extensión → "".
     private String extension(String fileName) {
         int dot = fileName.lastIndexOf('.');
         if (dot < 0 || dot == fileName.length() - 1) {
@@ -394,16 +398,14 @@ public class ConfiguracionFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /**
-     * Arma el formulario de Configuración, por secciones, con etiquetas a la izquierda y campos a la
-     * derecha (con barra para bajar si no entra).
-     * Ejemplo: DATOS DEL LOCAL / Nombre del local: [KiosMar] ... VENTAS / Descuento máximo (% de la venta): [10]
-     * 1) Los datos generales (local, transferencia, fiado, stock, ventas, seguridad y ticket).
-     * 2) El logo del login.
-     * 3) El respaldo de la base.
-     * 4) Abajo, "Guardar".
-     * Los valores se cargan después, en cargar().
-     */
+    // Arma el formulario de Configuración, por secciones, con etiquetas a la izquierda y campos a la
+    // derecha (con barra para bajar si no entra).
+    // Ejemplo: DATOS DEL LOCAL / Nombre del local: [KiosMar] ... VENTAS / Descuento máximo (% de la venta): [10]
+    // 1) Los datos generales (local, transferencia, fiado, stock, ventas, seguridad y ticket).
+    // 2) El logo del login.
+    // 3) El respaldo de la base.
+    // 4) Abajo, "Guardar".
+    // Los valores se cargan después, en cargar().
     private void construirPantalla() {
         setLayout(new BorderLayout());
 
@@ -430,13 +432,11 @@ public class ConfiguracionFrame extends JInternalFrame {
         add(armarBotonGuardar(), BorderLayout.SOUTH);
     }
 
-    /**
-     * Las secciones generales, cada una con su título:
-     * DATOS DEL LOCAL (nombre, dirección, teléfono), TRANSFERENCIA (CBU, alias y banco que se le
-     * dictan al cliente), FIADO (plazo para pagar), STOCK (cuándo avisar), VENTAS (descuento máximo),
-     * SEGURIDAD (minutos sin usar para bloquear) y TICKET / LOGIN (pie del ticket).
-     * Devuelve la fila siguiente, para seguir agregando debajo.
-     */
+    // Las secciones generales, cada una con su título:
+    // DATOS DEL LOCAL (nombre, dirección, teléfono), TRANSFERENCIA (CBU, alias y banco que se le
+    // dictan al cliente), FIADO (plazo para pagar), STOCK (cuándo avisar), VENTAS (descuento máximo),
+    // SEGURIDAD (minutos sin usar para bloquear) y TICKET / LOGIN (pie del ticket).
+    // Devuelve la fila siguiente, para seguir agregando debajo.
     private int agregarDatosGenerales(JPanel form, GridBagConstraints g, int y) {
         y = seccion(form, g, y, "DATOS DEL LOCAL");
         txtNombre = campo(form, g, y++, "Nombre del local:");
@@ -467,10 +467,8 @@ public class ConfiguracionFrame extends JInternalFrame {
         return y;
     }
 
-    /**
-     * El logo: la ruta del archivo y un botón para elegirlo. Ejemplo: "C:\KiosMar\logo.png".
-     * Devuelve la fila siguiente.
-     */
+    // El logo: la ruta del archivo y un botón para elegirlo. Ejemplo: "C:\KiosMar\logo.png".
+    // Devuelve la fila siguiente.
     private int agregarLogo(JPanel form, GridBagConstraints g, int y) {
         g.gridx = 0;
         g.gridy = y;
@@ -490,11 +488,9 @@ public class ConfiguracionFrame extends JInternalFrame {
         return y;
     }
 
-    /**
-     * RESPALDO DE LA BASE DE DATOS: la carpeta ("Examinar...") y dos botones: "Respaldar Ahora" y
-     * "Generar Script para Tarea Programada" (para que Windows haga el respaldo solo, todos los días).
-     * Devuelve la fila siguiente.
-     */
+    // RESPALDO DE LA BASE DE DATOS: la carpeta ("Examinar...") y dos botones: "Respaldar Ahora" y
+    // "Generar Script para Tarea Programada" (para que Windows haga el respaldo solo, todos los días).
+    // Devuelve la fila siguiente.
     private int agregarRespaldo(JPanel form, GridBagConstraints g, int y) {
         y = seccion(form, g, y, "RESPALDO DE LA BASE DE DATOS");
         g.gridx = 0;
@@ -532,7 +528,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         return y;
     }
 
-    /** El botón Guardar, abajo a la derecha. */
+    // El botón Guardar, abajo a la derecha.
     private JPanel armarBotonGuardar() {
         JButton btnGuardar = new JButton("Guardar");
         btnGuardar.addActionListener(e -> guardar());
@@ -542,9 +538,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         return pBot;
     }
 
-    /**
-     * Un título de sección en negrita, a lo ancho. Ejemplo: "DATOS DEL LOCAL". Devuelve la fila siguiente.
-     */
+    // Un título de sección en negrita, a lo ancho. Ejemplo: "DATOS DEL LOCAL". Devuelve la fila siguiente.
     private int seccion(JPanel form, GridBagConstraints g, int y, String titulo) {
         JLabel etiqueta = new JLabel(titulo);
         etiqueta.setFont(Theme.FONT_HEADER);
@@ -558,7 +552,7 @@ public class ConfiguracionFrame extends JInternalFrame {
         return y + 1;
     }
 
-    /** Una fila "Etiqueta: [campo]" y devuelve el campo. Ejemplo: campo(form, g, 3, "CBU:"). */
+    // Una fila "Etiqueta: [campo]" y devuelve el campo. Ejemplo: campo(form, g, 3, "CBU:").
     private JTextField campo(JPanel form, GridBagConstraints g, int y, String label) {
         g.gridx = 0;
         g.gridy = y;

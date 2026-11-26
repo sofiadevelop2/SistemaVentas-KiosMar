@@ -38,47 +38,72 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-/**
- * La ficha completa de un producto, para crearlo o editarlo.
- * Ejemplo: "Nuevo Producto" → código 7791234567893, Helado palito frutilla, categoría Helados,
- * venta $1.500, costo $1.000, stock 24, mínimo 10 → Guardar.
- * Campos: código de barras, nombre, categoría, proveedor, precios, stock actual y mínimo,
- * vencimiento (opcional) y "Activo". Los "+" al lado de categoría y proveedor crean uno sin salir.
- * Al guardar:
- * 1) La pantalla revisa lo obligatorio y que el nombre no se repita.
- * 2) Arma el producto con lo escrito.
- * 3) ProductoService.save revisa el permiso y las reglas, y guarda todo junto (producto,
- *    movimiento de stock y Logs).
- * Si algo falla, avisa y la ficha queda abierta. Se cierra con la X. Avisa a la pantalla que la
- * abrió con ProductoEditCallback.
- *
- * Mapa del archivo:
- * - ProductoEditFrame: Arma la ficha centrada.
- * LÓGICA (lo que hace la pantalla):
- * - agregarFila: Agrega una fila: la etiqueta a la izquierda y su campo a la derecha.
- * - conectarEventos: Conecta los botones.
- * - cargarDatos: Carga las listas y, si se edita, pone los datos del producto.
- * - confirmaVentaAPerdida: Si el precio de venta es menor que el costo, pregunta "¿Guardar igual?"
- *   (se perdería plata en cada unidad).
- * - preciosMayoresACero: Marca en rojo el precio de venta o de costo que sea 0 o menos, y avisa.
- * - guardarProducto: Botón "Guardar".
- * - enteroOCero: Pasa un campo de stock a número.
- * - armarProductoDelFormulario: Arma el producto con lo escrito.
- * - limpiarCampos: Deja la ficha como para un producto nuevo (con "Activo" tildado).
- * - refrescarCombos: Vuelve a leer categorías y proveedores y recarga las listas (al abrir y
- *   después de crear uno con "+").
- * - seleccionarOAgregar: Elige en la lista la categoría o el proveedor del producto.
- * - setCallback: Quién se entera cuando se guarda (normalmente, la pantalla Productos).
- * - crearCategoria: Botón "+" de categoría: abre CategoriaDialog, la guarda (pide
- *   CATEGORIAS_GESTION) y recarga las listas.
- * - crearProveedor: Botón "+" de proveedor: igual, con ProveedorDialog (pide PROVEEDORES_GESTION).
- * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los campos y botones, cada uno con su Alt+letra y su nombre para el
- *   lector de pantalla.
- * - ubicarComponentes: Acomoda la ficha en una grilla de 2 columnas (etiqueta y campo) y los
- *   botones abajo.
- * - conBotonAlLado: Un combo a lo ancho con el botón "+" a la derecha, para dar de alta uno nuevo.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// La ficha completa de un producto, para crearlo o editarlo.
+// Ejemplo: "Nuevo Producto" → código 7791234567893, Helado palito frutilla, categoría Helados,
+// venta $1.500, costo $1.000, stock 24, mínimo 10 → Guardar.
+// Campos: código de barras, nombre, categoría, proveedor, precios, stock actual y mínimo,
+// vencimiento (opcional) y "Activo". Los "+" al lado de categoría y proveedor crean uno sin salir.
+// Al guardar:
+// 1) La pantalla revisa lo obligatorio y que el nombre no se repita.
+// 2) Arma el producto con lo escrito.
+// 3) ProductoService.save revisa el permiso y las reglas, y guarda todo junto (producto,
+//    movimiento de stock y Logs).
+// Si algo falla, avisa y la ficha queda abierta. Se cierra con la X. Avisa a la pantalla que la
+// abrió con ProductoEditCallback.
+//
+// Mapa del archivo:
+// - ProductoEditFrame: Arma la ficha centrada.
+// LÓGICA (lo que hace la pantalla):
+// - agregarFila: Agrega una fila: la etiqueta a la izquierda y su campo a la derecha.
+// - conectarEventos: Conecta los botones.
+// - cargarDatos: Carga las listas y, si se edita, pone los datos del producto.
+// - confirmaVentaAPerdida: Si el precio de venta es menor que el costo, pregunta "¿Guardar igual?"
+//   (se perdería plata en cada unidad).
+// - preciosMayoresACero: Marca en rojo el precio de venta o de costo que sea 0 o menos, y avisa.
+// - guardarProducto: Botón "Guardar".
+// - enteroOCero: Pasa un campo de stock a número.
+// - armarProductoDelFormulario: Arma el producto con lo escrito.
+// - limpiarCampos: Deja la ficha como para un producto nuevo (con "Activo" tildado).
+// - refrescarCombos: Vuelve a leer categorías y proveedores y recarga las listas (al abrir y
+//   después de crear uno con "+").
+// - seleccionarOAgregar: Elige en la lista la categoría o el proveedor del producto.
+// - setCallback: Quién se entera cuando se guarda (normalmente, la pantalla Productos).
+// - crearCategoria: Botón "+" de categoría: abre CategoriaDialog, la guarda (pide
+//   CATEGORIAS_GESTION) y recarga las listas.
+// - crearProveedor: Botón "+" de proveedor: igual, con ProveedorDialog (pide PROVEEDORES_GESTION).
+// DISEÑO (cómo se ve):
+// - construirPantalla: Crea los campos y botones, cada uno con su Alt+letra y su nombre para el
+//   lector de pantalla.
+// - ubicarComponentes: Acomoda la ficha en una grilla de 2 columnas (etiqueta y campo) y los
+//   botones abajo.
+// - conBotonAlLado: Un combo a lo ancho con el botón "+" a la derecha, para dar de alta uno nuevo.
+//
+// Quién lo usa: ProductManagementFrame.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JComboBox: una lista desplegable para elegir una opción.
+// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
+// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
+// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ProductoEditFrame extends JDialog {
     
     private final ProductoService productoService;
@@ -115,7 +140,7 @@ public class ProductoEditFrame extends JDialog {
     private JButton btnNuevaCategoria;
     private JButton btnNuevoProveedor;
     
-    /** Arma la ficha centrada. producto = el que se edita, o null para uno nuevo. */
+    // Arma la ficha centrada. producto = el que se edita, o null para uno nuevo.
     public ProductoEditFrame(Window parent, Producto producto, Usuario usuario) {
         super(parent, producto == null ? "Nuevo Producto" : "Editar Producto", ModalityType.APPLICATION_MODAL);
         this.producto = producto;
@@ -137,7 +162,7 @@ public class ProductoEditFrame extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Agrega una fila: la etiqueta a la izquierda y su campo a la derecha. */
+    // Agrega una fila: la etiqueta a la izquierda y su campo a la derecha.
     private static void agregarFila(JPanel form, GridBagConstraints ubicacion, int fila, JComponent etiqueta, JComponent campo) {
         ubicacion.gridx = 0; ubicacion.gridy = fila;
         form.add(etiqueta, ubicacion);
@@ -145,10 +170,8 @@ public class ProductoEditFrame extends JDialog {
         form.add(campo, ubicacion);
     }
     
-    /**
-     * Conecta los botones. La fecha de vencimiento se puede escribir solo si "Controla Vencimiento"
-     * está tildado.
-     */
+    // Conecta los botones. La fecha de vencimiento se puede escribir solo si "Controla Vencimiento"
+    // está tildado.
     private void conectarEventos() {
         btnGuardar.addActionListener(this::guardarProducto);
         btnLimpiar.addActionListener(e -> limpiarCampos());
@@ -159,10 +182,8 @@ public class ProductoEditFrame extends JDialog {
         txtFechaVencimiento.setEnabled(false); // Inicialmente deshabilitado
     }
     
-    /**
-     * Carga las listas y, si se edita, pone los datos del producto.
-     * Para uno nuevo: stock 0, mínimo 5 y precios vacíos (así, si no se completan, se marcan en rojo).
-     */
+    // Carga las listas y, si se edita, pone los datos del producto.
+    // Para uno nuevo: stock 0, mínimo 5 y precios vacíos (así, si no se completan, se marcan en rojo).
     private void cargarDatos() {
         refrescarCombos();
         
@@ -192,10 +213,8 @@ public class ProductoEditFrame extends JDialog {
         }
     }
     
-    /**
-     * Si el precio de venta es menor que el costo, pregunta "¿Guardar igual?" (se perdería plata en
-     * cada unidad). Ejemplo: venta $900, costo $1.000 → pregunta. Devuelve true si se puede guardar.
-     */
+    // Si el precio de venta es menor que el costo, pregunta "¿Guardar igual?" (se perdería plata en
+    // cada unidad). Ejemplo: venta $900, costo $1.000 → pregunta. Devuelve true si se puede guardar.
     private boolean confirmaVentaAPerdida(Producto producto) {
         if (producto.getPrecioCompra() == null || producto.getPrecioVenta() == null
                 || producto.getPrecioVenta().compareTo(producto.getPrecioCompra()) >= 0) {
@@ -209,10 +228,8 @@ public class ProductoEditFrame extends JDialog {
         return respuesta == JOptionPane.YES_OPTION;
     }
 
-    /**
-     * Marca en rojo el precio de venta o de costo que sea 0 o menos, y avisa. (Si no es un número, lo
-     * avisa después el armado del producto.)
-     */
+    // Marca en rojo el precio de venta o de costo que sea 0 o menos, y avisa. (Si no es un número, lo
+    // avisa después el armado del producto.)
     private boolean preciosMayoresACero() {
         boolean ok = true;
         for (JTextField campo : new JTextField[] {txtPrecioVenta, txtPrecioCompra}) {
@@ -231,17 +248,15 @@ public class ProductoEditFrame extends JDialog {
         return ok;
     }
 
-    /**
-     * Botón "Guardar".
-     * Ejemplo: sin código de barras → el campo en rojo (en esta pantalla es obligatorio: en Ventas se
-     * vende con lector, y sin código habría que buscarlo a mano cada vez).
-     * 1) Obligatorios vacíos en rojo: código, nombre, categoría y los dos precios (y que no sean 0).
-     * 2) Que el nombre no se repita (sin contarse a sí mismo al editar).
-     * 3) Arma el producto; si venta < costo, pregunta.
-     * 4) ProductoService.save.
-     * 5) Bien: avisa a quien la abrió, muestra "guardado" y cierra.
-     * Dato mal cargado → aviso; sin permiso → aviso de permiso; falla de base → error. La ficha queda abierta.
-     */
+    // Botón "Guardar".
+    // Ejemplo: sin código de barras → el campo en rojo (en esta pantalla es obligatorio: en Ventas se
+    // vende con lector, y sin código habría que buscarlo a mano cada vez).
+    // 1) Obligatorios vacíos en rojo: código, nombre, categoría y los dos precios (y que no sean 0).
+    // 2) Que el nombre no se repita (sin contarse a sí mismo al editar).
+    // 3) Arma el producto; si venta < costo, pregunta.
+    // 4) ProductoService.save.
+    // 5) Bien: avisa a quien la abrió, muestra "guardado" y cierra.
+    // Dato mal cargado → aviso; sin permiso → aviso de permiso; falla de base → error. La ficha queda abierta.
     private void guardarProducto(ActionEvent e) {
         // 1) Obligatorios en rojo, todos de una vez.
         if (!Formularios.completos(this, txtCodigoBarras, txtNombre, cmbCategoria, txtPrecioVenta, txtPrecioCompra)) return;
@@ -289,22 +304,18 @@ public class ProductoEditFrame extends JDialog {
         }
     }
     
-    /**
-     * Pasa un campo de stock a número. Vacío → 0; "abc" → error (quien llama muestra el mensaje).
-     */
+    // Pasa un campo de stock a número. Vacío → 0; "abc" → error (quien llama muestra el mensaje).
     private int enteroOCero(String texto) {
         String recortado = texto == null ? "" : texto.trim();
         return recortado.isEmpty() ? 0 : Integer.parseInt(recortado);
     }
 
-    /**
-     * Arma el producto con lo escrito. Al editar cambia el mismo objeto (conserva su id); si no, uno nuevo.
-     * - Precios con coma o punto, como BigDecimal (exacto para la plata). Costo vacío → 0.
-     * - Stock entero y no negativo; vacío → 0.
-     * - Vencimiento solo si "Controla Vencimiento" está tildado (dd/MM/yyyy; 31/02 se rechaza).
-     * - Siempre controla stock.
-     * Si un dato está mal, lanza un error con el mensaje para mostrar.
-     */
+    // Arma el producto con lo escrito. Al editar cambia el mismo objeto (conserva su id); si no, uno nuevo.
+    // - Precios con coma o punto, como BigDecimal (exacto para la plata). Costo vacío → 0.
+    // - Stock entero y no negativo; vacío → 0.
+    // - Vencimiento solo si "Controla Vencimiento" está tildado (dd/MM/yyyy; 31/02 se rechaza).
+    // - Siempre controla stock.
+    // Si un dato está mal, lanza un error con el mensaje para mostrar.
     private Producto armarProductoDelFormulario() {
         Producto aGuardar = (producto != null) ? producto : new Producto();
         
@@ -351,7 +362,7 @@ public class ProductoEditFrame extends JDialog {
         return aGuardar;
     }
     
-    /** Deja la ficha como para un producto nuevo (con "Activo" tildado). */
+    // Deja la ficha como para un producto nuevo (con "Activo" tildado).
     private void limpiarCampos() {
         txtCodigoBarras.setText("");
         txtNombre.setText("");
@@ -369,10 +380,8 @@ public class ProductoEditFrame extends JDialog {
     }
     
     // Auxiliares
-    /**
-     * Vuelve a leer categorías y proveedores y recarga las listas (al abrir y después de crear uno con
-     * "+"). La primera opción es vacía; la categoría igual es obligatoria al guardar.
-     */
+    // Vuelve a leer categorías y proveedores y recarga las listas (al abrir y después de crear uno con
+    // "+"). La primera opción es vacía; la categoría igual es obligatoria al guardar.
     public void refrescarCombos() {
         try {
             cmbCategoria.removeAllItems(); cmbCategoria.addItem(null);
@@ -385,10 +394,8 @@ public class ProductoEditFrame extends JDialog {
         }
     }
     
-    /**
-     * Elige en la lista la categoría o el proveedor del producto. Si estaba desactivado (no aparece
-     * en la lista), se agrega solo para este producto, así guardar no se lo cambia sin que se vea.
-     */
+    // Elige en la lista la categoría o el proveedor del producto. Si estaba desactivado (no aparece
+    // en la lista), se agrega solo para este producto, así guardar no se lo cambia sin que se vea.
     private static <T> void seleccionarOAgregar(JComboBox<T> combo, T actual) {
         if (actual == null) return;
         boolean esta = false;
@@ -399,14 +406,12 @@ public class ProductoEditFrame extends JDialog {
         combo.setSelectedItem(actual);
     }
     
-    /** Quién se entera cuando se guarda (normalmente, la pantalla Productos). */
+    // Quién se entera cuando se guarda (normalmente, la pantalla Productos).
     public void setCallback(ProductoEditCallback callback) { this.callback = callback; }
     
     // Botones "+"
-    /**
-     * Botón "+" de categoría: abre CategoriaDialog, la guarda (pide CATEGORIAS_GESTION) y recarga las
-     * listas. Avisa a quien abrió la ficha (alCrearCategoria).
-     */
+    // Botón "+" de categoría: abre CategoriaDialog, la guarda (pide CATEGORIAS_GESTION) y recarga las
+    // listas. Avisa a quien abrió la ficha (alCrearCategoria).
     private void crearCategoria(ActionEvent e) {
         CategoriaDialog dialog = new CategoriaDialog(this, "Nueva Categoría", null);
         dialog.setVisible(true);
@@ -420,9 +425,7 @@ public class ProductoEditFrame extends JDialog {
             }
         }
     }
-    /**
-     * Botón "+" de proveedor: igual, con ProveedorDialog (pide PROVEEDORES_GESTION). Avisa con alCrearProveedor.
-     */
+    // Botón "+" de proveedor: igual, con ProveedorDialog (pide PROVEEDORES_GESTION). Avisa con alCrearProveedor.
     private void crearProveedor(ActionEvent e) {
         ProveedorDialog dialog = new ProveedorDialog(this, "Nuevo Proveedor", null);
         dialog.setVisible(true);
@@ -439,10 +442,8 @@ public class ProductoEditFrame extends JDialog {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /**
-     * Crea los campos y botones, cada uno con su Alt+letra y su nombre para el lector de pantalla.
-     * "Activo" arranca marcado: un producto nuevo nace activo.
-     */
+    // Crea los campos y botones, cada uno con su Alt+letra y su nombre para el lector de pantalla.
+    // "Activo" arranca marcado: un producto nuevo nace activo.
     private void construirPantalla() {
         txtCodigoBarras = new JTextField(20);
         txtNombre = new JTextField(30);
@@ -478,18 +479,16 @@ public class ProductoEditFrame extends JDialog {
         btnNuevoProveedor.setMargin(new Insets(2, 4, 2, 4));
     }
     
-    /**
-     * Acomoda la ficha en una grilla de 2 columnas (etiqueta y campo) y los botones abajo.
-     * Ejemplo:
-     *   Código Barras (*): [7790895000997]
-     *   Nombre (*): [Coca 500]
-     *   Categoría (*): [Bebidas ▼][+]   Proveedor: [Distribuidora Sur ▼][+]
-     *   Precio Venta (*): [1200]   Precio Costo (*): [800]
-     *   Stock Actual / Mín: [10] [5]   Vencimiento (dd/MM/yyyy): [31/12/2026]
-     *   [x] Activo
-     *   [Limpiar] ............ [Guardar]
-     * No hay "Cancelar": se cierra con la X. Los "+" dan de alta una categoría o un proveedor sin salir.
-     */
+    // Acomoda la ficha en una grilla de 2 columnas (etiqueta y campo) y los botones abajo.
+    // Ejemplo:
+    //   Código Barras (*): [7790895000997]
+    //   Nombre (*): [Coca 500]
+    //   Categoría (*): [Bebidas ▼][+]   Proveedor: [Distribuidora Sur ▼][+]
+    //   Precio Venta (*): [1200]   Precio Costo (*): [800]
+    //   Stock Actual / Mín: [10] [5]   Vencimiento (dd/MM/yyyy): [31/12/2026]
+    //   [x] Activo
+    //   [Limpiar] ............ [Guardar]
+    // No hay "Cancelar": se cierra con la X. Los "+" dan de alta una categoría o un proveedor sin salir.
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
         
@@ -535,9 +534,7 @@ public class ProductoEditFrame extends JDialog {
         add(panelBtn, BorderLayout.SOUTH);
     }
 
-    /**
-     * Un combo a lo ancho con el botón "+" a la derecha, para dar de alta uno nuevo. Ejemplo: [Bebidas ▼][+].
-     */
+    // Un combo a lo ancho con el botón "+" a la derecha, para dar de alta uno nuevo. Ejemplo: [Bebidas ▼][+].
     private static JPanel conBotonAlLado(JComponent combo, JButton boton) {
         JPanel panel = new JPanel(new BorderLayout(5, 0));
         panel.add(combo, BorderLayout.CENTER);
@@ -545,16 +542,14 @@ public class ProductoEditFrame extends JDialog {
         return panel;
     }
     
-    /**
-     * Para avisarle a la pantalla que abrió la ficha qué pasó, así se refresca.
-     * Ejemplo: Productos recarga su tabla en alGuardarProducto.
-     */
+    // Para avisarle a la pantalla que abrió la ficha qué pasó, así se refresca.
+    // Ejemplo: Productos recarga su tabla en alGuardarProducto.
     public interface ProductoEditCallback {
-        /** Se llama después de guardar el producto con éxito. */
+        // Se llama después de guardar el producto con éxito.
         void alGuardarProducto(Producto producto);
-        /** Pensado para avisar que se creó una categoría desde el botón "+". */
+        // Pensado para avisar que se creó una categoría desde el botón "+".
         void alCrearCategoria();
-        /** Pensado para avisar que se creó un proveedor desde el botón "+". */
+        // Pensado para avisar que se creó un proveedor desde el botón "+".
         void alCrearProveedor();
     }
 }

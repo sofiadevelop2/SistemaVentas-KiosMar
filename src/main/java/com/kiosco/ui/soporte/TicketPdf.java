@@ -8,32 +8,37 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Guarda el ticket como un archivo PDF, sin pasar por ninguna impresora.
- * Ejemplo: guardar(textoDelTicket, "Ticket V-00001065.pdf") → un PDF de 80 mm de ancho con el
- * mismo texto que se ve en pantalla.
- *
- * El PDF se arma a mano (es un formato de texto con reglas fijas), así no hace falta otra
- * librería: una página del ancho del rollo, letra Courier (de ancho fijo, para que las columnas
- * queden alineadas) y una línea del PDF por cada línea del ticket.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Guarda el ticket como un archivo PDF, sin pasar por ninguna impresora.
+// Ejemplo: guardar(textoDelTicket, "Ticket V-00001065.pdf") → un PDF de 80 mm de ancho con el
+// mismo texto que se ve en pantalla.
+//
+// El PDF se arma a mano (es un formato de texto con reglas fijas), así no hace falta otra
+// librería: una página del ancho del rollo, letra Courier (de ancho fijo, para que las columnas
+// queden alineadas) y una línea del PDF por cada línea del ticket.
+//
+// Quién lo usa: TicketPreviewDialog.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - List: una lista de cosas, en orden.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public final class TicketPdf {
 
-    /** Tamaño de la letra, en puntos: con 8, entran las 42 letras de una línea en 80 mm. */
+    // Tamaño de la letra, en puntos: con 8, entran las 42 letras de una línea en 80 mm.
     private static final int LETRA = 8;
-    /** Alto de cada renglón, en puntos. */
+    // Alto de cada renglón, en puntos.
     private static final int RENGLON = 10;
-    /** Margen de cada lado: 3 mm. */
+    // Margen de cada lado: 3 mm.
     private static final double MARGEN = milimetrosAPuntos(3);
 
     private TicketPdf() {}
 
-    /**
-     * Guarda el ticket como PDF en ese archivo (si ya existía, lo reemplaza).
-     * 1) Arma el PDF con el texto.
-     * 2) Lo escribe en el archivo.
-     * Si no se puede escribir (carpeta sin permiso, disco lleno), lanza un error.
-     */
+    // Guarda el ticket como PDF en ese archivo (si ya existía, lo reemplaza).
+    // 1) Arma el PDF con el texto.
+    // 2) Lo escribe en el archivo.
+    // Si no se puede escribir (carpeta sin permiso, disco lleno), lanza un error.
     public static void guardar(String texto, Path destino) throws IOException {
         // 1) Armar el PDF.
         byte[] pdf = armar(texto);
@@ -41,13 +46,11 @@ public final class TicketPdf {
         Files.write(destino, pdf);
     }
 
-    /**
-     * Arma el PDF del ticket.
-     * 1) La página: 80 mm de ancho y el alto según la cantidad de líneas.
-     * 2) El contenido: cada línea del ticket, de arriba hacia abajo.
-     * 3) Las partes del PDF (catálogo, páginas, página, letra y contenido) y, al final, el índice
-     *    con dónde empieza cada parte (el lector de PDF lo necesita para abrirlo).
-     */
+    // Arma el PDF del ticket.
+    // 1) La página: 80 mm de ancho y el alto según la cantidad de líneas.
+    // 2) El contenido: cada línea del ticket, de arriba hacia abajo.
+    // 3) Las partes del PDF (catálogo, páginas, página, letra y contenido) y, al final, el índice
+    //    con dónde empieza cada parte (el lector de PDF lo necesita para abrirlo).
     static byte[] armar(String texto) {
         String[] lineas = texto.split("\n", -1);
 
@@ -96,11 +99,9 @@ public final class TicketPdf {
         return salida.toByteArray();
     }
 
-    /**
-     * Deja una línea lista para el PDF: los paréntesis y la barra invertida llevan una barra
-     * adelante, y las letras que la fuente no tiene se cambian por "?". Las tildes y la ñ sí van.
-     * Ejemplo: "Total (con IVA)" → "Total \(con IVA\)".
-     */
+    // Deja una línea lista para el PDF: los paréntesis y la barra invertida llevan una barra
+    // adelante, y las letras que la fuente no tiene se cambian por "?". Las tildes y la ñ sí van.
+    // Ejemplo: "Total (con IVA)" → "Total \(con IVA\)".
     private static String escapar(String linea) {
         StringBuilder resultado = new StringBuilder();
         for (char letra : linea.toCharArray()) {
@@ -112,18 +113,18 @@ public final class TicketPdf {
         return resultado.toString();
     }
 
-    /** Escribe el texto en el PDF, letra por letra (un byte cada una). */
+    // Escribe el texto en el PDF, letra por letra (un byte cada una).
     private static void escribir(ByteArrayOutputStream salida, String texto) {
         byte[] bytes = texto.getBytes(StandardCharsets.ISO_8859_1);
         salida.write(bytes, 0, bytes.length);
     }
 
-    /** Un número con 2 decimales y punto (como lo pide el PDF). Ejemplo: 226.771 → "226.77". */
+    // Un número con 2 decimales y punto (como lo pide el PDF). Ejemplo: 226.771 → "226.77".
     private static String numero(double valor) {
         return String.format(java.util.Locale.ROOT, "%.2f", valor);
     }
 
-    /** 25,4 mm por pulgada y 72 puntos por pulgada. */
+    // 25,4 mm por pulgada y 72 puntos por pulgada.
     private static double milimetrosAPuntos(double milimetros) {
         return milimetros / 25.4 * 72.0;
     }

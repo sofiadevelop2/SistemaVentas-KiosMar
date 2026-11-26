@@ -9,29 +9,33 @@ import java.awt.print.Printable;
 import java.awt.print.PrinterException;
 import java.awt.print.PrinterJob;
 
-/**
- * Manda el ticket a la impresora (80 mm de ancho): primero abre la ventana de Windows para elegirla.
- * El texto lo arma TicketTexto; esta clase solo imprime. La letra y el alto de renglón pueden
- * necesitar un ajuste según la impresora real.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Manda el ticket a la impresora (80 mm de ancho): primero abre la ventana de Windows para elegirla.
+// El texto lo arma TicketTexto; esta clase solo imprime. La letra y el alto de renglón pueden
+// necesitar un ajuste según la impresora real.
+//
+// Quién lo usa: TicketPreviewDialog.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public final class TicketPrinter {
 
     private static final Font FUENTE = new Font("Monospaced", Font.PLAIN, 9);
-    /** Alto de cada renglón, en puntos de impresión (1 punto = 1/72 de pulgada). */
+    // Alto de cada renglón, en puntos de impresión (1 punto = 1/72 de pulgada).
     private static final int ALTO_RENGLON = 11;
 
     private TicketPrinter() {}
 
-    /**
-     * Imprime el ticket en una hoja de 80 mm de ancho; el alto depende de las líneas (el rollo no
-     * tiene largo fijo), con márgenes de 2 mm: todo entra en una página.
-     * Ejemplo: un ticket de 30 líneas → una hoja de 80 mm × unos 140 mm.
-     * 1) Armar la hoja del tamaño del ticket y cómo se dibuja cada línea.
-     * 2) Abrir la ventana de Windows para elegir la impresora. Si se cancela, no imprime.
-     * 3) Imprimir.
-     * Devuelve true si imprimió y false si se canceló. Si no hay impresora o falla, da error.
-     * Para tenerlo como archivo está "Guardar PDF" (TicketPdf), sin pasar por una impresora.
-     */
+    // Imprime el ticket en una hoja de 80 mm de ancho; el alto depende de las líneas (el rollo no
+    // tiene largo fijo), con márgenes de 2 mm: todo entra en una página.
+    // Ejemplo: un ticket de 30 líneas → una hoja de 80 mm × unos 140 mm.
+    // 1) Armar la hoja del tamaño del ticket y cómo se dibuja cada línea.
+    // 2) Abrir la ventana de Windows para elegir la impresora. Si se cancela, no imprime.
+    // 3) Imprimir.
+    // Devuelve true si imprimió y false si se canceló. Si no hay impresora o falla, da error.
+    // Para tenerlo como archivo está "Guardar PDF" (TicketPdf), sin pasar por una impresora.
     public static boolean imprimirTexto(String texto) throws PrinterException {
         // 1) La hoja: 80 mm de ancho y el alto según las líneas.
         String[] lineas = texto.split("\n", -1);
@@ -66,7 +70,7 @@ public final class TicketPrinter {
         return true;
     }
 
-    /** 25,4 mm por pulgada y 72 puntos por pulgada. */
+    // 25,4 mm por pulgada y 72 puntos por pulgada.
     private static double milimetrosAPuntos(double milimetros) {
         return milimetros / 25.4 * 72.0;
     }

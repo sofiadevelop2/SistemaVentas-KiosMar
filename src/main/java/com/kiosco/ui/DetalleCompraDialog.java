@@ -27,49 +27,69 @@ import javax.swing.JTable;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * La ventana con el detalle de una compra: cabecera, productos y pagos. Solo para mirar.
- * Ejemplo: Compra #7 · Distribuidora Norte · factura A-0001-123 → 24 helados a $1.500 y un pago
- * de $10.000 en efectivo; abajo "Saldo pendiente: $26.000 · Total: $36.000".
- * Se abre desde Historial de Compras y Movimientos de Stock. Mientras está abierta, la ventana de
- * atrás espera (es "modal"). El permiso lo revisa la pantalla que la abre.
- *
- * Mapa del archivo:
- * - DetalleCompraDialog: Arma la ventana de la compra (todavía no la muestra: quien la crea llama
- *   a setVisible(true)).
- * LÓGICA (lo que hace la pantalla):
- * - valor: Un dato de la cabecera; "-" si está vacío.
- * - moneda: Muestra un número como plata, a la derecha.
- * - cargarDetalles: Trae los productos de la compra y los pone en la tabla.
- * - cargarPagos: Trae los pagos de la compra y los pone en la tabla.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Arma la ventana del detalle (igual que el Detalle de Venta).
- * - dato: "Rótulo: valor", con el rótulo en negrita.
- * - sinMarcaDeFoco: Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al
- *   abrir sale con borde oscuro, como si estuviera elegida.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// La ventana con el detalle de una compra: cabecera, productos y pagos. Solo para mirar.
+// Ejemplo: Compra #7 · Distribuidora Norte · factura A-0001-123 → 24 helados a $1.500 y un pago
+// de $10.000 en efectivo; abajo "Saldo pendiente: $26.000 · Total: $36.000".
+// Se abre desde Historial de Compras y Movimientos de Stock. Mientras está abierta, la ventana de
+// atrás espera (es "modal"). El permiso lo revisa la pantalla que la abre.
+//
+// Mapa del archivo:
+// - DetalleCompraDialog: Arma la ventana de la compra (todavía no la muestra: quien la crea llama
+//   a setVisible(true)).
+// LÓGICA (lo que hace la pantalla):
+// - valor: Un dato de la cabecera; "-" si está vacío.
+// - moneda: Muestra un número como plata, a la derecha.
+// - cargarDetalles: Trae los productos de la compra y los pone en la tabla.
+// - cargarPagos: Trae los pagos de la compra y los pone en la tabla.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Arma la ventana del detalle (igual que el Detalle de Venta).
+// - dato: "Rótulo: valor", con el rótulo en negrita.
+// - sinMarcaDeFoco: Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al
+//   abrir sale con borde oscuro, como si estuviera elegida.
+//
+// Quién lo usa: HistorialComprasFrame, MovimientosStockFrame.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTable: una tabla con filas y columnas.
+// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
+// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
+// - JScrollPane: le agrega barra para bajar cuando no entra todo.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class DetalleCompraDialog extends JDialog {
 
-    /** Formato de fecha dd/MM/yyyy, el mismo que usa el resto de las pantallas. */
+    // Formato de fecha dd/MM/yyyy, el mismo que usa el resto de las pantallas.
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    /** Fecha y hora de cada pago. */
+    // Fecha y hora de cada pago.
     private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    /** Compra cuyo detalle se muestra. */
+    // Compra cuyo detalle se muestra.
     private final Compra compra;
     private final CompraService compraService = new CompraService();
     private final CuentaPagarService cuentaPagarService = new CuentaPagarService();
-    /** Tabla de productos; sus datos viven en model. */
+    // Tabla de productos; sus datos viven en model.
     private JTable table;
     private DefaultTableModel model;
-    /** Tabla de pagos de la compra. */
+    // Tabla de pagos de la compra.
     private JTable tablePagos;
     private DefaultTableModel modelPagos;
 
-    /**
-     * Arma la ventana de la compra (todavía no la muestra: quien la crea llama a setVisible(true)).
-     * 1) Arma la pantalla. 2) Carga los productos. 3) Carga los pagos.
-     */
+    // Arma la ventana de la compra (todavía no la muestra: quien la crea llama a setVisible(true)).
+    // 1) Arma la pantalla. 2) Carga los productos. 3) Carga los pagos.
     public DetalleCompraDialog(Window parent, Compra compra) {
         super(parent, "Detalle de Compra #" + compra.getId(), ModalityType.APPLICATION_MODAL);
         this.compra = compra;
@@ -91,12 +111,12 @@ public class DetalleCompraDialog extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Un dato de la cabecera; "-" si está vacío. Ejemplo: compra sin factura → "-". */
+    // Un dato de la cabecera; "-" si está vacío. Ejemplo: compra sin factura → "-".
     private static String valor(String texto) {
         return texto == null || texto.isBlank() ? "-" : texto;
     }
 
-    /** Muestra un número como plata, a la derecha. Ejemplo: 992 → "$992,00". */
+    // Muestra un número como plata, a la derecha. Ejemplo: 992 → "$992,00".
     private static DefaultTableCellRenderer moneda() {
         return new DefaultTableCellRenderer() {
             @Override protected void setValue(Object valor) {
@@ -106,10 +126,8 @@ public class DetalleCompraDialog extends JDialog {
         };
     }
 
-    /**
-     * Trae los productos de la compra y los pone en la tabla.
-     * Ejemplo: "Helado palito frutilla · 24 · $1.500 · $36.000". Si falla, avisa y la tabla queda vacía.
-     */
+    // Trae los productos de la compra y los pone en la tabla.
+    // Ejemplo: "Helado palito frutilla · 24 · $1.500 · $36.000". Si falla, avisa y la tabla queda vacía.
     private void cargarDetalles() {
         try {
             List<CompraDetalle> detalles = compraService.getDetallesDeCompra(compra.getId());
@@ -125,11 +143,9 @@ public class DetalleCompraDialog extends JDialog {
         }
     }
 
-    /**
-     * Trae los pagos de la compra y los pone en la tabla.
-     * 1) Trae los pagos (fecha, forma, monto, referencia). Si falla, avisa.
-     * 2) Si ningún pago tiene referencia, esconde esa columna (vacía confunde).
-     */
+    // Trae los pagos de la compra y los pone en la tabla.
+    // 1) Trae los pagos (fecha, forma, monto, referencia). Si falla, avisa.
+    // 2) Si ningún pago tiene referencia, esconde esa columna (vacía confunde).
     private void cargarPagos() {
         try {
             // 1) Traer los pagos.
@@ -160,16 +176,14 @@ public class DetalleCompraDialog extends JDialog {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /**
-     * Arma la ventana del detalle (igual que el Detalle de Venta).
-     * Ejemplo:
-     *   Proveedor: Distribuidora Sur  N° Factura: A-0003-00001234  Fecha: 20/11/2026  Estado: Pago parcial
-     *   Productos: Coca 500 · 24 · $800,00 · $19.200,00
-     *   Pagos: Efectivo $10.000,00       Saldo pendiente: $9.200,00     Total: $19.200,00
-     * 1) Arriba, los datos en una línea (rótulos en negrita, el estado en color).
-     * 2) Los productos.
-     * 3) Los pagos y, debajo, el saldo pendiente (cero si está pagada o cancelada) y el total.
-     */
+    // Arma la ventana del detalle (igual que el Detalle de Venta).
+    // Ejemplo:
+    //   Proveedor: Distribuidora Sur  N° Factura: A-0003-00001234  Fecha: 20/11/2026  Estado: Pago parcial
+    //   Productos: Coca 500 · 24 · $800,00 · $19.200,00
+    //   Pagos: Efectivo $10.000,00       Saldo pendiente: $9.200,00     Total: $19.200,00
+    // 1) Arriba, los datos en una línea (rótulos en negrita, el estado en color).
+    // 2) Los productos.
+    // 3) Los pagos y, debajo, el saldo pendiente (cero si está pagada o cancelada) y el total.
     private void construirPantalla() {
         setLayout(new BorderLayout());
 
@@ -215,18 +229,14 @@ public class DetalleCompraDialog extends JDialog {
         add(centro, BorderLayout.CENTER);
     }
 
-    /**
-     * "Rótulo: valor", con el rótulo en negrita. Ejemplo: dato("Proveedor", "Distribuidora Sur").
-     */
+    // "Rótulo: valor", con el rótulo en negrita. Ejemplo: dato("Proveedor", "Distribuidora Sur").
     private static String dato(String rotulo, String valor) {
         String valorSeguro = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         return "<b>" + rotulo + ":</b> " + valorSeguro;
     }
 
-    /**
-     * Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al abrir sale con
-     * borde oscuro, como si estuviera elegida.
-     */
+    // Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al abrir sale con
+    // borde oscuro, como si estuviera elegida.
     private static JScrollPane sinMarcaDeFoco(JScrollPane scroll) {
         scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER_LIGHT));
         return scroll;

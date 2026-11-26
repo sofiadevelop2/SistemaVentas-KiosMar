@@ -38,32 +38,58 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * El historial de stock: cada entrada y salida de cada producto. Solo para mirar.
- * Ejemplo: "23/11 10:15 · Helado palito frutilla · Entrada · 24 · 6 → 30 · Compra #7 · admin".
- * Sirve para entender por qué un producto tiene el stock que tiene.
- * Filtros: fechas (por defecto, el último mes; se piden a la base), producto y tipo (sobre lo ya
- * traído). Si el movimiento vino de una compra, "Ver Comprobante" (o doble clic) abre esa compra.
- * Se ve con el permiso PRODUCTOS_STOCK.
- *
- * Mapa del archivo:
- * - MovimientosStockFrame: Arma la pantalla y carga los movimientos del último mes.
- * LÓGICA (lo que hace la pantalla):
- * - cargarDatos: Trae de la base los movimientos entre las dos fechas (los dos días completos) y
- *   llena la tabla.
- * - actualizarBotonComprobante: "Ver Comprobante" se prende solo si la fila vino de una compra.
- * - movimientoConReferencia: El movimiento de la fila elegida, o null si no hay ninguna.
- * - movimientoSeleccionado: El movimiento elegido, solo si tiene una compra para abrir (COMPRA o
- *   COMPRA_CANCELADA); si no, null.
- * - abrirComprobante: Abre la compra de donde salió el movimiento (DetalleCompraDialog, la misma
- *   ventana de Historial de Compras).
- * - sinAcentos: El texto en minúscula y sin tildes, para que "cafe" encuentre "Café".
- * - filtrar: Vuelve a llenar la tabla con lo ya traído, filtrando por producto (sin mayúsculas ni
- *   tildes) y tipo.
- * - origen: De dónde vino: "COMPRA #40" (el tipo y el número), o "-" si no tiene.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Arma la pantalla de Movimientos de Stock.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// El historial de stock: cada entrada y salida de cada producto. Solo para mirar.
+// Ejemplo: "23/11 10:15 · Helado palito frutilla · Entrada · 24 · 6 → 30 · Compra #7 · admin".
+// Sirve para entender por qué un producto tiene el stock que tiene.
+// Filtros: fechas (por defecto, el último mes; se piden a la base), producto y tipo (sobre lo ya
+// traído). Si el movimiento vino de una compra, "Ver Comprobante" (o doble clic) abre esa compra.
+// Se ve con el permiso PRODUCTOS_STOCK.
+//
+// Mapa del archivo:
+// - MovimientosStockFrame: Arma la pantalla y carga los movimientos del último mes.
+// LÓGICA (lo que hace la pantalla):
+// - cargarDatos: Trae de la base los movimientos entre las dos fechas (los dos días completos) y
+//   llena la tabla.
+// - actualizarBotonComprobante: "Ver Comprobante" se prende solo si la fila vino de una compra.
+// - movimientoConReferencia: El movimiento de la fila elegida, o null si no hay ninguna.
+// - movimientoSeleccionado: El movimiento elegido, solo si tiene una compra para abrir (COMPRA o
+//   COMPRA_CANCELADA); si no, null.
+// - abrirComprobante: Abre la compra de donde salió el movimiento (DetalleCompraDialog, la misma
+//   ventana de Historial de Compras).
+// - sinAcentos: El texto en minúscula y sin tildes, para que "cafe" encuentre "Café".
+// - filtrar: Vuelve a llenar la tabla con lo ya traído, filtrando por producto (sin mayúsculas ni
+//   tildes) y tipo.
+// - origen: De dónde vino: "COMPRA #40" (el tipo y el número), o "-" si no tiene.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Arma la pantalla de Movimientos de Stock.
+//
+// Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JComboBox: una lista desplegable para elegir una opción.
+// - JTable: una tabla con filas y columnas.
+// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
+// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
+// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class MovimientosStockFrame extends JInternalFrame {
 
     // Índices de las columnas de texto que muestran el contenido completo como tooltip.
@@ -72,42 +98,40 @@ public class MovimientosStockFrame extends JInternalFrame {
     private static final int COL_USUARIO  = 7;
     private static final int COL_ORIGEN   = 8;
 
-    /** Service del que se leen los movimientos de stock del rango de fechas. */
+    // Service del que se leen los movimientos de stock del rango de fechas.
     private final ProductoService productoService;
-    /** Usuario logueado: el service lo usa para comprobar el permiso de ver movimientos. */
+    // Usuario logueado: el service lo usa para comprobar el permiso de ver movimientos.
     private final Usuario usuarioActual;
-    /** Service que busca la compra de origen cuando se abre un comprobante. */
+    // Service que busca la compra de origen cuando se abre un comprobante.
     private final CompraService compraService;
 
-    /** Texto a buscar dentro del nombre del producto (no distingue mayúsculas). */
+    // Texto a buscar dentro del nombre del producto (no distingue mayúsculas).
     private JTextField txtProducto;
-    /** Filtro por tipo: Todos, ENTRADA o SALIDA. */
+    // Filtro por tipo: Todos, ENTRADA o SALIDA.
     private JComboBox<String> cmbTipo;
-    /** Rango de fechas de la consulta (ambos días inclusive). */
+    // Rango de fechas de la consulta (ambos días inclusive).
     private JSpinner spnDesde;
     private JSpinner spnHasta;
     private JButton btnBuscar;
     private JButton btnLimpiar;
-    /** Abre la compra que originó el movimiento; solo se habilita en filas con comprobante. */
+    // Abre la compra que originó el movimiento; solo se habilita en filas con comprobante.
     private JButton btnVerComprobante;
 
     private JTable tabla;
     private DefaultTableModel model;
-    /** Movimientos del rango consultado, antes de aplicar el filtro de producto y tipo. */
+    // Movimientos del rango consultado, antes de aplicar el filtro de producto y tipo.
     private List<MovimientoStock> movimientos;
 
-    /**
-     * Los movimientos que se están mostrando, en el mismo orden que las filas.
-     *
-     * La tabla guarda texto para leer; esta lista guarda el objeto, de donde sale la referencia al
-     * comprobante. Así no hace falta parsear "COMPRA #40" desde la celda para saber a qué compra ir.
-     */
+    // Los movimientos que se están mostrando, en el mismo orden que las filas.
+    //
+    // La tabla guarda texto para leer; esta lista guarda el objeto, de donde sale la referencia al
+    // comprobante. Así no hace falta parsear "COMPRA #40" desde la celda para saber a qué compra ir.
     private final List<MovimientoStock> filasVisibles = new ArrayList<>();
 
-    /** Formato de la columna Fecha. */
+    // Formato de la columna Fecha.
     private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    /** Arma la pantalla y carga los movimientos del último mes. */
+    // Arma la pantalla y carga los movimientos del último mes.
     public MovimientosStockFrame(Usuario usuarioActual) {
         super("Movimientos de Stock", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -120,10 +144,8 @@ public class MovimientosStockFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /**
-     * Trae de la base los movimientos entre las dos fechas (los dos días completos) y llena la tabla.
-     * Si falla, avisa.
-     */
+    // Trae de la base los movimientos entre las dos fechas (los dos días completos) y llena la tabla.
+    // Si falla, avisa.
     private void cargarDatos() {
         try {
             // Las fechas se piden a la base (no se trae todo); producto y tipo se filtran después.
@@ -136,12 +158,12 @@ public class MovimientosStockFrame extends JInternalFrame {
         }
     }
 
-    /** "Ver Comprobante" se prende solo si la fila vino de una compra. */
+    // "Ver Comprobante" se prende solo si la fila vino de una compra.
     private void actualizarBotonComprobante() {
         btnVerComprobante.setEnabled(movimientoSeleccionado() != null);
     }
 
-    /** El movimiento de la fila elegida, o null si no hay ninguna. */
+    // El movimiento de la fila elegida, o null si no hay ninguna.
     private MovimientoStock movimientoConReferencia() {
         int row = tabla.getSelectedRow();
         if (row < 0) return null;
@@ -150,10 +172,8 @@ public class MovimientosStockFrame extends JInternalFrame {
         return filasVisibles.get(idx);
     }
 
-    /**
-     * El movimiento elegido, solo si tiene una compra para abrir (COMPRA o COMPRA_CANCELADA); si no, null.
-     * Los ajustes a mano no tienen comprobante.
-     */
+    // El movimiento elegido, solo si tiene una compra para abrir (COMPRA o COMPRA_CANCELADA); si no, null.
+    // Los ajustes a mano no tienen comprobante.
     private MovimientoStock movimientoSeleccionado() {
         MovimientoStock movimiento = movimientoConReferencia();
         if (movimiento == null) return null;
@@ -162,10 +182,8 @@ public class MovimientosStockFrame extends JInternalFrame {
         return (esCompra && movimiento.getReferenciaId() != null) ? movimiento : null;
     }
 
-    /**
-     * Abre la compra de donde salió el movimiento (DetalleCompraDialog, la misma ventana de
-     * Historial de Compras). Si la compra ya no existe, avisa.
-     */
+    // Abre la compra de donde salió el movimiento (DetalleCompraDialog, la misma ventana de
+    // Historial de Compras). Si la compra ya no existe, avisa.
     private void abrirComprobante() {
         MovimientoStock movimiento = movimientoSeleccionado();
         if (movimiento == null) return;
@@ -181,16 +199,14 @@ public class MovimientosStockFrame extends JInternalFrame {
         }
     }
 
-    /** El texto en minúscula y sin tildes, para que "cafe" encuentre "Café". */
+    // El texto en minúscula y sin tildes, para que "cafe" encuentre "Café".
     private static String sinAcentos(String texto) {
         return java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
             .replaceAll("\\p{M}", "").toLowerCase();
     }
 
-    /**
-     * Vuelve a llenar la tabla con lo ya traído, filtrando por producto (sin mayúsculas ni tildes) y
-     * tipo. No va a la base. Cada fila se guarda también en filasVisibles, para saber qué movimiento es.
-     */
+    // Vuelve a llenar la tabla con lo ya traído, filtrando por producto (sin mayúsculas ni tildes) y
+    // tipo. No va a la base. Cada fila se guarda también en filasVisibles, para saber qué movimiento es.
     private void filtrar() {
         model.setRowCount(0);
         filasVisibles.clear();
@@ -225,7 +241,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         actualizarBotonComprobante();
     }
 
-    /** De dónde vino: "COMPRA #40" (el tipo y el número), o "-" si no tiene. */
+    // De dónde vino: "COMPRA #40" (el tipo y el número), o "-" si no tiene.
     private String origen(MovimientoStock movimiento) {
         String tipo = movimiento.getReferenciaTipo();
         if (tipo == null || tipo.isBlank()) return "-";
@@ -234,17 +250,15 @@ public class MovimientosStockFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /**
-     * Arma la pantalla de Movimientos de Stock.
-     * Ejemplo de fila: 23/11/2026 18:40 · Coca 500 · Salida · 2 · 10 → 8 · "Venta V-00000124" · lucia
-     * 1) Arriba, los filtros en una fila (producto, fechas, Buscar, Limpiar).
-     * 2) La tabla: Tipo en color (Entrada verde, Salida rojo) y el texto entero al pasar el mouse.
-     *    "Origen" se esconde porque repite el Motivo.
-     * 3) Segundo renglón: el filtro Tipo y "Ver Comprobante" (solo se prende si el movimiento vino de
-     *    una compra).
-     * 4) Qué hace cada cosa: el producto filtra al escribir (sobre lo ya traído, sin ir a la base);
-     *    Tipo y Buscar vuelven a buscar.
-     */
+    // Arma la pantalla de Movimientos de Stock.
+    // Ejemplo de fila: 23/11/2026 18:40 · Coca 500 · Salida · 2 · 10 → 8 · "Venta V-00000124" · lucia
+    // 1) Arriba, los filtros en una fila (producto, fechas, Buscar, Limpiar).
+    // 2) La tabla: Tipo en color (Entrada verde, Salida rojo) y el texto entero al pasar el mouse.
+    //    "Origen" se esconde porque repite el Motivo.
+    // 3) Segundo renglón: el filtro Tipo y "Ver Comprobante" (solo se prende si el movimiento vino de
+    //    una compra).
+    // 4) Qué hace cada cosa: el producto filtra al escribir (sobre lo ya traído, sin ir a la base);
+    //    Tipo y Buscar vuelven a buscar.
     private void construirPantalla() {
         setLayout(new BorderLayout());
 
@@ -338,10 +352,8 @@ public class MovimientosStockFrame extends JInternalFrame {
         });
     }
 
-    /**
-     * Muestra el texto entero de la celda al pasar el mouse (es la única forma de leer una celda
-     * cortada). Si la celda está vacía, no muestra nada.
-     */
+    // Muestra el texto entero de la celda al pasar el mouse (es la única forma de leer una celda
+    // cortada). Si la celda está vacía, no muestra nada.
     private class TextoConTooltipRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable tabla, Object value, boolean sel,
@@ -353,7 +365,7 @@ public class MovimientosStockFrame extends JInternalFrame {
         }
     }
 
-    /** Escribe el Tipo con mayúscula inicial y en color: "Entrada" verde, "Salida" rojo. */
+    // Escribe el Tipo con mayúscula inicial y en color: "Entrada" verde, "Salida" rojo.
     private class TipoRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable tabla, Object value, boolean sel,

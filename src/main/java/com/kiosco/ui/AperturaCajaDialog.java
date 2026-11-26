@@ -32,67 +32,91 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.Timer;
 
-/**
- * La ventana para abrir la caja con el efectivo para dar cambio.
- * Ejemplo: rocio abre a las 8:00 con $5.000 → "Abrir Caja" → ya se puede vender.
- * Al abrirse, se fija si ya hay una caja abierta:
- * - Abierta hoy: lo dice (quién y a qué hora) y se cierra sola a los 3 segundos.
- * - Abierta de otro día: avisa que primero hay que cerrarla.
- * - Cerrada: pide el monto.
- * Reglas: el monto no puede estar vacío ni ser negativo; si pasa de $999.999 pregunta (por si hay
- * un cero de más). CajaService.abrirCaja revisa el permiso y guarda el turno.
- * "Abrir Caja" con Alt+A o Enter; se cancela con la X.
- *
- * Mapa del archivo:
- * - AperturaCajaDialog: Arma el diálogo y consulta de inmediato el estado de la caja.
- * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Las dos formas de confirmar llaman al mismo método, confirmarApertura.
- * - verificarEstadoCaja: Le pregunta a CajaService si ya hay una caja abierta y deja el formulario
- *   según el caso.
- * - confirmarApertura: Lo que pasa al apretar "Abrir Caja" (o Enter en el monto).
- * - validarCampos: Revisa el monto escrito antes de mandarlo al service.
- * - dispose: Cierra la ventana.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los campos, el botón y la etiqueta de estado.
- * - ubicarComponentes: Acomoda las piezas en una grilla (GridBagLayout) de 4 filas y 3 columnas.
- * - configurarVentana: Tamaño, posición y cierre de la ventana.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// La ventana para abrir la caja con el efectivo para dar cambio.
+// Ejemplo: rocio abre a las 8:00 con $5.000 → "Abrir Caja" → ya se puede vender.
+// Al abrirse, se fija si ya hay una caja abierta:
+// - Abierta hoy: lo dice (quién y a qué hora) y se cierra sola a los 3 segundos.
+// - Abierta de otro día: avisa que primero hay que cerrarla.
+// - Cerrada: pide el monto.
+// Reglas: el monto no puede estar vacío ni ser negativo; si pasa de $999.999 pregunta (por si hay
+// un cero de más). CajaService.abrirCaja revisa el permiso y guarda el turno.
+// "Abrir Caja" con Alt+A o Enter; se cancela con la X.
+//
+// Mapa del archivo:
+// - AperturaCajaDialog: Arma el diálogo y consulta de inmediato el estado de la caja.
+// LÓGICA (lo que hace la pantalla):
+// - conectarEventos: Las dos formas de confirmar llaman al mismo método, confirmarApertura.
+// - verificarEstadoCaja: Le pregunta a CajaService si ya hay una caja abierta y deja el formulario
+//   según el caso.
+// - confirmarApertura: Lo que pasa al apretar "Abrir Caja" (o Enter en el monto).
+// - validarCampos: Revisa el monto escrito antes de mandarlo al service.
+// - dispose: Cierra la ventana.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Crea los campos, el botón y la etiqueta de estado.
+// - ubicarComponentes: Acomoda las piezas en una grilla (GridBagLayout) de 4 filas y 3 columnas.
+// - configurarVentana: Tamaño, posición y cierre de la ventana.
+//
+// Quién lo usa: ControlCajaPanel.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
+// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
+// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
+// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class AperturaCajaDialog extends JDialog {
 
     private static final org.slf4j.Logger log =
         org.slf4j.LoggerFactory.getLogger(AperturaCajaDialog.class);
 
-    /** Service que sabe si hay turno abierto y que lo abre; aplica permisos y validaciones. */
+    // Service que sabe si hay turno abierto y que lo abre; aplica permisos y validaciones.
     private final CajaService cajaService;
 
-    /** Usuario que abre el turno; queda registrado como responsable de la caja. */
+    // Usuario que abre el turno; queda registrado como responsable de la caja.
     private final Usuario usuarioActual;
     
-    /** Efectivo con el que arranca el cajón; se lee como texto y se convierte a BigDecimal. */
+    // Efectivo con el que arranca el cajón; se lee como texto y se convierte a BigDecimal.
     private JTextField txtMontoApertura;
-    /** Fecha y hora de apertura, informativa (no editable). */
+    // Fecha y hora de apertura, informativa (no editable).
     private JTextField txtFechaHora;
 
     private JButton btnAbrirCaja;
-    /** Mensaje de estado: caja ya abierta, caja vieja pendiente de cierre o falta abrir. */
+    // Mensaje de estado: caja ya abierta, caja vieja pendiente de cierre o falta abrir.
     private JLabel lblEstado;
     
-    /** Temporizador que cierra el diálogo a los 3 s cuando ya hay caja abierta; se cancela si se cierra antes. */
+    // Temporizador que cierra el diálogo a los 3 s cuando ya hay caja abierta; se cancela si se cierra antes.
     private Timer cierreAutomatico;
     
-    /** Formato de la fecha y hora que se muestra en pantalla. */
+    // Formato de la fecha y hora que se muestra en pantalla.
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
     
-    /**
-     * Arma el diálogo y consulta de inmediato el estado de la caja.
-     *
-     * 1) Configura la ventana: título y modal (bloquea la de atrás).
-     * 2) Guarda quién la abre y con qué service trabaja.
-     * 3) Arma la pantalla en cinco pasos y al final mira si ya hay caja abierta.
-     *
-     * parent = ventana sobre la que se centra y a la que bloquea mientras está abierto
-     * usuario = quien abre el turno; sus permisos los verifica el service al confirmar
-     */
+    // Arma el diálogo y consulta de inmediato el estado de la caja.
+    //
+    // 1) Configura la ventana: título y modal (bloquea la de atrás).
+    // 2) Guarda quién la abre y con qué service trabaja.
+    // 3) Arma la pantalla en cinco pasos y al final mira si ya hay caja abierta.
+    //
+    // parent = ventana sobre la que se centra y a la que bloquea mientras está abierto
+    // usuario = quien abre el turno; sus permisos los verifica el service al confirmar
     public AperturaCajaDialog(Frame parent, Usuario usuario) {
         // 1) Ventana sobre "parent", con este título; true = modal.
         super(parent, "Apertura de Caja", true);
@@ -111,7 +135,7 @@ public class AperturaCajaDialog extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
-    /** Las dos formas de confirmar llaman al mismo método, confirmarApertura. */
+    // Las dos formas de confirmar llaman al mismo método, confirmarApertura.
     private void conectarEventos() {
         // Clic en "Abrir Caja".
         btnAbrirCaja.addActionListener(this::confirmarApertura);
@@ -120,17 +144,15 @@ public class AperturaCajaDialog extends JDialog {
         txtMontoApertura.addActionListener(this::confirmarApertura);
     }
     
-    /**
-     * Le pregunta a CajaService si ya hay una caja abierta y deja el formulario según el caso.
-     *
-     * Caso 1, abierta hoy: avisa quién y a qué hora, apaga el formulario y se cierra sola a los
-     *   3 segundos.
-     * Caso 2, abierta de un día anterior: avisa en rojo que hay que cerrarla primero y apaga el
-     *   formulario. Abrir otra mezclaría dos jornadas en un mismo arqueo; por eso el sistema
-     *   admite una sola caja abierta.
-     * Caso 3, no hay ninguna: deja el cursor en el monto para escribir.
-     * Si falla la consulta (SQLException): anota el error y lo muestra en rojo en la etiqueta.
-     */
+    // Le pregunta a CajaService si ya hay una caja abierta y deja el formulario según el caso.
+    //
+    // Caso 1, abierta hoy: avisa quién y a qué hora, apaga el formulario y se cierra sola a los
+    //   3 segundos.
+    // Caso 2, abierta de un día anterior: avisa en rojo que hay que cerrarla primero y apaga el
+    //   formulario. Abrir otra mezclaría dos jornadas en un mismo arqueo; por eso el sistema
+    //   admite una sola caja abierta.
+    // Caso 3, no hay ninguna: deja el cursor en el monto para escribir.
+    // Si falla la consulta (SQLException): anota el error y lo muestra en rojo en la etiqueta.
     private void verificarEstadoCaja() {
         try {
             // La consulta: el turno abierto, o null si no hay. El turno sabe si se abrió hoy.
@@ -167,20 +189,18 @@ public class AperturaCajaDialog extends JDialog {
         }
     }
     
-    /**
-     * Lo que pasa al apretar "Abrir Caja" (o Enter en el monto).
-     *
-     * 1) Revisar el monto escrito (validarCampos).
-     * 2) Pasarlo de texto a BigDecimal, el tipo exacto para la plata.
-     * 3) Pedirle a CajaService.abrirCaja que abra el turno: ahí se controla el permiso, se
-     *    guarda el turno y queda en Logs.
-     * 4) Avisar que se abrió y cerrar la ventana.
-     * Si falla, según el error:
-     * - SinPermisoException: el usuario no puede abrir caja; se le avisa.
-     * - IllegalArgumentException: el monto está mal; se muestra el motivo y el cursor vuelve al campo.
-     * - IllegalStateException: ya hay una caja abierta (por ejemplo, otra PC la abrió recién).
-     * - SQLException: falló la base; el service ya deshizo todo (rollback).
-     */
+    // Lo que pasa al apretar "Abrir Caja" (o Enter en el monto).
+    //
+    // 1) Revisar el monto escrito (validarCampos).
+    // 2) Pasarlo de texto a BigDecimal, el tipo exacto para la plata.
+    // 3) Pedirle a CajaService.abrirCaja que abra el turno: ahí se controla el permiso, se
+    //    guarda el turno y queda en Logs.
+    // 4) Avisar que se abrió y cerrar la ventana.
+    // Si falla, según el error:
+    // - SinPermisoException: el usuario no puede abrir caja; se le avisa.
+    // - IllegalArgumentException: el monto está mal; se muestra el motivo y el cursor vuelve al campo.
+    // - IllegalStateException: ya hay una caja abierta (por ejemplo, otra PC la abrió recién).
+    // - SQLException: falló la base; el service ya deshizo todo (rollback).
     private void confirmarApertura(ActionEvent e) {
         try {
             // 1) Revisar el monto escrito.
@@ -212,18 +232,16 @@ public class AperturaCajaDialog extends JDialog {
         }
     }
 
-    /**
-     * Revisa el monto escrito antes de mandarlo al service. Es una primera barrera para dar un
-     * mensaje rápido: el service lo vuelve a controlar.
-     *
-     * 1) Que no esté vacío.
-     * 2) Que sea un número y no sea negativo.
-     * 3) Si pasa de $999.999, pedir confirmación: puede ser real, pero casi siempre es un cero
-     *    de más.
-     * Si escribieron letras (NumberFormatException), lo informa como "no es un formato numérico".
-     *
-     * Error (IllegalArgumentException): con el mensaje para el usuario; también si no confirma el monto alto
-     */
+    // Revisa el monto escrito antes de mandarlo al service. Es una primera barrera para dar un
+    // mensaje rápido: el service lo vuelve a controlar.
+    //
+    // 1) Que no esté vacío.
+    // 2) Que sea un número y no sea negativo.
+    // 3) Si pasa de $999.999, pedir confirmación: puede ser real, pero casi siempre es un cero
+    //    de más.
+    // Si escribieron letras (NumberFormatException), lo informa como "no es un formato numérico".
+    //
+    // Error (IllegalArgumentException): con el mensaje para el usuario; también si no confirma el monto alto
     private void validarCampos() {
         String montoStr = txtMontoApertura.getText().trim();
 
@@ -259,12 +277,10 @@ public class AperturaCajaDialog extends JDialog {
         }
     }
 
-    /**
-     * Cierra la ventana. Reemplaza (@Override) el dispose que viene de JDialog para hacer algo antes.
-     *
-     * 1) Frenar el reloj de cierre automático, si estaba andando.
-     * 2) Cerrar como cualquier JDialog (super.dispose).
-     */
+    // Cierra la ventana. Reemplaza (@Override) el dispose que viene de JDialog para hacer algo antes.
+    //
+    // 1) Frenar el reloj de cierre automático, si estaba andando.
+    // 2) Cerrar como cualquier JDialog (super.dispose).
     @Override
     public void dispose() {
         // 1) Frenar el reloj.
@@ -275,13 +291,11 @@ public class AperturaCajaDialog extends JDialog {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /**
-     * Crea los campos, el botón y la etiqueta de estado.
-     *
-     * 1) Los dos campos: el monto (se escribe) y la fecha y hora (solo se lee).
-     * 2) El botón "Abrir Caja", con Alt+A y estilo de botón principal.
-     * 3) La etiqueta de estado, vacía hasta que verificarEstadoCaja la complete.
-     */
+    // Crea los campos, el botón y la etiqueta de estado.
+    //
+    // 1) Los dos campos: el monto (se escribe) y la fecha y hora (solo se lee).
+    // 2) El botón "Abrir Caja", con Alt+A y estilo de botón principal.
+    // 3) La etiqueta de estado, vacía hasta que verificarEstadoCaja la complete.
     private void construirPantalla() {
         // 1) Campos: monto (para escribir) y fecha y hora actual (solo lectura).
         txtMontoApertura = new JTextField(15);
@@ -299,13 +313,11 @@ public class AperturaCajaDialog extends JDialog {
         lblEstado.setForeground(Theme.TEXT_INFO);
     }
     
-    /**
-     * Acomoda las piezas en una grilla (GridBagLayout) de 4 filas y 3 columnas.
-     *
-     * Para cada pieza se cambian los datos de "ubicacion" (columna gridx, fila gridy, cuántas
-     * columnas ocupa gridwidth) y se la agrega con esa ubicación.
-     * Fila 0: fecha y hora. Fila 1: monto y su aclaración. Fila 2: estado. Fila 3: el botón.
-     */
+    // Acomoda las piezas en una grilla (GridBagLayout) de 4 filas y 3 columnas.
+    //
+    // Para cada pieza se cambian los datos de "ubicacion" (columna gridx, fila gridy, cuántas
+    // columnas ocupa gridwidth) y se la agrega con esa ubicación.
+    // Fila 0: fecha y hora. Fila 1: monto y su aclaración. Fila 2: estado. Fila 3: el botón.
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
@@ -342,7 +354,7 @@ public class AperturaCajaDialog extends JDialog {
         add(mainPanel, BorderLayout.CENTER);
     }
     
-    /** Tamaño, posición y cierre de la ventana. */
+    // Tamaño, posición y cierre de la ventana.
     private void configurarVentana() {
         // Tamaño justo para el contenido (pack), con un mínimo. pack() deja que GridBagLayout calcule el tamaño que necesita el contenido;
         // un tamaño fijo haría colapsar los campos de fecha y monto.

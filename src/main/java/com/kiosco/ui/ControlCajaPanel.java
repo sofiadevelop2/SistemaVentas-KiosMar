@@ -32,49 +32,71 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * Control de Caja: abrir, cerrar y meter o sacar efectivo del turno.
- * Ejemplo: arriba se lee "Abierta · Inicio $5.000 + Entradas $20.000 − Salidas $3.000 = En Caja
- * $22.000"; abajo, cada movimiento con la plata que quedó después.
- * Solo se prenden los botones que tienen sentido: con la caja cerrada, solo "Abrir"; abierta,
- * todos menos "Abrir". Cada acción se hace en su ventana (AperturaCajaDialog, CierreCajaDialog,
- * MovimientoManualDialog) y la revisa CajaService (CAJA_APERTURA_CIERRE para abrir y cerrar;
- * CAJA_MOVIMIENTOS para ingresos y retiros).
- *
- * Mapa del archivo:
- * - ControlCajaPanel: Arma el panel y lo llena con el estado actual de la caja.
- * LÓGICA (lo que hace la pantalla):
- * - refrescarDatos: Vuelve a leer la caja y redibuja todo el panel; se llama al abrir la pantalla
- *   y después de cada acción que pudo cambiar el turno.
- * - abrirCajaUI: Abre el diálogo de apertura de caja y, al volver, refresca el panel.
- * - cerrarCajaUI: Inicia el cierre de caja.
- * - nuevoMovimientoUI: Abre el diálogo para registrar un movimiento manual de efectivo en el turno
- *   abierto (plata que entra o sale del cajón sin ser una venta, por ejemplo el dueño que deja
- *   cambio).
- * DISEÑO (cómo se ve):
- * - construirPantalla: Arma el panel de Caja.
- * - agregarTarjeta: Agrega un recuadro al resumen, ocupando por igual el ancho que sobra.
- * - agregarOperador: Agrega el signo (+, −, =) entre dos recuadros, sin ocupar ancho.
- * - crearLabelInfo: Crea un recuadro del panel superior ya centrado, con su título y su valor
- *   inicial.
- * - recuadro: Un recuadro de arriba: el título chico y el valor grande debajo, del color pedido
- *   (null = el común).
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Control de Caja: abrir, cerrar y meter o sacar efectivo del turno.
+// Ejemplo: arriba se lee "Abierta · Inicio $5.000 + Entradas $20.000 − Salidas $3.000 = En Caja
+// $22.000"; abajo, cada movimiento con la plata que quedó después.
+// Solo se prenden los botones que tienen sentido: con la caja cerrada, solo "Abrir"; abierta,
+// todos menos "Abrir". Cada acción se hace en su ventana (AperturaCajaDialog, CierreCajaDialog,
+// MovimientoManualDialog) y la revisa CajaService (CAJA_APERTURA_CIERRE para abrir y cerrar;
+// CAJA_MOVIMIENTOS para ingresos y retiros).
+//
+// Mapa del archivo:
+// - ControlCajaPanel: Arma el panel y lo llena con el estado actual de la caja.
+// LÓGICA (lo que hace la pantalla):
+// - refrescarDatos: Vuelve a leer la caja y redibuja todo el panel; se llama al abrir la pantalla
+//   y después de cada acción que pudo cambiar el turno.
+// - abrirCajaUI: Abre el diálogo de apertura de caja y, al volver, refresca el panel.
+// - cerrarCajaUI: Inicia el cierre de caja.
+// - nuevoMovimientoUI: Abre el diálogo para registrar un movimiento manual de efectivo en el turno
+//   abierto (plata que entra o sale del cajón sin ser una venta, por ejemplo el dueño que deja
+//   cambio).
+// DISEÑO (cómo se ve):
+// - construirPantalla: Arma el panel de Caja.
+// - agregarTarjeta: Agrega un recuadro al resumen, ocupando por igual el ancho que sobra.
+// - agregarOperador: Agrega el signo (+, −, =) entre dos recuadros, sin ocupar ancho.
+// - crearLabelInfo: Crea un recuadro del panel superior ya centrado, con su título y su valor
+//   inicial.
+// - recuadro: Un recuadro de arriba: el título chico y el valor grande debajo, del color pedido
+//   (null = el común).
+//
+// Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JButton: un botón.
+// - JTable: una tabla con filas y columnas.
+// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
+// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ControlCajaPanel extends JPanel {
 
-    /** Usuario con la sesión abierta; se pasa a los diálogos para que el service verifique sus permisos y registre quién operó. */
+    // Usuario con la sesión abierta; se pasa a los diálogos para que el service verifique sus permisos y registre quién operó.
     private final Usuario usuarioActual;
-    /** Fuente única de datos y reglas de caja (turno activo, saldos, aperturas, cierres, movimientos). */
+    // Fuente única de datos y reglas de caja (turno activo, saldos, aperturas, cierres, movimientos).
     private final CajaService cajaService;
 
     // UI
     private JLabel lblEstado;
     private JLabel lblInicio;
-    /** Todo lo que sumó efectivo en el turno: ventas en efectivo + ingresos manuales. */
+    // Todo lo que sumó efectivo en el turno: ventas en efectivo + ingresos manuales.
     private JLabel lblEntradas;
-    /** Todo lo que salió: retiros, gastos y pagos a proveedor en efectivo. */
+    // Todo lo que salió: retiros, gastos y pagos a proveedor en efectivo.
     private JLabel lblSalidas;
-    /** Efectivo que debería haber en el cajón según el sistema ("En Caja"), antes de contarlo físicamente. */
+    // Efectivo que debería haber en el cajón según el sistema ("En Caja"), antes de contarlo físicamente.
     private JLabel lblEnCaja;
     private JButton btnAbrir;
     private JButton btnCerrar;
@@ -83,11 +105,9 @@ public class ControlCajaPanel extends JPanel {
     private JTable tablaMovimientos;
     private DefaultTableModel modeloTabla;
 
-    /**
-     * Arma el panel y lo llena con el estado actual de la caja.
-     *
-     * usuario = usuario logueado, quien figura en las operaciones que se hagan desde el panel
-     */
+    // Arma el panel y lo llena con el estado actual de la caja.
+    //
+    // usuario = usuario logueado, quien figura en las operaciones que se hagan desde el panel
     public ControlCajaPanel(Usuario usuario) {
         this.usuarioActual = usuario;
         this.cajaService = new CajaService();
@@ -101,17 +121,15 @@ public class ControlCajaPanel extends JPanel {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /**
-     * Vuelve a leer la caja y redibuja todo el panel; se llama al abrir la pantalla y después de
-     * cada acción que pudo cambiar el turno.
-     * 1) Busca el turno activo. Si hay uno, la caja está abierta: se habilitan cerrar,
-     *    ingreso y retiro, y se deshabilita abrir. Si no hay, ocurre lo contrario.
-     * 2) Con caja abierta: carga la tabla de movimientos con su saldo acumulado y arma el
-     *    resumen: inicio, entradas (ventas + ingresos), salidas (egresos) y el efectivo esperado.
-     * 3) Con caja cerrada: los recuadros muestran un guion.
-     * Si la lectura falla: muestra el aviso estándar de error de carga.
-     * Solo lee: no modifica la base.
-     */
+    // Vuelve a leer la caja y redibuja todo el panel; se llama al abrir la pantalla y después de
+    // cada acción que pudo cambiar el turno.
+    // 1) Busca el turno activo. Si hay uno, la caja está abierta: se habilitan cerrar,
+    //    ingreso y retiro, y se deshabilita abrir. Si no hay, ocurre lo contrario.
+    // 2) Con caja abierta: carga la tabla de movimientos con su saldo acumulado y arma el
+    //    resumen: inicio, entradas (ventas + ingresos), salidas (egresos) y el efectivo esperado.
+    // 3) Con caja cerrada: los recuadros muestran un guion.
+    // Si la lectura falla: muestra el aviso estándar de error de carga.
+    // Solo lee: no modifica la base.
     public void refrescarDatos() {
         try {
             // 1) ¿Hay turno abierto? Según eso, qué botones se pueden usar.
@@ -188,24 +206,20 @@ public class ControlCajaPanel extends JPanel {
         }
     }
 
-    /**
-     * Abre el diálogo de apertura de caja y, al volver, refresca el panel.
-     * El turno lo crea el propio diálogo mediante CajaService.abrirCaja (que exige
-     * CAJA_APERTURA_CIERRE); se refresca siempre porque el panel no sabe si el usuario aceptó o canceló.
-     */
+    // Abre el diálogo de apertura de caja y, al volver, refresca el panel.
+    // El turno lo crea el propio diálogo mediante CajaService.abrirCaja (que exige
+    // CAJA_APERTURA_CIERRE); se refresca siempre porque el panel no sabe si el usuario aceptó o canceló.
     private void abrirCajaUI() {
         AperturaCajaDialog dialogo = new AperturaCajaDialog((Frame) SwingUtilities.getWindowAncestor(this), usuarioActual);
         dialogo.setVisible(true); // modal: el diálogo abre el turno por sí mismo mediante CajaService
         refrescarDatos();
     }
 
-    /**
-     * Inicia el cierre de caja.
-     * 1) Comprobar que haya un turno abierto; si no, avisar.
-     * 2) Abrir el diálogo de cierre, donde se ingresa el efectivo contado (arqueo).
-     * 3) Si el turno quedó cerrado, refrescar el panel.
-     * Si algo falla: se informa como error de operación, porque cerrar la caja mueve dinero.
-     */
+    // Inicia el cierre de caja.
+    // 1) Comprobar que haya un turno abierto; si no, avisar.
+    // 2) Abrir el diálogo de cierre, donde se ingresa el efectivo contado (arqueo).
+    // 3) Si el turno quedó cerrado, refrescar el panel.
+    // Si algo falla: se informa como error de operación, porque cerrar la caja mueve dinero.
     private void cerrarCajaUI() {
         try {
             // 1) ¿Hay turno abierto?
@@ -230,12 +244,10 @@ public class ControlCajaPanel extends JPanel {
         }
     }
 
-    /**
-     * Abre el diálogo para registrar un movimiento manual de efectivo en el turno abierto
-     * (plata que entra o sale del cajón sin ser una venta, por ejemplo el dueño que deja cambio).
-     *
-     * esIngreso = true para un ingreso (entra plata al cajón), false para un retiro (sale plata)
-     */
+    // Abre el diálogo para registrar un movimiento manual de efectivo en el turno abierto
+    // (plata que entra o sale del cajón sin ser una venta, por ejemplo el dueño que deja cambio).
+    //
+    // esIngreso = true para un ingreso (entra plata al cajón), false para un retiro (sale plata)
     private void nuevoMovimientoUI(boolean esIngreso) {
         MovimientoManualDialog dialogo = new MovimientoManualDialog((Frame)SwingUtilities.getWindowAncestor(this), 
             esIngreso ? "Registrar Ingreso" : "Registrar Retiro", esIngreso, usuarioActual);
@@ -245,15 +257,13 @@ public class ControlCajaPanel extends JPanel {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /**
-     * Arma el panel de Caja.
-     * Ejemplo: Estado ABIERTO · Inicio $5.000 + Entradas $12.300 − Salidas $800 = En Caja $16.500
-     * 1) Arriba: el resumen, que se lee como una cuenta (inicio + entradas − salidas = en caja).
-     * 2) En el medio: la tabla de movimientos del turno. "Saldo" es lo que queda en el cajón después
-     *    de cada fila (así se ve con cuánto quedó tras un retiro, sin sumar a mano).
-     * 3) Abajo: los cuatro botones.
-     * 4) Qué hace cada botón.
-     */
+    // Arma el panel de Caja.
+    // Ejemplo: Estado ABIERTO · Inicio $5.000 + Entradas $12.300 − Salidas $800 = En Caja $16.500
+    // 1) Arriba: el resumen, que se lee como una cuenta (inicio + entradas − salidas = en caja).
+    // 2) En el medio: la tabla de movimientos del turno. "Saldo" es lo que queda en el cajón después
+    //    de cada fila (así se ve con cuánto quedó tras un retiro, sin sumar a mano).
+    // 3) Abajo: los cuatro botones.
+    // 4) Qué hace cada botón.
     private void construirPantalla() {
         // 1) Resumen: Estado · Inicio + Entradas − Salidas = En Caja.
         JPanel pTop = new JPanel(new GridBagLayout());
@@ -326,7 +336,7 @@ public class ControlCajaPanel extends JPanel {
         btnEgreso.addActionListener(e -> nuevoMovimientoUI(false));
     }
 
-    /** Agrega un recuadro al resumen, ocupando por igual el ancho que sobra. */
+    // Agrega un recuadro al resumen, ocupando por igual el ancho que sobra.
     private static void agregarTarjeta(JPanel panel, JLabel tarjeta) {
         GridBagConstraints ubicacion = new GridBagConstraints();
         ubicacion.fill = GridBagConstraints.HORIZONTAL;
@@ -334,7 +344,7 @@ public class ControlCajaPanel extends JPanel {
         panel.add(tarjeta, ubicacion);
     }
 
-    /** Agrega el signo (+, −, =) entre dos recuadros, sin ocupar ancho. */
+    // Agrega el signo (+, −, =) entre dos recuadros, sin ocupar ancho.
     private static void agregarOperador(JPanel panel, String signo) {
         JLabel etiqueta = new JLabel(signo);
         etiqueta.setForeground(Theme.TEXT_SECONDARY);
@@ -345,24 +355,22 @@ public class ControlCajaPanel extends JPanel {
         panel.add(etiqueta, ubicacion);
     }
 
-    /** Crea un recuadro del panel superior ya centrado, con su título y su valor inicial. */
+    // Crea un recuadro del panel superior ya centrado, con su título y su valor inicial.
     private JLabel crearLabelInfo(String titulo, String valor, Color colorValor) {
         JLabel etiqueta = new JLabel(recuadro(titulo, valor, colorValor));
         etiqueta.setHorizontalAlignment(SwingConstants.CENTER);
         return etiqueta;
     }
 
-    /**
-     * Un recuadro de arriba: el título chico y el valor grande debajo, del color pedido (null = el común).
-     * Ejemplo: recuadro("En Caja", "$16.500,00", azul).
-     * El valor llega ya con formato ("$1.000,00", no "1000.00"): donde se cuenta efectivo, sin el
-     * punto de los miles es fácil leer mal un cero.
-     */
+    // Un recuadro de arriba: el título chico y el valor grande debajo, del color pedido (null = el común).
+    // Ejemplo: recuadro("En Caja", "$16.500,00", azul).
+    // El valor llega ya con formato ("$1.000,00", no "1000.00"): donde se cuenta efectivo, sin el
+    // punto de los miles es fácil leer mal un cero.
     private String recuadro(String titulo, String valor, Color color) {
         return recuadro(titulo, valor, color, null);
     }
 
-    /** Igual, con una línea chica debajo del valor (pie), o sin ella si es null. */
+    // Igual, con una línea chica debajo del valor (pie), o sin ella si es null.
     private String recuadro(String titulo, String valor, Color color, String pie) {
         String tag = color == null ? "" :
             " color='" + String.format("#%06x", color.getRGB() & 0xFFFFFF) + "'";
@@ -372,10 +380,8 @@ public class ControlCajaPanel extends JPanel {
              + "</center></html>";
     }
     
-    /**
-     * La columna Tipo: el código escrito normal ("VENTA_EFECTIVO" → "Venta efectivo") y en color:
-     * verde lo que entra, rojo lo que sale, azul la apertura y el cierre.
-     */
+    // La columna Tipo: el código escrito normal ("VENTA_EFECTIVO" → "Venta efectivo") y en color:
+    // verde lo que entra, rojo lo que sale, azul la apertura y el cierre.
     class TipoRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -387,7 +393,7 @@ public class ControlCajaPanel extends JPanel {
         }
     }
 
-    /** La columna Monto: con formato de plata ("$1.500,00"), a la derecha. */
+    // La columna Monto: con formato de plata ("$1.500,00"), a la derecha.
     class DineroRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -401,10 +407,8 @@ public class ControlCajaPanel extends JPanel {
         }
     }
 
-    /**
-     * La columna Saldo: lo que queda en el cajón después de ese movimiento, a la derecha. En rojo si
-     * quedó negativo (no debería pasar).
-     */
+    // La columna Saldo: lo que queda en el cajón después de ese movimiento, a la derecha. En rojo si
+    // quedó negativo (no debería pasar).
     class SaldoRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {

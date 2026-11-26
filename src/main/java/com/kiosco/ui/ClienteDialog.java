@@ -21,32 +21,51 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-/**
- * La ventana para crear o editar un cliente.
- * Ejemplo: "Nuevo Cliente" → Ana, Pérez, DNI 30123456, tel 376 412-3456 → Guardar → ClientesFrame lo guarda.
- * Reglas de la pantalla:
- * - Nombre y apellido obligatorios, solo letras.
- * - DNI obligatorio, 7 u 8 números sin puntos.
- * - Teléfono o email: al menos uno, y el que se cargue con su forma correcta.
- * - Dirección opcional, hasta 200.
- * "Guardar" (Alt+G), "Limpiar Campos" (Alt+L); para salir sin guardar, la X.
- * No va a la base: el permiso y los repetidos (mismo DNI o mismo nombre) los revisa ClienteService.
- *
- * Mapa del archivo:
- * - ClienteDialog: Abre la ventana centrada sobre "parent".
- * LÓGICA (lo que hace la pantalla):
- * - limpiarCampos: Deja el formulario en blanco, listo para cargar otro cliente.
- * - cargarDatos: Carga el formulario: si el cliente ya existe (tiene id) muestra sus datos; si es
- *   nuevo deja los campos vacíos y la casilla "Activo" marcada.
- * - guardarCliente: Botón "Guardar".
- * - validarCampos: Revisa los campos en orden y para en el primer error (las reglas están en
- *   ValidationUtils).
- * - isConfirmed: true si se guardó; false si se cerró con la X.
- * - getCliente: El cliente con los datos cargados (sirve solo si isConfirmed() es true).
- * DISEÑO (cómo se ve):
- * - construirPantalla: Arma el formulario de cliente.
- * - addField: Agrega una fila "Etiqueta: [campo]" con su Alt+letra.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// La ventana para crear o editar un cliente.
+// Ejemplo: "Nuevo Cliente" → Ana, Pérez, DNI 30123456, tel 376 412-3456 → Guardar → ClientesFrame lo guarda.
+// Reglas de la pantalla:
+// - Nombre y apellido obligatorios, solo letras.
+// - DNI obligatorio, 7 u 8 números sin puntos.
+// - Teléfono o email: al menos uno, y el que se cargue con su forma correcta.
+// - Dirección opcional, hasta 200.
+// "Guardar" (Alt+G), "Limpiar Campos" (Alt+L); para salir sin guardar, la X.
+// No va a la base: el permiso y los repetidos (mismo DNI o mismo nombre) los revisa ClienteService.
+//
+// Mapa del archivo:
+// - ClienteDialog: Abre la ventana centrada sobre "parent".
+// LÓGICA (lo que hace la pantalla):
+// - limpiarCampos: Deja el formulario en blanco, listo para cargar otro cliente.
+// - cargarDatos: Carga el formulario: si el cliente ya existe (tiene id) muestra sus datos; si es
+//   nuevo deja los campos vacíos y la casilla "Activo" marcada.
+// - guardarCliente: Botón "Guardar".
+// - validarCampos: Revisa los campos en orden y para en el primer error (las reglas están en
+//   ValidationUtils).
+// - isConfirmed: true si se guardó; false si se cerró con la X.
+// - getCliente: El cliente con los datos cargados (sirve solo si isConfirmed() es true).
+// DISEÑO (cómo se ve):
+// - construirPantalla: Arma el formulario de cliente.
+// - addField: Agrega una fila "Etiqueta: [campo]" con su Alt+letra.
+//
+// Quién lo usa: ClientesFrame, CuentasCorrientesFrame, PointOfSaleFrame.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - null: "nada" (no hay valor).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ClienteDialog extends JDialog {
     
     private JTextField txtNombre;
@@ -57,14 +76,12 @@ public class ClienteDialog extends JDialog {
     private JTextField txtDireccion;
     private JCheckBox chkActivo;
     
-    /** Cliente que se completa: uno nuevo (sin id) en un alta, o el existente en una edición. */
+    // Cliente que se completa: uno nuevo (sin id) en un alta, o el existente en una edición.
     private final Cliente cliente;
-    /** true solo si el usuario guardó con datos válidos; el llamador lo consulta antes de persistir. */
+    // true solo si el usuario guardó con datos válidos; el llamador lo consulta antes de persistir.
     private boolean confirmed = false;
     
-    /**
-     * Abre la ventana centrada sobre "parent". cliente sin id = alta; con id = edición (nunca null).
-     */
+    // Abre la ventana centrada sobre "parent". cliente sin id = alta; con id = edición (nunca null).
     public ClienteDialog(Window parent, String title, Cliente cliente) {
         super(parent, title, ModalityType.APPLICATION_MODAL);
         this.cliente = cliente;
@@ -77,7 +94,7 @@ public class ClienteDialog extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
-    /** Deja el formulario en blanco, listo para cargar otro cliente. */
+    // Deja el formulario en blanco, listo para cargar otro cliente.
     private void limpiarCampos() {
         txtNombre.setText("");
         txtApellido.setText("");
@@ -89,10 +106,8 @@ public class ClienteDialog extends JDialog {
         txtNombre.requestFocus();
     }
     
-    /**
-     * Carga el formulario: si el cliente ya existe (tiene id) muestra sus datos; si es nuevo deja
-     * los campos vacíos y la casilla "Activo" marcada.
-     */
+    // Carga el formulario: si el cliente ya existe (tiene id) muestra sus datos; si es nuevo deja
+    // los campos vacíos y la casilla "Activo" marcada.
     private void cargarDatos() {
         if (cliente.getId() != null) {
             txtNombre.setText(cliente.getNombre());
@@ -107,14 +122,12 @@ public class ClienteDialog extends JDialog {
         }
     }
     
-    /**
-     * Botón "Guardar".
-     * Ejemplo: sin teléfono ni email → los dos en rojo y "Completá los campos marcados en rojo."
-     * 1) Marca en rojo los obligatorios vacíos (teléfono y email solo si faltan los dos).
-     * 2) Revisa cada campo (validarCampos).
-     * 3) Pasa los datos, sin espacios de más, al objeto Cliente.
-     * 4) Marca "confirmado" y cierra.
-     */
+    // Botón "Guardar".
+    // Ejemplo: sin teléfono ni email → los dos en rojo y "Completá los campos marcados en rojo."
+    // 1) Marca en rojo los obligatorios vacíos (teléfono y email solo si faltan los dos).
+    // 2) Revisa cada campo (validarCampos).
+    // 3) Pasa los datos, sin espacios de más, al objeto Cliente.
+    // 4) Marca "confirmado" y cierra.
     private void guardarCliente() {
         // 1) Obligatorios vacíos, en rojo.
         boolean completos = Formularios.marcarObligatoriosVacios(txtNombre, txtApellido, txtDocumento);
@@ -149,11 +162,9 @@ public class ClienteDialog extends JDialog {
         }
     }
     
-    /**
-     * Revisa los campos en orden y para en el primer error (las reglas están en ValidationUtils).
-     * Ejemplo: DNI "12.345.678" → "debe contener solo números, sin puntos."
-     * El service vuelve a revisar: esto es para avisar rápido, sin ir a la base.
-     */
+    // Revisa los campos en orden y para en el primer error (las reglas están en ValidationUtils).
+    // Ejemplo: DNI "12.345.678" → "debe contener solo números, sin puntos."
+    // El service vuelve a revisar: esto es para avisar rápido, sin ir a la base.
     private void validarCampos() {
         String nombre = txtNombre.getText().trim();
         String apellido = txtApellido.getText().trim();
@@ -187,23 +198,21 @@ public class ClienteDialog extends JDialog {
         }
     }
     
-    /** true si se guardó; false si se cerró con la X. */
+    // true si se guardó; false si se cerró con la X.
     public boolean isConfirmed() { return confirmed; }
-    /** El cliente con los datos cargados (sirve solo si isConfirmed() es true). */
+    // El cliente con los datos cargados (sirve solo si isConfirmed() es true).
     public Cliente getCliente() { return cliente; }
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /**
-     * Arma el formulario de cliente.
-     * Ejemplo: Nombre (*): [Ana] / Apellido (*): [Pérez] / Documento (*): [30111222] / Teléfono / Email /
-     * Dirección / [x] Activo / [Limpiar Campos] ... [Guardar]
-     * 1) Los campos, en una grilla de 2 columnas, cada uno con su Alt+letra.
-     * 2) La nota "(*) Teléfono o Email: al menos uno es obligatorio" y la casilla "Activo".
-     * 3) Abajo los botones: "Limpiar Campos" y "Guardar". No hay "Cancelar": para salir, la X.
-     * 4) Teclado: Enter guarda, el cursor arranca en Nombre y cada campo se revisa al salir de él.
-     *    Ejemplo: Documento "12.345" → rojo.
-     */
+    // Arma el formulario de cliente.
+    // Ejemplo: Nombre (*): [Ana] / Apellido (*): [Pérez] / Documento (*): [30111222] / Teléfono / Email /
+    // Dirección / [x] Activo / [Limpiar Campos] ... [Guardar]
+    // 1) Los campos, en una grilla de 2 columnas, cada uno con su Alt+letra.
+    // 2) La nota "(*) Teléfono o Email: al menos uno es obligatorio" y la casilla "Activo".
+    // 3) Abajo los botones: "Limpiar Campos" y "Guardar". No hay "Cancelar": para salir, la X.
+    // 4) Teclado: Enter guarda, el cursor arranca en Nombre y cada campo se revisa al salir de él.
+    //    Ejemplo: Documento "12.345" → rojo.
     private void construirPantalla() {
         setLayout(new BorderLayout());
         JPanel pForm = new JPanel(new GridBagLayout());
@@ -257,11 +266,9 @@ public class ClienteDialog extends JDialog {
         Formularios.validarAlSalir(txtEmail, texto -> { if (!texto.isEmpty()) ValidationUtils.validarEmail(texto, "Email"); });
     }
 
-    /**
-     * Agrega una fila "Etiqueta: [campo]" con su Alt+letra.
-     * Ejemplo: addField(panel, "Nombre (*):", txtNombre, 0, 'N', ubicacion) → Alt+N va a Nombre, y el
-     * lector de pantalla dice "Nombre" (sin el "(*):").
-     */
+    // Agrega una fila "Etiqueta: [campo]" con su Alt+letra.
+    // Ejemplo: addField(panel, "Nombre (*):", txtNombre, 0, 'N', ubicacion) → Alt+N va a Nombre, y el
+    // lector de pantalla dice "Nombre" (sin el "(*):").
     private void addField(JPanel panel, String label, JTextField field, int y, char mnemonico, GridBagConstraints ubicacion) {
         JLabel lbl = new JLabel(label);
         lbl.setLabelFor(field);

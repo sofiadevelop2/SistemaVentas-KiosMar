@@ -47,45 +47,75 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
-/**
- * El historial de compras a proveedores, con filtros, detalle y anular.
- * Ejemplo: del 1/11 al 23/11 → "10/11 · Distribuidora Norte · A-0001-123 · $36.000 · debe $26.000 · Pago parcial".
- * Cada compra tiene un solo Estado con su color: Pagada (verde), Pago parcial (ámbar), Sin pagos
- * (rojo) y Cancelada (gris). Pago parcial y Sin pagos son las que aparecen en Cuentas a Pagar.
- * Se ve con COMPRAS_HISTORIAL; anular pide además COMPRAS_ANULAR.
- *
- * Mapa del archivo:
- * - HistorialComprasFrame: Arma la pantalla y carga las compras del último mes.
- * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Conecta los botones, el filtro de estado y el doble clic (abre el detalle).
- * - actualizarBotones: Los botones de una compra se prenden solo con una fila elegida.
- * - cargarDatos: Carga las compras un instante después, así la ventana aparece primero y la
- *   consulta corre después, sin trabar la apertura.
- * - buscarCompras: Botón "Buscar".
- * - limpiarFiltros: Vuelve los filtros a como arrancan (sin texto, último mes, "Todos") y recarga.
- * - anularSeleccionada: Botón "Anular Compra": para deshacer una compra mal cargada.
- * - verDetalleSeleccionado: "Ver Detalle" (o doble clic): abre el detalle de la compra elegida.
- * - mostrarEnTabla: Pone las compras en la tabla.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los filtros, los botones y la tabla (con colores según el estado de
- *   cada fila).
- * - crearControles: Búsqueda, rango de fechas, filtro de estado y botones.
- * - crearTabla: Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por
- *   FilaCompraRenderer.
- * - colorDeEstado: El color del estado de pago de una compra: Pagada en verde, Pago parcial en
- *   ámbar, Sin pagos en rojo y Cancelada en gris.
- * - ubicarComponentes: Acomoda la pantalla:
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// El historial de compras a proveedores, con filtros, detalle y anular.
+// Ejemplo: del 1/11 al 23/11 → "10/11 · Distribuidora Norte · A-0001-123 · $36.000 · debe $26.000 · Pago parcial".
+// Cada compra tiene un solo Estado con su color: Pagada (verde), Pago parcial (ámbar), Sin pagos
+// (rojo) y Cancelada (gris). Pago parcial y Sin pagos son las que aparecen en Cuentas a Pagar.
+// Se ve con COMPRAS_HISTORIAL; anular pide además COMPRAS_ANULAR.
+//
+// Mapa del archivo:
+// - HistorialComprasFrame: Arma la pantalla y carga las compras del último mes.
+// LÓGICA (lo que hace la pantalla):
+// - conectarEventos: Conecta los botones, el filtro de estado y el doble clic (abre el detalle).
+// - actualizarBotones: Los botones de una compra se prenden solo con una fila elegida.
+// - cargarDatos: Carga las compras un instante después, así la ventana aparece primero y la
+//   consulta corre después, sin trabar la apertura.
+// - buscarCompras: Botón "Buscar".
+// - limpiarFiltros: Vuelve los filtros a como arrancan (sin texto, último mes, "Todos") y recarga.
+// - anularSeleccionada: Botón "Anular Compra": para deshacer una compra mal cargada.
+// - verDetalleSeleccionado: "Ver Detalle" (o doble clic): abre el detalle de la compra elegida.
+// - mostrarEnTabla: Pone las compras en la tabla.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Crea los filtros, los botones y la tabla (con colores según el estado de
+//   cada fila).
+// - crearControles: Búsqueda, rango de fechas, filtro de estado y botones.
+// - crearTabla: Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por
+//   FilaCompraRenderer.
+// - colorDeEstado: El color del estado de pago de una compra: Pagada en verde, Pago parcial en
+//   ámbar, Sin pagos en rojo y Cancelada en gris.
+// - ubicarComponentes: Acomoda la pantalla:
+//
+// Quién lo usa: se abre desde el menú de MainWindow (ver Modulo) y desde ProveedorHistorialDialog.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JComboBox: una lista desplegable para elegir una opción.
+// - JTable: una tabla con filas y columnas.
+// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
+// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
+// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
+// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
+// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class HistorialComprasFrame extends JInternalFrame {
 
-    /** Usuario logueado; el service valida sus permisos en cada operación. */
+    // Usuario logueado; el service valida sus permisos en cada operación.
     private final Usuario usuarioActual;
-    /** Service de compras: consulta, resume saldos y anula compras. */
+    // Service de compras: consulta, resume saldos y anula compras.
     private final CompraService compraService;
 
-    /** Texto libre para buscar por ID, proveedor, factura o estado. */
+    // Texto libre para buscar por ID, proveedor, factura o estado.
     private JTextField txtBusquedaGeneral;
-    /** Fecha inicial y final del rango consultado (selectores de fecha). */
+    // Fecha inicial y final del rango consultado (selectores de fecha).
     private JSpinner txtDesde;
     private JSpinner txtHasta;
 
@@ -93,23 +123,23 @@ public class HistorialComprasFrame extends JInternalFrame {
     private JButton btnAnular;
     private JButton btnLimpiar;
     private JButton btnVerDetalle;
-    /** Filtro por estado logístico o de pago. */
+    // Filtro por estado logístico o de pago.
     private JComboBox<String> cmbEstadoFiltro;
     // Columnas del modelo que pinta el renderer (la 0 es el id oculto).
     private static final int COL_SALDO = 6;
     private static final int COL_ESTADO = 7;
-    /** Tabla visual de compras; sus datos viven en tableModel. */
+    // Tabla visual de compras; sus datos viven en tableModel.
     private JTable tbl;
-    /** Datos de la tabla, uno por compra mostrada. La columna ID (0) está oculta pero se usa para identificar la selección. */
+    // Datos de la tabla, uno por compra mostrada. La columna ID (0) está oculta pero se usa para identificar la selección.
     private DefaultTableModel tableModel;
 
-    /** Compras actualmente mostradas en la tabla (ya filtradas); "Ver Detalle" y "Anular" buscan sobre esta lista. */
+    // Compras actualmente mostradas en la tabla (ya filtradas); "Ver Detalle" y "Anular" buscan sobre esta lista.
     private List<Compra> compras;
 
-    /** Formato de fecha dd/MM/yyyy para la columna Fecha. */
+    // Formato de fecha dd/MM/yyyy para la columna Fecha.
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    /** Arma la pantalla y carga las compras del último mes. */
+    // Arma la pantalla y carga las compras del último mes.
     public HistorialComprasFrame(Usuario usuarioActual) {
         super("Historial de Compras", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -124,7 +154,7 @@ public class HistorialComprasFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Conecta los botones, el filtro de estado y el doble clic (abre el detalle). */
+    // Conecta los botones, el filtro de estado y el doble clic (abre el detalle).
     private void conectarEventos() {
         btnBuscar.addActionListener(this::buscarCompras);
         btnLimpiar.addActionListener(this::limpiarFiltros);
@@ -145,28 +175,24 @@ public class HistorialComprasFrame extends JInternalFrame {
         actualizarBotones();
     }
 
-    /** Los botones de una compra se prenden solo con una fila elegida. */
+    // Los botones de una compra se prenden solo con una fila elegida.
     private void actualizarBotones() {
         boolean haySeleccion = tbl.getSelectedRow() >= 0;
         btnVerDetalle.setEnabled(haySeleccion);
         btnAnular.setEnabled(haySeleccion);
     }
 
-    /**
-     * Carga las compras un instante después, así la ventana aparece primero y la consulta corre
-     * después, sin trabar la apertura.
-     */
+    // Carga las compras un instante después, así la ventana aparece primero y la consulta corre
+    // después, sin trabar la apertura.
     private void cargarDatos() {
         SwingUtilities.invokeLater(() -> buscarCompras(null));
     }
 
-    /**
-     * Botón "Buscar".
-     * 1) Pide a la base las compras entre las dos fechas (los dos días completos).
-     * 2) Filtra en memoria por el texto (id, proveedor, factura o estado, sin mayúsculas) y por el estado.
-     * 3) Las muestra.
-     * Sin permiso, el service no deja y se avisa.
-     */
+    // Botón "Buscar".
+    // 1) Pide a la base las compras entre las dos fechas (los dos días completos).
+    // 2) Filtra en memoria por el texto (id, proveedor, factura o estado, sin mayúsculas) y por el estado.
+    // 3) Las muestra.
+    // Sin permiso, el service no deja y se avisa.
     private void buscarCompras(ActionEvent e) {
         try {
             LocalDate desde = Theme.spinnerDate(txtDesde);
@@ -205,7 +231,7 @@ public class HistorialComprasFrame extends JInternalFrame {
         }
     }
     
-    /** Vuelve los filtros a como arrancan (sin texto, último mes, "Todos") y recarga. */
+    // Vuelve los filtros a como arrancan (sin texto, último mes, "Todos") y recarga.
     private void limpiarFiltros(ActionEvent e) {
         txtBusquedaGeneral.setText("");
         txtDesde.setValue(Date.from(LocalDate.now().minusMonths(1).atStartOfDay(ZoneId.systemDefault()).toInstant()));
@@ -214,15 +240,13 @@ public class HistorialComprasFrame extends JInternalFrame {
         cargarDatos();
     }
     
-    /**
-     * Botón "Anular Compra": para deshacer una compra mal cargada. No se borra: queda CANCELADA.
-     * 1) La compra elegida.
-     * 2) Pregunta, diciendo qué pasa con el stock. Los botones dicen lo que hacen y el cursor
-     *    arranca en "Volver" (lo que no cambia nada).
-     * 3) CompraService.cancelarCompra: saca del stock lo que había entrado y deja Logs.
-     * 4) Si ya se le había pagado algo, avisa cuánto tiene que devolver el proveedor. Recarga.
-     * Si no se puede (ya cancelada, o ya se vendió parte), el motivo se muestra como aviso.
-     */
+    // Botón "Anular Compra": para deshacer una compra mal cargada. No se borra: queda CANCELADA.
+    // 1) La compra elegida.
+    // 2) Pregunta, diciendo qué pasa con el stock. Los botones dicen lo que hacen y el cursor
+    //    arranca en "Volver" (lo que no cambia nada).
+    // 3) CompraService.cancelarCompra: saca del stock lo que había entrado y deja Logs.
+    // 4) Si ya se le había pagado algo, avisa cuánto tiene que devolver el proveedor. Recarga.
+    // Si no se puede (ya cancelada, o ya se vendió parte), el motivo se muestra como aviso.
     private void anularSeleccionada(ActionEvent e) {
         int row = tbl.getSelectedRow();
         if (row < 0) {
@@ -280,9 +304,7 @@ public class HistorialComprasFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * "Ver Detalle" (o doble clic): abre el detalle de la compra elegida. Sin fila elegida, avisa.
-     */
+    // "Ver Detalle" (o doble clic): abre el detalle de la compra elegida. Sin fila elegida, avisa.
     private void verDetalleSeleccionado(ActionEvent e) {
         int row = tbl.getSelectedRow();
         if (row < 0) {
@@ -305,7 +327,7 @@ public class HistorialComprasFrame extends JInternalFrame {
         }
     }
 
-    /** Pone las compras en la tabla. */
+    // Pone las compras en la tabla.
     private void mostrarEnTabla(List<Compra> list) {
         tableModel.setRowCount(0);
 
@@ -326,16 +348,14 @@ public class HistorialComprasFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /**
-     * Crea los filtros, los botones y la tabla (con colores según el estado de cada fila).
-     * La tabla no es editable: el historial solo se consulta.
-     */
+    // Crea los filtros, los botones y la tabla (con colores según el estado de cada fila).
+    // La tabla no es editable: el historial solo se consulta.
     private void construirPantalla() {
         crearControles();
         crearTabla();
     }
 
-    /** Búsqueda, rango de fechas, filtro de estado y botones. */
+    // Búsqueda, rango de fechas, filtro de estado y botones.
     private void crearControles() {
         txtBusquedaGeneral = new JTextField(20); // mismo ancho que en los demás listados
         txtBusquedaGeneral.setToolTipText("Buscar por ID, Proveedor, Factura, etc.");
@@ -358,7 +378,7 @@ public class HistorialComprasFrame extends JInternalFrame {
             "Todos", Compra.PAGO_PAGADA, Compra.PAGO_PARCIAL, Compra.PAGO_SIN_PAGOS, Compra.PAGO_CANCELADA});
     }
 
-    /** Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por FilaCompraRenderer. */
+    // Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por FilaCompraRenderer.
     private void crearTabla() {
         // Configuración de la tabla.
         tableModel = new DefaultTableModel() {
@@ -382,10 +402,8 @@ public class HistorialComprasFrame extends JInternalFrame {
         tbl.setDefaultRenderer(Object.class, new FilaCompraRenderer());
     }
 
-    /**
-     * El color del estado de pago de una compra: Pagada en verde, Pago parcial en ámbar, Sin pagos en
-     * rojo y Cancelada en gris. Está en un solo lugar: lo usan esta tabla y el historial de un proveedor.
-     */
+    // El color del estado de pago de una compra: Pagada en verde, Pago parcial en ámbar, Sin pagos en
+    // rojo y Cancelada en gris. Está en un solo lugar: lo usan esta tabla y el historial de un proveedor.
     static Color colorDeEstado(String estado) {
         switch (estado) {
             case Compra.PAGO_PAGADA:    return Theme.TEXT_OK;
@@ -395,16 +413,14 @@ public class HistorialComprasFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Acomoda la pantalla:
-     * Ejemplo:
-     *   Buscar: [____] Desde: [..] Hasta: [..] [Buscar] [Limpiar]
-     *   Estado: [Todos ▼]   [Ver Detalle] [Anular]
-     *   (tabla)
-     * 1) Primer renglón: búsqueda y fechas.
-     * 2) Segundo renglón: el filtro Estado y los botones de la compra elegida.
-     * 3) El resto, la tabla (con "No hay compras en este período" si queda vacía).
-     */
+    // Acomoda la pantalla:
+    // Ejemplo:
+    //   Buscar: [____] Desde: [..] Hasta: [..] [Buscar] [Limpiar]
+    //   Estado: [Todos ▼]   [Ver Detalle] [Anular]
+    //   (tabla)
+    // 1) Primer renglón: búsqueda y fechas.
+    // 2) Segundo renglón: el filtro Estado y los botones de la compra elegida.
+    // 3) El resto, la tabla (con "No hay compras en este período" si queda vacía).
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
@@ -438,14 +454,12 @@ public class HistorialComprasFrame extends JInternalFrame {
             "Probá ajustar las fechas o el filtro de arriba"), BorderLayout.CENTER);
     }
 
-    /**
-     * Cómo se ve cada celda de la tabla (las filas, todas en blanco).
-     * 1) La plata con formato y a la derecha ("$236.257,00", no "236257.00").
-     * 2) Colores de la letra: una compra cancelada, toda gris (ya no cuenta); el Estado, con su color;
-     *    el saldo pendiente, en rojo si se debe algo.
-     * Ejemplo: una compra con Saldo $30.000 → "$30.000,00" en rojo y "Pago parcial" en ámbar.
-     * La fila elegida no se pinta, para que se vea la selección.
-     */
+    // Cómo se ve cada celda de la tabla (las filas, todas en blanco).
+    // 1) La plata con formato y a la derecha ("$236.257,00", no "236257.00").
+    // 2) Colores de la letra: una compra cancelada, toda gris (ya no cuenta); el Estado, con su color;
+    //    el saldo pendiente, en rojo si se debe algo.
+    // Ejemplo: una compra con Saldo $30.000 → "$30.000,00" en rojo y "Pago parcial" en ámbar.
+    // La fila elegida no se pinta, para que se vea la selección.
     private class FilaCompraRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSel, boolean hasF, int row, int col) {

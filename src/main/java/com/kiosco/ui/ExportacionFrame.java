@@ -30,63 +30,91 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * Exportar datos a un archivo CSV para abrir en Excel.
- * Ejemplo: pestaña Ventas, del 1/11 al 23/11 → "Cargar" → "Exportar Tabla Actual" → ventas.csv.
- * Tres pestañas: Productos (todos), Ventas (entre dos fechas) y Fiados / Cuentas (las cuentas con
- * deuda). Cada una se llena recién al apretar su botón. Se exporta lo que se ve en la pestaña.
- * Es la pestaña "Exportación" de Reportes. Exportar pide REPORTES_EXPORTAR y queda en Logs.
- *
- * Mapa del archivo:
- * - ExportacionFrame: Arma la pantalla (partes, lugar y botones).
- * LÓGICA (lo que hace la pantalla):
- * - moneda: Muestra un número como plata, a la derecha.
- * - conectarEventos: Conecta los botones de cargar Ventas y Fiados, y el de exportar (el de
- *   Productos se conecta al armar su pestaña).
- * - cargarProductos: Carga todos los productos (activos e inactivos).
- * - cargarVentas: Carga las ventas entre las dos fechas (dd/MM/yyyy).
- * - cargarFiados: Carga las cuentas que deben algo.
- * - exportarTablaActual: Botón "Exportar Tabla Actual": guarda en CSV lo que se ve en la pestaña
- *   elegida.
- * - error: Muestra un error con UiErrores (así el aviso y el registro son iguales en todo el
- *   sistema).
- * DISEÑO (cómo se ve):
- * - construirPantalla: Crea las tablas, las fechas y los botones de cada pestaña (se acomodan
- *   después).
- * - crearModelo: Crea un modelo de tabla de solo lectura con las columnas indicadas.
- * - ubicarComponentes: Arriba "Exportar Tabla Actual (CSV)" y en el centro las tres pestañas:
- *   "Productos", "Ventas" y "Fiados / Cuentas".
- * - armarPanel: Una pestaña: arriba el botón que carga (por ejemplo "Cargar Todos") y debajo la
- *   tabla.
- * - armarPanelVentas: La pestaña Ventas: Desde [23/11/2026] Hasta [23/11/2026] [Cargar Ventas].
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Exportar datos a un archivo CSV para abrir en Excel.
+// Ejemplo: pestaña Ventas, del 1/11 al 23/11 → "Cargar" → "Exportar Tabla Actual" → ventas.csv.
+// Tres pestañas: Productos (todos), Ventas (entre dos fechas) y Fiados / Cuentas (las cuentas con
+// deuda). Cada una se llena recién al apretar su botón. Se exporta lo que se ve en la pestaña.
+// Es la pestaña "Exportación" de Reportes. Exportar pide REPORTES_EXPORTAR y queda en Logs.
+//
+// Mapa del archivo:
+// - ExportacionFrame: Arma la pantalla (partes, lugar y botones).
+// LÓGICA (lo que hace la pantalla):
+// - moneda: Muestra un número como plata, a la derecha.
+// - conectarEventos: Conecta los botones de cargar Ventas y Fiados, y el de exportar (el de
+//   Productos se conecta al armar su pestaña).
+// - cargarProductos: Carga todos los productos (activos e inactivos).
+// - cargarVentas: Carga las ventas entre las dos fechas (dd/MM/yyyy).
+// - cargarFiados: Carga las cuentas que deben algo.
+// - exportarTablaActual: Botón "Exportar Tabla Actual": guarda en CSV lo que se ve en la pestaña
+//   elegida.
+// - error: Muestra un error con UiErrores (así el aviso y el registro son iguales en todo el
+//   sistema).
+// DISEÑO (cómo se ve):
+// - construirPantalla: Crea las tablas, las fechas y los botones de cada pestaña (se acomodan
+//   después).
+// - crearModelo: Crea un modelo de tabla de solo lectura con las columnas indicadas.
+// - ubicarComponentes: Arriba "Exportar Tabla Actual (CSV)" y en el centro las tres pestañas:
+//   "Productos", "Ventas" y "Fiados / Cuentas".
+// - armarPanel: Una pestaña: arriba el botón que carga (por ejemplo "Cargar Todos") y debajo la
+//   tabla.
+// - armarPanelVentas: La pestaña Ventas: Desde [23/11/2026] Hasta [23/11/2026] [Cargar Ventas].
+//
+// Quién lo usa: ReportesFrame.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JTable: una tabla con filas y columnas.
+// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
+// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
+// - JScrollPane: le agrega barra para bajar cuando no entra todo.
+// - JTabbedPane: pestañas.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ExportacionFrame extends JInternalFrame {
 
-    /** Formato de fecha dd/MM/yyyy para los filtros y la tabla de fiados. */
+    // Formato de fecha dd/MM/yyyy para los filtros y la tabla de fiados.
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    /** Origen de los datos de la pestaña Productos. */
+    // Origen de los datos de la pestaña Productos.
     private final ProductoService productoService;
-    /** Origen de los datos de la pestaña Ventas (valida el permiso de historial). */
+    // Origen de los datos de la pestaña Ventas (valida el permiso de historial).
     private final VentaService ventaService;
-    /** Origen de los datos de la pestaña Fiados. */
+    // Origen de los datos de la pestaña Fiados.
     private final CuentaCorrienteService cuentaCorrienteService;
-    /** Usuario logueado; la consulta de ventas valida sus permisos. */
+    // Usuario logueado; la consulta de ventas valida sus permisos.
     private final Usuario usuarioActual;
-    /** Exige el permiso de exportar, escribe el archivo y lo registra en la auditoría. */
+    // Exige el permiso de exportar, escribe el archivo y lo registra en la auditoría.
     private final ReporteService reporteService = new ReporteService();
 
-    /** Pestañas: Productos (0), Ventas (1) y Fiados / Cuentas (2); la pestaña activa define qué tabla se exporta. */
+    // Pestañas: Productos (0), Ventas (1) y Fiados / Cuentas (2); la pestaña activa define qué tabla se exporta.
     private JTabbedPane tabs;
-    /** Una tabla por pestaña; lo que muestran es lo que se exporta. */
+    // Una tabla por pestaña; lo que muestran es lo que se exporta.
     private JTable tblProductos, tblVentas, tblFiados;
-    /** Datos de cada tabla (de solo lectura). */
+    // Datos de cada tabla (de solo lectura).
     private DefaultTableModel modelProductos, modelVentas, modelFiados;
-    /** Rango de fechas (dd/MM/yyyy) de la pestaña Ventas; por defecto, hoy. */
+    // Rango de fechas (dd/MM/yyyy) de la pestaña Ventas; por defecto, hoy.
     private JTextField txtVentasDesde, txtVentasHasta;
     private JButton btnVentasCargar, btnFiadosCargar, btnExportar;
 
-    /** Arma la pantalla (partes, lugar y botones). */
+    // Arma la pantalla (partes, lugar y botones).
     public ExportacionFrame(Usuario usuarioActual) {
         super("Exportación / Backup de Datos", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -103,7 +131,7 @@ public class ExportacionFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Muestra un número como plata, a la derecha. Ejemplo: 1400 → "$1.400,00". */
+    // Muestra un número como plata, a la derecha. Ejemplo: 1400 → "$1.400,00".
     private static DefaultTableCellRenderer moneda() {
         return new DefaultTableCellRenderer() {
             @Override protected void setValue(Object valor) {
@@ -113,18 +141,14 @@ public class ExportacionFrame extends JInternalFrame {
         };
     }
 
-    /**
-     * Conecta los botones de cargar Ventas y Fiados, y el de exportar (el de Productos se conecta al armar su pestaña).
-     */
+    // Conecta los botones de cargar Ventas y Fiados, y el de exportar (el de Productos se conecta al armar su pestaña).
     private void conectarEventos() {
         btnVentasCargar.addActionListener(e -> cargarVentas());
         btnFiadosCargar.addActionListener(e -> cargarFiados());
         btnExportar.addActionListener(e -> exportarTablaActual());
     }
 
-    /**
-     * Carga todos los productos (activos e inactivos). Categoría y proveedor por nombre; Activo como SÍ / NO.
-     */
+    // Carga todos los productos (activos e inactivos). Categoría y proveedor por nombre; Activo como SÍ / NO.
     private void cargarProductos() {
         try {
             List<Producto> lista = productoService.findAll();
@@ -139,10 +163,8 @@ public class ExportacionFrame extends JInternalFrame {
         } catch (SQLException ex) { error("cargar los productos", ex); }
     }
 
-    /**
-     * Carga las ventas entre las dos fechas (dd/MM/yyyy). Si una fecha está mal escrita, avisa y no
-     * busca. Sin permiso de historial, el service no deja y se avisa.
-     */
+    // Carga las ventas entre las dos fechas (dd/MM/yyyy). Si una fecha está mal escrita, avisa y no
+    // busca. Sin permiso de historial, el service no deja y se avisa.
     private void cargarVentas() {
         try {
             // Fechas.leerFecha rechaza un día que no existe (31/02) y acepta "1/3/2027".
@@ -163,7 +185,7 @@ public class ExportacionFrame extends JInternalFrame {
         catch (SinPermisoException ex) { UiErrores.sinPermiso(this, ex); }
     }
 
-    /** Carga las cuentas que deben algo. Sin cliente → "S/N"; sin vencimiento → "S/V". */
+    // Carga las cuentas que deben algo. Sin cliente → "S/N"; sin vencimiento → "S/V".
     private void cargarFiados() {
         try {
             List<CuentaCorriente> lista = cuentaCorrienteService.findConDeuda();
@@ -183,15 +205,13 @@ public class ExportacionFrame extends JInternalFrame {
         } catch (SQLException ex) { error("cargar los fiados", ex); }
     }
 
-    /**
-     * Botón "Exportar Tabla Actual": guarda en CSV lo que se ve en la pestaña elegida.
-     * 1) La tabla de la pestaña activa.
-     * 2) Si está vacía, avisa (primero hay que cargarla).
-     * 3) Pregunta dónde guardar (agrega .csv si falta).
-     * 4) Arma el texto: los títulos y una línea por fila, tal como se ven.
-     * 5) ReporteService lo guarda (con tildes bien para Excel) y deja Logs.
-     * Antes de todo pregunta el permiso REPORTES_EXPORTAR (así no elige el archivo en vano).
-     */
+    // Botón "Exportar Tabla Actual": guarda en CSV lo que se ve en la pestaña elegida.
+    // 1) La tabla de la pestaña activa.
+    // 2) Si está vacía, avisa (primero hay que cargarla).
+    // 3) Pregunta dónde guardar (agrega .csv si falta).
+    // 4) Arma el texto: los títulos y una línea por fila, tal como se ven.
+    // 5) ReporteService lo guarda (con tildes bien para Excel) y deja Logs.
+    // Antes de todo pregunta el permiso REPORTES_EXPORTAR (así no elige el archivo en vano).
     private void exportarTablaActual() {
         // Permiso REPORTES_EXPORTAR (antes de elegir el archivo; el service lo vuelve a pedir).
         try {
@@ -238,22 +258,18 @@ public class ExportacionFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Muestra un error con UiErrores (así el aviso y el registro son iguales en todo el sistema).
-     */
+    // Muestra un error con UiErrores (así el aviso y el registro son iguales en todo el sistema).
     private void error(String mensaje, Exception e) {
         UiErrores.operacion(this, mensaje, e);
     }
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /**
-     * Crea las tablas, las fechas y los botones de cada pestaña (se acomodan después).
-     * 1) Productos: Código, Nombre, Categoría, Proveedor, Precio, Stock y Activo.
-     * 2) Ventas: fechas Desde y Hasta (arrancan en hoy).
-     * 3) Fiados: "Cargar Cuentas con Deuda".
-     * La plata se ve "$1.400,00", pero se guarda el número: así el CSV sale igual.
-     */
+    // Crea las tablas, las fechas y los botones de cada pestaña (se acomodan después).
+    // 1) Productos: Código, Nombre, Categoría, Proveedor, Precio, Stock y Activo.
+    // 2) Ventas: fechas Desde y Hasta (arrancan en hoy).
+    // 3) Fiados: "Cargar Cuentas con Deuda".
+    // La plata se ve "$1.400,00", pero se guarda el número: así el CSV sale igual.
     private void construirPantalla() {
         tabs = new JTabbedPane();
         btnExportar = new JButton("Exportar Tabla Actual (CSV)");
@@ -281,7 +297,7 @@ public class ExportacionFrame extends JInternalFrame {
         tblFiados.getColumn("Deuda").setCellRenderer(moneda());
     }
 
-    /** Crea un modelo de tabla de solo lectura con las columnas indicadas. */
+    // Crea un modelo de tabla de solo lectura con las columnas indicadas.
     private DefaultTableModel crearModelo(Object[] columns) {
         return new DefaultTableModel(columns, 0) {
             @Override
@@ -289,10 +305,8 @@ public class ExportacionFrame extends JInternalFrame {
         };
     }
 
-    /**
-     * Arriba "Exportar Tabla Actual (CSV)" y en el centro las tres pestañas: "Productos", "Ventas" y
-     * "Fiados / Cuentas".
-     */
+    // Arriba "Exportar Tabla Actual (CSV)" y en el centro las tres pestañas: "Productos", "Ventas" y
+    // "Fiados / Cuentas".
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
         JPanel top = new JPanel(new FlowLayout(FlowLayout.RIGHT));
@@ -306,7 +320,7 @@ public class ExportacionFrame extends JInternalFrame {
         add(tabs, BorderLayout.CENTER);
     }
 
-    /** Una pestaña: arriba el botón que carga (por ejemplo "Cargar Todos") y debajo la tabla. */
+    // Una pestaña: arriba el botón que carga (por ejemplo "Cargar Todos") y debajo la tabla.
     private JPanel armarPanel(JButton btn, JTable table, ActionListener loader) {
         JPanel panel = new JPanel(new BorderLayout());
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -317,7 +331,7 @@ public class ExportacionFrame extends JInternalFrame {
         return panel;
     }
 
-    /** La pestaña Ventas: Desde [23/11/2026] Hasta [23/11/2026] [Cargar Ventas]. */
+    // La pestaña Ventas: Desde [23/11/2026] Hasta [23/11/2026] [Cargar Ventas].
     private JPanel armarPanelVentas() {
         JPanel panel = new JPanel(new BorderLayout());
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT));

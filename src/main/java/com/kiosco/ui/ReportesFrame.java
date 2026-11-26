@@ -57,79 +57,109 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
-/**
- * Reportes: pestañas con los números del negocio, y botones para exportar o imprimir.
- * Ejemplo: pestaña Ventas, del 1/11 al 23/11 → "Generar" → por día, forma de pago, vendedor,
- * categoría y producto.
- * - Ventas: lo vendido entre dos fechas, en 5 subpestañas (en "Top productos", 50 si no se dice).
- * - Caja: un renglón por turno, con lo que tenía que haber, lo contado y la diferencia.
- * - Fiado: los que más deben y cuánto hace que deben (sin vencer, 1-30, 31-60, 61-90, 90+ días).
- * - Rentabilidad: margen de cada producto (precio de venta − costo, con los precios de hoy) y el
- *   promedio por categoría.
- * - Stock y Exportación: las pantallas ReporteStockFrame y ExportacionFrame, como pestañas.
- * Nada se carga solo: cada reporte se pide con su botón. Solo lee. Se entra con REPORTES_VER
- * (ReporteService lo vuelve a pedir).
- *
- * Mapa del archivo:
- * - ReportesFrame: Abre Reportes en la pestaña Ventas.
- * LÓGICA (lo que hace la pantalla):
- * - elegirPestania: Cambia a esa pestaña (si el número no existe, no hace nada).
- * - conectarEventos: Conecta cada botón con su reporte.
- * - generarVentas: Botón "Generar" de Ventas: los 5 reportes entre las dos fechas.
- * - enSegundoPlano: Corre la consulta de un reporte en otro hilo (TareaEnSegundoPlano), así la
- *   ventana no se traba.
- * - mostrarVentas: Pone un reporte en su tabla: nombre, cantidad y total con "$".
- * - generarRentabilidad: Botón "Calcular" de Rentabilidad: el margen de cada producto y el
- *   promedio por categoría.
- * - promedio: El promedio de una lista.
- * - textoPorcentaje: Un porcentaje con un decimal.
- * - ceroSiFalta: null → 0.
- * - generarCaja: Botón "Generar" de Caja: un renglón por turno abierto entre las dos fechas y
- *   horas (1/10/2026 8:30).
- * - refrescarFiado: Botón de Fiado: los que más deben (hasta el "Top"; 20 si no se dice), con su
- *   vencimiento y días de atraso, y cuánto hace que deben.
- * - importeConMoneda: El importe con el símbolo de Configuración.
- * - getTablaActual: La tabla sobre la que actúan Exportar e Imprimir: la de la pestaña (y
- *   subpestaña) que se ve.
- * - avisarPestaniaSinExportar: Avisa que Stock y Exportación se exportan con sus propios botones.
- * - exportarTablaActual: Botón "Exportar": guarda en CSV la tabla que se ve, tal como se ve.
- * - tituloDeLaTablaActual: El nombre del reporte que se ve, para el título al imprimir y para
- *   Logs.
- * - toCsv: Arma el texto CSV: los títulos y una línea por fila que se ve.
- * - imprimirTablaActual: Botón "Imprimir": imprime la tabla que se ve, ajustada al ancho de la
- *   hoja, con el título arriba y el número de página abajo.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los controles y las tablas de cada pestaña: vacías hasta apretar
- *   "Generar", "Buscar" o "Calcular", y nadie escribe en ellas.
- * - ubicarComponentes: Arriba la barra (Exportar, Imprimir) y abajo las pestañas: Ventas, Caja,
- *   Fiado, Rentabilidad, Stock y Exportación.
- * - armarPanelVentas: Pestaña Ventas: filtros de fecha y Top productos, y cinco subpestañas con
- *   una tabla cada una.
- * - armarPanelCaja: Pestaña Caja: filtros de fecha y hora, y la tabla con un renglón por turno.
- * - armarPanelFiado: Pestaña Fiado: arriba "Top morosos" (cuántos mostrar) y Buscar; abajo, en dos
- *   partes: 1) Los clientes que más deben.
- * - configurarVentana: Título y tamaño inicial de la ventana interna, que se puede cerrar,
- *   maximizar, minimizar y redimensionar.
- * - armarPanelRentabilidad: Pestaña Rentabilidad: botón "Calcular" y dos subpestañas (por producto
- *   y por categoría).
- * - conMensajeVacio: Pone la tabla con su barra y, si no tiene filas, escribe un mensaje en el
- *   medio.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Reportes: pestañas con los números del negocio, y botones para exportar o imprimir.
+// Ejemplo: pestaña Ventas, del 1/11 al 23/11 → "Generar" → por día, forma de pago, vendedor,
+// categoría y producto.
+// - Ventas: lo vendido entre dos fechas, en 5 subpestañas (en "Top productos", 50 si no se dice).
+// - Caja: un renglón por turno, con lo que tenía que haber, lo contado y la diferencia.
+// - Fiado: los que más deben y cuánto hace que deben (sin vencer, 1-30, 31-60, 61-90, 90+ días).
+// - Rentabilidad: margen de cada producto (precio de venta − costo, con los precios de hoy) y el
+//   promedio por categoría.
+// - Stock y Exportación: las pantallas ReporteStockFrame y ExportacionFrame, como pestañas.
+// Nada se carga solo: cada reporte se pide con su botón. Solo lee. Se entra con REPORTES_VER
+// (ReporteService lo vuelve a pedir).
+//
+// Mapa del archivo:
+// - ReportesFrame: Abre Reportes en la pestaña Ventas.
+// LÓGICA (lo que hace la pantalla):
+// - elegirPestania: Cambia a esa pestaña (si el número no existe, no hace nada).
+// - conectarEventos: Conecta cada botón con su reporte.
+// - generarVentas: Botón "Generar" de Ventas: los 5 reportes entre las dos fechas.
+// - enSegundoPlano: Corre la consulta de un reporte en otro hilo (TareaEnSegundoPlano), así la
+//   ventana no se traba.
+// - mostrarVentas: Pone un reporte en su tabla: nombre, cantidad y total con "$".
+// - generarRentabilidad: Botón "Calcular" de Rentabilidad: el margen de cada producto y el
+//   promedio por categoría.
+// - promedio: El promedio de una lista.
+// - textoPorcentaje: Un porcentaje con un decimal.
+// - ceroSiFalta: null → 0.
+// - generarCaja: Botón "Generar" de Caja: un renglón por turno abierto entre las dos fechas y
+//   horas (1/10/2026 8:30).
+// - refrescarFiado: Botón de Fiado: los que más deben (hasta el "Top"; 20 si no se dice), con su
+//   vencimiento y días de atraso, y cuánto hace que deben.
+// - importeConMoneda: El importe con el símbolo de Configuración.
+// - getTablaActual: La tabla sobre la que actúan Exportar e Imprimir: la de la pestaña (y
+//   subpestaña) que se ve.
+// - avisarPestaniaSinExportar: Avisa que Stock y Exportación se exportan con sus propios botones.
+// - exportarTablaActual: Botón "Exportar": guarda en CSV la tabla que se ve, tal como se ve.
+// - tituloDeLaTablaActual: El nombre del reporte que se ve, para el título al imprimir y para
+//   Logs.
+// - toCsv: Arma el texto CSV: los títulos y una línea por fila que se ve.
+// - imprimirTablaActual: Botón "Imprimir": imprime la tabla que se ve, ajustada al ancho de la
+//   hoja, con el título arriba y el número de página abajo.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Crea los controles y las tablas de cada pestaña: vacías hasta apretar
+//   "Generar", "Buscar" o "Calcular", y nadie escribe en ellas.
+// - ubicarComponentes: Arriba la barra (Exportar, Imprimir) y abajo las pestañas: Ventas, Caja,
+//   Fiado, Rentabilidad, Stock y Exportación.
+// - armarPanelVentas: Pestaña Ventas: filtros de fecha y Top productos, y cinco subpestañas con
+//   una tabla cada una.
+// - armarPanelCaja: Pestaña Caja: filtros de fecha y hora, y la tabla con un renglón por turno.
+// - armarPanelFiado: Pestaña Fiado: arriba "Top morosos" (cuántos mostrar) y Buscar; abajo, en dos
+//   partes: 1) Los clientes que más deben.
+// - configurarVentana: Título y tamaño inicial de la ventana interna, que se puede cerrar,
+//   maximizar, minimizar y redimensionar.
+// - armarPanelRentabilidad: Pestaña Rentabilidad: botón "Calcular" y dos subpestañas (por producto
+//   y por categoría).
+// - conMensajeVacio: Pone la tabla con su barra y, si no tiene filas, escribe un mensaje en el
+//   medio.
+//
+// Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JTable: una tabla con filas y columnas.
+// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
+// - JScrollPane: le agrega barra para bajar cuando no entra todo.
+// - JTabbedPane: pestañas.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - segundo plano: buscar en la base sin que la pantalla se congele.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ReportesFrame extends JInternalFrame {
 
-    /** Número de la pestaña Ventas (la primera, la que se abre). */
+    // Número de la pestaña Ventas (la primera, la que se abre).
     public static final int TAB_VENTAS = 0;
-    /** Número de la pestaña Caja (para abrir Reportes directo ahí). */
+    // Número de la pestaña Caja (para abrir Reportes directo ahí).
     public static final int TAB_CAJA = 1;
-    /** Números de las pestañas Fiado y Rentabilidad. */
+    // Números de las pestañas Fiado y Rentabilidad.
     private static final int TAB_FIADO = 2;
     private static final int TAB_RENTABILIDAD = 3;
 
-    /** Consultas de los reportes de Ventas, Caja y Fiado; valida permiso y rango de fechas. */
+    // Consultas de los reportes de Ventas, Caja y Fiado; valida permiso y rango de fechas.
     private final ReporteService reporteService;
-    /** Símbolo de moneda configurado en el sistema (por defecto "$") que antecede a los importes. */
+    // Símbolo de moneda configurado en el sistema (por defecto "$") que antecede a los importes.
     private final String monedaSimbolo;
-    /** Usuario con sesión; se pasa al service para controlar el permiso. */
+    // Usuario con sesión; se pasa al service para controlar el permiso.
     private final Usuario usuarioActual;
 
     private JTabbedPane tabs;
@@ -183,16 +213,16 @@ public class ReportesFrame extends JInternalFrame {
     private JTable tblFiadoAging;
     private DefaultTableModel modelFiadoAging;
 
-    /** Formato de fecha (día/mes/año) que se tipea en los filtros y se muestra en las tablas. */
+    // Formato de fecha (día/mes/año) que se tipea en los filtros y se muestra en las tablas.
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    /** Formato de fecha y hora, usado en el filtro y en las columnas de Caja. */
+    // Formato de fecha y hora, usado en el filtro y en las columnas de Caja.
     private static final DateTimeFormatter DTF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    /** Lo que se lee en una tabla de reporte todavía sin resultados. */
+    // Lo que se lee en una tabla de reporte todavía sin resultados.
     private static final String SIN_DATOS =
         "No hay datos para el rango seleccionado. Generá un reporte para ver resultados.";
 
-    /** Abre Reportes en la pestaña Ventas. */
+    // Abre Reportes en la pestaña Ventas.
     public ReportesFrame(Usuario usuarioActual) {
         this.usuarioActual = usuarioActual;
         this.reporteService = new ReporteService();
@@ -207,16 +237,14 @@ public class ReportesFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /**
-     * Cambia a esa pestaña (si el número no existe, no hace nada). Ejemplo: elegirPestania(TAB_CAJA).
-     */
+    // Cambia a esa pestaña (si el número no existe, no hace nada). Ejemplo: elegirPestania(TAB_CAJA).
     public void elegirPestania(int tabIndex) {
         if (tabIndex >= 0 && tabIndex < tabs.getTabCount()) {
             tabs.setSelectedIndex(tabIndex);
         }
     }
 
-    /** Conecta cada botón con su reporte. Ninguno se carga solo. */
+    // Conecta cada botón con su reporte. Ninguno se carga solo.
     private void conectarEventos() {
         btnVentasGenerar.addActionListener(e -> generarVentas());
         btnCajaGenerar.addActionListener(e -> generarCaja());
@@ -226,13 +254,11 @@ public class ReportesFrame extends JInternalFrame {
         btnImprimir.addActionListener(e -> imprimirTablaActual());
     }
 
-    /**
-     * Botón "Generar" de Ventas: los 5 reportes entre las dos fechas.
-     * 1) Lee las fechas (1/10/2026 o 01/10/2026); si están mal, avisa y no busca.
-     * 2) Lee el "Top productos" (50 si está vacío o no es número).
-     * 3) En otro hilo, pide los 5 reportes a ReporteService (permiso y fechas) y los muestra juntos.
-     * Sin permiso, fechas al revés o falla de base → el aviso que corresponde.
-     */
+    // Botón "Generar" de Ventas: los 5 reportes entre las dos fechas.
+    // 1) Lee las fechas (1/10/2026 o 01/10/2026); si están mal, avisa y no busca.
+    // 2) Lee el "Top productos" (50 si está vacío o no es número).
+    // 3) En otro hilo, pide los 5 reportes a ReporteService (permiso y fechas) y los muestra juntos.
+    // Sin permiso, fechas al revés o falla de base → el aviso que corresponde.
     private void generarVentas() {
         LocalDate desde;
         LocalDate hasta;
@@ -274,10 +300,8 @@ public class ReportesFrame extends JInternalFrame {
         });
     }
 
-    /**
-     * Corre la consulta de un reporte en otro hilo (TareaEnSegundoPlano), así la ventana no se traba.
-     * Errores: sin permiso → su aviso; fechas al revés → el mensaje tal cual; otra falla → "No se pudo ...".
-     */
+    // Corre la consulta de un reporte en otro hilo (TareaEnSegundoPlano), así la ventana no se traba.
+    // Errores: sin permiso → su aviso; fechas al revés → el mensaje tal cual; otra falla → "No se pudo ...".
     private <T> void enSegundoPlano(String accion, Callable<T> consulta,
                                     Consumer<T> mostrar) {
         TareaEnSegundoPlano.ejecutar(this, consulta, mostrar, ex -> {
@@ -290,14 +314,12 @@ public class ReportesFrame extends JInternalFrame {
         });
     }
 
-    /**
-     * Pone un reporte en su tabla: nombre, cantidad y total con "$". Ejemplo: "2026-11-02 · 41 · $52.300,00".
-     */
+    // Pone un reporte en su tabla: nombre, cantidad y total con "$". Ejemplo: "2026-11-02 · 41 · $52.300,00".
     private void mostrarVentas(DefaultTableModel model, List<ReporteVentaItem> data) {
         mostrarVentas(model, data, Function.identity());
     }
 
-    /** Igual, pero con el nombre legible. Ejemplo: "CUENTA_CORRIENTE" → "Fiado". */
+    // Igual, pero con el nombre legible. Ejemplo: "CUENTA_CORRIENTE" → "Fiado".
     private void mostrarVentas(DefaultTableModel model, List<ReporteVentaItem> data,
                               Function<String, String> nombre) {
         model.setRowCount(0);
@@ -310,12 +332,10 @@ public class ReportesFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Botón "Calcular" de Rentabilidad: el margen de cada producto y el promedio por categoría.
-     * Ejemplo: Helado palito frutilla: venta $1.500, costo $1.000 → margen $500 (33,3%).
-     * Si no se puede calcular (sin costo), "-" y no entra en el promedio. Cada producto pesa igual.
-     * Usa los precios de hoy, no las ventas pasadas.
-     */
+    // Botón "Calcular" de Rentabilidad: el margen de cada producto y el promedio por categoría.
+    // Ejemplo: Helado palito frutilla: venta $1.500, costo $1.000 → margen $500 (33,3%).
+    // Si no se puede calcular (sin costo), "-" y no entra en el promedio. Cada producto pesa igual.
+    // Usa los precios de hoy, no las ventas pasadas.
     private void generarRentabilidad() {
         try {
             List<Producto> productos = productoService.findAll();
@@ -351,7 +371,7 @@ public class ReportesFrame extends JInternalFrame {
         }
     }
 
-    /** El promedio de una lista. Ejemplo: [30, 40] → 35. */
+    // El promedio de una lista. Ejemplo: [30, 40] → 35.
     private static double promedio(List<BigDecimal> valores) {
         double suma = 0;
         for (BigDecimal valor : valores) {
@@ -360,21 +380,19 @@ public class ReportesFrame extends JInternalFrame {
         return suma / valores.size();
     }
 
-    /** Un porcentaje con un decimal. Ejemplo: 12.5 → "12,5%". */
+    // Un porcentaje con un decimal. Ejemplo: 12.5 → "12,5%".
     private static String textoPorcentaje(double porcentaje) {
         return String.format("%.1f%%", porcentaje);
     }
 
-    /** null → 0. */
+    // null → 0.
     private static BigDecimal ceroSiFalta(BigDecimal valor) {
         return valor != null ? valor : BigDecimal.ZERO;
     }
 
-    /**
-     * Botón "Generar" de Caja: un renglón por turno abierto entre las dos fechas y horas
-     * (1/10/2026 8:30). Apertura, ventas en efectivo, ingresos, egresos (todo lo que salió),
-     * lo contado y la diferencia. Un turno sin cerrar queda con el cierre vacío.
-     */
+    // Botón "Generar" de Caja: un renglón por turno abierto entre las dos fechas y horas
+    // (1/10/2026 8:30). Apertura, ventas en efectivo, ingresos, egresos (todo lo que salió),
+    // lo contado y la diferencia. Un turno sin cerrar queda con el cierre vacío.
     private void generarCaja() {
         LocalDateTime desde;
         LocalDateTime hasta;
@@ -411,10 +429,8 @@ public class ReportesFrame extends JInternalFrame {
             });
     }
 
-    /**
-     * Botón de Fiado: los que más deben (hasta el "Top"; 20 si no se dice), con su vencimiento y
-     * días de atraso, y cuánto hace que deben. Sin vencimiento, esas columnas quedan vacías.
-     */
+    // Botón de Fiado: los que más deben (hasta el "Top"; 20 si no se dice), con su vencimiento y
+    // días de atraso, y cuánto hace que deben. Sin vencimiento, esas columnas quedan vacías.
     private void refrescarFiado() {
         int leido;
         try {
@@ -452,16 +468,14 @@ public class ReportesFrame extends JInternalFrame {
         });
     }
 
-    /** El importe con el símbolo de Configuración. Ejemplo: 1500 → "$1.500,00"; null → "$0,00". */
+    // El importe con el símbolo de Configuración. Ejemplo: 1500 → "$1.500,00"; null → "$0,00".
     private String importeConMoneda(BigDecimal value) {
         BigDecimal importe = value != null ? value : BigDecimal.ZERO;
         return monedaSimbolo + Formato.numero(importe);
     }
 
-    /**
-     * La tabla sobre la que actúan Exportar e Imprimir: la de la pestaña (y subpestaña) que se ve.
-     * En Stock y Exportación devuelve null (tienen sus propios botones).
-     */
+    // La tabla sobre la que actúan Exportar e Imprimir: la de la pestaña (y subpestaña) que se ve.
+    // En Stock y Exportación devuelve null (tienen sus propios botones).
     private JTable getTablaActual() {
         int tab = tabs.getSelectedIndex();
         if (tab == TAB_VENTAS) {
@@ -498,17 +512,15 @@ public class ReportesFrame extends JInternalFrame {
         return tblFiadoMorosos;
     }
 
-    /** Avisa que Stock y Exportación se exportan con sus propios botones. */
+    // Avisa que Stock y Exportación se exportan con sus propios botones.
     private void avisarPestaniaSinExportar() {
         Avisos.info(this, "Esta pestaña tiene sus propios botones de exportación.");
     }
 
-    /**
-     * Botón "Exportar": guarda en CSV la tabla que se ve, tal como se ve.
-     * 1) Permiso REPORTES_EXPORTAR (antes de elegir el archivo; el service lo vuelve a pedir).
-     * 2) Dónde guardar (agrega .csv si falta). Si cancela, nada.
-     * 3) ReporteService lo guarda con CsvUtil y deja Logs.
-     */
+    // Botón "Exportar": guarda en CSV la tabla que se ve, tal como se ve.
+    // 1) Permiso REPORTES_EXPORTAR (antes de elegir el archivo; el service lo vuelve a pedir).
+    // 2) Dónde guardar (agrega .csv si falta). Si cancela, nada.
+    // 3) ReporteService lo guarda con CsvUtil y deja Logs.
     private void exportarTablaActual() {
         // 1) Permiso para exportar (aparte del de ver reportes).
         try {
@@ -544,9 +556,7 @@ public class ReportesFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * El nombre del reporte que se ve, para el título al imprimir y para Logs. Ejemplo: "Reporte de Ventas - Por día".
-     */
+    // El nombre del reporte que se ve, para el título al imprimir y para Logs. Ejemplo: "Reporte de Ventas - Por día".
     private String tituloDeLaTablaActual() {
         switch (tabs.getSelectedIndex()) {
             case TAB_VENTAS:
@@ -560,10 +570,8 @@ public class ReportesFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Arma el texto CSV: los títulos y una línea por fila que se ve. Cada valor pasa por
-     * CsvUtil.celda (comillas, separadores y nada de fórmulas peligrosas).
-     */
+    // Arma el texto CSV: los títulos y una línea por fila que se ve. Cada valor pasa por
+    // CsvUtil.celda (comillas, separadores y nada de fórmulas peligrosas).
     private String toCsv(JTable table) {
         StringBuilder sb = new StringBuilder();
         int cols = table.getColumnCount();
@@ -586,10 +594,8 @@ public class ReportesFrame extends JInternalFrame {
         return sb.toString();
     }
 
-    /**
-     * Botón "Imprimir": imprime la tabla que se ve, ajustada al ancho de la hoja, con el título arriba
-     * y el número de página abajo. Queda en Logs. Avisa si se cancela.
-     */
+    // Botón "Imprimir": imprime la tabla que se ve, ajustada al ancho de la hoja, con el título arriba
+    // y el número de página abajo. Queda en Logs. Avisa si se cancela.
     private void imprimirTablaActual() {
         JTable table = getTablaActual();
         if (table == null) {
@@ -612,11 +618,9 @@ public class ReportesFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /**
-     * Crea los controles y las tablas de cada pestaña: vacías hasta apretar "Generar", "Buscar" o
-     * "Calcular", y nadie escribe en ellas.
-     * Las fechas arrancan en algo útil: en Ventas, hoy; en Caja, hoy de 00:00 a 23:59.
-     */
+    // Crea los controles y las tablas de cada pestaña: vacías hasta apretar "Generar", "Buscar" o
+    // "Calcular", y nadie escribe en ellas.
+    // Las fechas arrancan en algo útil: en Ventas, hoy; en Caja, hoy de 00:00 a 23:59.
     private void construirPantalla() {
         tabs = new JTabbedPane();
 
@@ -692,10 +696,8 @@ public class ReportesFrame extends JInternalFrame {
         tblFiadoAging = new JTable(modelFiadoAging);
     }
 
-    /**
-     * Arriba la barra (Exportar, Imprimir) y abajo las pestañas: Ventas, Caja, Fiado, Rentabilidad,
-     * Stock y Exportación. Stock y Exportación son pantallas propias que se meten acá como pestañas.
-     */
+    // Arriba la barra (Exportar, Imprimir) y abajo las pestañas: Ventas, Caja, Fiado, Rentabilidad,
+    // Stock y Exportación. Stock y Exportación son pantallas propias que se meten acá como pestañas.
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
@@ -719,7 +721,7 @@ public class ReportesFrame extends JInternalFrame {
         add(tabs, BorderLayout.CENTER);
     }
 
-    /** Pestaña Ventas: filtros de fecha y Top productos, y cinco subpestañas con una tabla cada una. */
+    // Pestaña Ventas: filtros de fecha y Top productos, y cinco subpestañas con una tabla cada una.
     private JPanel armarPanelVentas() {
         JPanel panel = new JPanel(new BorderLayout());
 
@@ -744,7 +746,7 @@ public class ReportesFrame extends JInternalFrame {
         return panel;
     }
 
-    /** Pestaña Caja: filtros de fecha y hora, y la tabla con un renglón por turno. */
+    // Pestaña Caja: filtros de fecha y hora, y la tabla con un renglón por turno.
     private JPanel armarPanelCaja() {
         JPanel panel = new JPanel(new BorderLayout());
 
@@ -761,11 +763,9 @@ public class ReportesFrame extends JInternalFrame {
         return panel;
     }
 
-    /**
-     * Pestaña Fiado: arriba "Top morosos" (cuántos mostrar) y Buscar; abajo, en dos partes:
-     * 1) Los clientes que más deben. Ejemplo: Top 10 → los 10 que más deben.
-     * 2) "Aging de deuda": la deuda agrupada por antigüedad (Rango, cuántos clientes y cuánto suman).
-     */
+    // Pestaña Fiado: arriba "Top morosos" (cuántos mostrar) y Buscar; abajo, en dos partes:
+    // 1) Los clientes que más deben. Ejemplo: Top 10 → los 10 que más deben.
+    // 2) "Aging de deuda": la deuda agrupada por antigüedad (Rango, cuántos clientes y cuánto suman).
     private JPanel armarPanelFiado() {
         JPanel panel = new JPanel(new BorderLayout());
 
@@ -794,7 +794,7 @@ public class ReportesFrame extends JInternalFrame {
         return panel;
     }
 
-    /** Título y tamaño inicial de la ventana interna, que se puede cerrar, maximizar, minimizar y redimensionar. */
+    // Título y tamaño inicial de la ventana interna, que se puede cerrar, maximizar, minimizar y redimensionar.
     private void configurarVentana() {
         setTitle("Reportes");
         setSize(1150, 750);
@@ -804,7 +804,7 @@ public class ReportesFrame extends JInternalFrame {
         setResizable(true);
     }
 
-    /** Pestaña Rentabilidad: botón "Calcular" y dos subpestañas (por producto y por categoría). */
+    // Pestaña Rentabilidad: botón "Calcular" y dos subpestañas (por producto y por categoría).
     private JPanel armarPanelRentabilidad() {
         JPanel panel = new JPanel(new BorderLayout());
 
@@ -833,11 +833,9 @@ public class ReportesFrame extends JInternalFrame {
         return panel;
     }
 
-    /**
-     * Pone la tabla con su barra y, si no tiene filas, escribe un mensaje en el medio.
-     * Ejemplo: antes de "Generar" se ve un aviso en vez de una tabla en blanco, así no parece que el
-     * sistema no respondió. Sirve igual para las diez tablas de las cuatro pestañas.
-     */
+    // Pone la tabla con su barra y, si no tiene filas, escribe un mensaje en el medio.
+    // Ejemplo: antes de "Generar" se ve un aviso en vez de una tabla en blanco, así no parece que el
+    // sistema no respondió. Sirve igual para las diez tablas de las cuatro pestañas.
     private JScrollPane conMensajeVacio(JTable tabla) {
         // Se dibuja la tabla normal y, si está vacía, el texto encima, centrado.
         JScrollPane scroll = new JScrollPane(tabla) {

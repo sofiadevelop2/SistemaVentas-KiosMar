@@ -50,66 +50,97 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.separador;
 import static com.kiosco.ui.soporte.ColumnaDeCobro.tarjeta;
 import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
 
-/**
- * Nueva Compra: cargar la mercadería que trae un proveedor. Al registrarla, el stock sube.
- * Ejemplo: Distribuidora Norte, factura A-0001-123 → 24 Helados palito frutilla a $1.500 →
- * Efectivo $10.000 + "A cuenta" $26.000 → vence 10/12 → Registrar → stock +24, salen $10.000 de
- * la caja y se le deben $26.000 (aparece en Cuentas a Pagar).
- * - Arriba: proveedor (con "+" para crear uno), número de factura y vencimiento de la deuda.
- * - Izquierda: buscador de productos, "Nuevo (+)" y el carrito, igual que en Ventas.
- * - Derecha: total y formas de pago: Efectivo, Transferencia y "A cuenta" (lo que se queda
- *   debiendo). "Registrar" se prende cuando las formas suman el total.
- * CompraService vuelve a revisar todo (permiso COMPRAS_NUEVA) y guarda junto compra, productos,
- * stock, pagos y caja.
- *
- * Mapa del archivo:
- * - NuevaCompraFrame: Arma la pantalla y carga los proveedores.
- * LÓGICA (lo que hace la pantalla):
- * - activarMedioDePago: Prende o apaga una forma de pago.
- * - abonado: Lo que se paga ahora: la suma de las formas, sin "A cuenta".
- * - sumaMetodos: La suma de todas las formas elegidas (vacío o mal escrito cuenta como 0).
- * - alCambiarMonto: Cuando cambia el monto de una forma: si lo escribió el usuario, esa forma
- *   queda "a mano" y las demás se reacomodan para cubrir el resto.
- * - actualizarMontosAutomaticos: Vuelve a calcular el monto de las formas que no se tocaron a
- *   mano: el total menos lo de las demás.
- * - restanteSugerido: Lo que falta pagar (nunca negativo): lo que se propone al prender otra
- *   forma.
- * - actualizarEstadoDelPago: Recalcula lo pagado y lo que se debe, y prende "Registrar" con la
- *   misma regla que COBRAR en Ventas: hay productos y las formas suman exactamente el total.
- * - cargarProveedores: Llena la lista con los proveedores activos (a uno dado de baja no se le
- *   compra).
- * - crearProveedor: Botón "+" de proveedor: crea uno sin salir y lo deja elegido.
- * - seleccionarProveedor: Deja elegido en la lista el proveedor recién creado (por id).
- * - crearProducto: Botón "Nuevo (+)": crea un producto con lo mínimo (ProductoRapidoDialog) y lo
- *   agrega a la compra.
- * - buscarProductoIncremental: Mientras se tipea, busca productos activos por nombre o código y
- *   muestra la lista abajo del campo (hasta 8).
- * - ocultarSugerenciasDeProducto: Esconde la lista de sugerencias.
- * - costoSugerido: El costo que se propone: el último costo del producto, o null si no tiene.
- * - agregarProducto: Agrega un producto a la compra.
- * - limpiarProductos: "Limpiar carrito": saca todos los productos (para sacar uno, su X).
- * - redibujarRenglones: Vuelve a dibujar el carrito y recalcula el total.
- * - prepararNuevaCompra: Deja la pantalla lista para otra compra, sin cerrarla: sin productos, sin
- *   pagos y sin factura.
- * - calcularTotal: Suma los subtotales, actualiza subtotal y total, y recalcula el pago.
- * - guardarCompra: Botón "Registrar compra".
- * - alCambiar: Hace algo cada vez que cambia el texto de un campo.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Arma la ventana de Nueva Compra.
- * - armarPanelIzquierdo: Columna izquierda: buscador de productos y los renglones de la compra,
- *   igual que el carrito del Punto de Venta: cada uno con − cantidad + y X para quitarlo, y
- *   "Limpiar carrito" para vaciar todo.
- * - armarPanelDerecho: La columna del pago (igual que en el Punto de Venta), de arriba a abajo:
- * - armarBotonesDePago: Un botón de selección múltiple por cada medio con el que se le paga a un
- *   proveedor (MedioPago.paraCompras()) y "A cuenta" (lo que queda a deber).
- * - construirMedioDePago: Arma la fila de una forma de pago: nombre, campo de monto (recalcula al
- *   tipear) y botón para quitarla.
- * - etiquetaForma: Texto visible de una forma: "A cuenta" o la etiqueta del medio de pago.
- * - configurarAutocompleteProducto: Prepara el buscador de productos con sugerencias.
- * - renglon: Un renglón de la compra, como en el carrito del Punto de Venta: nombre, − cantidad +,
- *   costo unitario, subtotal y X.
- * - campo: Un campo con su título arriba y su Alt+letra.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Nueva Compra: cargar la mercadería que trae un proveedor. Al registrarla, el stock sube.
+// Ejemplo: Distribuidora Norte, factura A-0001-123 → 24 Helados palito frutilla a $1.500 →
+// Efectivo $10.000 + "A cuenta" $26.000 → vence 10/12 → Registrar → stock +24, salen $10.000 de
+// la caja y se le deben $26.000 (aparece en Cuentas a Pagar).
+// - Arriba: proveedor (con "+" para crear uno), número de factura y vencimiento de la deuda.
+// - Izquierda: buscador de productos, "Nuevo (+)" y el carrito, igual que en Ventas.
+// - Derecha: total y formas de pago: Efectivo, Transferencia y "A cuenta" (lo que se queda
+//   debiendo). "Registrar" se prende cuando las formas suman el total.
+// CompraService vuelve a revisar todo (permiso COMPRAS_NUEVA) y guarda junto compra, productos,
+// stock, pagos y caja.
+//
+// Mapa del archivo:
+// - NuevaCompraFrame: Arma la pantalla y carga los proveedores.
+// LÓGICA (lo que hace la pantalla):
+// - activarMedioDePago: Prende o apaga una forma de pago.
+// - abonado: Lo que se paga ahora: la suma de las formas, sin "A cuenta".
+// - sumaMetodos: La suma de todas las formas elegidas (vacío o mal escrito cuenta como 0).
+// - alCambiarMonto: Cuando cambia el monto de una forma: si lo escribió el usuario, esa forma
+//   queda "a mano" y las demás se reacomodan para cubrir el resto.
+// - actualizarMontosAutomaticos: Vuelve a calcular el monto de las formas que no se tocaron a
+//   mano: el total menos lo de las demás.
+// - restanteSugerido: Lo que falta pagar (nunca negativo): lo que se propone al prender otra
+//   forma.
+// - actualizarEstadoDelPago: Recalcula lo pagado y lo que se debe, y prende "Registrar" con la
+//   misma regla que COBRAR en Ventas: hay productos y las formas suman exactamente el total.
+// - cargarProveedores: Llena la lista con los proveedores activos (a uno dado de baja no se le
+//   compra).
+// - crearProveedor: Botón "+" de proveedor: crea uno sin salir y lo deja elegido.
+// - seleccionarProveedor: Deja elegido en la lista el proveedor recién creado (por id).
+// - crearProducto: Botón "Nuevo (+)": crea un producto con lo mínimo (ProductoRapidoDialog) y lo
+//   agrega a la compra.
+// - buscarProductoIncremental: Mientras se tipea, busca productos activos por nombre o código y
+//   muestra la lista abajo del campo (hasta 8).
+// - ocultarSugerenciasDeProducto: Esconde la lista de sugerencias.
+// - costoSugerido: El costo que se propone: el último costo del producto, o null si no tiene.
+// - agregarProducto: Agrega un producto a la compra.
+// - limpiarProductos: "Limpiar carrito": saca todos los productos (para sacar uno, su X).
+// - redibujarRenglones: Vuelve a dibujar el carrito y recalcula el total.
+// - prepararNuevaCompra: Deja la pantalla lista para otra compra, sin cerrarla: sin productos, sin
+//   pagos y sin factura.
+// - calcularTotal: Suma los subtotales, actualiza subtotal y total, y recalcula el pago.
+// - guardarCompra: Botón "Registrar compra".
+// - alCambiar: Hace algo cada vez que cambia el texto de un campo.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Arma la ventana de Nueva Compra.
+// - armarPanelIzquierdo: Columna izquierda: buscador de productos y los renglones de la compra,
+//   igual que el carrito del Punto de Venta: cada uno con − cantidad + y X para quitarlo, y
+//   "Limpiar carrito" para vaciar todo.
+// - armarPanelDerecho: La columna del pago (igual que en el Punto de Venta), de arriba a abajo:
+// - armarBotonesDePago: Un botón de selección múltiple por cada medio con el que se le paga a un
+//   proveedor (MedioPago.paraCompras()) y "A cuenta" (lo que queda a deber).
+// - construirMedioDePago: Arma la fila de una forma de pago: nombre, campo de monto (recalcula al
+//   tipear) y botón para quitarla.
+// - etiquetaForma: Texto visible de una forma: "A cuenta" o la etiqueta del medio de pago.
+// - configurarAutocompleteProducto: Prepara el buscador de productos con sugerencias.
+// - renglon: Un renglón de la compra, como en el carrito del Punto de Venta: nombre, − cantidad +,
+//   costo unitario, subtotal y X.
+// - campo: Un campo con su título arriba y su Alt+letra.
+//
+// Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JComboBox: una lista desplegable para elegir una opción.
+// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
+// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
+// - JScrollPane: le agrega barra para bajar cuando no entra todo.
+// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
+// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
+// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class NuevaCompraFrame extends JInternalFrame {
 
     // Los services: la pantalla arma los datos y ellos revisan y guardan.
@@ -129,10 +160,8 @@ public class NuevaCompraFrame extends JInternalFrame {
     // true mientras el sistema escribe un monto sugerido, para no tomarlo como tipeado a mano.
     private boolean suprimirListenerMonto = false;
     private final Map<String, MetodoRow> metodosActivos = new LinkedHashMap<>();
-    /**
-     * "A cuenta": lo que se queda debiendo al proveedor (como el Fiado en Ventas). No es un pago:
-     * va a Cuentas a Pagar. Solo existe en esta pantalla.
-     */
+    // "A cuenta": lo que se queda debiendo al proveedor (como el Fiado en Ventas). No es un pago:
+    // va a Cuentas a Pagar. Solo existe en esta pantalla.
     private static final String A_CUENTA = "A_CUENTA";
     private JPanel pMetodosContainer;
 
@@ -167,7 +196,7 @@ public class NuevaCompraFrame extends JInternalFrame {
     private static final Color VERDE_OK   = Theme.TEXT_OK;
     private static final Color ROJO_DEUDA = Theme.TEXT_DANGER;
 
-    /** Arma la pantalla y carga los proveedores. */
+    // Arma la pantalla y carga los proveedores.
     public NuevaCompraFrame(Usuario usuarioActual) {
         super("Registrar Nueva Compra", true, true, true, true);
         this.usuarioActual = usuarioActual;
@@ -183,11 +212,9 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /**
-     * Prende o apaga una forma de pago.
-     * Al prenderla aparece su fila con lo que falta pagar ya escrito; al apagarla, la fila se va.
-     * Ejemplo: total $36.000, ya hay Efectivo $10.000 → se prende "A cuenta" con $26.000.
-     */
+    // Prende o apaga una forma de pago.
+    // Al prenderla aparece su fila con lo que falta pagar ya escrito; al apagarla, la fila se va.
+    // Ejemplo: total $36.000, ya hay Efectivo $10.000 → se prende "A cuenta" con $26.000.
     private void activarMedioDePago(String forma, boolean on) {
         if (on) {
             MetodoRow fila = construirMedioDePago(forma);
@@ -207,7 +234,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         actualizarEstadoDelPago();
     }
 
-    /** Lo que se paga ahora: la suma de las formas, sin "A cuenta". */
+    // Lo que se paga ahora: la suma de las formas, sin "A cuenta".
     private BigDecimal abonado() {
         BigDecimal suma = BigDecimal.ZERO;
         for (MetodoRow fila : metodosActivos.values()) {
@@ -216,17 +243,15 @@ public class NuevaCompraFrame extends JInternalFrame {
         return suma;
     }
 
-    /** La suma de todas las formas elegidas (vacío o mal escrito cuenta como 0). */
+    // La suma de todas las formas elegidas (vacío o mal escrito cuenta como 0).
     private BigDecimal sumaMetodos() {
         BigDecimal suma = BigDecimal.ZERO;
         for (MetodoRow fila : metodosActivos.values()) suma = suma.add(Formato.importeOCero(fila.txtMonto.getText()));
         return suma;
     }
 
-    /**
-     * Cuando cambia el monto de una forma: si lo escribió el usuario, esa forma queda "a mano" y
-     * las demás se reacomodan para cubrir el resto.
-     */
+    // Cuando cambia el monto de una forma: si lo escribió el usuario, esa forma queda "a mano" y
+    // las demás se reacomodan para cubrir el resto.
     private void alCambiarMonto(MetodoRow fila) {
         if (!suprimirListenerMonto) {
             fila.editadoManualmente = true;
@@ -235,9 +260,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         actualizarEstadoDelPago();
     }
 
-    /**
-     * Vuelve a calcular el monto de las formas que no se tocaron a mano: el total menos lo de las demás.
-     */
+    // Vuelve a calcular el monto de las formas que no se tocaron a mano: el total menos lo de las demás.
     private void actualizarMontosAutomaticos() {
         for (MetodoRow fila : metodosActivos.values()) {
             if (fila.editadoManualmente) continue;
@@ -255,17 +278,15 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
     }
 
-    /** Lo que falta pagar (nunca negativo): lo que se propone al prender otra forma. */
+    // Lo que falta pagar (nunca negativo): lo que se propone al prender otra forma.
     private BigDecimal restanteSugerido() {
         BigDecimal restante = totalActual.subtract(sumaMetodos());
         return restante.compareTo(BigDecimal.ZERO) > 0 ? restante : BigDecimal.ZERO;
     }
 
-    /**
-     * Recalcula lo pagado y lo que se debe, y prende "Registrar" con la misma regla que COBRAR en
-     * Ventas: hay productos y las formas suman exactamente el total. Si algo va "A cuenta", se
-     * prende la fecha de vencimiento.
-     */
+    // Recalcula lo pagado y lo que se debe, y prende "Registrar" con la misma regla que COBRAR en
+    // Ventas: hay productos y las formas suman exactamente el total. Si algo va "A cuenta", se
+    // prende la fecha de vencimiento.
     private void actualizarEstadoDelPago() {
         BigDecimal abono = abonado();
         BigDecimal saldo = totalActual.subtract(abono);
@@ -287,7 +308,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         btnGuardar.setEnabled(cubierto);
     }
 
-    /** Llena la lista con los proveedores activos (a uno dado de baja no se le compra). */
+    // Llena la lista con los proveedores activos (a uno dado de baja no se le compra).
     private void cargarProveedores() {
          try {
             List<Proveedor> lista = proveedorService.findActivos();
@@ -298,7 +319,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
     }
 
-    /** Botón "+" de proveedor: crea uno sin salir y lo deja elegido. */
+    // Botón "+" de proveedor: crea uno sin salir y lo deja elegido.
     private void crearProveedor() {
         ProveedorDialog dialog = new ProveedorDialog(
             SwingUtilities.getWindowAncestor(this), "Nuevo Proveedor", null);
@@ -313,7 +334,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
     }
 
-    /** Deja elegido en la lista el proveedor recién creado (por id). */
+    // Deja elegido en la lista el proveedor recién creado (por id).
     private void seleccionarProveedor(Proveedor proveedor) {
         if (proveedor == null || proveedor.getId() == null) return;
         for (int i = 0; i < cmbProveedor.getItemCount(); i++) {
@@ -325,9 +346,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Botón "Nuevo (+)": crea un producto con lo mínimo (ProductoRapidoDialog) y lo agrega a la compra.
-     */
+    // Botón "Nuevo (+)": crea un producto con lo mínimo (ProductoRapidoDialog) y lo agrega a la compra.
     private void crearProducto() {
         Proveedor prov = (Proveedor) cmbProveedor.getSelectedItem();
         ProductoRapidoDialog dialog = ProductoRapidoDialog.paraCompra(
@@ -343,10 +362,8 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
     }
 
-    /**
-     * Mientras se tipea, busca productos activos por nombre o código y muestra la lista abajo del
-     * campo (hasta 8). Si no hay texto, no hay resultados o falla, la esconde sin avisar (no corta el tipeo).
-     */
+    // Mientras se tipea, busca productos activos por nombre o código y muestra la lista abajo del
+    // campo (hasta 8). Si no hay texto, no hay resultados o falla, la esconde sin avisar (no corta el tipeo).
     private void buscarProductoIncremental() {
         String texto = txtBuscarProd.getText().trim();
         if (texto.isEmpty()) { ocultarSugerenciasDeProducto(); return; }
@@ -363,22 +380,20 @@ public class NuevaCompraFrame extends JInternalFrame {
         } catch (Exception ex) { ocultarSugerenciasDeProducto(); }
     }
 
-    /** Esconde la lista de sugerencias. */
+    // Esconde la lista de sugerencias.
     private void ocultarSugerenciasDeProducto() { if (winBuscarProd != null) winBuscarProd.setVisible(false); }
 
-    /** El costo que se propone: el último costo del producto, o null si no tiene. */
+    // El costo que se propone: el último costo del producto, o null si no tiene.
     private BigDecimal costoSugerido(Producto producto) {
         BigDecimal ultimo = producto.getPrecioCompra();
         return ultimo != null && ultimo.signum() > 0 ? ultimo : null;
     }
 
-    /**
-     * Agrega un producto a la compra.
-     * Ejemplo: Helado palito frutilla → pregunta cantidad (24) y costo ($1.500, propone el último).
-     * 1) Si ya está, le suma una unidad (como en Ventas) y listo.
-     * 2) Si es nuevo, pide cantidad (entero mayor a 0) y costo (mayor a $0, con coma o punto).
-     * 3) Lo pone arriba del carrito y recalcula el total.
-     */
+    // Agrega un producto a la compra.
+    // Ejemplo: Helado palito frutilla → pregunta cantidad (24) y costo ($1.500, propone el último).
+    // 1) Si ya está, le suma una unidad (como en Ventas) y listo.
+    // 2) Si es nuevo, pide cantidad (entero mayor a 0) y costo (mayor a $0, con coma o punto).
+    // 3) Lo pone arriba del carrito y recalcula el total.
     private void agregarProducto(Producto producto) {
         // 1) ¿Ya está? Una unidad más.
         for (CompraDetalle detalle : detallesList) {
@@ -431,13 +446,13 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
     }
 
-    /** "Limpiar carrito": saca todos los productos (para sacar uno, su X). */
+    // "Limpiar carrito": saca todos los productos (para sacar uno, su X).
     private void limpiarProductos() {
         detallesList.clear();
         redibujarRenglones();
     }
 
-    /** Vuelve a dibujar el carrito y recalcula el total. */
+    // Vuelve a dibujar el carrito y recalcula el total.
     private void redibujarRenglones() {
         pRenglones.removeAll();
         for (CompraDetalle detalle : detallesList) pRenglones.add(renglon(detalle));
@@ -445,10 +460,8 @@ public class NuevaCompraFrame extends JInternalFrame {
         calcularTotal();
     }
 
-    /**
-     * Deja la pantalla lista para otra compra, sin cerrarla: sin productos, sin pagos y sin factura.
-     * El proveedor queda elegido (muchas veces se cargan varias facturas del mismo).
-     */
+    // Deja la pantalla lista para otra compra, sin cerrarla: sin productos, sin pagos y sin factura.
+    // El proveedor queda elegido (muchas veces se cargan varias facturas del mismo).
     private void prepararNuevaCompra() {
         detallesList.clear();
         pRenglones.removeAll();
@@ -463,7 +476,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         txtFactura.requestFocusInWindow();
     }
 
-    /** Suma los subtotales, actualiza subtotal y total, y recalcula el pago. */
+    // Suma los subtotales, actualiza subtotal y total, y recalcula el pago.
     private void calcularTotal() {
         BigDecimal total = BigDecimal.ZERO;
         for (CompraDetalle detalle : detallesList) total = total.add(detalle.getSubtotal());
@@ -474,16 +487,14 @@ public class NuevaCompraFrame extends JInternalFrame {
         actualizarEstadoDelPago();
     }
 
-    /**
-     * Botón "Registrar compra".
-     * Ejemplo: sin factura → el campo en rojo y "Ingresá el número de factura".
-     * 1) Arma un pago por cada forma (menos "A cuenta", que es lo que se debe); cada uno mayor a 0.
-     * 2) Completa la compra: proveedor, factura, total y productos.
-     * 3) Si se debe algo, fecha de vencimiento obligatoria y no antes de hoy; si no, sin vencimiento.
-     * 4) CompraService.registrarCompra guarda todo junto (stock, pagos y caja). Bien → avisa y deja
-     *    la pantalla lista para otra compra.
-     * Antes: tiene que haber productos y factura. Si algo falla, avisa y la pantalla queda como estaba.
-     */
+    // Botón "Registrar compra".
+    // Ejemplo: sin factura → el campo en rojo y "Ingresá el número de factura".
+    // 1) Arma un pago por cada forma (menos "A cuenta", que es lo que se debe); cada uno mayor a 0.
+    // 2) Completa la compra: proveedor, factura, total y productos.
+    // 3) Si se debe algo, fecha de vencimiento obligatoria y no antes de hoy; si no, sin vencimiento.
+    // 4) CompraService.registrarCompra guarda todo junto (stock, pagos y caja). Bien → avisa y deja
+    //    la pantalla lista para otra compra.
+    // Antes: tiene que haber productos y factura. Si algo falla, avisa y la pantalla queda como estaba.
     private void guardarCompra(ActionEvent e) {
         if (detallesList.isEmpty()) {
             Avisos.advertencia(this, "Agregue productos.");
@@ -560,7 +571,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         }
     }
 
-    /** Hace algo cada vez que cambia el texto de un campo. */
+    // Hace algo cada vez que cambia el texto de un campo.
     private DocumentListener alCambiar(Runnable accion) {
         return new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { accion.run(); }
@@ -571,15 +582,13 @@ public class NuevaCompraFrame extends JInternalFrame {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /**
-     * Arma la ventana de Nueva Compra.
-     * Ejemplo: PROVEEDOR [Distribuidora Sur][+]  N° FACTURA [A-0003-00001234]  VENCIMIENTO [..]
-     *          (izquierda: productos)                  (derecha: total y pago)
-     * 1) Los datos de la compra: proveedor (con "+" para dar de alta uno sin salir), factura y
-     *    vencimiento de la deuda (gris hasta que quede algo a deber).
-     * 2) Abajo, dos columnas: a la izquierda los productos, a la derecha el total y el pago.
-     * 3) Calcular el total (arranca en $0).
-     */
+    // Arma la ventana de Nueva Compra.
+    // Ejemplo: PROVEEDOR [Distribuidora Sur][+]  N° FACTURA [A-0003-00001234]  VENCIMIENTO [..]
+    //          (izquierda: productos)                  (derecha: total y pago)
+    // 1) Los datos de la compra: proveedor (con "+" para dar de alta uno sin salir), factura y
+    //    vencimiento de la deuda (gris hasta que quede algo a deber).
+    // 2) Abajo, dos columnas: a la izquierda los productos, a la derecha el total y el pago.
+    // 3) Calcular el total (arranca en $0).
     private void construirPantalla() {
         setLayout(new BorderLayout());
         getContentPane().setBackground(Theme.PAGE_BACKGROUND);
@@ -642,10 +651,8 @@ public class NuevaCompraFrame extends JInternalFrame {
         calcularTotal();
     }
 
-    /**
-     * Columna izquierda: buscador de productos y los renglones de la compra, igual que el carrito
-     * del Punto de Venta: cada uno con − cantidad + y X para quitarlo, y "Limpiar carrito" para vaciar todo.
-     */
+    // Columna izquierda: buscador de productos y los renglones de la compra, igual que el carrito
+    // del Punto de Venta: cada uno con − cantidad + y X para quitarlo, y "Limpiar carrito" para vaciar todo.
     private JComponent armarPanelIzquierdo() {
         JPanel left = new JPanel(new BorderLayout(0, 12));
         left.setOpaque(false);
@@ -670,15 +677,13 @@ public class NuevaCompraFrame extends JInternalFrame {
         return left;
     }
 
-    /**
-     * La columna del pago (igual que en el Punto de Venta), de arriba a abajo:
-     * Ejemplo: Subtotal $50.000 / TOTAL $50.000 / FORMA DE PAGO [Efectivo] [Transferencia / QR] [A cuenta]
-     * / Efectivo [20.000] / A cuenta [30.000] / ABONADO $20.000 / SALDO (DEUDA) $30.000 / [Registrar compra · $50.000]
-     * 1) Subtotal y TOTAL.
-     * 2) Formas de pago y, debajo, una fila con el monto por cada una elegida.
-     * 3) Abajo, fijo: lo abonado, el saldo que queda a deber y "Registrar compra". No hay "Cancelar":
-     *    se cierra con la X.
-     */
+    // La columna del pago (igual que en el Punto de Venta), de arriba a abajo:
+    // Ejemplo: Subtotal $50.000 / TOTAL $50.000 / FORMA DE PAGO [Efectivo] [Transferencia / QR] [A cuenta]
+    // / Efectivo [20.000] / A cuenta [30.000] / ABONADO $20.000 / SALDO (DEUDA) $30.000 / [Registrar compra · $50.000]
+    // 1) Subtotal y TOTAL.
+    // 2) Formas de pago y, debajo, una fila con el monto por cada una elegida.
+    // 3) Abajo, fijo: lo abonado, el saldo que queda a deber y "Registrar compra". No hay "Cancelar":
+    //    se cierra con la X.
     private JComponent armarPanelDerecho() {
         JPanel right = ColumnaDeCobro.pila();
 
@@ -725,11 +730,9 @@ public class NuevaCompraFrame extends JInternalFrame {
         return columna;
     }
 
-    /**
-     * Un botón de selección múltiple por cada medio con el que se le paga a un proveedor
-     * (MedioPago.paraCompras()) y "A cuenta" (lo que queda a deber). Al marcar uno aparece
-     * su fila de monto; al desmarcarlo, desaparece.
-     */
+    // Un botón de selección múltiple por cada medio con el que se le paga a un proveedor
+    // (MedioPago.paraCompras()) y "A cuenta" (lo que queda a deber). Al marcar uno aparece
+    // su fila de monto; al desmarcarlo, desaparece.
     private JComponent armarBotonesDePago() {
         List<MedioPago> medios = MedioPago.paraCompras();
         JPanel grid = new JPanel(new GridLayout(1, medios.size() + 1, 6, 0));
@@ -759,7 +762,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         return bloque;
     }
 
-    /** Arma la fila de una forma de pago: nombre, campo de monto (recalcula al tipear) y botón para quitarla. */
+    // Arma la fila de una forma de pago: nombre, campo de monto (recalcula al tipear) y botón para quitarla.
     private MetodoRow construirMedioDePago(String forma) {
         MetodoRow quitado = new MetodoRow();
         quitado.forma = forma;
@@ -773,18 +776,16 @@ public class NuevaCompraFrame extends JInternalFrame {
         return quitado;
     }
 
-    /** Texto visible de una forma: "A cuenta" o la etiqueta del medio de pago. */
+    // Texto visible de una forma: "A cuenta" o la etiqueta del medio de pago.
     private static String etiquetaForma(String forma) {
         return A_CUENTA.equals(forma) ? "A cuenta" : FormaPago.etiqueta(forma);
     }
 
     // --- Sugerencias del buscador de productos (como en el Punto de Venta) ---
-    /**
-     * Prepara el buscador de productos con sugerencias.
-     * Ejemplo: se escribe "coca" → "Coca 500   —   $800,00   (stock 10)"; clic y se agrega a la compra.
-     * Muestra el último costo de compra (si no tiene, el precio de venta). La lista no se queda con el
-     * cursor (se puede seguir escribiendo) y se cierra con Escape o al salir del campo.
-     */
+    // Prepara el buscador de productos con sugerencias.
+    // Ejemplo: se escribe "coca" → "Coca 500   —   $800,00   (stock 10)"; clic y se agrega a la compra.
+    // Muestra el último costo de compra (si no tiene, el precio de venta). La lista no se queda con el
+    // cursor (se puede seguir escribiendo) y se cierra con Escape o al salir del campo.
     private void configurarAutocompleteProducto() {
         modelBuscarProd = new DefaultListModel<>();
         listBuscarProd = new JList<>(modelBuscarProd);
@@ -826,11 +827,9 @@ public class NuevaCompraFrame extends JInternalFrame {
         });
     }
 
-    /**
-     * Un renglón de la compra, como en el carrito del Punto de Venta: nombre, − cantidad +, costo
-     * unitario, subtotal y X. "−" con una sola unidad quita el renglón; al escribir la cantidad y
-     * pulsar Enter, 0 o menos lo quita.
-     */
+    // Un renglón de la compra, como en el carrito del Punto de Venta: nombre, − cantidad +, costo
+    // unitario, subtotal y X. "−" con una sola unidad quita el renglón; al escribir la cantidad y
+    // pulsar Enter, 0 o menos lo quita.
     private JPanel renglon(CompraDetalle detalle) {
         String nombre = detalle.getProducto() != null ? detalle.getProducto().getNombre() : "Producto";
         return CarritoDeProductos.renglon(nombre, detalle.getCantidad(), detalle.getPrecioUnitario(), detalle.getSubtotal(),
@@ -849,9 +848,7 @@ public class NuevaCompraFrame extends JInternalFrame {
     }
 
     // ── Ayudas para armar la pantalla ───────────────────────────────
-    /**
-     * Un campo con su título arriba y su Alt+letra. Ejemplo: campo("N° FACTURA", txtFactura, txtFactura, KeyEvent.VK_F).
-     */
+    // Un campo con su título arriba y su Alt+letra. Ejemplo: campo("N° FACTURA", txtFactura, txtFactura, KeyEvent.VK_F).
     private JPanel campo(String label, JComponent comp, JComponent control, int tecla) {
         JPanel panel = campo(label, comp);
         JLabel etiqueta = (JLabel) ((BorderLayout) panel.getLayout()).getLayoutComponent(BorderLayout.NORTH);
@@ -861,7 +858,7 @@ public class NuevaCompraFrame extends JInternalFrame {
         return panel;
     }
 
-    /** Un campo con su título arriba. */
+    // Un campo con su título arriba.
     private JPanel campo(String label, JComponent comp) {
         JPanel panel = new JPanel(new BorderLayout(0, 4));
         panel.setOpaque(false);

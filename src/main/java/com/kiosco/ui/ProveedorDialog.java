@@ -21,32 +21,49 @@ import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-/**
- * La ventana para crear o editar un proveedor.
- * Ejemplo: "Nuevo Proveedor" → Distribuidora Norte, CUIT 20-12345678-6, tel 376 412-3456 → Guardar.
- * Reglas de la pantalla: nombre, CUIT válido y teléfono obligatorios; email opcional (muchos
- * distribuidores solo usan WhatsApp); dirección hasta 200.
- * No va a la base: quien la abre (Proveedores, Nueva Compra o la ficha de producto) lo guarda con
- * ProveedorService (que revisa el permiso, los repetidos y deja Logs) si isConfirmed() es true.
- * CUIT = el número de impuestos de 11 dígitos.
- *
- * Mapa del archivo:
- * - ProveedorDialog: Abre la ventana.
- * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Conecta Guardar y Limpiar Campos.
- * - cargarDatos: En una edición, vuelca los datos actuales del proveedor en los campos; en un alta
- *   no hace nada.
- * - guardarProveedor: Botón "Guardar".
- * - validarCampos: Revisa los campos y para en el primer error.
- * - limpiarCampos: Vacía todos los campos y vuelve a tildar "Activo".
- * - getProveedor: El proveedor con los datos cargados (sin guardar en la base; sirve si
- *   isConfirmed() es true).
- * - isConfirmed: true si se guardó; false si se cerró con la X.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Crea los campos y botones, con su Alt+letra y una ayuda sobre cómo escribir
- *   el CUIT (al pasar el mouse).
- * - ubicarComponentes: Acomoda la ficha en una grilla de 2 columnas, con los botones abajo.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// La ventana para crear o editar un proveedor.
+// Ejemplo: "Nuevo Proveedor" → Distribuidora Norte, CUIT 20-12345678-6, tel 376 412-3456 → Guardar.
+// Reglas de la pantalla: nombre, CUIT válido y teléfono obligatorios; email opcional (muchos
+// distribuidores solo usan WhatsApp); dirección hasta 200.
+// No va a la base: quien la abre (Proveedores, Nueva Compra o la ficha de producto) lo guarda con
+// ProveedorService (que revisa el permiso, los repetidos y deja Logs) si isConfirmed() es true.
+// CUIT = el número de impuestos de 11 dígitos.
+//
+// Mapa del archivo:
+// - ProveedorDialog: Abre la ventana.
+// LÓGICA (lo que hace la pantalla):
+// - conectarEventos: Conecta Guardar y Limpiar Campos.
+// - cargarDatos: En una edición, vuelca los datos actuales del proveedor en los campos; en un alta
+//   no hace nada.
+// - guardarProveedor: Botón "Guardar".
+// - validarCampos: Revisa los campos y para en el primer error.
+// - limpiarCampos: Vacía todos los campos y vuelve a tildar "Activo".
+// - getProveedor: El proveedor con los datos cargados (sin guardar en la base; sirve si
+//   isConfirmed() es true).
+// - isConfirmed: true si se guardó; false si se cerró con la X.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Crea los campos y botones, con su Alt+letra y una ayuda sobre cómo escribir
+//   el CUIT (al pasar el mouse).
+// - ubicarComponentes: Acomoda la ficha en una grilla de 2 columnas, con los botones abajo.
+//
+// Quién lo usa: NuevaCompraFrame, ProductoEditFrame, ProveedoresFrame.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - null: "nada" (no hay valor).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ProveedorDialog extends JDialog {
     
     // Campos del formulario; chkActivo arranca tildado para que un proveedor nuevo nazca activo.
@@ -65,9 +82,7 @@ public class ProveedorDialog extends JDialog {
     // true solo si el usuario guardó con datos válidos (no si cerró la ventana).
     private boolean confirmed = false;
     
-    /**
-     * Abre la ventana. proveedor = el que se edita (se cambian sus datos y conserva el id), o null para uno nuevo.
-     */
+    // Abre la ventana. proveedor = el que se edita (se cambian sus datos y conserva el id), o null para uno nuevo.
     public ProveedorDialog(Window parent, String title, Proveedor proveedor) {
         super(parent, title, ModalityType.APPLICATION_MODAL);
         this.proveedor = proveedor;
@@ -83,10 +98,8 @@ public class ProveedorDialog extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
-    /**
-     * Conecta Guardar y Limpiar Campos. Enter guarda, el cursor arranca en Nombre, y cada campo se
-     * revisa al salir de él.
-     */
+    // Conecta Guardar y Limpiar Campos. Enter guarda, el cursor arranca en Nombre, y cada campo se
+    // revisa al salir de él.
     private void conectarEventos() {
         btnGuardar.addActionListener(this::guardarProveedor);
         btnLimpiar.addActionListener(e -> limpiarCampos());
@@ -99,7 +112,7 @@ public class ProveedorDialog extends JDialog {
         Formularios.validarAlSalir(txtEmail, texto -> { if (!texto.isEmpty()) ValidationUtils.validarEmail(texto, "Email"); });
     }
     
-    /** En una edición, vuelca los datos actuales del proveedor en los campos; en un alta no hace nada. */
+    // En una edición, vuelca los datos actuales del proveedor en los campos; en un alta no hace nada.
     private void cargarDatos() {
         if (proveedor != null) {
             txtNombre.setText(proveedor.getNombre());
@@ -111,13 +124,11 @@ public class ProveedorDialog extends JDialog {
         }
     }
     
-    /**
-     * Botón "Guardar".
-     * 1) Nombre, CUIT y teléfono obligatorios (si faltan, en rojo).
-     * 2) Revisa cada campo (validarCampos).
-     * 3) Pasa los datos, sin espacios de más, al objeto (si es nuevo, lo crea).
-     * 4) Marca "confirmado" y cierra.
-     */
+    // Botón "Guardar".
+    // 1) Nombre, CUIT y teléfono obligatorios (si faltan, en rojo).
+    // 2) Revisa cada campo (validarCampos).
+    // 3) Pasa los datos, sin espacios de más, al objeto (si es nuevo, lo crea).
+    // 4) Marca "confirmado" y cierra.
     private void guardarProveedor(ActionEvent e) {
         // 1) Obligatorios.
         if (!Formularios.completos(this, txtNombre, txtCuit, txtTelefono)) return;
@@ -145,9 +156,7 @@ public class ProveedorDialog extends JDialog {
         }
     }
     
-    /**
-     * Revisa los campos y para en el primer error. Ejemplo: CUIT "20-12345678-5" → "el dígito verificador no coincide".
-     */
+    // Revisa los campos y para en el primer error. Ejemplo: CUIT "20-12345678-5" → "el dígito verificador no coincide".
     private void validarCampos() {
         String nombre = txtNombre.getText().trim();
         String cuit = txtCuit.getText().trim();
@@ -167,7 +176,7 @@ public class ProveedorDialog extends JDialog {
         }
     }
     
-    /** Vacía todos los campos y vuelve a tildar "Activo". */
+    // Vacía todos los campos y vuelve a tildar "Activo".
     private void limpiarCampos() {
         txtNombre.setText("");
         txtCuit.setText("");
@@ -177,19 +186,15 @@ public class ProveedorDialog extends JDialog {
         chkActivo.setSelected(true);
     }
     
-    /**
-     * El proveedor con los datos cargados (sin guardar en la base; sirve si isConfirmed() es true).
-     */
+    // El proveedor con los datos cargados (sin guardar en la base; sirve si isConfirmed() es true).
     public Proveedor getProveedor() { return proveedor; }
 
-    /** true si se guardó; false si se cerró con la X. */
+    // true si se guardó; false si se cerró con la X.
     public boolean isConfirmed() { return confirmed; }
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /**
-     * Crea los campos y botones, con su Alt+letra y una ayuda sobre cómo escribir el CUIT (al pasar el mouse).
-     */
+    // Crea los campos y botones, con su Alt+letra y una ayuda sobre cómo escribir el CUIT (al pasar el mouse).
     private void construirPantalla() {
         txtNombre = new JTextField(25);
         txtCuit = new JTextField(15);
@@ -207,16 +212,14 @@ public class ProveedorDialog extends JDialog {
         btnLimpiar.setMnemonic(KeyEvent.VK_L);
     }
     
-    /**
-     * Acomoda la ficha en una grilla de 2 columnas, con los botones abajo.
-     * Ejemplo:
-     *   Nombre (*): [Distribuidora Sur]
-     *   CUIT (*): [20-12345678-6]
-     *   Teléfono (*): [11 4444-5555]
-     *   Email: [ventas@sur.com]   Dirección: [Av. Mitre 500]
-     *   [x] Activo
-     *   [Limpiar Campos] ......... [Guardar]
-     */
+    // Acomoda la ficha en una grilla de 2 columnas, con los botones abajo.
+    // Ejemplo:
+    //   Nombre (*): [Distribuidora Sur]
+    //   CUIT (*): [20-12345678-6]
+    //   Teléfono (*): [11 4444-5555]
+    //   Email: [ventas@sur.com]   Dirección: [Av. Mitre 500]
+    //   [x] Activo
+    //   [Limpiar Campos] ......... [Guardar]
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
         

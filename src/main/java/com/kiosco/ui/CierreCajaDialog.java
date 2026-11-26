@@ -20,69 +20,92 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-/**
- * La ventana para cerrar la caja contando la plata (arqueo).
- * Ejemplo: tiene que haber $22.000, se cuentan $21.900 → "Faltan $100" en rojo → "Cerrar Turno"
- * pregunta y cierra; la diferencia queda anotada.
- * Muestra el resumen del turno (el mismo de "Ver Detalles" del historial), el campo para lo
- * contado, la diferencia mientras se escribe (verde si sobra, rojo si falta) y una nota.
- * Reglas: lo contado es obligatorio y no negativo (puede ser $0). Se puede cerrar con diferencia.
- * CajaService.cerrarCaja revisa el permiso y guarda el cierre.
- * "Cerrar Turno" con Alt+T o Enter; "Cancelar" con Alt+C.
- *
- * Mapa del archivo:
- * - CierreCajaDialog: El monto esperado en caja se calcula acá, a partir del turno activo, y no lo
- *   recibe quien abre el diálogo: así siempre es el vigente (entre que se abre el panel de caja y
- *   se aprieta "Cerrar Caja" puede haber entrado una venta).
- * LÓGICA (lo que hace la pantalla):
- * - conectarEventos: Conecta el cálculo en vivo de la diferencia y las acciones de los botones.
- * - diferenciaCon: Contado menos esperado: positiva es sobrante y negativa es faltante.
- * - calcularDiferencia: Calcula y muestra la diferencia entre lo contado y lo esperado.
- * - actualizarResumen: Rearma el panel de resumen con el turno activo y sus totales.
- * - cerrarTurno: Acción de "Cerrar Turno".
- * - isTurnoCerrado: true si el turno quedó cerrado desde este diálogo; false si se canceló o
- *   falló.
- * DISEÑO (cómo se ve):
- * - construirPantalla: Crea las piezas de la ventana.
- * - ubicarComponentes: Acomoda las piezas en una grilla (GridBagLayout) de 2 columnas.
- * - configurarVentana: Tamaño fijo (500 × 400), centrada sobre la ventana de atrás; la X la cierra
- *   y no se agranda.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// La ventana para cerrar la caja contando la plata (arqueo).
+// Ejemplo: tiene que haber $22.000, se cuentan $21.900 → "Faltan $100" en rojo → "Cerrar Turno"
+// pregunta y cierra; la diferencia queda anotada.
+// Muestra el resumen del turno (el mismo de "Ver Detalles" del historial), el campo para lo
+// contado, la diferencia mientras se escribe (verde si sobra, rojo si falta) y una nota.
+// Reglas: lo contado es obligatorio y no negativo (puede ser $0). Se puede cerrar con diferencia.
+// CajaService.cerrarCaja revisa el permiso y guarda el cierre.
+// "Cerrar Turno" con Alt+T o Enter; "Cancelar" con Alt+C.
+//
+// Mapa del archivo:
+// - CierreCajaDialog: El monto esperado en caja se calcula acá, a partir del turno activo, y no lo
+//   recibe quien abre el diálogo: así siempre es el vigente (entre que se abre el panel de caja y
+//   se aprieta "Cerrar Caja" puede haber entrado una venta).
+// LÓGICA (lo que hace la pantalla):
+// - conectarEventos: Conecta el cálculo en vivo de la diferencia y las acciones de los botones.
+// - diferenciaCon: Contado menos esperado: positiva es sobrante y negativa es faltante.
+// - calcularDiferencia: Calcula y muestra la diferencia entre lo contado y lo esperado.
+// - actualizarResumen: Rearma el panel de resumen con el turno activo y sus totales.
+// - cerrarTurno: Acción de "Cerrar Turno".
+// - isTurnoCerrado: true si el turno quedó cerrado desde este diálogo; false si se canceló o
+//   falló.
+// DISEÑO (cómo se ve):
+// - construirPantalla: Crea las piezas de la ventana.
+// - ubicarComponentes: Acomoda las piezas en una grilla (GridBagLayout) de 2 columnas.
+// - configurarVentana: Tamaño fijo (500 × 400), centrada sobre la ventana de atrás; la X la cierra
+//   y no se agranda.
+//
+// Quién lo usa: ControlCajaPanel.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - JScrollPane: le agrega barra para bajar cuando no entra todo.
+// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
+// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
+// ═══════════════════════════════════════════════════════════════════════════════
 public class CierreCajaDialog extends JDialog {
 
-    /** Service que calcula el resumen del turno y lo cierra; aplica permisos y validaciones. */
+    // Service que calcula el resumen del turno y lo cierra; aplica permisos y validaciones.
     private final CajaService cajaService;
-    /** Usuario que cierra el turno; queda registrado en el movimiento de cierre y en la auditoría. */
+    // Usuario que cierra el turno; queda registrado en el movimiento de cierre y en la auditoría.
     private final Usuario usuarioActual;
-    /** Efectivo que el sistema espera encontrar en el cajón; base de la comparación con lo contado. */
+    // Efectivo que el sistema espera encontrar en el cajón; base de la comparación con lo contado.
     private final BigDecimal montoEsperado;
 
-    /** Efectivo contado a mano por el cajero. */
+    // Efectivo contado a mano por el cajero.
     private JTextField txtMontoFisico;
-    /** Contado menos esperado, calculado al tipear (solo lectura). */
+    // Contado menos esperado, calculado al tipear (solo lectura).
     private JTextField txtDiferencia;
-    /** Nota opcional del cajero; el service le agrega la diferencia al guardarla. */
+    // Nota opcional del cajero; el service le agrega la diferencia al guardarla.
     private JTextArea txtObservaciones;
-    /** Contenedor del resumen del turno (ventas, ingresos, egresos, esperado). */
+    // Contenedor del resumen del turno (ventas, ingresos, egresos, esperado).
     private JPanel panelResumen;
     private JButton btnCerrarTurno;
     private JButton btnCancelar;
 
-    /** true solo si el cierre se confirmó y el service lo guardó. */
+    // true solo si el cierre se confirmó y el service lo guardó.
     private boolean turnoCerrado = false;
 
-    /**
-     * El monto esperado en caja se calcula acá, a partir del turno activo, y no lo
-     * recibe quien abre el diálogo: así siempre es el vigente (entre que se abre el
-     * panel de caja y se aprieta "Cerrar Caja" puede haber entrado una venta).
-     * Si no hay turno activo o la consulta falla, el esperado queda en cero.
-     * 1) Ventana modal, quién cierra y el service.
-     * 2) Calcular el efectivo esperado del turno activo.
-     * 3) Armar la pantalla y mostrar la diferencia inicial (vacía).
-     *
-     * parent = ventana sobre la que se centra
-     * usuario = quien cierra el turno; sus permisos los verifica el service al confirmar
-     */
+    // El monto esperado en caja se calcula acá, a partir del turno activo, y no lo
+    // recibe quien abre el diálogo: así siempre es el vigente (entre que se abre el
+    // panel de caja y se aprieta "Cerrar Caja" puede haber entrado una venta).
+    // Si no hay turno activo o la consulta falla, el esperado queda en cero.
+    // 1) Ventana modal, quién cierra y el service.
+    // 2) Calcular el efectivo esperado del turno activo.
+    // 3) Armar la pantalla y mostrar la diferencia inicial (vacía).
+    //
+    // parent = ventana sobre la que se centra
+    // usuario = quien cierra el turno; sus permisos los verifica el service al confirmar
     public CierreCajaDialog(Frame parent, Usuario usuario) {
         // 1) Ventana modal, usuario y service.
         super(parent, "Cierre de Caja - Arqueo", true);
@@ -109,12 +132,10 @@ public class CierreCajaDialog extends JDialog {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
     
-    /**
-     * Conecta el cálculo en vivo de la diferencia y las acciones de los botones.
-     * 1) La diferencia se recalcula con Enter y con cada tecla en el monto contado.
-     * 2) "Cerrar Turno" cierra; "Cancelar" cierra la ventana sin hacer nada.
-     * 3) Enter en el monto también intenta cerrar el turno.
-     */
+    // Conecta el cálculo en vivo de la diferencia y las acciones de los botones.
+    // 1) La diferencia se recalcula con Enter y con cada tecla en el monto contado.
+    // 2) "Cerrar Turno" cierra; "Cancelar" cierra la ventana sin hacer nada.
+    // 3) Enter en el monto también intenta cerrar el turno.
     private void conectarEventos() {
         // 1) Diferencia en vivo: con Enter...
         txtMontoFisico.addActionListener(e -> calcularDiferencia());
@@ -137,21 +158,19 @@ public class CierreCajaDialog extends JDialog {
         txtMontoFisico.addActionListener(e -> cerrarTurno(null));
     }
     
-    /** Contado menos esperado: positiva es sobrante y negativa es faltante. */
+    // Contado menos esperado: positiva es sobrante y negativa es faltante.
     private BigDecimal diferenciaCon(BigDecimal montoFisico) {
         return montoFisico.subtract(montoEsperado);
     }
 
-    /**
-     * Calcula y muestra la diferencia entre lo contado y lo esperado.
-     *
-     * Diferencia = contado - esperado: positiva es sobrante (hay más plata de la esperada), negativa
-     * es faltante. Usa BigDecimal, el tipo exacto para dinero.
-     * 1) Campo vacío: recuadro en blanco.
-     * 2) Calcular y mostrar la diferencia.
-     * 3) Pintarla: verde si sobra, rojo si falta, neutro si cuadra.
-     * Si el número está a medio escribir: recuadro en blanco, sin avisar.
-     */
+    // Calcula y muestra la diferencia entre lo contado y lo esperado.
+    //
+    // Diferencia = contado - esperado: positiva es sobrante (hay más plata de la esperada), negativa
+    // es faltante. Usa BigDecimal, el tipo exacto para dinero.
+    // 1) Campo vacío: recuadro en blanco.
+    // 2) Calcular y mostrar la diferencia.
+    // 3) Pintarla: verde si sobra, rojo si falta, neutro si cuadra.
+    // Si el número está a medio escribir: recuadro en blanco, sin avisar.
     private void calcularDiferencia() {
         try {
             // 1) Campo vacío.
@@ -190,12 +209,10 @@ public class CierreCajaDialog extends JDialog {
         }
     }
     
-    /**
-     * Rearma el panel de resumen con el turno activo y sus totales.
-     * 1) Vaciar el panel.
-     * 2) Poner el resumen del turno activo (si falla la lectura, el resumen va sin datos).
-     * 3) Redibujar.
-     */
+    // Rearma el panel de resumen con el turno activo y sus totales.
+    // 1) Vaciar el panel.
+    // 2) Poner el resumen del turno activo (si falla la lectura, el resumen va sin datos).
+    // 3) Redibujar.
     private void actualizarResumen() {
         // 1) Vaciar.
         panelResumen.removeAll();
@@ -214,21 +231,19 @@ public class CierreCajaDialog extends JDialog {
         panelResumen.repaint();
     }
     
-    /**
-     * Acción de "Cerrar Turno".
-     *
-     * 1) Validar que haya un monto y que no sea negativo.
-     * 2) Calcular la diferencia contra el esperado.
-     * 3) Pedir confirmación, diciendo si hay sobrante, faltante o si cuadra exacto.
-     * 4) Si confirma: CajaService.cerrarCaja verifica el permiso, cierra el turno y queda en Logs.
-     * 5) Avisar el resultado y cerrar el diálogo.
-     * Si falla, según el error:
-     * - SinPermisoException: se avisa que no tiene permiso.
-     * - NumberFormatException: el monto no es un número.
-     * - IllegalArgumentException / IllegalStateException: una regla del service (por ejemplo, ya
-     *   no hay caja abierta).
-     * - SQLException: falló la base; el service ya deshizo todo (rollback).
-     */
+    // Acción de "Cerrar Turno".
+    //
+    // 1) Validar que haya un monto y que no sea negativo.
+    // 2) Calcular la diferencia contra el esperado.
+    // 3) Pedir confirmación, diciendo si hay sobrante, faltante o si cuadra exacto.
+    // 4) Si confirma: CajaService.cerrarCaja verifica el permiso, cierra el turno y queda en Logs.
+    // 5) Avisar el resultado y cerrar el diálogo.
+    // Si falla, según el error:
+    // - SinPermisoException: se avisa que no tiene permiso.
+    // - NumberFormatException: el monto no es un número.
+    // - IllegalArgumentException / IllegalStateException: una regla del service (por ejemplo, ya
+    //   no hay caja abierta).
+    // - SQLException: falló la base; el service ya deshizo todo (rollback).
     private void cerrarTurno(ActionEvent e) {
         // 1) Que haya monto y que no sea negativo.
         String montoStr = txtMontoFisico.getText().trim();
@@ -301,21 +316,19 @@ public class CierreCajaDialog extends JDialog {
         }
     }
     
-    /** true si el turno quedó cerrado desde este diálogo; false si se canceló o falló. */
+    // true si el turno quedó cerrado desde este diálogo; false si se canceló o falló.
     public boolean isTurnoCerrado() {
         return turnoCerrado;
     }
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
     
-    /**
-     * Crea las piezas de la ventana.
-     * 1) "Monto físico en caja" (lo que se contó) y "Diferencia" (solo se lee), con letra grande y
-     *    a la derecha, como la plata.
-     * 2) Observaciones: un cuadro de varias líneas.
-     * 3) Botones: "Cerrar Turno" (Alt+T, rojo: no se deshace) y "Cancelar" (Alt+C).
-     * 4) El resumen del turno: el mismo que "Ver Detalles" del Historial de Caja.
-     */
+    // Crea las piezas de la ventana.
+    // 1) "Monto físico en caja" (lo que se contó) y "Diferencia" (solo se lee), con letra grande y
+    //    a la derecha, como la plata.
+    // 2) Observaciones: un cuadro de varias líneas.
+    // 3) Botones: "Cerrar Turno" (Alt+T, rojo: no se deshace) y "Cancelar" (Alt+C).
+    // 4) El resumen del turno: el mismo que "Ver Detalles" del Historial de Caja.
     private void construirPantalla() {
         // 1) Monto contado y diferencia.
         txtMontoFisico = new JTextField(15);
@@ -347,11 +360,9 @@ public class CierreCajaDialog extends JDialog {
         actualizarResumen();
     }
     
-    /**
-     * Acomoda las piezas en una grilla (GridBagLayout) de 2 columnas.
-     * Fila 0: el resumen. Fila 1: monto contado. Fila 2: diferencia. Filas 3 y 4: observaciones (se
-     * estiran si se agranda). Fila 5: los botones, centrados.
-     */
+    // Acomoda las piezas en una grilla (GridBagLayout) de 2 columnas.
+    // Fila 0: el resumen. Fila 1: monto contado. Fila 2: diferencia. Filas 3 y 4: observaciones (se
+    // estiran si se agranda). Fila 5: los botones, centrados.
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
         
@@ -407,9 +418,7 @@ public class CierreCajaDialog extends JDialog {
         add(mainPanel, BorderLayout.CENTER);
     }
     
-    /**
-     * Tamaño fijo (500 × 400), centrada sobre la ventana de atrás; la X la cierra y no se agranda.
-     */
+    // Tamaño fijo (500 × 400), centrada sobre la ventana de atrás; la X la cierra y no se agranda.
     private void configurarVentana() {
         setSize(500, 400);
         setLocationRelativeTo(getParent());

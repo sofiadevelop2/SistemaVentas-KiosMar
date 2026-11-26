@@ -9,12 +9,23 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-/**
- * Acomoda los controles de las barras de arriba de los listados (filtros y botones) de
- * izquierda a derecha, con dos mejoras:
- * - Todos del mismo alto (botones, campos, fechas, listas), así no quedan escalonados.
- * - Si no entran (pantalla angosta), bajan de renglón en vez de cortarse.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Acomoda los controles de las barras de arriba de los listados (filtros y botones) de
+// izquierda a derecha, con dos mejoras:
+// - Todos del mismo alto (botones, campos, fechas, listas), así no quedan escalonados.
+// - Si no entran (pantalla angosta), bajan de renglón en vez de cortarse.
+//
+// Quién lo usa: BarraResumen, CuentasCorrientesFrame, CuentasPagarFrame, HistorialCajaFrame, HistorialComprasFrame y otras.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// ═══════════════════════════════════════════════════════════════════════════════
 public class FilaDeControles implements LayoutManager {
 
     private final int hgap;
@@ -29,7 +40,7 @@ public class FilaDeControles implements LayoutManager {
         this.vgap = vgap;
     }
 
-    /** Panel transparente con esta distribución, listo para agregarle controles. */
+    // Panel transparente con esta distribución, listo para agregarle controles.
     public static JPanel panel() {
         JPanel panel = new JPanel(new FilaDeControles());
         panel.setBorder(BorderFactory.createEmptyBorder(6, 6, 2, 6));
@@ -39,9 +50,7 @@ public class FilaDeControles implements LayoutManager {
     @Override public void addLayoutComponent(String name, Component comp) { }
     @Override public void removeLayoutComponent(Component comp) { }
 
-    /**
-     * Cuánto lugar necesita, con el ancho que tiene ahora (al principio, como si todo entrara en un renglón).
-     */
+    // Cuánto lugar necesita, con el ancho que tiene ahora (al principio, como si todo entrara en un renglón).
     @Override
     public Dimension preferredLayoutSize(Container target) {
         int ancho = target.getWidth() > 0 ? target.getWidth() : Integer.MAX_VALUE;
@@ -53,13 +62,11 @@ public class FilaDeControles implements LayoutManager {
         return preferredLayoutSize(target);
     }
 
-    /**
-     * Ubica los controles.
-     * 1) Los reparte en renglones que entren en el ancho.
-     * 2) En cada renglón, todos del mismo alto (el del más alto) y centrados; los textos ("Buscar:")
-     *    quedan con su alto.
-     * 3) Si al final hacen falta más o menos renglones que los medidos, se vuelve a acomodar la pantalla.
-     */
+    // Ubica los controles.
+    // 1) Los reparte en renglones que entren en el ancho.
+    // 2) En cada renglón, todos del mismo alto (el del más alto) y centrados; los textos ("Buscar:")
+    //    quedan con su alto.
+    // 3) Si al final hacen falta más o menos renglones que los medidos, se vuelve a acomodar la pantalla.
     @Override
     public void layoutContainer(Container target) {
         // 1) y 2) Renglones, mismo alto.
@@ -81,10 +88,8 @@ public class FilaDeControles implements LayoutManager {
             SwingUtilities.invokeLater(target::revalidate);
     }
 
-    /**
-     * Cuánto ocupa con ese ancho: el renglón más largo de ancho, y los renglones uno arriba del otro de alto.
-     * Ejemplo: si entra todo en un renglón, el alto es el del control más alto (más los márgenes).
-     */
+    // Cuánto ocupa con ese ancho: el renglón más largo de ancho, y los renglones uno arriba del otro de alto.
+    // Ejemplo: si entra todo en un renglón, el alto es el del control más alto (más los márgenes).
     private Dimension medir(Container target, int ancho) {
         Insets margenes = target.getInsets();
         int maxAncho = 0, alto = 0;
@@ -99,10 +104,8 @@ public class FilaDeControles implements LayoutManager {
         return new Dimension(maxAncho + margenes.left + margenes.right, alto + margenes.top + margenes.bottom);
     }
 
-    /**
-     * Reparte los controles visibles en renglones: cuando el siguiente no entra, empieza otro.
-     * Ejemplo: en una ventana angosta, [Buscar] [campo] [Limpiar] arriba y [Stock bajo] [Por vencer] abajo.
-     */
+    // Reparte los controles visibles en renglones: cuando el siguiente no entra, empieza otro.
+    // Ejemplo: en una ventana angosta, [Buscar] [campo] [Limpiar] arriba y [Stock bajo] [Por vencer] abajo.
     private List<List<Component>> renglones(Container target, int ancho) {
         Insets margenes = target.getInsets();
         int disponible = ancho == Integer.MAX_VALUE ? ancho : ancho - margenes.left - margenes.right;
@@ -124,7 +127,7 @@ public class FilaDeControles implements LayoutManager {
         return filas;
     }
 
-    /** El alto del renglón: el del control más alto. */
+    // El alto del renglón: el del control más alto.
     private static int altoDe(List<Component> fila) {
         int alto = 0;
         for (Component componente : fila) alto = Math.max(alto, componente.getPreferredSize().height);

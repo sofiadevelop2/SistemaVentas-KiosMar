@@ -7,13 +7,20 @@ import java.util.function.Function;
 
 import javax.swing.JInternalFrame;
 
-/**
- * Las pantallas del menú principal, en el orden en que aparecen.
- * Ejemplo: PUNTO_DE_VENTA va en "Operación diaria", se abre con F1 y pide VENTAS_NUEVA.
- * Cada una dice: grupo del menú, texto, atajo, permiso, título al abrirse y cómo se crea.
- * MainWindow arma el menú recorriendo esta lista: agregar una pantalla es agregar una línea acá,
- * sin tocar MainWindow.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Las pantallas del menú principal, en el orden en que aparecen.
+// Ejemplo: PUNTO_DE_VENTA va en "Operación diaria", se abre con F1 y pide VENTAS_NUEVA.
+// Cada una dice: grupo del menú, texto, atajo, permiso, título al abrirse y cómo se crea.
+// MainWindow arma el menú recorriendo esta lista: agregar una pantalla es agregar una línea acá,
+// sin tocar MainWindow.
+//
+// Quién lo usa: MainWindow.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
+// - null: "nada" (no hay valor).
+// ═══════════════════════════════════════════════════════════════════════════════
 public enum Modulo {
 
     PUNTO_DE_VENTA("Operación diaria", "Punto de Venta", "F1", Permisos.VENTAS_NUEVA, "Ventas", PointOfSaleFrame::new),
@@ -46,7 +53,7 @@ public enum Modulo {
     private final String encabezado;
     private final Function<Usuario, JInternalFrame> creador;
 
-    /** Guarda los datos de cada pantalla. */
+    // Guarda los datos de cada pantalla.
     Modulo(String grupo, String titulo, String atajo, String permiso, String encabezado,
            Function<Usuario, JInternalFrame> creador) {
         this.grupo = grupo;
@@ -57,27 +64,27 @@ public enum Modulo {
         this.creador = creador;
     }
 
-    /** El grupo del menú. Ejemplo: "Catálogo". */
+    // El grupo del menú. Ejemplo: "Catálogo".
     public String getGrupo() { return grupo; }
 
-    /** El texto en el menú. Ejemplo: "Productos". */
+    // El texto en el menú. Ejemplo: "Productos".
     public String getTitulo() { return titulo; }
 
-    /** La tecla de atajo (ejemplo "F1") o null si no tiene. */
+    // La tecla de atajo (ejemplo "F1") o null si no tiene.
     public String getAtajo() { return atajo; }
 
-    /** El permiso que hace falta para ver y abrir la pantalla. */
+    // El permiso que hace falta para ver y abrir la pantalla.
     public String getPermiso() { return permiso; }
 
-    /** El título de arriba de la pantalla abierta. Ejemplo: "Ventas". */
+    // El título de arriba de la pantalla abierta. Ejemplo: "Ventas".
     public String getEncabezado() { return encabezado; }
 
-    /** Crea la pantalla para ese usuario. */
+    // Crea la pantalla para ese usuario.
     public JInternalFrame crearPantalla(Usuario usuario) {
         return creador.apply(usuario);
     }
 
-    /** Control de Caja es un panel: se pone dentro de una ventana como las demás. */
+    // Control de Caja es un panel: se pone dentro de una ventana como las demás.
     private static JInternalFrame ventanaControlDeCaja(Usuario usuario) {
         JInternalFrame ventana = new JInternalFrame("Control de Caja", true, true, true, true);
         ventana.setContentPane(new ControlCajaPanel(usuario));

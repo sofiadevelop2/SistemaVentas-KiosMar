@@ -13,48 +13,68 @@ import java.awt.event.WindowEvent;
 
 import javax.swing.*;
 
-/**
- * Tapa la pantalla si nadie usa el sistema por un rato, y pide la contraseña para volver.
- * Ejemplo: rocio se aleja 15 minutos → se bloquea → vuelve, escribe su contraseña → sigue donde estaba.
- * NO cierra la sesión ni toca la venta en curso: es una tapa. La caja, el carrito y las pantallas
- * quedan como estaban. Los intentos fallidos cuentan igual que en el login (5 → bloqueo de cuenta).
- * Lo crea MainWindow con los minutos de Configuración (0 = nunca bloquear).
- *
- * Mapa del archivo:
- * - BloqueoInactividad: Prepara el vigilante, sin arrancarlo (falta iniciar()).
- * LÓGICA (lo que hace la pantalla):
- * - iniciar: Empieza a vigilar.
- * - detener: Deja de vigilar (MainWindow lo llama al cerrarse).
- * - bloquear: Muestra la pantalla bloqueada; no vuelve hasta que se desbloquea o se cambia de
- *   usuario.
- * - verificar: Revisa la contraseña de quien tiene la sesión.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Tapa la pantalla si nadie usa el sistema por un rato, y pide la contraseña para volver.
+// Ejemplo: rocio se aleja 15 minutos → se bloquea → vuelve, escribe su contraseña → sigue donde estaba.
+// NO cierra la sesión ni toca la venta en curso: es una tapa. La caja, el carrito y las pantallas
+// quedan como estaban. Los intentos fallidos cuentan igual que en el login (5 → bloqueo de cuenta).
+// Lo crea MainWindow con los minutos de Configuración (0 = nunca bloquear).
+//
+// Mapa del archivo:
+// - BloqueoInactividad: Prepara el vigilante, sin arrancarlo (falta iniciar()).
+// LÓGICA (lo que hace la pantalla):
+// - iniciar: Empieza a vigilar.
+// - detener: Deja de vigilar (MainWindow lo llama al cerrarse).
+// - bloquear: Muestra la pantalla bloqueada; no vuelve hasta que se desbloquea o se cambia de
+//   usuario.
+// - verificar: Revisa la contraseña de quien tiene la sesión.
+//
+// Quién lo usa: MainWindow.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JFrame: una ventana común de Windows (con su barra y la X).
+// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - JTextField / JTextArea: un campo para escribir (una línea / varias).
+// - JButton: un botón.
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
+// - @Override: "esta versión reemplaza a la de la clase madre".
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
+// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class BloqueoInactividad {
 
     private static final org.slf4j.Logger log =
         org.slf4j.LoggerFactory.getLogger(BloqueoInactividad.class);
 
-    /** Ventana principal: se usa de dueña del diálogo y para copiar su posición y tamaño. */
+    // Ventana principal: se usa de dueña del diálogo y para copiar su posición y tamaño.
     private final JFrame ventana;
-    /** Quien tiene la sesión; es la persona cuya contraseña desbloquea. */
+    // Quien tiene la sesión; es la persona cuya contraseña desbloquea.
     private final Usuario usuario;
-    /** Verifica la contraseña (con el mismo conteo de intentos fallidos que el login). */
+    // Verifica la contraseña (con el mismo conteo de intentos fallidos que el login).
     private final UsuarioService usuarioService;
-    /** Acción para "Cambiar de usuario" (la define quien crea el bloqueo; puede ser null). */
+    // Acción para "Cambiar de usuario" (la define quien crea el bloqueo; puede ser null).
     private final Runnable cambiarUsuario;
-    /** Cuenta regresiva de inactividad; dispara una sola vez y se reinicia con cada actividad. */
+    // Cuenta regresiva de inactividad; dispara una sola vez y se reinicia con cada actividad.
     private final Timer temporizador;
-    /** Escucha global de eventos de mouse y teclado que reinicia el temporizador. */
+    // Escucha global de eventos de mouse y teclado que reinicia el temporizador.
     private final AWTEventListener actividad;
-    /** true entre iniciar() y detener(): el vigilante está funcionando. */
+    // true entre iniciar() y detener(): el vigilante está funcionando.
     private boolean activo;
-    /** true mientras la pantalla de bloqueo está visible; evita bloquear dos veces y no cuenta actividad. */
+    // true mientras la pantalla de bloqueo está visible; evita bloquear dos veces y no cuenta actividad.
     private volatile boolean bloqueado;
 
-    /**
-     * Prepara el vigilante, sin arrancarlo (falta iniciar()). Cualquier clic, tecla o movimiento del
-     * mouse vuelve a empezar la cuenta.
-     */
+    // Prepara el vigilante, sin arrancarlo (falta iniciar()). Cualquier clic, tecla o movimiento del
+    // mouse vuelve a empezar la cuenta.
     public BloqueoInactividad(JFrame ventana, Usuario usuario, UsuarioService usuarioService,
                               int minutos, Runnable cambiarUsuario) {
         this.ventana = ventana;
@@ -69,7 +89,7 @@ public class BloqueoInactividad {
 
     // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
 
-    /** Empieza a vigilar. Si ya estaba vigilando, no hace nada. */
+    // Empieza a vigilar. Si ya estaba vigilando, no hace nada.
     public void iniciar() {
         if (activo) return;
         activo = true;
@@ -79,7 +99,7 @@ public class BloqueoInactividad {
         temporizador.start();
     }
 
-    /** Deja de vigilar (MainWindow lo llama al cerrarse). */
+    // Deja de vigilar (MainWindow lo llama al cerrarse).
     public void detener() {
         if (!activo) return;
         activo = false;
@@ -87,13 +107,11 @@ public class BloqueoInactividad {
         temporizador.stop();
     }
 
-    /**
-     * Muestra la pantalla bloqueada; no vuelve hasta que se desbloquea o se cambia de usuario.
-     * 1) Una ventana sin bordes ni X: la única salida es desbloquear o cambiar de usuario.
-     * 2) En el medio: el título, quién tiene la sesión, la contraseña y dos botones.
-     * 3) "Desbloquear" (o Enter) revisa la contraseña: bien → se destapa; mal → muestra el motivo.
-     * "Cambiar de usuario" destapa y vuelve al login. Al salir, la cuenta regresiva empieza de nuevo.
-     */
+    // Muestra la pantalla bloqueada; no vuelve hasta que se desbloquea o se cambia de usuario.
+    // 1) Una ventana sin bordes ni X: la única salida es desbloquear o cambiar de usuario.
+    // 2) En el medio: el título, quién tiene la sesión, la contraseña y dos botones.
+    // 3) "Desbloquear" (o Enter) revisa la contraseña: bien → se destapa; mal → muestra el motivo.
+    // "Cambiar de usuario" destapa y vuelve al login. Al salir, la cuenta regresiva empieza de nuevo.
     void bloquear() {
         if (bloqueado || !activo) return;
         bloqueado = true;
@@ -169,12 +187,10 @@ public class BloqueoInactividad {
         }
     }
 
-    /**
-     * Revisa la contraseña de quien tiene la sesión. Devuelve null si está bien, o el motivo si no.
-     * Ejemplo: Lucía intenta desbloquear la sesión de rocio con su propia contraseña → no se puede
-     * (tiene que ser la misma persona).
-     * Usa UsuarioService.autenticar (cuenta los intentos fallidos). Es static para poder probarlo sin ventanas.
-     */
+    // Revisa la contraseña de quien tiene la sesión. Devuelve null si está bien, o el motivo si no.
+    // Ejemplo: Lucía intenta desbloquear la sesión de rocio con su propia contraseña → no se puede
+    // (tiene que ser la misma persona).
+    // Usa UsuarioService.autenticar (cuenta los intentos fallidos). Es static para poder probarlo sin ventanas.
     static String verificar(UsuarioService servicio, Usuario usuario, String password) {
         if (password == null || password.isEmpty()) return "Ingresá tu contraseña.";
         try {

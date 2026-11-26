@@ -19,35 +19,48 @@ import javax.swing.JPanel;
 import javax.swing.JSeparator;
 import javax.swing.SwingConstants;
 
-/**
- * El arqueo de un turno, en dos columnas: el concepto a la izquierda y el importe a la derecha.
- * Ejemplo:
- *   Apertura                $5.000,00
- *   Ventas en efectivo     $20.000,00
- *   Egresos                 $3.000,00
- *   Efectivo esperado      $22.000,00
- *   Faltante                  $100,00
- * Lo usan el cierre de caja y "Detalles del Turno" del Historial de Caja. No calcula nada: las
- * cifras vienen de CajaService.resumirTurno, así las dos pantallas muestran lo mismo.
- *
- * Mapa del archivo:
- * DISEÑO (cómo se ve):
- * - construir: Agrega los renglones en orden de lectura (los pasos están marcados abajo).
- * - filaDiferencia: La diferencia, con su nombre y color: sobrante en verde, faltante en rojo,
- *   cero sin color.
- * - filaResumen: Un renglón: el concepto a la izquierda y el importe pegado a la derecha (así se
- *   alinean todos).
- * - separador: Una línea horizontal para separar los bloques del arqueo.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// El arqueo de un turno, en dos columnas: el concepto a la izquierda y el importe a la derecha.
+// Ejemplo:
+//   Apertura                $5.000,00
+//   Ventas en efectivo     $20.000,00
+//   Egresos                 $3.000,00
+//   Efectivo esperado      $22.000,00
+//   Faltante                  $100,00
+// Lo usan el cierre de caja y "Detalles del Turno" del Historial de Caja. No calcula nada: las
+// cifras vienen de CajaService.resumirTurno, así las dos pantallas muestran lo mismo.
+//
+// Mapa del archivo:
+// DISEÑO (cómo se ve):
+// - construir: Agrega los renglones en orden de lectura (los pasos están marcados abajo).
+// - filaDiferencia: La diferencia, con su nombre y color: sobrante en verde, faltante en rojo,
+//   cero sin color.
+// - filaResumen: Un renglón: el concepto a la izquierda y el importe pegado a la derecha (así se
+//   alinean todos).
+// - separador: Una línea horizontal para separar los bloques del arqueo.
+//
+// Quién lo usa: CierreCajaDialog.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - JPanel: un "recuadro" donde se acomodan otras piezas.
+// - JLabel: un texto que se muestra (no se puede escribir en él).
+// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
+// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class ResumenTurnoPanel extends JPanel {
 
-    /** Formato de fecha y hora que se muestra en las líneas de apertura y cierre. */
+    // Formato de fecha y hora que se muestra en las líneas de apertura y cierre.
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    /** Próxima fila libre del GridBagLayout; cada renglón o separador la avanza en uno. */
+    // Próxima fila libre del GridBagLayout; cada renglón o separador la avanza en uno.
     private int fila = 0;
 
-    /** Arma el panel con las cifras del turno. */
+    // Arma el panel con las cifras del turno.
     public ResumenTurnoPanel(CajaTurno turno, CajaService.ResumenTurno resumen, String titulo) {
         super(new GridBagLayout());
         if (titulo != null) {
@@ -60,10 +73,8 @@ public class ResumenTurnoPanel extends JPanel {
 
     // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
 
-    /**
-     * Agrega los renglones en orden de lectura (los pasos están marcados abajo).
-     * Si falta el turno o el resumen, muestra un solo renglón: "no se pudo cargar".
-     */
+    // Agrega los renglones en orden de lectura (los pasos están marcados abajo).
+    // Si falta el turno o el resumen, muestra un solo renglón: "no se pudo cargar".
     private void construir(CajaTurno turno, CajaService.ResumenTurno resumen) {
         if (turno == null || resumen == null) {
             filaResumen("No se pudo cargar el resumen del turno", "", false, true);
@@ -102,10 +113,8 @@ public class ResumenTurnoPanel extends JPanel {
         }
     }
 
-    /**
-     * La diferencia, con su nombre y color: sobrante en verde, faltante en rojo, cero sin color.
-     * Ejemplo: -100 → "Faltante: $100,00" en rojo (sin el signo: ya lo dice la palabra).
-     */
+    // La diferencia, con su nombre y color: sobrante en verde, faltante en rojo, cero sin color.
+    // Ejemplo: -100 → "Faltante: $100,00" en rojo (sin el signo: ya lo dice la palabra).
     private void filaDiferencia(BigDecimal diferencia) {
         String etiqueta;
         Color color;
@@ -128,9 +137,7 @@ public class ResumenTurnoPanel extends JPanel {
         labels[1].setForeground(color);
     }
 
-    /**
-     * Un renglón: el concepto a la izquierda y el importe pegado a la derecha (así se alinean todos).
-     */
+    // Un renglón: el concepto a la izquierda y el importe pegado a la derecha (así se alinean todos).
     private JLabel[] filaResumen(String concepto, String importe,
                                  boolean destacado, boolean atenuado) {
         GridBagConstraints g = new GridBagConstraints();
@@ -162,7 +169,7 @@ public class ResumenTurnoPanel extends JPanel {
         return new JLabel[]{lblConcepto, lblImporte};
     }
 
-    /** Una línea horizontal para separar los bloques del arqueo. */
+    // Una línea horizontal para separar los bloques del arqueo.
     private void separador() {
         GridBagConstraints g = new GridBagConstraints();
         g.gridy = fila; g.gridx = 0; g.gridwidth = 2;
