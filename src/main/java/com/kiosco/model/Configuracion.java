@@ -7,7 +7,9 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Una opción del sistema como par nombre/valor. Ejemplo: dias_plazo_fiado = "30".
+// REPRESENTA una opción del sistema: "nombre = valor".
+//
+// Ej: dias_plazo_fiado = "30".
 // El valor siempre es texto: pasarlo a número o elegir un valor por defecto lo hace
 // ConfiguracionService. Tabla: configuracion.
 //

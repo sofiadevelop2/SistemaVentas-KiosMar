@@ -24,7 +24,8 @@ import javax.persistence.EntityManager;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La caja: abrirla, cerrarla, meter y sacar efectivo, y saber cuánta plata tiene que haber.
+// MANEJA la caja: abrirla, cerrarla, meter y sacar efectivo, y calcular cuánto tiene que haber.
+//
 // Ejemplo: se abre con $5.000 de cambio, se vende $20.000 en efectivo y se retiran $3.000 →
 // tiene que haber $22.000. Al cerrar se cuentan $21.900 → faltan $100 (queda anotado).
 //

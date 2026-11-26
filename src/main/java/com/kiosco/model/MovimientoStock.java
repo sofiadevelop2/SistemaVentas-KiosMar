@@ -5,7 +5,8 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un renglón del "libro de stock": cada cambio en la cantidad de un producto.
+// REPRESENTA un renglón del "libro de stock": cada cambio en la cantidad de un producto.
+//
 // Ejemplo: Helado palito frutilla · ENTRADA 24 · 6 → 30 · "Compra #7" · admin.
 // Tipo ENTRADA o SALIDA (TipoMovimientoStock); un ajuste a mano también es ENTRADA o SALIDA,
 // con referencia AJUSTE. Se guarda junto con el cambio de stock y nunca se edita.

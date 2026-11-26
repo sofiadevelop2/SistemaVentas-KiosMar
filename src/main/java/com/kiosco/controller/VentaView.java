@@ -8,7 +8,8 @@ import com.kiosco.model.VentaDetalle;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La View de ventas: todo lo que el Presenter le puede pedir a la pantalla.
+// LISTA todo lo que el Presenter le puede pedir a la pantalla de ventas.
+//
 // El Presenter decide QUÉ pasa (agregar, revisar, cobrar). No sabe de ventanas ni botones.
 // La View decide CÓMO se ve. No decide nada: muestra y avisa qué tocó el usuario.
 // Ej: el carrito está vacío → el Presenter pide mostrarError("El carrito está vacío.") → la View abre el aviso.

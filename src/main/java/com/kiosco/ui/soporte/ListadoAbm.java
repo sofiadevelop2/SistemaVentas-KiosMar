@@ -20,6 +20,8 @@ import javax.swing.table.TableColumn;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// ARMA las pantallas de alta, baja y modificación (Clientes, Productos, Usuarios...): el molde común.
+//
 // El molde de las pantallas ABM (alta, baja y modificación): Categorías, Proveedores, Usuarios,
 // Clientes y Productos. Lo que hacen igual está acá, una sola vez.
 // Ejemplo: en Clientes, "Buscar: ana" filtra solo al escribir; doble clic en una fila la edita.

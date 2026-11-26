@@ -6,7 +6,8 @@ import java.util.Set;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Las reglas para una contraseña NUEVA (al crear un usuario o al cambiar la propia).
+// REVISA que una contraseña nueva cumpla las reglas.
+//
 // Ej: "kiosco123" → rechazada (muy común) · "mi perro se llama toto" → aceptada.
 //
 // Reglas:

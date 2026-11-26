@@ -36,7 +36,8 @@ import javax.swing.SwingUtilities;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana para meter (ingreso) o sacar (retiro) efectivo de la caja sin una venta.
+// REGISTRA un ingreso o un retiro de efectivo sin venta.
+//
 // Ejemplo: retiro de $800, motivo "Bolsas" → confirma → salen $800 de la caja y queda en Logs.
 // Pide el monto (mayor a cero), un motivo (se puede elegir o escribir) y una descripción opcional
 // (si queda vacía, se usa el motivo). Antes de guardar, confirma monto y motivo.

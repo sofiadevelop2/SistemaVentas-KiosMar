@@ -5,6 +5,8 @@ import java.awt.*;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// ARMA la barra de arriba de cada listado: botones a la izquierda y datos a la derecha.
+//
 // La barra de arriba de cada listado: a la izquierda los botones de la fila elegida y a la
 // derecha los datos del listado.
 // Ejemplo: [Ver detalle] [Anular]          1019 ventas · Facturado $4.659.700,00  [13 anuladas]

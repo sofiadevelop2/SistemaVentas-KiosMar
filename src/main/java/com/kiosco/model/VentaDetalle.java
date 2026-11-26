@@ -5,7 +5,8 @@ import java.math.BigDecimal;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un renglón de una venta: producto, cantidad, precio, descuento y subtotal.
+// REPRESENTA un renglón de una venta: producto, cantidad, precio y subtotal.
+//
 // Ejemplo: 2 × Helado palito frutilla a $1.500 = $3.000 (1 devuelta).
 // El precio se guarda en el renglón: si después el producto cambia de precio, la venta queda con
 // el precio cobrado. El subtotal se recalcula solo. cantidadDevuelta sirve para las devoluciones.

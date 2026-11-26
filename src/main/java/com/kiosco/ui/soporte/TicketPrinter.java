@@ -11,7 +11,7 @@ import java.awt.print.PrinterJob;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Manda el ticket a la impresora (80 mm de ancho): primero abre la ventana de Windows para elegirla.
+// MANDA el ticket a la impresora (80 mm de ancho): primero abre la ventana de Windows para elegirla.
 // El texto lo arma TicketTexto; esta clase solo imprime. La letra y el alto de renglón pueden
 // necesitar un ajuste según la impresora real.
 //

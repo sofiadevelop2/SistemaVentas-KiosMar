@@ -5,7 +5,9 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Una categoría de productos. Ejemplo: Bebidas, Golosinas, Helados.
+// REPRESENTA una categoría de productos (una fila de la tabla categorias).
+//
+// Ej: Bebidas, Golosinas, Helados.
 // Tiene un código rápido (hasta 10 letras) y la marca "activa": desactivarla la oculta sin
 // tocar sus productos. Tabla: categorias.
 //

@@ -23,6 +23,8 @@ import javax.persistence.EntityManager;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// MANEJA el catálogo de productos: crear, editar, dar de baja, buscar, avisos de stock y precios.
+//
 // El catálogo de productos: crear, editar, dar de baja, borrar, buscar, avisos de stock y
 // subir o bajar precios de muchos a la vez.
 // Ejemplo: save(Helado palito frutilla, precio $1.500, stock 24, admin) → lo guarda y deja el

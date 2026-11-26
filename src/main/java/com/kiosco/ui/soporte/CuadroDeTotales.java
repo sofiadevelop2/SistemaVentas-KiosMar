@@ -13,7 +13,8 @@ import javax.swing.JPanel;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La línea de totales de abajo de una tabla de detalle (venta, compra, proveedor, caja).
+// ARMA la línea de totales de abajo de una tabla de detalle.
+//
 // Ejemplo:  Saldo pendiente: $1.200,00                    Total: $1.500,00
 // A la izquierda lo que se debe; a la derecha el total, en negrita y más grande.
 //

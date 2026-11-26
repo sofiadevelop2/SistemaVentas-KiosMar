@@ -2,7 +2,8 @@ package com.kiosco.util;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Los nombres de los roles, iguales a los de la tabla roles de la base.
+// NOMBRA los roles del sistema (ADMINISTRADOR, VENDEDOR), igual que en la base.
+//
 // Ej: se escribe Roles.ADMINISTRADOR en vez de "ADMINISTRADOR" a mano (así no hay errores de tipeo).
 // Un rol junta permisos; cada usuario tiene uno. Qué puede hacer cada rol lo decide
 // GestorDePermisos con la base; acá solo están los nombres.

@@ -25,7 +25,8 @@ import javax.swing.JTextField;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana para crear o editar una categoría: nombre, descripción y "Activa".
+// MUESTRA el formulario para crear o editar una categoría.
+//
 // Ejemplo: "Nueva Categoría" → se escribe "Helados" → Guardar → CategoriasFrame la guarda.
 // "Guardar" (Alt+G) revisa los datos; "Limpiar Campos" (Alt+L) vacía todo; para salir sin guardar, la X.
 // No va a la base: solo arma el objeto. Lo guarda CategoriasFrame con CategoriaService (que revisa

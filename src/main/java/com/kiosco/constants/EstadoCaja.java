@@ -2,7 +2,8 @@ package com.kiosco.constants;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// ¿La caja está abierta o cerrada?
+// DICE si la caja está ABIERTA o CERRADA.
+//
 // Ej: Ana abre la caja a las 8 (ABIERTO) y la cierra a las 22 (CERRADO).
 //
 // Un turno es el rato en que la caja se usa: empieza al abrirla y termina al cerrarla.

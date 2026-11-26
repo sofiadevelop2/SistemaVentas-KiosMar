@@ -47,6 +47,8 @@ import javax.swing.table.TableRowSorter;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// MUESTRA Logs: quién hizo qué y cuándo.
+//
 // Logs: quién hizo qué y cuándo. Sirve para revisar cambios y reconstruir qué pasó (por ejemplo,
 // ante un faltante en la caja).
 // Ejemplo: "rocio · Anular venta · ventas · Rocío Gómez anuló una venta · Motivo: ... · 23/11 18:30".

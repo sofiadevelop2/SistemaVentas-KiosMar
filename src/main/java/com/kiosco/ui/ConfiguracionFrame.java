@@ -40,7 +40,8 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Configuración del sistema: las opciones que se cambian sin tocar el código, y los backups.
+// MUESTRA la pantalla de Configuración: las opciones del sistema y los backups.
+//
 // Ejemplo: cambiar "Plazo del fiado" de 30 a 15 días → Guardar → queda en Logs "dias_plazo_fiado: 30 → 15".
 // Secciones: datos del local, datos de transferencia (CBU y alias), fiado, stock, ventas,
 // seguridad, ticket y logo, y respaldo de la base.

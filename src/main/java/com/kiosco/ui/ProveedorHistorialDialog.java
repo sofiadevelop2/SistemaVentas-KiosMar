@@ -23,7 +23,8 @@ import javax.swing.table.DefaultTableModel;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana con todas las compras a un proveedor y los pagos de la que se elija.
+// MUESTRA todas las compras a un proveedor y sus pagos.
+//
 // Ejemplo: Distribuidora Norte → 5 compras; se elige la del 10/11 → abajo sus pagos y "Saldo
 // pendiente: $26.000 · Total: $36.000". Sin elegir ninguna, abajo se ve lo que se le debe en total.
 // Solo para mirar: las dos tablas no se editan. Se cierra con la X.

@@ -2,7 +2,8 @@ package com.kiosco.constants;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// ¿La venta vale o se anuló?
+// DICE si una venta vale (ACTIVA) o se anuló (ANULADA), y cómo se ve en pantalla.
+//
 // Ej: se anula una venta → vuelve el stock, vuelve la plata y queda ANULADA.
 //
 // Una venta anulada NO se borra: se sigue viendo en el historial, pero NO cuenta en los reportes.

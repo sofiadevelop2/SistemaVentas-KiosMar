@@ -11,7 +11,7 @@ import java.time.format.DateTimeFormatter;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Arma el texto del ticket de una venta, como sale en la tickera de 80 mm.
+// ARMA el texto del ticket de una venta, como sale en la tickera de 80 mm.
 // Ejemplo de una línea: "2   Coca 500                       $3.000,00".
 //
 // Es texto con letra de ancho fijo: las columnas se alinean con espacios.

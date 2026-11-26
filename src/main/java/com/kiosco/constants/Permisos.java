@@ -2,7 +2,8 @@ package com.kiosco.constants;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Los permisos: qué puede hacer cada uno.
+// NOMBRA cada permiso del sistema (qué se puede hacer).
+//
 // Ej: anular una venta pide VENTAS_ANULAR. Lo tienen Administrador y Encargado; la vendedora NO.
 //
 // Funciona así:

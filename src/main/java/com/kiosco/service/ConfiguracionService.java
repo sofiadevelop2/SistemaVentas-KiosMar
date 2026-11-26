@@ -9,7 +9,7 @@ import java.sql.SQLException;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Lee y guarda las opciones del sistema que se cambian desde la pantalla Configuración.
+// LEE y GUARDA las opciones del sistema que se cambian desde la pantalla Configuración.
 // Ejemplo: getInt("dias_plazo_fiado", 30) → 30 (o lo que haya puesto el dueño).
 //
 // Las opciones están en la tabla configuracion como pares nombre/valor, siempre como texto.

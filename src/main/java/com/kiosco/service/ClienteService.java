@@ -13,7 +13,8 @@ import com.kiosco.util.ValidationUtils;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Las reglas de los clientes: crear, editar, desactivar y borrar.
+// APLICA las reglas de los clientes: crear, editar, desactivar y borrar.
+//
 // Ejemplo: save(cliente "Ana Pérez", DNI "30123456", tel "376 412-3456", admin) → la guarda,
 // le crea su cuenta para fiar y queda en Logs.
 //

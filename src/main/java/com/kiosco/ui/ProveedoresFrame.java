@@ -16,7 +16,8 @@ import javax.swing.SwingUtilities;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La pantalla de proveedores: crear, editar, buscar, dar de baja y "Ver Historial".
+// MUESTRA la pantalla de proveedores: crear, editar, buscar, dar de baja y ver historial.
+//
 // Ejemplo: elegir Distribuidora Norte → "Ver Historial" → sus compras, pagos y lo que se le debe.
 // La pantalla la arma ListadoAbm; acá van las columnas, la búsqueda, ProveedorDialog y el historial.
 // Reglas (ProveedorService, permiso PROVEEDORES_GESTION): CUIT válido y sin repetir; con compras

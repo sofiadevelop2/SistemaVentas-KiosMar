@@ -6,7 +6,8 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un renglón del "cuaderno del fiado": una deuda o un pago, con cuánto debía antes y después.
+// REPRESENTA un renglón del "cuaderno del fiado": una deuda o un pago.
+//
 // Ejemplo: DEUDA $2.000 · 1.000 → 3.000 · Venta V-00000124.
 // Nunca se edita uno viejo: se agrega uno nuevo. Así se puede explicar lo que debe hoy.
 // Tipos: DEUDA y PAGO (TipoMovimientoCC). La cuenta, la venta y el usuario se cargan recién

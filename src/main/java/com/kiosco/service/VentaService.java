@@ -26,7 +26,8 @@ import javax.persistence.EntityManager;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Las ventas: cobrar, anular, devolver y ver el historial. Es el corazón del sistema.
+// COBRA, ANULA y DEVUELVE ventas. Es el corazón del sistema.
+//
 // Ejemplo: se venden 2 Helados palito frutilla ($3.000), Ana Pérez paga $1.000 en efectivo y fía
 // $2.000 → el stock baja 2, entran $1.000 a la caja, Ana debe $2.000 más y sale el ticket.
 //

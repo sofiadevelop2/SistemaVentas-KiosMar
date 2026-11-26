@@ -4,7 +4,7 @@ import com.kiosco.model.Usuario;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Recuerda QUIÉN está usando el sistema ahora, para que cualquier pantalla lo sepa sin pasarlo
+// RECUERDA QUIÉN está usando el sistema ahora, para que cualquier pantalla lo sepa sin pasarlo
 // de mano en mano.
 // Ej: Ana entra con su contraseña → LoginFrame llama a iniciar(ana). Al salir, cerrar().
 //

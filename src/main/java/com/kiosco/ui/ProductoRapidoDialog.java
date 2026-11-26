@@ -35,7 +35,8 @@ import javax.swing.JTextField;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana corta para crear un producto sin dejar lo que se está haciendo.
+// CREA un producto rápido, sin dejar lo que se está haciendo.
+//
 // Ejemplo: en Nueva Compra llega "Helado palito limón", que no existe → "Nuevo (+)" → nombre,
 // código, precio, costo y categoría → Guardar → ya se puede agregar a la compra.
 // Pide solo lo que exige ProductoService (la ficha completa de Productos pide nueve campos).

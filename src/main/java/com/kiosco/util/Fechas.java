@@ -8,7 +8,7 @@ import java.time.format.ResolverStyle;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Lee las fechas que se escriben en los filtros, como en Argentina: día/mes/año.
+// LEE las fechas que se escriben en los filtros, como en Argentina: día/mes/año.
 // Ej que acepta: 1/10/2026 · 01/10/2026 · 1-10-2026. Con hora: 1/10/2026 8:30.
 // Una fecha que no existe (31/02/2026) se rechaza con un mensaje que trae un ejemplo.
 //

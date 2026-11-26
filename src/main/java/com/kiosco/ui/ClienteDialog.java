@@ -23,7 +23,8 @@ import javax.swing.JTextField;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana para crear o editar un cliente.
+// MUESTRA el formulario para crear o editar un cliente.
+//
 // Ejemplo: "Nuevo Cliente" → Ana, Pérez, DNI 30123456, tel 376 412-3456 → Guardar → ClientesFrame lo guarda.
 // Reglas de la pantalla:
 // - Nombre y apellido obligatorios, solo letras.

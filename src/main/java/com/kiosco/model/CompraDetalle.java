@@ -5,7 +5,8 @@ import java.math.BigDecimal;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un producto de una compra: cuántos, a qué precio y el subtotal.
+// REPRESENTA un producto de una compra: cuántos y a qué costo.
+//
 // Ejemplo: 24 × Helado palito frutilla a $1.500 = $36.000.
 // El subtotal se recalcula solo al cambiar cantidad o precio. El precio pasa a ser el costo del
 // producto. Una vez guardada la compra no se editan.

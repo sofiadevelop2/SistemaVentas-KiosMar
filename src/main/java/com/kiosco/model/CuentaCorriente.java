@@ -7,7 +7,8 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La cuenta de fiado de un cliente: cuánto debe, su tope y hasta cuándo tiene para pagar.
+// REPRESENTA la cuenta de fiado de un cliente: cuánto debe y su tope.
+//
 // Ejemplo: Ana Pérez debe $3.000, tope $10.000, vence el 10/12.
 // Lo que debe solo lo cambia CuentaCorrienteService (junto con su movimiento de historial).
 // El estado que se muestra (AL DÍA, CON DEUDA, VENCIDA, EXCEDIDA, BLOQUEADA) no se guarda: se

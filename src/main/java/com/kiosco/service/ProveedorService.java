@@ -13,7 +13,8 @@ import com.kiosco.util.ValidationUtils;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Las reglas para crear, editar, desactivar y borrar proveedores (a quienes el kiosco les compra).
+// APLICA las reglas para crear, editar, desactivar y borrar proveedores.
+//
 // Ejemplo: save(proveedor "Distribuidora Norte", CUIT "20-12345678-6", admin) → lo guarda y queda en Logs.
 //
 // Mapa del archivo:

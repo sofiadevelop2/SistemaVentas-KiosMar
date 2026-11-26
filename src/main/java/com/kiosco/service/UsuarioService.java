@@ -17,6 +17,8 @@ import com.kiosco.constants.Permisos;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// MANEJA los usuarios: entrar, crear, editar, cambiar contraseña, dar de baja y permisos.
+//
 // Los usuarios del sistema (las personas que lo usan): entrar, crear, editar, cambiar la
 // contraseña, dar de baja y consultar permisos.
 // Ejemplo: autenticar("rocio", "mi perro toto") → devuelve a rocio si la contraseña es correcta.

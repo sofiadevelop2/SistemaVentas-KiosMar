@@ -21,7 +21,8 @@ import javax.swing.SwingConstants;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El arqueo de un turno, en dos columnas: el concepto a la izquierda y el importe a la derecha.
+// MUESTRA el arqueo de un turno: concepto a la izquierda, importe a la derecha.
+//
 // Ejemplo:
 //   Apertura                $5.000,00
 //   Ventas en efectivo     $20.000,00

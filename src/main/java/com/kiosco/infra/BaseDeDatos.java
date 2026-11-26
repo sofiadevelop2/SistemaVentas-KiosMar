@@ -6,7 +6,8 @@ import javax.persistence.EntityManager;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El "portero" de la base de datos: abre la conexión, deja hacer el trabajo y la cierra.
+// ABRE la conexión con la base, DEJA hacer el trabajo y la CIERRA.
+//
 // Cada vez que un DAO usa la base pasan siempre los mismos pasos (abrir, trabajar, cerrar).
 // Esos pasos están escritos UNA vez acá; el DAO solo escribe "el trabajo".
 //

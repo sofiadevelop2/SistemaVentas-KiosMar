@@ -15,7 +15,7 @@ import com.kiosco.model.Usuario;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Hace la copia de seguridad (backup) de toda la base, con mysqldump.
+// HACE la copia de seguridad (backup) de toda la base, con mysqldump.
 // Ejemplo: ejecutarBackup(carpeta, admin) → crea "kiosco_ventas_2026-11-23_183000.sql".
 //
 // ¿Para qué? Si se rompe la PC o la base, no se pierden ventas, stock ni fiados: ese archivo

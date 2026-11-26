@@ -16,7 +16,8 @@ import javax.swing.text.JTextComponent;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Lo que tienen igual los formularios de alta y edición (clientes, proveedores, categorías, usuarios).
+// AYUDA a los formularios: cursor al primer campo, Enter = Guardar, campos en rojo.
+//
 // - preparar: al abrir, el cursor va al primer campo y Enter aprieta "Guardar".
 // - validarAlSalir: al pasar al campo siguiente se revisa lo escrito; si está mal, el campo se
 //   pone rojo y el motivo aparece al pasar el mouse. Ejemplo: DNI "12.345" → rojo, "solo números".

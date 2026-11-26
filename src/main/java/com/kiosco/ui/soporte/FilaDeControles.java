@@ -11,7 +11,7 @@ import javax.swing.SwingUtilities;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Acomoda los controles de las barras de arriba de los listados (filtros y botones) de
+// ACOMODA los controles de las barras de arriba de los listados (filtros y botones) de
 // izquierda a derecha, con dos mejoras:
 // - Todos del mismo alto (botones, campos, fechas, listas), así no quedan escalonados.
 // - Si no entran (pantalla angosta), bajan de renglón en vez de cortarse.

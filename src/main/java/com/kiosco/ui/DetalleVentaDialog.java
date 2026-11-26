@@ -27,6 +27,8 @@ import javax.swing.table.DefaultTableModel;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// MUESTRA el detalle de una venta y deja devolver productos.
+//
 // La ventana con el detalle de una venta: cabecera, productos, pagos y el total. Desde acá se
 // devuelven productos.
 // Ejemplo: Venta V-00000124 → 2 Helados palito frutilla, pagos EFECTIVO $1.000 y FIADO $2.000 →

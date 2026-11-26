@@ -53,7 +53,8 @@ import javax.swing.table.TableColumn;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Cuentas Corrientes: el fiado de cada cliente, sus cobros y su historia.
+// MUESTRA el fiado de cada cliente, sus cobros y su historia.
+//
 // Ejemplo: Ana Pérez · DNI 30123456 · tope $10.000 · debe $3.000 · disponible $7.000 →
 // "Registrar Pago de Deuda" $1.000 en efectivo → debe $2.000 (y entran $1.000 a la caja).
 // - Arriba: una fila por cliente (deuda en rojo; cuentas bloqueadas en gris), con buscador y tres

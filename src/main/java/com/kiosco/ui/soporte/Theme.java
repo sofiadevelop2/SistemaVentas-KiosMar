@@ -18,7 +18,8 @@ import com.formdev.flatlaf.FlatLightLaf;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Los colores, letras y estilos de botones y etiquetas de toda la interfaz.
+// DEFINE los colores, letras y estilos de toda la interfaz.
+//
 // Ejemplo: Theme.applyButtonStyle(botonGuardar, "primary") → el color principal, igual que todos los "Guardar".
 // Las pantallas no definen colores propios: los piden acá. Así un cambio de color se hace en un
 // solo lugar y todo se ve parejo. Carga la paleta en el UIManager (la tabla de estilos de Swing).

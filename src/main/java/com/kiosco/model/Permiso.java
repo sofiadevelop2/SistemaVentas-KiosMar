@@ -7,7 +7,9 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un permiso: algo que se puede hacer y está protegido. Ejemplo: VENTAS_ANULAR.
+// REPRESENTA un permiso (algo protegido que se puede hacer).
+//
+// Ej: VENTAS_ANULAR.
 // Se le da a un Rol (tabla roles_permisos), no a cada usuario. Lo consulta GestorDePermisos.
 // Tabla: permisos.
 //

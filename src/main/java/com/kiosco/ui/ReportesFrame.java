@@ -59,7 +59,8 @@ import javax.swing.table.DefaultTableModel;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Reportes: pestañas con los números del negocio, y botones para exportar o imprimir.
+// MUESTRA los reportes del negocio en pestañas, y los EXPORTA o IMPRIME.
+//
 // Ejemplo: pestaña Ventas, del 1/11 al 23/11 → "Generar" → por día, forma de pago, vendedor,
 // categoría y producto.
 // - Ventas: lo vendido entre dos fechas, en 5 subpestañas (en "Top productos", 50 si no se dice).

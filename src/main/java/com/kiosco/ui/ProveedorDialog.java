@@ -23,7 +23,8 @@ import javax.swing.JTextField;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana para crear o editar un proveedor.
+// MUESTRA el formulario para crear o editar un proveedor.
+//
 // Ejemplo: "Nuevo Proveedor" → Distribuidora Norte, CUIT 20-12345678-6, tel 376 412-3456 → Guardar.
 // Reglas de la pantalla: nombre, CUIT válido y teléfono obligatorios; email opcional (muchos
 // distribuidores solo usan WhatsApp); dirección hasta 200.

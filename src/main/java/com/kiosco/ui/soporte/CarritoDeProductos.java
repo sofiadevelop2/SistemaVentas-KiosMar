@@ -26,6 +26,8 @@ import javax.swing.SwingUtilities;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// ARMA el carrito de productos (igual en Ventas y en Nueva Compra).
+//
 // El carrito de productos, igual en Ventas y en Nueva Compra: el buscador, "Nuevo (+)",
 // "Limpiar carrito" y una fila por producto (nombre, − cantidad +, precio, subtotal y X).
 // Ejemplo de fila: "Helado palito frutilla   − 2 +   $1.500   $3.000   X".

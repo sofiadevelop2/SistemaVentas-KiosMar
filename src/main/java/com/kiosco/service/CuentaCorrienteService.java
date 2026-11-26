@@ -24,7 +24,8 @@ import com.kiosco.infra.HibernateUtil;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El fiado de los clientes (cuenta corriente): cuánto debe cada uno, su tope y sus pagos.
+// MANEJA el fiado: cuánto debe cada cliente, su tope y sus pagos.
+//
 // Ejemplo: Ana Pérez fía $3.000 → debe $3.000. Después paga $1.000 en efectivo → debe $2.000
 // y entran $1.000 a la caja.
 //

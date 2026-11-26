@@ -10,6 +10,8 @@ import java.util.List;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// REPRESENTA una compra a un proveedor (el encabezado de la factura).
+//
 // Una compra a un proveedor (el encabezado de la factura): proveedor, factura, total, forma de
 // pago, lo que se debe, el vencimiento y el estado. Tiene sus productos (CompraDetalle) y sus
 // pagos (CompraPago).

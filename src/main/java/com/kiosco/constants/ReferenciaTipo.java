@@ -2,7 +2,9 @@ package com.kiosco.constants;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// ¿De dónde vino un movimiento de caja o de stock? Se guarda junto con el número de venta o compra.
+// DICE de dónde vino un movimiento de caja o de stock (una venta, una compra, un ajuste...).
+//
+// Se guarda junto con el número de venta o compra.
 // Ej: salen $1.500 del cajón → ¿por qué? DEVOLUCION de la venta V-00000124.
 //
 // ¡Ojo! CUENTA_CORRIENTE acá quiere decir "vino de un cobro de fiado".

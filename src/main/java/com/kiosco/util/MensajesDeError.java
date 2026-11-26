@@ -7,7 +7,8 @@ import java.util.Locale;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Los textos de error que ve el usuario, escritos en UN solo lugar.
+// ARMA los textos de error que ve el usuario, en un solo lugar.
+//
 // Ej: fallaTecnica("guardar la venta") → "No se pudo guardar la venta. El detalle quedó en el
 // registro del sistema."
 // Solo arma el texto; mostrarlo lo hace quien lo pide.

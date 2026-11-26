@@ -49,7 +49,8 @@ import javax.swing.table.TableColumn;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El historial de compras a proveedores, con filtros, detalle y anular.
+// MUESTRA el historial de compras, con filtros, detalle y anular.
+//
 // Ejemplo: del 1/11 al 23/11 → "10/11 · Distribuidora Norte · A-0001-123 · $36.000 · debe $26.000 · Pago parcial".
 // Cada compra tiene un solo Estado con su color: Pagada (verde), Pago parcial (ámbar), Sin pagos
 // (rojo) y Cancelada (gris). Pago parcial y Sin pagos son las que aparecen en Cuentas a Pagar.

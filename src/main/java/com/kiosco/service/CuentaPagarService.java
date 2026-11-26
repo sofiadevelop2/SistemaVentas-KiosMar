@@ -20,7 +20,8 @@ import java.util.List;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Cuentas a pagar: lo que el kiosco les debe a los proveedores por compras a crédito.
+// PAGA lo que el kiosco les debe a los proveedores (Cuentas a Pagar).
+//
 // Ejemplo: se compró a Distribuidora Norte $50.000 a crédito → se le pagan $20.000 en efectivo →
 // la compra queda debiendo $30.000 y salen $20.000 de la caja.
 //

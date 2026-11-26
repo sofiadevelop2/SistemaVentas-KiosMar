@@ -45,7 +45,8 @@ import javax.swing.table.DefaultTableModel;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana para subir o bajar el precio de muchos productos a la vez.
+// SUBE o BAJA el precio de muchos productos a la vez.
+//
 // Ejemplo: Categoría Bebidas, Aumentar 10% → vista previa "Coca 500: $1.500 → $1.650 ..." →
 // Confirmar → se actualizan y queda en Logs (con los precios viejos, para poder deshacerlo).
 // Antes de cambiar nada muestra la vista previa con cada producto, de cuánto a cuánto: así un

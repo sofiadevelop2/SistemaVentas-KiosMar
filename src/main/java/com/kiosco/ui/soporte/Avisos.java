@@ -7,7 +7,8 @@ import javax.swing.JOptionPane;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Los avisos al usuario que no son fallas, todos con el mismo aspecto.
+// MUESTRA los avisos al usuario (que no son errores), siempre iguales.
+//
 // Ejemplo: Avisos.exito(this, "Cliente guardado.").
 // - exito: salió bien.
 // - info: algo para leer con calma (una carpeta, una diferencia de caja).

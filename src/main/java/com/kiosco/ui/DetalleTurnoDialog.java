@@ -29,7 +29,9 @@ import javax.swing.table.DefaultTableModel;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana con el detalle de un turno de caja. Solo para mirar.
+// MUESTRA el detalle de un turno de caja.
+//
+// Solo para mirar.
 // Ejemplo: turno de rocio del 23/11 → resumen (apertura $5.000, ventas $20.000, egresos $3.000),
 // cada movimiento con la plata que quedó, y abajo "Faltante $100 · nota · Esperado $22.000".
 // Las cifras salen de CajaService (las mismas del cierre). Si falla la lectura, avisa y queda vacía.

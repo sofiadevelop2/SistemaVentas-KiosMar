@@ -4,6 +4,8 @@ import java.util.Map;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// GUARDA las palabras fijas de cada forma de pago y DICE cómo se ven en pantalla.
+//
 // Acá están SOLO las palabras que se guardan para decir cómo se pagó:
 // "EFECTIVO", "TRANSFERENCIA", "CUENTA_CORRIENTE" (en pantalla, "Fiado"),
 // "CREDITO" (no se pagó: se le debe al proveedor) y "MIXTO" (se pagó de varias formas).

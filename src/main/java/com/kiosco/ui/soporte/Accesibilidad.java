@@ -23,7 +23,7 @@ import javax.swing.text.JTextComponent;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Hace que los formularios se puedan usar con el teclado y con un lector de pantalla.
+// HACE que los formularios se puedan usar con el teclado y con un lector de pantalla.
 // Ejemplo: etiqueta "Nombre:" con la N subrayada → Alt+N lleva el cursor al campo Nombre.
 // - Nombre accesible: lo que un lector de pantalla (programa que lee en voz alta) dice al llegar
 //   a un campo. Sin él, el campo es "mudo".

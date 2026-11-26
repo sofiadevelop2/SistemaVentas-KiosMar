@@ -5,7 +5,7 @@ import java.math.RoundingMode;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Revisa que un importe esté bien ANTES de guardarlo, y calcula porcentajes.
+// REVISA que un importe esté bien ANTES de guardarlo, y calcula porcentajes.
 // Ej: validar(10.555, "El monto", false) → error "El monto admite hasta 2 decimales."
 // Ej: porcentaje(1234.56, 10) → 123.46
 //

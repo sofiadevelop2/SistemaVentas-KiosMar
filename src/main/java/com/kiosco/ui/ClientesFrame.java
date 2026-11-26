@@ -15,7 +15,8 @@ import javax.swing.SwingUtilities;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La pantalla de clientes: crear, editar, buscar y dar de baja.
+// MUESTRA la pantalla de clientes: crear, editar, buscar y dar de baja.
+//
 // Ejemplo: buscar "30123" → Ana Pérez → doble clic para editar su teléfono.
 // La pantalla la arma ListadoAbm; acá van las columnas, la búsqueda (nombre, apellido, DNI, email
 // o teléfono) y ClienteDialog.

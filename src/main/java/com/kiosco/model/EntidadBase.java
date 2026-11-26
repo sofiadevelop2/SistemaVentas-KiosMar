@@ -10,6 +10,8 @@ import org.hibernate.Hibernate;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// DA a todas las tablas su número único (id) y la forma de comparar dos objetos.
+//
 // Lo que tienen todas las tablas con id automático: el id y cómo saber si dos objetos son la
 // misma fila. Las demás entidades heredan de acá para no repetir ese código.
 // Ejemplo: dos objetos Producto con id 12 son "iguales" (son la misma fila).

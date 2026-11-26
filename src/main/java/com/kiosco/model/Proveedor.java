@@ -5,7 +5,9 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un proveedor: a quien el kiosco le compra. Ejemplo: Distribuidora Norte, CUIT 20-12345678-6.
+// REPRESENTA un proveedor: a quien el kiosco le compra.
+//
+// Ej: Distribuidora Norte, CUIT 20-12345678-6.
 // Tiene nombre, CUIT, contacto y la marca "activo". Dado de baja no recibe compras nuevas; con
 // compras o productos no se puede borrar. Las reglas están en ProveedorService. Tabla: proveedores.
 //

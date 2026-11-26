@@ -22,7 +22,8 @@ import javax.swing.event.DocumentListener;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana para cerrar la caja contando la plata (arqueo).
+// CIERRA la caja contando la plata (arqueo).
+//
 // Ejemplo: tiene que haber $22.000, se cuentan $21.900 → "Faltan $100" en rojo → "Cerrar Turno"
 // pregunta y cierra; la diferencia queda anotada.
 // Muestra el resumen del turno (el mismo de "Ver Detalles" del historial), el campo para lo

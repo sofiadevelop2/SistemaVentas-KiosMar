@@ -2,7 +2,8 @@ package com.kiosco.constants;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El aviso de "no tenés permiso".
+// AVISA "no tenés permiso" cuando alguien intenta algo que su rol no deja.
+//
 // Ej: una vendedora quiere anular una venta → "No tiene permiso para anular ventas."
 //
 // Es un aviso propio para que la pantalla sepa qué pasó y muestre el mensaje justo:

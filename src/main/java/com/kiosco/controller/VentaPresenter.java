@@ -11,7 +11,8 @@ import java.sql.SQLException;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El Presenter de ventas: lleva la venta que se está armando y le dice a la View QUÉ mostrar.
+// ARMA la venta en el Punto de Venta: carrito, cliente, pagos y descuento, y la manda a cobrar.
+//
 // La View avisa qué tocó el usuario → el Presenter decide → VentaService guarda.
 // Acá solo se frena lo obvio (carrito vacío, falta plata); las reglas de plata y stock las
 // revisa VentaService al guardar.

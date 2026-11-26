@@ -6,7 +6,8 @@ import java.util.stream.Collectors;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Las formas de pago que se pueden elegir hoy.
+// DICE qué hace cada forma de pago: si entra al cajón, si suma deuda, si pide cliente...
+//
 // EFECTIVO entra al cajón; FIADO no entra al cajón y el cliente queda debiendo.
 //
 // Es como una tabla con una fila por forma de pago y una columna por cada "sí o no":

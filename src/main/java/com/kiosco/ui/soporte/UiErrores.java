@@ -10,7 +10,7 @@ import javax.swing.JOptionPane;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Avisa al usuario que algo falló, siempre igual, y lo anota en el registro (kiosco.log).
+// AVISA al usuario que algo falló, siempre igual, y lo anota en el registro (kiosco.log).
 // Ejemplo: UiErrores.operacion(this, "guardar el cliente", e) → "No se pudo guardar el cliente."
 // - operacion: lo pedido no se hizo por una falla → se anota como ERROR. Si en realidad fue una
 //   regla (dato mal cargado, "no se puede ahora"), se muestra el motivo en amarillo y no se anota

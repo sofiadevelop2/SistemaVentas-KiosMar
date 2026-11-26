@@ -30,7 +30,8 @@ import javax.swing.plaf.basic.BasicInternalFrameUI;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana principal: después de entrar, todo el trabajo pasa acá.
+// MUESTRA la ventana principal: el menú de la izquierda y la pantalla elegida.
+//
 // Ejemplo: entra rocio → a la izquierda el menú (solo lo que su rol puede usar) y a la derecha
 // el Punto de Venta; si la caja está cerrada, ofrece abrirla.
 // - Izquierda: el menú, con el nombre y el rol arriba y "Cerrar Sesión" abajo. Se puede ocultar

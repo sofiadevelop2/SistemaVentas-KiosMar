@@ -20,7 +20,8 @@ import java.util.List;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Los reportes: números para que el dueño vea cómo anda el negocio.
+// SACA los números del negocio para la pantalla Reportes.
+//
 // Ejemplo: ventasPorDia(1/11, 23/11, admin) → [1/11: $45.000 en 38 ventas, 2/11: ...].
 //
 // Mapa del archivo:

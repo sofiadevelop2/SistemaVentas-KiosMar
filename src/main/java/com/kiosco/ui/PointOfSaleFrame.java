@@ -49,7 +49,8 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Punto de Venta (en inglés POS): la pantalla del mostrador donde se cobra.
+// MUESTRA el Punto de Venta (en inglés POS): la pantalla del mostrador donde se cobra.
+//
 // Ejemplo: se escanea un Helado palito frutilla (Enter) → aparece en el carrito → se elige a Ana
 // Pérez → Efectivo $1.000 + Fiado $500 → COBRAR → se guarda la venta y sale el ticket.
 // - Izquierda: el cliente (opcional; sin cliente es "Consumidor Final"), el buscador de productos

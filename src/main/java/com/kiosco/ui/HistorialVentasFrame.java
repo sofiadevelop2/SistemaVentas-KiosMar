@@ -51,7 +51,8 @@ import javax.swing.table.TableColumn;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El historial de ventas: buscar, ver el ticket, ver el detalle (y devolver) y anular.
+// MUESTRA el historial de ventas: buscar, ver ticket, ver detalle (y devolver) y anular.
+//
 // Ejemplo: del 1/11 al 23/11, buscar "ana" → "V-00000124 · 23/11 18:30 · Ana Pérez · $3.000 · Mixto · rocio".
 // - Las fechas se piden a la base; el texto filtra al escribir, sobre lo ya traído.
 // - Los botones de una venta se prenden solo con una fila elegida; el permiso se revisa al

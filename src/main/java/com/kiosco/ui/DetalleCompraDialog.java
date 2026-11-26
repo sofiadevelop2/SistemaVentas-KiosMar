@@ -29,7 +29,9 @@ import javax.swing.table.DefaultTableModel;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana con el detalle de una compra: cabecera, productos y pagos. Solo para mirar.
+// MUESTRA el detalle de una compra: cabecera, productos y pagos.
+//
+// Solo para mirar.
 // Ejemplo: Compra #7 · Distribuidora Norte · factura A-0001-123 → 24 helados a $1.500 y un pago
 // de $10.000 en efectivo; abajo "Saldo pendiente: $26.000 · Total: $36.000".
 // Se abre desde Historial de Compras y Movimientos de Stock. Mientras está abierta, la ventana de

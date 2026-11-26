@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// REPRESENTA un producto del kiosco (una fila de la tabla productos).
+//
 // Un producto que vende el kiosco. Ejemplo: Helado palito frutilla, costo $1.000, venta $1.500,
 // stock 30, mínimo 10, vence 15/12.
 // - Cada uno elige si controla stock y vencimiento.

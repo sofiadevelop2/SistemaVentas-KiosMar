@@ -15,7 +15,8 @@ import javax.swing.*;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana que obliga a cambiar la contraseña provisoria antes de entrar.
+// OBLIGA a cambiar la contraseña provisoria antes de entrar.
+//
 // Ejemplo: el admin reseteó la contraseña de Lucía → Lucía entra con "K7XM3PQA" → se abre esta
 // ventana → elige "mi perro toto" → recién ahí entra al sistema.
 // La abre LoginFrame, ANTES de abrir el sistema: así nadie trabaja con la contraseña provisoria.

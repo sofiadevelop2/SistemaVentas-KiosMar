@@ -17,7 +17,7 @@ import javax.persistence.EntityManager;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Escribe y lee Logs: la lista de quién hizo qué y cuándo.
+// ESCRIBE y LEE Logs: la lista de quién hizo qué y cuándo.
 // Ejemplo: rocio anula la venta V-00000123 → queda la fila "rocio · Anuló una venta · ventas · 23/11 18:30".
 //
 // Mapa del archivo:

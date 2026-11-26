@@ -20,7 +20,7 @@ import java.util.Set;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Hace que un archivo lo pueda abrir SOLO quien lo creó, y nadie más de esa PC.
+// HACE que un archivo lo pueda abrir SOLO quien lo creó, y nadie más de esa PC.
 // Ej: el respaldo de la base tiene DNI y teléfonos de clientes. Si otro usuario de la misma PC
 // lo abre, se lleva esos datos. Con esto, no puede.
 //

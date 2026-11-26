@@ -45,7 +45,7 @@ import java.util.Random;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Llena una base de PRUEBA con un mes de movimiento, como si el kiosco se hubiera usado de verdad.
+// LLENA una base de PRUEBA con un mes de movimiento, como si el kiosco se hubiera usado de verdad.
 // Ejemplo: después de correrla hay 30 días de ventas, compras, fiados, cobros, devoluciones,
 // gastos y cierres de caja con su arqueo.
 //

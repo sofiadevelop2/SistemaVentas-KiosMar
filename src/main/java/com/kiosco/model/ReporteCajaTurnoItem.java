@@ -5,7 +5,8 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Una fila del reporte de caja: un turno con quién lo abrió, cuándo, los montos y la diferencia.
+// GUARDA una fila del reporte de caja (un turno con sus montos).
+//
 // Ejemplo: rocio · 23/11 8:00 a 16:00 · esperado $22.000 · contado $21.900 · diferencia -$100.
 // Lo que tenía que haber = apertura + ventas en efectivo + ingresos − retiros.
 // Diferencia = contado − lo que tenía que haber (negativa = falta; positiva = sobra).

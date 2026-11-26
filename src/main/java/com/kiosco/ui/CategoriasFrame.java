@@ -16,7 +16,8 @@ import javax.swing.SwingUtilities;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La pantalla de categorías: crear, editar, buscar y dar de baja.
+// MUESTRA la pantalla de categorías: crear, editar, buscar y dar de baja.
+//
 // Ejemplo: "Nueva Categoría" → "Helados" → Guardar → aparece arriba de la lista.
 // La pantalla la arma ListadoAbm; acá van las columnas, cómo se busca y qué se llama en cada botón.
 // Reglas (CategoriaService, permiso CATEGORIAS_GESTION): con productos activos no se da de baja;

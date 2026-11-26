@@ -15,7 +15,7 @@ import javax.swing.*;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Tapa la pantalla si nadie usa el sistema por un rato, y pide la contraseña para volver.
+// TAPA la pantalla si nadie usa el sistema por un rato, y pide la contraseña para volver.
 // Ejemplo: rocio se aleja 15 minutos → se bloquea → vuelve, escribe su contraseña → sigue donde estaba.
 // NO cierra la sesión ni toca la venta en curso: es una tapa. La caja, el carrito y las pantallas
 // quedan como estaban. Los intentos fallidos cuentan igual que en el login (5 → bloqueo de cuenta).

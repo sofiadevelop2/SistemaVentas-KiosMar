@@ -10,7 +10,7 @@ import javax.swing.ImageIcon;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Lee el logo del local (la ruta está en Configuración) y lo achica.
+// LEE el logo del local (la ruta está en Configuración) y lo achica.
 // Ejemplo: el login lo muestra grande y el menú de la izquierda, chico.
 // Se lee cada vez (sin guardarlo en memoria): si se cambia el logo, se ve enseguida.
 //

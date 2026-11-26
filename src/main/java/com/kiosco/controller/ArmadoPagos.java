@@ -10,7 +10,7 @@ import java.util.List;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Convierte lo que se tipeó en cada forma de pago en los pagos que se guardan.
+// CONVIERTE lo que se tipeó en cada forma de pago en los pagos que se guardan.
 // ej: total $1.000, $400 por transferencia y $1.000 en efectivo → transferencia $400 y efectivo $600.
 //
 // Reglas:

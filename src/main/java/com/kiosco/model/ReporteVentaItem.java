@@ -4,7 +4,8 @@ import java.math.BigDecimal;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Una fila de un reporte: un nombre, un total en pesos y una cantidad.
+// GUARDA una fila de un reporte: un nombre, un total y una cantidad.
+//
 // Ejemplo: ("Bebidas", $210.000, 180) o ("2026-11-02", $52.300, 41).
 // Sirve para varios reportes porque todos tienen esa forma; qué cuenta "cantidad" depende del
 // reporte (ventas, pagos, unidades o cuentas).

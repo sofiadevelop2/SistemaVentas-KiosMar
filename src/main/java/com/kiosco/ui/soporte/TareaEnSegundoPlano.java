@@ -15,7 +15,7 @@ import javax.swing.SwingWorker;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Hace una consulta sin trabar la pantalla y muestra el resultado al terminar.
+// HACE una consulta sin trabar la pantalla y muestra el resultado al terminar.
 // Ejemplo: en Historial de Ventas, "Buscar" de un año entero no congela la ventana.
 // Swing dibuja y atiende los clics en un solo hilo (el EDT). Si una consulta corre ahí, la
 // ventana se congela mientras dura. Con este ayudante:

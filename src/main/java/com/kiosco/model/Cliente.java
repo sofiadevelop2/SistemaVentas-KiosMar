@@ -5,7 +5,9 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un cliente del kiosco. Ejemplo: Ana Pérez, DNI 30123456, tel 376 412-3456.
+// REPRESENTA un cliente del kiosco (una fila de la tabla clientes).
+//
+// Ej: Ana Pérez, DNI 30123456, tel 376 412-3456.
 // Una venta puede tener cliente (es opcional); si fía, la deuda va a su cuenta corriente
 // (CuentaCorriente). El DNI no se puede repetir. Nace activo y sin deuda. Tabla: clientes.
 //

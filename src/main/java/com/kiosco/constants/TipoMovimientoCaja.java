@@ -4,7 +4,9 @@ import java.util.List;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// ¿Qué pasó con la plata de la caja? Entró o salió.
+// DICE si la plata del cajón entró o salió (APERTURA, VENTA_EFECTIVO, INGRESO, EGRESO, CIERRE).
+//
+// Entró o salió.
 // Ej: abre con $5.000 + vende $3.400 en efectivo − retira $500 = tendría que haber $7.900.
 //
 // Quién lo usa: todo el programa (services, DAO y pantallas) usa estas palabras fijas.

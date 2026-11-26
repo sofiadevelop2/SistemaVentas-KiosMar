@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Arma archivos CSV (tablas en texto, separadas por comas) que se abren con Excel.
+// ARMA archivos CSV (tablas en texto, separadas por comas) que se abren con Excel.
 // Ej: fila("Coca 500", 1500) → "Coca 500,1500" y un salto de línea.
 //
 // Cuidados que tiene:

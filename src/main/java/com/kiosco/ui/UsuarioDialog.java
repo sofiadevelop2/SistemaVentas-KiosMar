@@ -30,7 +30,8 @@ import javax.swing.JTextField;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana para crear o editar un usuario: usuario, nombre, apellido, email, rol y "Activo".
+// MUESTRA el formulario para crear o editar un usuario.
+//
 // Ejemplo: "Nuevo Usuario" → lucia, Lucía Gómez, rol VENDEDOR, contraseña inicial → Guardar.
 // - Al crear, pide la contraseña y su repetición. Al editar no se muestran (para cambiarla, el
 //   botón "Reset Pass" de Usuarios).

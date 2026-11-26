@@ -32,7 +32,8 @@ import javax.swing.table.DefaultTableModel;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Exportar datos a un archivo CSV para abrir en Excel.
+// EXPORTA datos a un archivo CSV para abrir en Excel.
+//
 // Ejemplo: pestaña Ventas, del 1/11 al 23/11 → "Cargar" → "Exportar Tabla Actual" → ventas.csv.
 // Tres pestañas: Productos (todos), Ventas (entre dos fechas) y Fiados / Cuentas (las cuentas con
 // deuda). Cada una se llena recién al apretar su botón. Se exporta lo que se ve en la pestaña.

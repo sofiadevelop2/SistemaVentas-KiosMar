@@ -7,7 +7,9 @@ import java.time.format.DateTimeFormatter;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un pago a un proveedor por una compra. Ejemplo: $10.000 en efectivo, el 23/11, por rocio.
+// REPRESENTA un pago al proveedor por una compra.
+//
+// Ej: $10.000 en efectivo, el 23/11, por rocio.
 // Una compra se puede pagar en varias veces; cada pago baja lo que se debe. Solo el efectivo sale
 // de la caja. Si se anula desde Cuentas a Pagar, la fila se borra y la deuda vuelve.
 // Tabla: compra_pagos (la fecha la pone la base).

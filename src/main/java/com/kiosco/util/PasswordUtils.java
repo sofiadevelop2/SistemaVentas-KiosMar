@@ -5,7 +5,7 @@ import org.mindrot.jbcrypt.BCrypt;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Guarda y revisa contraseñas de forma segura, con BCrypt.
+// GUARDA y REVISA contraseñas de forma segura, con BCrypt.
 // Ej: hashear("mi perro toto") → "$2a$12$Xy..." (eso es lo que se guarda en la base).
 //
 // En la base NUNCA se guarda la contraseña, sino su HASH: una "huella" de la que no se puede

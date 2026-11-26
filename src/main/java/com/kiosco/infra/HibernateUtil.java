@@ -14,6 +14,8 @@ import javax.persistence.Persistence;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// CONECTA el programa con la base de datos MySQL.
+//
 // La CONEXIÓN con la base de datos MySQL. Todo el que necesita leer o guardar le pide acá un
 // "em" (EntityManager), que es el objeto con el que se le habla a la base.
 // Ej: EntityManager em = HibernateUtil.getEntityManager(); ... em.close();

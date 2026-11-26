@@ -13,7 +13,9 @@ import java.util.Set;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un rol de usuario: un nombre que junta permisos. Ejemplo: ADMINISTRADOR, VENDEDOR.
+// REPRESENTA un rol de usuario: un nombre que junta permisos.
+//
+// Ej: ADMINISTRADOR, VENDEDOR.
 // Los permisos no se dan persona por persona: se le da un rol y la persona tiene lo que ese rol
 // permite. Cada usuario tiene un rol. Tabla: roles (y roles_permisos).
 //

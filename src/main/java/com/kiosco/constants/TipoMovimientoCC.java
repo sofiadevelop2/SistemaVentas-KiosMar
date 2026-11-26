@@ -2,7 +2,9 @@ package com.kiosco.constants;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// ¿Qué pasó en el fiado? La deuda subió o bajó.
+// DICE si en el fiado la deuda subió (DEUDA) o bajó (PAGO).
+//
+// La deuda subió o bajó.
 // Ej: Ana se lleva $1.700 fiado (DEUDA) y después paga $1.000 (PAGO) → debe $700.
 //
 // Cada movimiento guarda cuánto debía antes y cuánto después, para poder seguir la cuenta.

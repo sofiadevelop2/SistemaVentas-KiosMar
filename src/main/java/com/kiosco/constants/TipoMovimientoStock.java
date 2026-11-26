@@ -2,7 +2,8 @@ package com.kiosco.constants;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// ¿El stock de un producto subió o bajó?
+// DICE si el stock de un producto subió (ENTRADA) o bajó (SALIDA).
+//
 // Ej: se compran 24 Coca → ENTRADA de 24; se venden 2 → SALIDA de 2.
 //
 // Cada cambio queda anotado con el antes y el después: así siempre se sabe por qué hay

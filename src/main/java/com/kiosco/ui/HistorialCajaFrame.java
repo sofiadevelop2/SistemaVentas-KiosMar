@@ -50,7 +50,8 @@ import javax.swing.table.TableRowSorter;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El historial de caja: un renglón por turno, con quién, cuándo, la diferencia y el estado.
+// MUESTRA el historial de caja: un renglón por turno.
+//
 // Ejemplo: "rocio · 23/11 8:00 · 23/11 16:00 · Faltante $100 · Cerrado" → doble clic → el detalle.
 // Diferencia = lo contado − lo que tenía que haber (positiva = sobró; negativa = faltó).
 // - Se busca por fecha de apertura (por defecto, el último mes); "Limpiar" muestra desde el primer turno.

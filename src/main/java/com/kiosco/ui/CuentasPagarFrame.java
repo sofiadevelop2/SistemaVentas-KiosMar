@@ -33,7 +33,8 @@ import javax.swing.table.TableRowSorter;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Cuentas a Pagar: lo que el kiosco les debe a los proveedores por compras a crédito.
+// MUESTRA lo que se les debe a los proveedores y deja registrar pagos.
+//
 // Ejemplo: Distribuidora Norte · factura A-0001-123 · total $36.000 · debe $26.000 · vence 10/12
 // → "Registrar Pago" $10.000 en efectivo → debe $16.000 y salen $10.000 de la caja.
 // (Es lo contrario del fiado: ahí los clientes le deben al kiosco; acá el kiosco debe.)

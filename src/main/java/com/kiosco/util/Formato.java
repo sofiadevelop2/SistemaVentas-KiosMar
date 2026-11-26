@@ -7,7 +7,7 @@ import java.util.Locale;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Muestra la plata siempre igual en todas las pantallas, como en Argentina.
+// MUESTRA la plata siempre igual en todas las pantallas, como en Argentina.
 // Ej: 1234.5 → "$1.234,50" (punto en los miles, coma en los decimales, siempre 2 decimales).
 // También hace lo contrario: lo que escribe el usuario ("1.500,50") → número (1500.50).
 // Es SOLO para mostrar: las cuentas se hacen con números (BigDecimal), nunca con el texto.

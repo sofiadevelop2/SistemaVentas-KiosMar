@@ -12,7 +12,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El que responde "¿este usuario puede hacer esto?", según su rol.
+// RESPONDE "¿este usuario puede hacer esto?", según su rol.
+//
 // Ej: ¿Lucía (vendedora) puede anular una venta? → NO: su rol no tiene el permiso VENTAS_ANULAR.
 //
 // Cómo funciona:

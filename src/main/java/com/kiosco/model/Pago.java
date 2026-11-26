@@ -4,7 +4,8 @@ import java.math.BigDecimal;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un pago que se carga en la pantalla de ventas, mientras se arma la venta.
+// GUARDA un pago mientras se arma la venta en pantalla (todavía no está en la base).
+//
 // Ejemplo: Pago("EFECTIVO", 1000) y Pago("FIADO", 2000) en una venta de $3.000.
 // No es una tabla: vive en memoria. Al cobrar, VentaService lo pasa a VentaPago, que sí se guarda.
 // Los datos extra (referencia, banco, CUIT) son opcionales.

@@ -31,7 +31,8 @@ import java.util.List;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Las compras a proveedores: registrarlas, cancelarlas y buscarlas.
+// REGISTRA, CANCELA y BUSCA las compras a proveedores.
+//
 // Ejemplo: se compran 24 Helados palito frutilla a Distribuidora Norte por $36.000, se pagan
 // $10.000 en efectivo → el stock sube 24, salen $10.000 de la caja y se le deben $26.000.
 //

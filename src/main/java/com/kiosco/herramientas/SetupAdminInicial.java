@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Prepara la cuenta "admin" en una instalación nueva.
+// PREPARA la cuenta "admin" en una instalación nueva.
 // schema.sql trae a admin con una huella que no corresponde a ninguna contraseña: nadie puede
 // entrar como admin hasta correr esto UNA vez.
 // Ejemplo, en Windows desde la carpeta del proyecto:

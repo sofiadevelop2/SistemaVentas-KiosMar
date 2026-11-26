@@ -17,7 +17,8 @@ import javax.swing.*;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La pantalla de usuarios: crear, editar, dar de baja y "Reset Pass".
+// MUESTRA la pantalla de usuarios: crear, editar, dar de baja y resetear contraseña.
+//
 // Ejemplo: elegir a Lucía → "Reset Pass" → muestra una contraseña provisoria una sola vez.
 // La pantalla la arma ListadoAbm; acá van las columnas, UsuarioDialog y "Reset Pass".
 // Reglas (UsuarioService, permiso USUARIOS_GESTION): nadie se cambia su propio rol ni se borra a

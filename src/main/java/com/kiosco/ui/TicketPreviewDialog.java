@@ -12,7 +12,7 @@ import javax.swing.*;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Muestra el ticket en pantalla, con "Imprimir" (para la tickera) y "Guardar PDF".
+// MUESTRA el ticket en pantalla, con "Imprimir" (para la tickera) y "Guardar PDF".
 // Ejemplo: después de cobrar se abre con el ticket de la venta V-00000124 → "Guardar PDF" →
 // "Ticket V-00000124.pdf" y se abre para verlo.
 // Funciona sin impresora: el ticket se ve y se guarda igual aunque no haya tickera.

@@ -40,7 +40,8 @@ import javax.swing.JTextField;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ficha completa de un producto, para crearlo o editarlo.
+// MUESTRA la ficha completa de un producto, para crearlo o editarlo.
+//
 // Ejemplo: "Nuevo Producto" → código 7791234567893, Helado palito frutilla, categoría Helados,
 // venta $1.500, costo $1.000, stock 24, mínimo 10 → Guardar.
 // Campos: código de barras, nombre, categoría, proveedor, precios, stock actual y mínimo,

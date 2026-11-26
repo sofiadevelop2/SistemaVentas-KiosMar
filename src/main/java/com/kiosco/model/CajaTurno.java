@@ -6,7 +6,8 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un turno de caja: desde que alguien abre la caja con el cambio hasta que la cierra y cuenta.
+// REPRESENTA un turno de caja: desde que se abre hasta que se cierra y se cuenta la plata.
+//
 // Ejemplo: rocio abre a las 8:00 con $5.000 y cierra a las 16:00 contando $21.900.
 // Estado ABIERTO o CERRADO; hay uno solo abierto a la vez (lo maneja CajaService). Toda venta
 // y todo movimiento de plata queda en un turno. El usuario se carga junto (EAGER).

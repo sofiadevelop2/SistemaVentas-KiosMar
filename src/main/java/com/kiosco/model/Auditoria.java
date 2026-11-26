@@ -5,7 +5,8 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Una fila de Logs: quién hizo qué, sobre qué tabla y fila, y cuándo.
+// REPRESENTA una fila de Logs: quién hizo qué, sobre qué y cuándo.
+//
 // Ejemplo: rocio · ANULAR_VENTA · ventas 124 · "Motivo: se equivocó" · 23/11 18:30.
 // - El usuario se carga junto (EAGER) porque la pantalla muestra su nombre.
 // - La acción es texto (no un ENUM de la base): agregar una acción nueva no cambia la tabla.

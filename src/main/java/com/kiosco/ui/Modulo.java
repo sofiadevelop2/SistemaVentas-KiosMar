@@ -9,7 +9,8 @@ import javax.swing.JInternalFrame;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Las pantallas del menú principal, en el orden en que aparecen.
+// LISTA las pantallas del menú principal, en orden, con su permiso.
+//
 // Ejemplo: PUNTO_DE_VENTA va en "Operación diaria", se abre con F1 y pide VENTAS_NUEVA.
 // Cada una dice: grupo del menú, texto, atajo, permiso, título al abrirse y cómo se crea.
 // MainWindow arma el menú recorriendo esta lista: agregar una pantalla es agregar una línea acá,

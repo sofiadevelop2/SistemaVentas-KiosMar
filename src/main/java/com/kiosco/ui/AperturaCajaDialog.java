@@ -34,7 +34,8 @@ import javax.swing.Timer;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana para abrir la caja con el efectivo para dar cambio.
+// ABRE la caja con el efectivo para dar cambio.
+//
 // Ejemplo: rocio abre a las 8:00 con $5.000 → "Abrir Caja" → ya se puede vender.
 // Al abrirse, se fija si ya hay una caja abierta:
 // - Abierta hoy: lo dice (quién y a qué hora) y se cierra sola a los 3 segundos.

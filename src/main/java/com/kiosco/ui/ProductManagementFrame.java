@@ -28,7 +28,8 @@ import javax.swing.table.TableRowSorter;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La pantalla de productos: el catálogo, con filtros, alertas y ajuste de precios.
+// MUESTRA la pantalla de productos: el catálogo, con filtros, alertas y precios.
+//
 // Ejemplo: "Stock bajo (8)" → muestra solo los 8 que hay que reponer.
 // La pantalla la arma ListadoAbm; acá va lo propio:
 // - Filtro por categoría y búsqueda por nombre o código.

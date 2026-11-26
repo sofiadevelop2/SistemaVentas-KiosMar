@@ -12,7 +12,8 @@ import java.util.stream.Collectors;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Las reglas para crear, editar, desactivar y borrar categorías de productos.
+// APLICA las reglas para crear, editar, desactivar y borrar categorías.
+//
 // Ejemplo: save(categoría "Helados", admin) → la guarda y deja en Logs "Nueva categoría".
 //
 // Una categoría agrupa productos (Bebidas, Golosinas, Helados) y ordena el catálogo de ventas.

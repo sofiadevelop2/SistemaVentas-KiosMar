@@ -10,7 +10,9 @@ import java.time.LocalDateTime;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Un usuario del sistema. Ejemplo: rocio, Rocío Gómez, rol VENDEDOR.
+// REPRESENTA a una persona que usa el sistema (una fila de la tabla usuarios).
+//
+// Ej: rocio, Rocío Gómez, rol VENDEDOR.
 // La contraseña se guarda como huella BCrypt, nunca el texto: ni mirando la base se puede leer.
 // Guarda también los intentos fallidos y hasta cuándo está bloqueado (5 errores → 15 minutos;
 // lo aplica UsuarioService). Tabla: usuarios.

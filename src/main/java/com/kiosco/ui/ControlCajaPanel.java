@@ -34,7 +34,8 @@ import javax.swing.table.DefaultTableModel;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Control de Caja: abrir, cerrar y meter o sacar efectivo del turno.
+// MUESTRA el Control de Caja: abrir, cerrar y meter o sacar efectivo del turno.
+//
 // Ejemplo: arriba se lee "Abierta · Inicio $5.000 + Entradas $20.000 − Salidas $3.000 = En Caja
 // $22.000"; abajo, cada movimiento con la plata que quedó después.
 // Solo se prenden los botones que tienen sentido: con la caja cerrada, solo "Abrir"; abierta,

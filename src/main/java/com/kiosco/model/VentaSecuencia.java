@@ -7,7 +7,8 @@ import javax.persistence.Table;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El contador de números de venta: una sola fila con el último número dado.
+// CUENTA los números de venta: guarda el último número dado.
+//
 // Ejemplo: valor 124 → la próxima venta es la V-00000125.
 // VentaDAO la lee bloqueada, así dos ventas a la vez nunca reciben el mismo número.
 // (Entidad: una clase que es una tabla de la base; cada objeto es una fila.)

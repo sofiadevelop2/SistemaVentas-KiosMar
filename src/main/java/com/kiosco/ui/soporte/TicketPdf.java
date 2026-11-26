@@ -10,7 +10,7 @@ import java.util.List;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Guarda el ticket como un archivo PDF, sin pasar por ninguna impresora.
+// GUARDA el ticket como un archivo PDF, sin pasar por ninguna impresora.
 // Ejemplo: guardar(textoDelTicket, "Ticket V-00001065.pdf") → un PDF de 80 mm de ancho con el
 // mismo texto que se ve en pantalla.
 //

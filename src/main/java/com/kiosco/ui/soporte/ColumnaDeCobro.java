@@ -20,6 +20,8 @@ import javax.swing.JToggleButton;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// ARMA la columna de cobro: total, formas de pago, abonado y el botón principal.
+//
 // Las piezas de la columna de cobro (total, formas de pago, abonado, saldo y el botón principal),
 // iguales en Ventas y en Nueva Compra.
 // Ejemplo de fila de pago: "Efectivo [ 1.000,00 ] X".

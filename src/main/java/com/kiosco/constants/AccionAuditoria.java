@@ -2,7 +2,8 @@ package com.kiosco.constants;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Las acciones que se anotan en Logs; cada una tiene su frase.
+// NOMBRA las acciones que se anotan en Logs y les da su frase.
+//
 // Ejemplo: ABRIR_CAJA → "abrió la caja". En Logs se lee: "Ana Pérez abrió la caja".
 //
 // - Para agregar una acción nueva, se agrega una línea a la lista.

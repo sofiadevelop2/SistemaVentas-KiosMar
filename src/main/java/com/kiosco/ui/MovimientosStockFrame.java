@@ -40,7 +40,9 @@ import javax.swing.table.DefaultTableModel;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El historial de stock: cada entrada y salida de cada producto. Solo para mirar.
+// MUESTRA el historial de stock: cada entrada y salida de cada producto.
+//
+// Solo para mirar.
 // Ejemplo: "23/11 10:15 · Helado palito frutilla · Entrada · 24 · 6 → 30 · Compra #7 · admin".
 // Sirve para entender por qué un producto tiene el stock que tiene.
 // Filtros: fechas (por defecto, el último mes; se piden a la base), producto y tipo (sobre lo ya

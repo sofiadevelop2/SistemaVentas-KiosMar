@@ -5,6 +5,8 @@ import java.time.LocalDate;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// GUARDA una fila del reporte de los clientes que más deben.
+//
 // Una fila del reporte de los que más deben: el cliente, cuánto debe, cuándo vencía y cuántos
 // días de atraso. Ejemplo: Ana Pérez · $12.000 · 10/11 · 13 días.
 // No es una tabla: lo arma ReporteDAO.topMorosos y lo muestra ReportesFrame.

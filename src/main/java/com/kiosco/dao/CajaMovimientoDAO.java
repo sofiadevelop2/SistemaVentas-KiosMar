@@ -16,7 +16,7 @@ import javax.persistence.EntityManager;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Guarda, lee y suma los MOVIMIENTOS DE CAJA: cada vez que entra o sale plata del cajón.
+// GUARDA, LEE y SUMA los MOVIMIENTOS DE CAJA: cada vez que entra o sale plata del cajón.
 // Es lo que se ve en la pantalla "Control de Caja".
 //
 // Ejemplo de movimientos de un día (un "turno" = desde que se abre la caja hasta que se cierra):

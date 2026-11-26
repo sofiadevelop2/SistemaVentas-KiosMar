@@ -6,7 +6,8 @@ import javax.swing.JOptionPane;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La pregunta de "dar de baja", igual en categorías, clientes, productos, proveedores y usuarios.
+// PREGUNTA qué hacer al dar de baja algo: desactivar, eliminar o cancelar.
+//
 // [ Desactivar ] [ Eliminar definitivamente ] [ Cancelar ]
 // - Desactivar: queda guardado (con su historia) pero no se usa más. Se puede volver atrás.
 // - Eliminar: se borra de la base.

@@ -52,7 +52,9 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Nueva Compra: cargar la mercadería que trae un proveedor. Al registrarla, el stock sube.
+// CARGA una compra a un proveedor: la mercadería que entra y cómo se paga.
+//
+// Al registrarla, el stock sube.
 // Ejemplo: Distribuidora Norte, factura A-0001-123 → 24 Helados palito frutilla a $1.500 →
 // Efectivo $10.000 + "A cuenta" $26.000 → vence 10/12 → Registrar → stock +24, salen $10.000 de
 // la caja y se le deben $26.000 (aparece en Cuentas a Pagar).

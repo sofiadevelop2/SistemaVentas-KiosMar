@@ -11,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
+// DA una contraseña provisoria cuando nadie puede entrar a administrar usuarios (emergencia).
+//
 // Para emergencias: le da una contraseña provisoria a una cuenta cuando NADIE que pueda
 // administrar usuarios puede entrar (el dueño se olvidó la suya, o quedó bloqueada).
 // Ejemplo, en Windows desde la carpeta del sistema:

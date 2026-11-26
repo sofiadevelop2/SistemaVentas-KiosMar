@@ -4,7 +4,7 @@ import java.util.regex.Pattern;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// Revisa los campos de los formularios: obligatorio, solo letras, DNI, email, teléfono, CUIT,
+// REVISA los campos de los formularios: obligatorio, solo letras, DNI, email, teléfono, CUIT,
 // usuario y largo. Si un campo está mal, corta con un error y el mensaje listo para mostrar.
 // Ej: validarDni("12.345.678", "DNI") → "El campo DNI debe contener solo números, sin puntos."
 //

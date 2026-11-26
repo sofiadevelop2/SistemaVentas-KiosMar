@@ -20,7 +20,9 @@ import javax.swing.*;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// La ventana para entrar al sistema. Es lo primero que se ve: acá está el main del programa.
+// PIDE usuario y contraseña para entrar. Acá ARRANCA el programa (main).
+//
+// Es lo primero que se ve: acá está el main del programa.
 // Ejemplo: usuario "rocio", contraseña → INGRESAR (o Enter) → se abre el sistema.
 // Muestra el logo y el nombre del negocio (de Configuración). Atajos: Alt+U y Alt+C.
 // Vuelve a aparecer al cerrar sesión o al "Cambiar de usuario" desde la pantalla bloqueada.

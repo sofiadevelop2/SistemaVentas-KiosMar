@@ -43,7 +43,8 @@ import javax.swing.table.DefaultTableModel;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // QUÉ ES ESTE ARCHIVO
-// El reporte de stock: todos los productos con su estado, filtros y exportar a CSV o TXT.
+// MUESTRA el reporte de stock, con filtros, y lo EXPORTA a CSV o TXT.
+//
 // Ejemplo: tildar "Stock bajo" → "Helado palito frutilla · Helados · stock 4 · mínimo 10 · STOCK BAJO".
 // Estado de cada producto (el primero que se cumple): SIN STOCK, VENCIDO, POR VENCER (menos de
 // 7 días), STOCK BAJO (en el mínimo o menos) y NORMAL. Las reglas están en Producto.
