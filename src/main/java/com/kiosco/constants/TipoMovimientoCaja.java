@@ -2,11 +2,11 @@ package com.kiosco.constants;
 
 import java.util.List;
 
-//Qué pasó con la plata del caja: entró o salió..
+//Qué pasó con la plata de la caja: entró o salió..
 
 public final class TipoMovimientoCaja {
 
-    /** Esta clase solo guarda palabras: no se crean objetos. */
+    // Esta clase solo guarda palabras: no se crean objetos.
     private TipoMovimientoCaja() {
     }
 
@@ -20,18 +20,18 @@ public final class TipoMovimientoCaja {
 
     public static final String EGRESO = "EGRESO";
 
-    /** Los que entra plata. */
+    // Los que entra plata.
     public static final List<String> ENTRAN = List.of(VENTA_EFECTIVO, INGRESO);
 
-    /** Los que sacan plata */
+    // Los que sacan plata
     public static final List<String> SALEN = List.of(EGRESO);
 
-    /** ¿Mete plata? entra("INGRESO") → sí; entra("EGRESO") → no. */
+    // ¿Mete plata? entra("INGRESO") → sí; entra("EGRESO") → no.
     public static boolean entra(String tipo) {
         return tipo != null && ENTRAN.contains(tipo);
     }
 
-    /** ¿Saca plata? sale("EGRESO") → sí; sale("APERTURA") → no. */
+    // ¿Saca plata? sale("EGRESO") → sí; sale("APERTURA") → no. */
     public static boolean sale(String tipo) {
         return tipo != null && SALEN.contains(tipo);
     }

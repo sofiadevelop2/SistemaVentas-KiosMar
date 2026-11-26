@@ -16,6 +16,7 @@ import java.util.List;
  * 3) Si se anula, no se borra: queda ANULADA con el motivo y quién.
  * Campos que no se guardan (@Transient): deudaPreviaAgregada, cajaTurnoId,
  * advertenciaStockNegativo y pagos (los Pago de pantalla; los guardados son ventaPagos).
+ * 
  * Tabla: ventas.
  */
 @Entity

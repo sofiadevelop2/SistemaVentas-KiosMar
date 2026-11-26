@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
  * Ejemplo: rocio abre a las 8:00 con $5.000 y cierra a las 16:00 contando $21.900.
  * Estado ABIERTO o CERRADO; hay uno solo abierto a la vez (lo maneja CajaService). Toda venta
  * y todo movimiento de plata queda en un turno. El usuario se carga junto (EAGER).
+ * 
  * Tabla: caja_turnos.
  */
 @Entity

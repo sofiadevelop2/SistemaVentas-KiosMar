@@ -43,28 +43,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Llena una base de PRUEBA con un mes de movimiento, como si el kiosco se hubiera usado de verdad.
- * Ejemplo: después de correrla hay 30 días de ventas, compras, fiados, cobros, devoluciones,
- * gastos y cierres de caja con su arqueo.
- *
- * ¿Cómo? Usa los mismos services que el programa (no SQL a mano), así la caja, el stock, el
- * fiado y las cuentas a pagar quedan coherentes. Lo único con SQL es la fecha: después de cada
- * operación se le pone la del día simulado (si no, todo tendría la fecha de hoy).
- *
- * 1) Revisa que la base esté vacía (si ya tiene productos, ventas, compras o turnos, no corre:
- *    nunca ensucia una base en uso). Para vaciarla: database/limpiar_datos_de_prueba.sql.
- * 2) Carga el catálogo, los clientes y los usuarios.
- * 3) Simula cada día (simularDia): compras, ventas, devoluciones, cobros, gastos y cierre.
- * 4) Hoy: caja abierta con algunas ventas. Con --hasta-ayer, hoy queda limpio para la demo en
- *    vivo.
- *
- * Cómo correrla en Windows, desde la carpeta del proyecto:
- *   mvnw.cmd -q package -DskipTests
- *   java -cp target\sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.CargarDatosDemo --hasta-ayer
- * Los usuarios que crea (una encargada y nueve vendedores) entran con PASSWORD_VENDEDORES y la
- * tienen que cambiar la primera vez.
- */
 public final class CargarDatosDemo {
 
     private CargarDatosDemo() {}

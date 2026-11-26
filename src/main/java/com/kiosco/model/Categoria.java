@@ -6,7 +6,9 @@ import java.time.LocalDateTime;
 /**
  * Una categoría de productos. Ejemplo: Bebidas, Golosinas, Helados.
  * Tiene un código rápido (hasta 10 letras) y la marca "activa": desactivarla la oculta sin
- * tocar sus productos. Tabla: categorias.
+ * tocar sus productos. 
+ * 
+ * Tabla: categorias.
  */
 @Entity
 @Table(name = "categorias")

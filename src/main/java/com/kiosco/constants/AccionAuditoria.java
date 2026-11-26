@@ -1,14 +1,12 @@
 package com.kiosco.constants;
 
-/**
- * acciones que se anotan en logs, cada una tiene su frase.
- * Ejemplo: ABRIR_CAJA → "abrió la caja". En Logs se lee: "Ana Pérez abrió la caja".
+    //acciones que se anotan en logs, cada una tiene su frase.
+    // Ej: ABRIR_CAJA → "abrió la caja". Se lee: "Ana Pérez abrió la caja".
 
- * - Para agregar una acción nueva, se agrega una línea a la lista. 
- * NO se puede usar una acción que no esté acá: el programa ni siquiera compila.
- */
-
- // en la base se guarda ("ABRIR_CAJA") y en pantalla se muestra ("abrió la caja").
+    // - Para agregar una acción nueva, se agrega una línea a la lista. 
+    // NO se puede usar una acción que no esté acá: el programa ni siquiera compila.
+    
+    // en la base se guarda ("ABRIR_CAJA") y en pantalla se muestra ("abrió la caja").
 public enum AccionAuditoria {
     // Caja
     ABRIR_CAJA("abrió la caja"),
@@ -96,15 +94,15 @@ public enum AccionAuditoria {
         return frase;
     }
 
-    /**
-     * Busca la frase de una palabra guardada en la base. La usa la pantalla de Logs.
-     * Ejemplo: fraseDe("ABRIR_CAJA", "caja_turnos") → "abrió la caja".
-     * 1) Limpia la palabra: sin espacios y en mayúsculas.
-     * 2) Si no hay palabra → "hizo una acción sin identificar".
-     * 3) La busca en la lista y devuelve su frase.
-     * 4) Si no está en la lista → la muestra igual, más fácil de leer.
-     *    Ejemplo: "AJUSTE_RARO" en productos → "ajuste raro en productos".
-     */
+    // Busca la frase de una palabra guardada en la base, la usa la pantalla de Logs.
+    // Ej: fraseDe("ABRIR_CAJA", "caja_turnos") → "abrió la caja".
+
+    // 1) Limpia la palabra: sin espacios y en mayúsculas.
+    // 2) Si no hay palabra → "hizo una acción sin identificar".
+    // 3) La busca en la lista y devuelve su frase.
+    // 4) Si no está en la lista → la muestra igual, más fácil de leer.
+    //    Ej: "AJUSTE_RARO" en productos → "ajuste raro en productos".
+
     public static String fraseDe(String codigo, String tabla) {
         // 1) Limpiar: "  abrir_caja " queda "ABRIR_CAJA".
         String limpio = codigo == null ? "" : codigo.trim().toUpperCase();
@@ -118,15 +116,12 @@ public enum AccionAuditoria {
             if (accion.name().equals(limpio))
                 return accion.frase();
         }
-
         // 4) No está en la lista: legible y con la tabla.
         return limpio.toLowerCase().replace("_", " ") + enTabla(tabla);
     }
 
-    /**
-     * El final que se agrega si la acción no está en la lista.
-     * Ej: "productos" → " en productos". Sin tabla → nada.
-     */
+    // El final que se agrega si la acción no está en la lista.
+    // Ej: "productos" → " en productos". Sin tabla → nada.
     private static String enTabla(String tabla) {
         return (tabla == null || tabla.isBlank()) ? "" : " en " + tabla;
     }

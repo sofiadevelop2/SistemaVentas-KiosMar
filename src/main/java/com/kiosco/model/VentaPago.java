@@ -4,12 +4,14 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * Un pago de una venta, ya guardado. Ejemplo: EFECTIVO $1.000 y FIADO $2.000 de la venta V-00000124.
- * Lo usan los reportes por forma de pago, la reimpresión del ticket y la anulación (que devuelve
- * cada pago según su forma: el efectivo sale de la caja, el fiado baja la deuda).
- * Se arma desde un Pago con desdePago. Tabla: venta_pagos.
- */
+
+    // Un pago de una venta, ya guardada
+    // Lo usan los reportes por forma de pago, la reimpresión del ticket y la anulación (que devuelve
+    // cada pago según su forma: el efectivo sale de la caja, el fiado baja la deuda).
+    // Se arma desde un Pago con desdePago. 
+
+ //Tabla: venta_pagos.
+
 @Entity
 @Table(name = "venta_pagos")
 public class VentaPago extends EntidadBase {
@@ -19,7 +21,7 @@ public class VentaPago extends EntidadBase {
     @JoinColumn(name = "venta_id", nullable = false)
     private Venta venta;
 
-    // Forma de pago, como texto (FormaPago). Ejemplo: "EFECTIVO", "TRANSFERENCIA", "FIADO".
+    // Forma de pago, como texto Ej: "EFECTIVO", "TRANSFERENCIA", "FIADO".
     @Column(name = "forma_pago", nullable = false, length = 50)
     private String formaPago;
 
@@ -27,11 +29,11 @@ public class VentaPago extends EntidadBase {
     @Column(name = "monto", nullable = false, precision = 12, scale = 2)
     private BigDecimal monto;
 
-    // Dato de referencia opcional. Ejemplo: el número de la transferencia.
+    // Dato de referencia opcional (núm de la transf)
     @Column(name = "referencia", length = 255)
     private String referencia;
 
-    // Cuotas: quedó de cuando se cobraba con tarjeta. Hoy no se usa (sacar la columna pide una migración).
+    // Cuotas (Hoy no se usa)
     @Column(name = "cuotas")
     private Integer cuotas;
 
@@ -39,7 +41,7 @@ public class VentaPago extends EntidadBase {
     @Column(name = "banco", length = 30)
     private String banco;
 
-    // Tipo de tarjeta: quedó de cuando se cobraba con tarjeta. Hoy no se usa.
+    // Tipo de tarjeta  (Hoy no se usa)
     @Column(name = "tipo_tarjeta", length = 20)
     private String tipoTarjeta;
 
@@ -118,7 +120,7 @@ public class VentaPago extends EntidadBase {
 
     public LocalDateTime getFechaPago() { return fechaPago; }
 
-    /** Texto corto del pago, con los datos que tenga. Ejemplo: "TRANSFERENCIA: $2000 ref:4471". */
+    // Texto corto del pago Ej: "TRANSFERENCIA: $2000 ref:4471".
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder(formaPago + ": $" + monto);

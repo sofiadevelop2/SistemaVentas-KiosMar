@@ -12,9 +12,6 @@ import java.nio.charset.StandardCharsets;
 /**
  * Para emergencias: le da una contraseña provisoria a una cuenta cuando NADIE que pueda
  * administrar usuarios puede entrar (el dueño se olvidó la suya, o quedó bloqueada).
- * Ejemplo, en Windows desde la carpeta del sistema:
- *   java -cp target\sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.ResetPasswordEmergencia admin
- *   → muestra la contraseña provisoria (por ejemplo K7XM3PQA) una sola vez.
  *
  * ¿Es seguro que exista? Sí: no se puede usar desde la pantalla del programa. Hace falta estar
  * en la PC del kiosco y tener su configuración (~/.kiosco-sistema/.env, con la contraseña de la

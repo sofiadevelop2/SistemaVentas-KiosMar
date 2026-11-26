@@ -8,8 +8,9 @@ import java.time.LocalDateTime;
  * Una entrada o salida de efectivo en un turno de caja.
  * Ejemplo: VENTA_EFECTIVO $1.500 "Venta V-00000124" · EGRESO $800 "Bolsas".
  * Tipos: APERTURA, VENTA_EFECTIVO, INGRESO, EGRESO y CIERRE (TipoMovimientoCaja).
- * Puede decir de dónde vino (referenciaId + referenciaTipo): un EGRESO puede ser de una
- * devolución o de una compra. Tabla: caja_movimientos.
+ * Puede decir de dónde vino (referenciaId + referenciaTipo): un EGRESO puede ser de una devol o de una compra. 
+ * 
+ * Tabla: caja_movimientos.
  */
 @Entity
 @Table(name = "caja_movimientos")

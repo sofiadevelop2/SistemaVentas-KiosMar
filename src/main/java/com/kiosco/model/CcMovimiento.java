@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
  * Nunca se edita uno viejo: se agrega uno nuevo. Así se puede explicar lo que debe hoy.
  * Tipos: DEUDA y PAGO (TipoMovimientoCC). La cuenta, la venta y el usuario se cargan recién
  * cuando se piden (LAZY), por eso las consultas que los muestran usan JOIN FETCH.
+ * 
  * Tabla: cc_movimientos.
  */
 @Entity

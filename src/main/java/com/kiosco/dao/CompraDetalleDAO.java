@@ -6,27 +6,10 @@ import com.kiosco.model.CompraDetalle;
 import java.sql.SQLException;
 import java.util.List;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // LEE los productos de cada compra a proveedor: qué se compró, cuántos y a qué costo.
-// Ej: compra 7 → 24 × Helado palito frutilla a $1.500
-//
 // Quién lo usa: CompraService (para el Detalle de Compra).
 // Solo lee: guardarlos lo hace CompraService al registrar la compra.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - em (EntityManager): la conexión abierta con la base de datos.
-// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
-// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
-// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
-// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
-// - SELECT ... FROM ...: "traer ... de la tabla ...".
-// - JOIN FETCH: traer también lo relacionado (ej. el cliente de cada venta). LEFT = aunque no tenga.
-// - WHERE: "solo los que cumplen...".
-// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
-// - List: una lista de cosas, en orden.
-// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class CompraDetalleDAO {
 
     // Los productos de una compra, en el orden en que se cargaron.

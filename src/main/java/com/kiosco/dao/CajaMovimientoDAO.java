@@ -14,56 +14,24 @@ import java.util.Map;
 
 import javax.persistence.EntityManager;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
-// Guarda, lee y suma los MOVIMIENTOS DE CAJA: cada vez que entra o sale plata del cajón.
-// Es lo que se ve en la pantalla "Control de Caja".
-//
-// Ejemplo de movimientos de un día (un "turno" = desde que se abre la caja hasta que se cierra):
-//   APERTURA         $5.000   (la plata con la que se abrió)
-//   VENTA_EFECTIVO   $1.500   "Venta V-00000124"
-//   INGRESO          $2.000   "El dueño dejó cambio"
-//   EGRESO             $800   "Compré bolsas"
-//
-// ¿Para qué se suman? Para el ARQUEO (contar la plata al cerrar):
-//   tendría que haber = 5.000 + 1.500 + 2.000 − 800 = $7.700
-//   si se contaron $7.600 → faltan $100.
-//
+// Guarda, lee y suma los MOVIMIENTOS DE CAJA (Control de Caja)
 // QUIÉN LO USA: CajaService (abrir, cerrar, ingresos, retiros) y VentaService (cobrar, devolver).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - em (EntityManager): la conexión abierta con la base de datos.
-// - em.persist(x): guardar x en la base.
-// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
-// - setParameter("id", valor): completar un hueco de la pregunta (:id) con un valor.
-// - getSingleResult(): hacer la pregunta y traer UN resultado (por ejemplo, una suma).
-// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
-// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro y la cierra.
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. turno 12 → $7.700).
-// ═══════════════════════════════════════════════════════════════════════════════
-public class CajaMovimientoDAO {
 
-    // ─── GUARDAR (mientras se hace una venta, devolución o retiro) ───
+public class CajaMovimientoDAO {
 
     // Guarda un movimiento de caja.
     // Recibe "em": la conexión que ya abrió quien lo llama (por ejemplo, la de la venta).
     // Así el movimiento y la venta se guardan JUNTOS: si la venta falla, el movimiento tampoco queda.
-    // Ej: se cobra una venta en efectivo → se guarda "VENTA_EFECTIVO $1.500".
+    // Ej: se cobra una venta efectivo → se guarda "VENTA_EFECTIVO $1.500".
     public void save(CajaMovimiento mov, EntityManager em) {
         em.persist(mov); // guardar el movimiento
     }
 
-    // ¿Cuánta plata ya salió del cajón por una misma venta?
-    // Ej: de la venta 124 ya se devolvieron $1.500 en efectivo → devuelve $1.500.
     // Sirve para no devolver dos veces la misma plata.
-    //   referenciaId   = de qué venta (ej. 124)
-    //   referenciaTipo = por qué (ej. "DEVOLUCION")
-    //   tipo           = qué movimiento (ej. "EGRESO", plata que salió)
     public BigDecimal sumarPorReferencia(Integer referenciaId, String referenciaTipo, String tipo,
                                          EntityManager em) {
         BigDecimal total = em.createQuery(
-                "SELECT SUM(m.monto) FROM CajaMovimiento m WHERE m.referenciaId = :id "  // sumar la plata de los movimientos de esa venta...
+                "SELECT SUM(m.monto) FROM CajaMovimiento m WHERE m.referenciaId = :id "  // sumar la plata de los mov de esa venta...
                 + "AND m.referenciaTipo = :rt AND m.tipoMovimiento = :t", BigDecimal.class)  // ...que fueron por ese motivo y de ese tipo
             .setParameter("id", referenciaId)    // :id → 124
             .setParameter("rt", referenciaTipo)  // :rt → "DEVOLUCION"
@@ -73,9 +41,7 @@ public class CajaMovimientoDAO {
         return total != null ? total : BigDecimal.ZERO;
     }
 
-    // ─── LEER ───
-
-    // Trae los movimientos de un turno, el más nuevo arriba (la tabla de "Control de Caja").
+    // Trae mov de un turno, el más nuevo arriba.
     // Ej: turno 12 → [EGRESO $800 18:30, VENTA_EFECTIVO $1.500 17:10, APERTURA $5.000 08:00]
     public List<CajaMovimiento> findByTurno(Integer cajaTurnoId) throws SQLException {
         return BaseDeDatos.leer("Error en findByTurno", em ->
@@ -91,23 +57,23 @@ public class CajaMovimientoDAO {
     // ─── SUMAS PARA EL ARQUEO ───
     // Todas usan sumarPorTipos (más abajo), cambiando QUÉ tipos se suman.
 
-    // Todo lo que ENTRÓ en el turno: ventas en efectivo + ingresos a mano. Ej: 1.500 + 2.000 = $3.500.
+    // Todo lo que ENTRÓ
     public BigDecimal sumarIngresosPorTurno(Integer turnoId) throws SQLException {
         return sumarPorTipos(turnoId, TipoMovimientoCaja.ENTRAN);
     }
 
-    // Todo lo que SALIÓ en el turno: retiros, gastos, pagos a proveedores, devoluciones. Ej: $800.
+    // Todo lo que SALIÓ 
     public BigDecimal sumarEgresosPorTurno(Integer turnoId) throws SQLException {
         return sumarPorTipos(turnoId, TipoMovimientoCaja.SALEN);
     }
 
-    // Solo la plata que se puso a mano (sin las ventas). Ej: el dueño dejó $2.000 de cambio.
+    // Solo la plata que se puso a mano.
     // Se muestra aparte en el arqueo: si no, la cuenta no cierra.
     public BigDecimal sumarIngresosManualesPorTurno(Integer turnoId) throws SQLException {
         return sumarPorTipos(turnoId, List.of(TipoMovimientoCaja.INGRESO));
     }
 
-    // Solo las ventas cobradas en efectivo. Ej: $1.500.
+    // Solo ventas en efectivo.
     public BigDecimal sumarVentasEfectivoPorTurno(Integer turnoId) throws SQLException {
         return sumarPorTipos(turnoId, List.of(TipoMovimientoCaja.VENTA_EFECTIVO));
     }
@@ -126,12 +92,12 @@ public class CajaMovimientoDAO {
         });
     }
 
-    // Las sumas de MUCHOS turnos juntos, para la pantalla "Historial de Caja".
-    // Devuelve: turno → (tipo → suma). Ej:
+    // suma de MUCHOS turnos juntos, para la pantalla "Historial de Caja".
+    // Devuelve: Ej:
     //   turno 12 → { VENTA_EFECTIVO: $1.500, INGRESO: $2.000, EGRESO: $800 }
     //   turno 13 → { VENTA_EFECTIVO: $9.200 }
     // (Si un turno no tuvo movimientos de un tipo, ese tipo no aparece.)
-    // Se pregunta de a 500 turnos por vez, en vez de varias preguntas por cada turno (sería lento).
+
     public Map<Integer, Map<String, BigDecimal>> sumarPorTurnoYTipo(Collection<Integer> turnoIds) throws SQLException {
         // 1) Si no hay turnos, se devuelve vacío.
         Map<Integer, Map<String, BigDecimal>> sumas = new HashMap<>();

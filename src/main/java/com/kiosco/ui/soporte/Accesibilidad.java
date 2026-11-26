@@ -22,22 +22,30 @@ import javax.swing.JTable;
 import javax.swing.text.JTextComponent;
 
 /**
- * Hace que los formularios se puedan usar con el teclado y con un lector de pantalla.
- * Ejemplo: etiqueta "Nombre:" con la N subrayada → Alt+N lleva el cursor al campo Nombre.
- * - Nombre accesible: lo que un lector de pantalla (programa que lee en voz alta) dice al llegar
- *   a un campo. Sin él, el campo es "mudo".
+ * Hace que los formularios se puedan usar con el teclado y con un lector de
+ * pantalla.
+ * Ejemplo: etiqueta "Nombre:" con la N subrayada → Alt+N lleva el cursor al
+ * campo Nombre.
+ * - Nombre accesible: lo que un lector de pantalla (programa que lee en voz
+ * alta) dice al llegar
+ * a un campo. Sin él, el campo es "mudo".
  * - Mnemónico: la letra subrayada; Alt+letra salta al campo.
- * Dos formas de usarla: armar cada etiqueta con etiqueta(...), o llamar una vez a
- * asociarEtiquetas(panel) con la pantalla ya armada. Corre solo en el hilo de la pantalla (EDT).
+ * Dos formas de usarla: armar cada etiqueta con etiqueta(...), o llamar una vez
+ * a
+ * asociarEtiquetas(panel) con la pantalla ya armada. Corre solo en el hilo de
+ * la pantalla (EDT).
  */
 public final class Accesibilidad {
 
-    private Accesibilidad() {}
+    private Accesibilidad() {
+    }
 
     /**
-     * Crea la etiqueta de un campo, ya unida a él y con su atajo Alt+letra; de paso le pone al campo
+     * Crea la etiqueta de un campo, ya unida a él y con su atajo Alt+letra; de paso
+     * le pone al campo
      * su nombre accesible.
-     * Ejemplo: etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N) → Alt+N va a txtNombre, y el lector
+     * Ejemplo: etiqueta("Nombre (*):", txtNombre, KeyEvent.VK_N) → Alt+N va a
+     * txtNombre, y el lector
      * de pantalla dice "Nombre".
      */
     public static JLabel etiqueta(String texto, JComponent campo, int tecla) {
@@ -49,7 +57,8 @@ public final class Accesibilidad {
     }
 
     /**
-     * Le pone al campo el nombre que dice el lector de pantalla, sacado de la etiqueta sin "(*)", ":"
+     * Le pone al campo el nombre que dice el lector de pantalla, sacado de la
+     * etiqueta sin "(*)", ":"
      * ni lo que esté entre paréntesis.
      * Ejemplo: "Precio (sin IVA):" → "Precio".
      */
@@ -58,7 +67,8 @@ public final class Accesibilidad {
     }
 
     /**
-     * El nombre accesible escrito a mano, para botones que solo muestran un símbolo.
+     * El nombre accesible escrito a mano, para botones que solo muestran un
+     * símbolo.
      * Ejemplo: el "+" del carrito → "Sumar una unidad de Coca 500".
      */
     public static void nombreExplicito(JComponent componente, String nombre) {
@@ -66,7 +76,8 @@ public final class Accesibilidad {
     }
 
     /**
-     * Saca lo que no tiene que leerse: lo que está entre paréntesis (incluido "(*)") y los dos puntos.
+     * Saca lo que no tiene que leerse: lo que está entre paréntesis (incluido
+     * "(*)") y los dos puntos.
      * Ejemplo: "Nombre (*):" → "Nombre".
      */
     static String limpiar(String texto) {
@@ -74,12 +85,16 @@ public final class Accesibilidad {
     }
 
     /**
-     * Repasa una pantalla ya armada y une cada etiqueta "Texto:" suelta con el campo que le sigue.
-     * Ejemplo: "Teléfono:" seguido de un campo → Alt+T lleva a ese campo y el lector dice "Teléfono".
+     * Repasa una pantalla ya armada y une cada etiqueta "Texto:" suelta con el
+     * campo que le sigue.
+     * Ejemplo: "Teléfono:" seguido de un campo → Alt+T lleva a ese campo y el
+     * lector dice "Teléfono".
      * 1) Juntar las letras que ya usan otros atajos (para no repetirlas).
-     * 2) Unir cada etiqueta con su campo: nombre accesible y Alt+ la primera letra libre.
+     * 2) Unir cada etiqueta con su campo: nombre accesible y Alt+ la primera letra
+     * libre.
      * 3) Ponerles nombre a las tablas que no tienen (el título de la ventana).
-     * Lo que ya estaba unido no se toca, así que sirve también para pantallas hechas a mano.
+     * Lo que ya estaba unido no se toca, así que sirve también para pantallas
+     * hechas a mano.
      */
     public static void asociarEtiquetas(Container raiz) {
         // 1) Letras ya usadas.
@@ -92,8 +107,10 @@ public final class Accesibilidad {
     }
 
     /**
-     * Junta las letras que ya son atajo de algún botón o etiqueta, en toda la pantalla, para no darle
-     * la misma letra a dos cosas. Ejemplo: si "Guardar" ya usa Alt+G, ninguna etiqueta la recibe.
+     * Junta las letras que ya son atajo de algún botón o etiqueta, en toda la
+     * pantalla, para no darle
+     * la misma letra a dos cosas. Ejemplo: si "Guardar" ya usa Alt+G, ninguna
+     * etiqueta la recibe.
      */
     private static void recolectarMnemonicos(Component componente, Set<Integer> usados) {
         if (componente instanceof AbstractButton && ((AbstractButton) componente).getMnemonic() != 0)
@@ -101,12 +118,15 @@ public final class Accesibilidad {
         if (componente instanceof JLabel && ((JLabel) componente).getDisplayedMnemonic() != 0)
             usados.add(((JLabel) componente).getDisplayedMnemonic());
         if (componente instanceof Container)
-            for (Component hijo : ((Container) componente).getComponents()) recolectarMnemonicos(hijo, usados);
+            for (Component hijo : ((Container) componente).getComponents())
+                recolectarMnemonicos(hijo, usados);
     }
 
     /**
-     * Recorre la pantalla y une cada etiqueta con el campo que está justo después (o adentro del panel
-     * que sigue): así se arman los formularios del sistema (etiqueta, campo, etiqueta, campo).
+     * Recorre la pantalla y une cada etiqueta con el campo que está justo después
+     * (o adentro del panel
+     * que sigue): así se arman los formularios del sistema (etiqueta, campo,
+     * etiqueta, campo).
      */
     private static void asociar(Container cont, Set<Integer> usados) {
         Component[] hijos = cont.getComponents();
@@ -120,95 +140,122 @@ public final class Accesibilidad {
                         // etiqueta con los dos puntos, y ese no cuenta como nombre propio.
                         String propio = campo.getAccessibleContext().getAccessibleName();
                         etiqueta.setLabelFor(campo);
-                        if (propio == null || propio.isEmpty()) nombre(campo, etiqueta.getText());
+                        if (propio == null || propio.isEmpty())
+                            nombre(campo, etiqueta.getText());
                         if (etiqueta.getDisplayedMnemonic() == 0) {
                             int tecla = teclaLibre(etiqueta.getText(), usados);
-                            if (tecla != 0) etiqueta.setDisplayedMnemonic(tecla);
+                            if (tecla != 0)
+                                etiqueta.setDisplayedMnemonic(tecla);
                         }
                     }
                 }
             }
-            if (hijos[i] instanceof Container) asociar((Container) hijos[i], usados);
+            if (hijos[i] instanceof Container)
+                asociar((Container) hijos[i], usados);
         }
     }
 
     /**
      * ¿Es la etiqueta de un campo? Sí: "Buscar:" (corta y termina en un solo ":").
-     * No: "Registros: 0" o "Cliente: Juan" (muestran un dato, no lo piden), un texto sin ":" al final,
+     * No: "Registros: 0" o "Cliente: Juan" (muestran un dato, no lo piden), un
+     * texto sin ":" al final,
      * uno de más de 45 letras o uno en HTML.
      */
     static boolean esEtiquetaDeCampo(String texto) {
-        if (texto == null) return false;
+        if (texto == null)
+            return false;
         String recortado = texto.trim();
-        return recortado.length() > 1 && recortado.length() <= 45 && recortado.endsWith(":") && recortado.indexOf(':') == recortado.length() - 1
-            && !recortado.startsWith("<html>");
+        return recortado.length() > 1 && recortado.length() <= 45 && recortado.endsWith(":")
+                && recortado.indexOf(':') == recortado.length() - 1
+                && !recortado.startsWith("<html>");
     }
 
     /**
-     * El primer campo donde se puede escribir o elegir (texto editable, combo o spinner), en el
-     * componente o adentro de él. Un texto de solo lectura no cuenta. Si no hay, null.
+     * El primer campo donde se puede escribir o elegir (texto editable, combo o
+     * spinner), en el
+     * componente o adentro de él. Un texto de solo lectura no cuenta. Si no hay,
+     * null.
      */
     private static JComponent primerCampo(Component raiz) {
-        if (raiz instanceof JSpinner || raiz instanceof JComboBox) return (JComponent) raiz;
-        if (raiz instanceof JTextComponent) return ((JTextComponent) raiz).isEditable() ? (JComponent) raiz : null;
+        if (raiz instanceof JSpinner || raiz instanceof JComboBox)
+            return (JComponent) raiz;
+        if (raiz instanceof JTextComponent)
+            return ((JTextComponent) raiz).isEditable() ? (JComponent) raiz : null;
         if (raiz instanceof Container) {
             for (Component hijo : ((Container) raiz).getComponents()) {
                 JComponent componente = primerCampo(hijo);
-                if (componente != null) return componente;
+                if (componente != null)
+                    return componente;
             }
         }
         return null;
     }
 
     /**
-     * La primera letra del texto que nadie usa como atajo, sin importar mayúsculas ni tildes, y la
+     * La primera letra del texto que nadie usa como atajo, sin importar mayúsculas
+     * ni tildes, y la
      * marca como usada.
-     * Ejemplo: "Descripción:" con la D ya usada → la E. Si se usaron todas las letras, 0 (sin atajo).
+     * Ejemplo: "Descripción:" con la D ya usada → la E. Si se usaron todas las
+     * letras, 0 (sin atajo).
      */
     static int teclaLibre(String texto, Set<Integer> usados) {
         String sinTildes = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toUpperCase();
         for (char letra : sinTildes.toCharArray()) {
-            if (letra >= 'A' && letra <= 'Z' && usados.add((int) letra)) return letra; // VK_A..VK_Z == 'A'..'Z'
+            if (letra >= 'A' && letra <= 'Z' && usados.add((int) letra))
+                return letra; // VK_A..VK_Z == 'A'..'Z'
         }
         return 0;
     }
 
     /**
-     * Les pone nombre a las tablas que no tienen, con el título de la ventana (y el de la pestaña, si
+     * Les pone nombre a las tablas que no tienen, con el título de la ventana (y el
+     * de la pestaña, si
      * hay varias). Si se repite, le agrega un número.
-     * Ejemplo: la tabla de Historial de Ventas → "Historial de Ventas"; con pestañas, se agrega la
+     * Ejemplo: la tabla de Historial de Ventas → "Historial de Ventas"; con
+     * pestañas, se agrega la
      * pestaña ("Ventana – Pestaña").
      */
     private static void nombrarTablas(Container raiz) {
         String titulo = raiz instanceof JInternalFrame ? ((JInternalFrame) raiz).getTitle()
-                      : raiz instanceof JDialog ? ((JDialog) raiz).getTitle() : "Tabla";
+                : raiz instanceof JDialog ? ((JDialog) raiz).getTitle() : "Tabla";
         List<JTable> tablas = new ArrayList<>();
         buscarTablas(raiz, tablas);
         Map<String, Integer> repetidas = new HashMap<>();
         for (JTable tabla : tablas) {
             String actual = tabla.getAccessibleContext().getAccessibleName();
-            if (actual != null && !actual.isEmpty() && !actual.equals(tabla.getName())) continue;
+            if (actual != null && !actual.isEmpty() && !actual.equals(tabla.getName()))
+                continue;
             String base = tablas.size() == 1 ? titulo : titulo + " – " + tituloDePestania(tabla);
             int vecesRepetida = repetidas.merge(base, 1, Integer::sum);
             nombreExplicito(tabla, vecesRepetida == 1 ? base : base + " " + vecesRepetida);
         }
     }
 
-    /** El título de la pestaña donde está el componente, o "tabla" si no está en ninguna. */
+    /**
+     * El título de la pestaña donde está el componente, o "tabla" si no está en
+     * ninguna.
+     */
     private static String tituloDePestania(Component componente) {
-        for (Component hijo = componente, padre = componente.getParent(); padre != null; hijo = padre, padre = padre.getParent()) {
+        for (Component hijo = componente,
+                padre = componente.getParent(); padre != null; hijo = padre, padre = padre.getParent()) {
             if (padre instanceof JTabbedPane) {
                 int i = ((JTabbedPane) padre).indexOfComponent(hijo);
-                if (i >= 0) return ((JTabbedPane) padre).getTitleAt(i);
+                if (i >= 0)
+                    return ((JTabbedPane) padre).getTitleAt(i);
             }
         }
         return "tabla";
     }
 
-    /** Junta todas las tablas que hay adentro del componente, en el orden en que aparecen. */
+    /**
+     * Junta todas las tablas que hay adentro del componente, en el orden en que
+     * aparecen.
+     */
     private static void buscarTablas(Component componente, List<JTable> out) {
-        if (componente instanceof JTable) out.add((JTable) componente);
+        if (componente instanceof JTable)
+            out.add((JTable) componente);
         if (componente instanceof Container)
-            for (Component hijo : ((Container) componente).getComponents()) buscarTablas(hijo, out);
+            for (Component hijo : ((Container) componente).getComponents())
+                buscarTablas(hijo, out);
     }
 }

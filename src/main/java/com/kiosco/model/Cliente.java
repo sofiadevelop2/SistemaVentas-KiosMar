@@ -4,9 +4,11 @@ import javax.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Un cliente del kiosco. Ejemplo: Ana Pérez, DNI 30123456, tel 376 412-3456.
+ * Un cliente ejemplo: Ana Pérez, DNI 30123456, tel 376 412-3456.
  * Una venta puede tener cliente (es opcional); si fía, la deuda va a su cuenta corriente
- * (CuentaCorriente). El DNI no se puede repetir. Nace activo y sin deuda. Tabla: clientes.
+ * (CuentaCorriente). El DNI no se puede repetir. Nace activo y sin deuda. 
+ * 
+ * Tabla: clientes.
  */
 @Entity
 @Table(name = "clientes")

@@ -3,13 +3,14 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.math.BigDecimal;
 
-/**
- * Un renglón de una venta: producto, cantidad, precio, descuento y subtotal.
- * Ejemplo: 2 × Helado palito frutilla a $1.500 = $3.000 (1 devuelta).
- * El precio se guarda en el renglón: si después el producto cambia de precio, la venta queda con
- * el precio cobrado. El subtotal se recalcula solo. cantidadDevuelta sirve para las devoluciones.
- * Tabla: venta_detalles.
- */
+
+ // Un renglón de una venta: producto, cantidad, precio, descuento y subtotal.
+ // Ejemplo: 2 × Helado palito frutilla a $1.500 = $3.000 (1 devuelta).
+ // El precio se guarda, si después el producto cambia de precio la venta queda con el precio cobrado. 
+ // El subtotal se recalcula solo. cantidadDevuelta sirve para las devoluciones.
+
+ //Tabla: venta_detalles.
+
 @Entity
 @Table(name = "venta_detalles")
 public class VentaDetalle extends EntidadBase {
@@ -65,9 +66,7 @@ public class VentaDetalle extends EntidadBase {
      * Queda en cero si falta el precio o la cantidad no es positiva.
      *
      * Se usa BigDecimal y no double para que el dinero no tenga errores de redondeo
-     * (con double, 0.1 + 0.2 no da exactamente 0.3). Dividir por 100 es exacto en
-     * BigDecimal, por eso no hace falta indicar modo de redondeo. Lo llaman los
-     * constructores y los setters de cantidad, precio y descuento, así el subtotal nunca
+     * Lo llaman los constructores y los setters de cantidad, precio y descuento, así el subtotal nunca
      * queda desactualizado.
      */
     public void calcularSubtotal() {

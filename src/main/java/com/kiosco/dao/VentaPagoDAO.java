@@ -13,33 +13,11 @@ import java.util.Map;
 
 import javax.persistence.EntityManager;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // ESCRIBE y LEE los pagos de cada venta.
 // Una venta puede pagarse de varias formas a la vez: cada forma es una fila.
-// Ej: venta de $3.000 → EFECTIVO $1.000 + FIADO $2.000 (dos filas)
-//
 // Quién lo usa: VentaService (al cobrar y en el Historial de Ventas).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - em (EntityManager): la conexión abierta con la base de datos.
-// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
-// - em.persist(x): guardar x en la base (una fila nueva).
-// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
-// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
-// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
-// - SELECT ... FROM ...: "traer ... de la tabla ...".
-// - WHERE: "solo los que cumplen...".
-// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
-// - IN :lista: "que esté en esta lista".
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - List: una lista de cosas, en orden.
-// - throws SQLException: avisa que puede fallar la base (el service muestra el error).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
-public class VentaPagoDAO {
 
-    // ─── Guardar un pago ───
+public class VentaPagoDAO {
 
     // Guarda un pago de la venta, JUNTO con la venta (o todo, o nada).
     // Ej: EFECTIVO $1.000 de la venta V-00000124, cobrado por rocio. La fecha la pone la base.
@@ -48,10 +26,7 @@ public class VentaPagoDAO {
         em.persist(ventaPago);  // se guarda
     }
 
-    // ─── Buscar pagos ───
-
-    // Trae los pagos de muchas ventas juntas, para la columna "Pago" del Historial de Ventas.
-    // Ej: [124, 125] → 124: EFECTIVO $1.000 + FIADO $2.000 · 125: TRANSFERENCIA $800
+    // Buscar pagos trae los pagos de muchas ventas juntas, para la columna "Pago" del Historial de Ventas.
     // Pregunta de a 500 ventas por vez, en vez de una pregunta por cada fila (sería lento).
     public Map<Integer, List<VentaPago>> findByVentaIds(java.util.Collection<Integer> ventaIds) throws SQLException {
         Map<Integer, List<VentaPago>> porVenta = new LinkedHashMap<>();

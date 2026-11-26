@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
  * - El usuario se carga junto (EAGER) porque la pantalla muestra su nombre.
  * - La acción es texto (no un ENUM de la base): agregar una acción nueva no cambia la tabla.
  * - La fecha la pone la base.
+ * 
  * Tabla: auditoria.
  */
 @Entity
