@@ -9,11 +9,26 @@ import com.kiosco.util.Montos;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
 // El Presenter de ventas: lleva la venta que se está armando y le dice a la View QUÉ mostrar.
 // La View avisa qué tocó el usuario → el Presenter decide → VentaService guarda.
 // Acá solo se frena lo obvio (carrito vacío, falta plata); las reglas de plata y stock las
 // revisa VentaService al guardar.
-
+//
+// Quién lo usa: PointOfSaleFrame (la pantalla del Punto de Venta).
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
+// - List: una lista de cosas, en orden.
+// - condición ? A : B: "si se cumple la condición, A; si no, B".
+// - null: "nada" (no hay valor).
+// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
+// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
+// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
+// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public class VentaPresenter {
     // Para anotar errores en el registro (kiosco.log).
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(VentaPresenter.class);

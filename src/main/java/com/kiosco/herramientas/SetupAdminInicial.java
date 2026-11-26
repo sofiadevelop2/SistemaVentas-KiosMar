@@ -7,17 +7,28 @@ import com.kiosco.model.Usuario;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Prepara la cuenta "admin" en una instalación nueva.
- * schema.sql trae a admin con una huella que no corresponde a ninguna contraseña: nadie puede
- * entrar como admin hasta correr esto UNA vez.
- * Ejemplo, en Windows desde la carpeta del proyecto:
- *   java -cp target\sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.SetupAdminInicial
- *   → muestra la contraseña (por ejemplo K7XM3PQA) una sola vez; al entrar hay que cambiarla.
- * Cuándo: una sola vez, recién instalado, después de cargar schema.sql.
- * Si admin ya tiene una contraseña real, no hace nada (no sirve para "resetear" al admin: para
- * eso está ResetPasswordEmergencia).
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Prepara la cuenta "admin" en una instalación nueva.
+// schema.sql trae a admin con una huella que no corresponde a ninguna contraseña: nadie puede
+// entrar como admin hasta correr esto UNA vez.
+// Ejemplo, en Windows desde la carpeta del proyecto:
+//   java -cp target\sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.SetupAdminInicial
+//   → muestra la contraseña (por ejemplo K7XM3PQA) una sola vez; al entrar hay que cambiarla.
+// Cuándo: una sola vez, recién instalado, después de cargar schema.sql.
+// Si admin ya tiene una contraseña real, no hace nada (no sirve para "resetear" al admin: para
+// eso está ResetPasswordEmergencia).
+//
+// Quién lo usa: se corre a mano UNA vez, después de instalar (ver README, "Puesta en marcha").
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - main(String[] args): por donde arranca un programa de consola. args = lo que se escribe después del nombre (ej. "admin" o "--hasta-ayer").
+// - System.out.println: escribir un texto en la consola (la ventana negra).
+// - System.exit(n): terminar el programa (0 = terminó bien; otro número = hubo un problema).
+// - null: "nada" (no hay valor).
+// - XDAO: la clase que lee y guarda esa tabla en la base (el service le pide los datos).
+// - static final: un valor fijo, que no cambia nunca (una "constante").
+// ═══════════════════════════════════════════════════════════════════════════════
 public final class SetupAdminInicial {
 
     private SetupAdminInicial() {}
@@ -27,13 +38,11 @@ public final class SetupAdminInicial {
     private static final String HASH_PLACEHOLDER_SCHEMA =
         "$2a$10$Evt3hdWGPuekGHVAIVs33eMNoKq2hoMlMfxeH/298CFdHJlnwfs9e";
 
-    /**
-     * Lo que corre la consola (sin datos).
-     * 1) Busca a admin; si no está, seguramente no se cargó schema.sql.
-     * 2) Si su huella no es la de schema.sql, no la toca.
-     * 3) Genera una contraseña provisoria, guarda su huella con la marca "cambiarla al entrar" y la
-     *    muestra una vez.
-     */
+    // Lo que corre la consola (sin datos).
+    // 1) Busca a admin; si no está, seguramente no se cargó schema.sql.
+    // 2) Si su huella no es la de schema.sql, no la toca.
+    // 3) Genera una contraseña provisoria, guarda su huella con la marca "cambiarla al entrar" y la
+    //    muestra una vez.
     public static void main(String[] args) {
         // UTF-8 para que las tildes y la ñ se vean bien en la consola de Windows.
         System.setOut(new PrintStream(System.out, true, StandardCharsets.UTF_8));
