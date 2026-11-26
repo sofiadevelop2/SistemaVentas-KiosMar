@@ -29,7 +29,7 @@ import javax.persistence.EntityManager;
 //   tendría que haber = 5.000 + 1.500 + 2.000 − 800 = $7.700
 //   si se contaron $7.600 → faltan $100.
 //
-// QUIÉN LO USA: CajaService (abrir, cerrar, ingresos, retiros) y VentaService (cobrar, devolver).
+// Quién lo usa: CajaService (abrir, cerrar, ingresos, retiros) y VentaService (cobrar, devolver).
 //
 // PALABRAS QUE VAS A VER ACÁ
 // - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
