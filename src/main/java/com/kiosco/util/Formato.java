@@ -5,57 +5,60 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 
-/**
- * Muestra los importes siempre igual en todas las pantallas, como en Argentina.
- * Ejemplo: 1234.5 → "$1.234,50" (punto en los miles, coma en los decimales, siempre 2 decimales).
- *
- * Mapa del archivo:
- * - moneda: el importe con "$". numero: sin "$".
- * - parsearImporte / importeOCero: al revés, de lo que escribió el usuario a número.
- * - htmlSeguro: un texto del usuario listo para mostrar en una etiqueta con HTML.
- *
- * Es solo para mostrar: las cuentas se hacen con BigDecimal (decimales exactos), nunca con el
- * texto. Se fija "es-AR" a mano para que se vea igual en cualquier PC.
- */
+// ═══════════════════════════════════════════════════════════════════════════════
+// QUÉ ES ESTE ARCHIVO
+// Muestra la plata siempre igual en todas las pantallas, como en Argentina.
+// Ej: 1234.5 → "$1.234,50" (punto en los miles, coma en los decimales, siempre 2 decimales).
+// También hace lo contrario: lo que escribe el usuario ("1.500,50") → número (1500.50).
+// Es SOLO para mostrar: las cuentas se hacen con números (BigDecimal), nunca con el texto.
+//
+// Quién lo usa: todas las pantallas (tablas, totales, tickets) y los mensajes de los services.
+//
+// PALABRAS QUE VAS A VER ACÁ
+// - BigDecimal: el tipo de número para la plata (no pierde centavos).
+// - DecimalFormat: un "molde" para escribir números. "#,##0.00" = miles con separador y 2 decimales.
+// - es-AR: español de Argentina (punto en miles, coma en decimales), fijo para que se vea igual en cualquier PC.
+// - replace("a", "b"): cambiar en el texto todas las "a" por "b".
+// - matches("..."): ¿el texto tiene esta forma? (una "expresión regular", un molde de texto).
+// - NumberFormatException: el error "eso no es un número".
+// - HTML: el formato de las páginas web; algunas etiquetas de pantalla lo usan para negritas y colores.
+// ═══════════════════════════════════════════════════════════════════════════════
 public final class Formato {
 
-    /**
-     * El molde "#,##0.00" con los símbolos de Argentina. Ejemplo: 1234.5 → "1.234,50".
-     * Conviene usarlo solo desde la pantalla (no es seguro si dos hilos lo usan a la vez).
-     */
+    // El molde "#,##0.00" con los símbolos de Argentina. Ej: 1234.5 → "1.234,50".
+    // Usarlo solo desde la pantalla: si dos partes del programa lo usan a la vez, se puede mezclar.
     private static final DecimalFormat MONEDA =
         new DecimalFormat("#,##0.00", new DecimalFormatSymbols(Locale.forLanguageTag("es-AR")));
 
+    // Nadie crea objetos de esta clase: se usa directo, Formato.moneda(...).
     private Formato() {}
 
-    /**
-     * El importe con "$". Ejemplos: 1234.5 → "$1.234,50"; -500 → "-$500,00"; null → "$0,00".
-     * null se muestra como cero porque hay columnas vacías hasta que se cierra el turno, y es
-     * mejor ver $0,00 que "null".
-     */
+    // ─── Número → texto con $ ───
+
+    // El importe con "$". Ejemplos: 1234.5 → "$1.234,50"; -500 → "-$500,00"; null → "$0,00".
+    // null se muestra como cero porque hay columnas vacías hasta que se cierra el turno, y es
+    // mejor ver $0,00 que "null".
     public static String moneda(BigDecimal valor) {
         BigDecimal importe = valor == null ? BigDecimal.ZERO : valor;
         return (importe.signum() < 0 ? "-$" : "$") + MONEDA.format(importe.abs());
     }
 
-    /**
-     * Lo mismo, para un número que viene como double (por ejemplo, una suma de la base).
-     * Para hacer cuentas, mejor BigDecimal.
-     */
+    // Lo mismo, para un número que viene como double (por ejemplo, una suma de la base).
+    // Para hacer cuentas, mejor BigDecimal.
     public static String moneda(double valor) {
         return (valor < 0 ? "-$" : "$") + MONEDA.format(Math.abs(valor));
     }
 
-    /**
-     * Pasa a número lo que escribió el usuario.
-     * Ejemplos: "1500,50" → 1500.50; "1500.50" → 1500.50; "1.500,50" → 1500.50; "1.500" → 1500;
-     * "1.5" → 1.5.
-     * 1) Vacío → error.
-     * 2) Con coma: los puntos son de miles y la coma es el decimal.
-     * 3) Sin coma: si los puntos separan grupos de 3 cifras, son de miles; si no, es el decimal.
-     * Así, si alguien borra el ",00" de "1.500,00", sigue siendo mil quinientos.
-     * Si no es un número, lanza NumberFormatException.
-     */
+    // ─── Texto que escribió el usuario → número ───
+
+    // Pasa a número lo que escribió el usuario.
+    // Ejemplos: "1500,50" → 1500.50; "1500.50" → 1500.50; "1.500,50" → 1500.50; "1.500" → 1500;
+    // "1.5" → 1.5.
+    // 1) Vacío → error.
+    // 2) Con coma: los puntos son de miles y la coma es el decimal.
+    // 3) Sin coma: si los puntos separan grupos de 3 cifras, son de miles; si no, es el decimal.
+    // Así, si alguien borra el ",00" de "1.500,00", sigue siendo mil quinientos.
+    // Si no es un número, lanza NumberFormatException.
     public static BigDecimal parsearImporte(String texto) {
         // 1) Vacío.
         if (texto == null) throw new NumberFormatException("importe vacío");
@@ -70,10 +73,8 @@ public final class Formato {
         return new BigDecimal(limpio);
     }
 
-    /**
-     * Igual que parsearImporte, pero si el texto está vacío o no es un número, da cero.
-     * Ejemplo: importeOCero("abc") → 0. Lo usan las pantallas de cobro mientras se tipea.
-     */
+    // Igual que parsearImporte, pero si el texto está vacío o no es un número, da cero.
+    // Ejemplo: importeOCero("abc") → 0. Lo usan las pantallas de cobro mientras se tipea.
     public static BigDecimal importeOCero(String texto) {
         try {
             return parsearImporte(texto);
@@ -82,18 +83,18 @@ public final class Formato {
         }
     }
 
-    /** Solo el número, sin "$". Ejemplo: 1234.5 → "1.234,50". */
+    // Solo el número, sin "$". Ejemplo: 1234.5 → "1.234,50".
     public static String numero(BigDecimal valor) {
         return MONEDA.format(valor == null ? BigDecimal.ZERO : valor);
     }
 
-    /**
-     * Deja un texto del usuario listo para mostrarlo dentro de una etiqueta con HTML.
-     * Ejemplo: "Kiosco <Juan>" → "Kiosco &lt;Juan&gt;"; null → "".
-     * ¿Por qué? Swing lee como HTML una etiqueta que empieza con <html>. Si un cliente se llamara
-     * "<img src=...>", Swing intentaría bajar esa imagen de internet o se rompería el diseño.
-     * Se cambian los 5 caracteres especiales (& < > " '), primero el &, para no cambiarlo dos veces.
-     */
+    // ─── Texto seguro para pantallas con HTML ───
+
+    // Deja un texto del usuario listo para mostrarlo dentro de una etiqueta con HTML.
+    // Ejemplo: "Kiosco <Juan>" → "Kiosco &lt;Juan&gt;"; null → "".
+    // ¿Por qué? Swing lee como HTML una etiqueta que empieza con <html>. Si un cliente se llamara
+    // "<img src=...>", Swing intentaría bajar esa imagen de internet o se rompería el diseño.
+    // Se cambian los 5 caracteres especiales (& < > " '), primero el &, para no cambiarlo dos veces.
     public static String htmlSeguro(String texto) {
         if (texto == null) return "";
         return texto
