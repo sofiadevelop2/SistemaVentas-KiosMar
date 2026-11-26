@@ -36,13 +36,28 @@ import java.util.stream.Collectors;
 // ═══════════════════════════════════════════════════════════════════════════════
 public enum MedioPago {
 
-    // La tabla. En cada fila, en este orden: palabra que se guarda, nombre en pantalla,
-    // ¿entra al cajón?, ¿suma deuda?, ¿pide cliente?, ¿pide número de operación?,
-    // ¿se ofrece al vender?, ¿se ofrece al comprar?
-    // Ej: EFECTIVO → entra al cajón (true), no suma deuda (false), ... y se ofrece al vender y al comprar.
-    EFECTIVO(FormaPago.EFECTIVO, "Efectivo", true, false, false, false, true, true),
-    TRANSFERENCIA(FormaPago.TRANSFERENCIA, "Transferencia / QR", false, false, false, true, true, true),
-    FIADO(FormaPago.CUENTA_CORRIENTE, "Fiado", false, true, true, false, true, false);
+    // ─── LA TABLA ───
+    // Cada línea de abajo es UNA forma de pago. Entre paréntesis van 8 datos, siempre en este orden:
+    //   1) la palabra que se guarda en la base
+    //   2) el nombre que se ve en pantalla
+    //   3) ¿la plata entra al cajón?
+    //   4) ¿suma deuda al cliente?
+    //   5) ¿hay que elegir un cliente?
+    //   6) ¿se puede anotar el número de operación?
+    //   7) ¿aparece al vender?
+    //   8) ¿aparece al comprar?
+    // (true = sí, false = no)
+    //
+    // Lo mismo, leído como tabla:
+    //                    3) cajón   4) deuda   5) cliente   6) nro. op.   7) vender   8) comprar
+    //   EFECTIVO           sí         no          no           no            sí          sí
+    //   TRANSFERENCIA      no         no          no           sí            sí          sí
+    //   FIADO              no         sí          sí           no            sí          no
+    //
+    // Ej: FIADO no entra al cajón, suma deuda, pide cliente, se ofrece al vender pero no al comprar.
+    EFECTIVO(FormaPago.EFECTIVO, "Efectivo", true, false, false, false, true, true),  // entra al cajón; al vender y al comprar
+    TRANSFERENCIA(FormaPago.TRANSFERENCIA, "Transferencia / QR", false, false, false, true, true, true),  // no pasa por el cajón; se puede anotar el nro. de operación
+    FIADO(FormaPago.CUENTA_CORRIENTE, "Fiado", false, true, true, false, true, false);  // suma deuda, pide cliente; solo al vender
 
     // La palabra que se guarda. Ej: "CUENTA_CORRIENTE".
     private final String codigo;
