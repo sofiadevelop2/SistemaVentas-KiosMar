@@ -32,57 +32,16 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el Control de Caja: abrir, cerrar y meter o sacar efectivo del turno.
 //
-// Ejemplo: arriba se lee "Abierta · Inicio $5.000 + Entradas $20.000 − Salidas $3.000 = En Caja
+// Ej: arriba se lee "Abierta · Inicio $5.000 + Entradas $20.000 − Salidas $3.000 = En Caja
 // $22.000"; abajo, cada movimiento con la plata que quedó después.
 // Solo se prenden los botones que tienen sentido: con la caja cerrada, solo "Abrir"; abierta,
 // todos menos "Abrir". Cada acción se hace en su ventana (AperturaCajaDialog, CierreCajaDialog,
 // MovimientoManualDialog) y la revisa CajaService (CAJA_APERTURA_CIERRE para abrir y cerrar;
 // CAJA_MOVIMIENTOS para ingresos y retiros).
 //
-// Mapa del archivo:
-// - ControlCajaPanel: Arma el panel y lo llena con el estado actual de la caja.
-// LÓGICA (lo que hace la pantalla):
-// - refrescarDatos: Vuelve a leer la caja y redibuja todo el panel; se llama al abrir la pantalla
-//   y después de cada acción que pudo cambiar el turno.
-// - abrirCajaUI: Abre el diálogo de apertura de caja y, al volver, refresca el panel.
-// - cerrarCajaUI: Inicia el cierre de caja.
-// - nuevoMovimientoUI: Abre el diálogo para registrar un movimiento manual de efectivo en el turno
-//   abierto (plata que entra o sale del cajón sin ser una venta, por ejemplo el dueño que deja
-//   cambio).
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma el panel de Caja.
-// - agregarTarjeta: Agrega un recuadro al resumen, ocupando por igual el ancho que sobra.
-// - agregarOperador: Agrega el signo (+, −, =) entre dos recuadros, sin ocupar ancho.
-// - crearLabelInfo: Crea un recuadro del panel superior ya centrado, con su título y su valor
-//   inicial.
-// - recuadro: Un recuadro de arriba: el título chico y el valor grande debajo, del color pedido
-//   (null = el común).
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JButton: un botón.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
 public class ControlCajaPanel extends JPanel {
 
     // Usuario con la sesión abierta; se pasa a los diálogos para que el service verifique sus permisos y registre quién operó.

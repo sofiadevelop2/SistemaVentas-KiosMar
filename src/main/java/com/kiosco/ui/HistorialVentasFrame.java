@@ -49,70 +49,16 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el historial de ventas: buscar, ver ticket, ver detalle (y devolver) y anular.
 //
-// Ejemplo: del 1/11 al 23/11, buscar "ana" → "V-00000124 · 23/11 18:30 · Ana Pérez · $3.000 · Mixto · rocio".
+// Ej: del 1/11 al 23/11, buscar "ana" → "V-00000124 · 23/11 18:30 · Ana Pérez · $3.000 · Mixto · rocio".
 // - Las fechas se piden a la base; el texto filtra al escribir, sobre lo ya traído.
 // - Los botones de una venta se prenden solo con una fila elegida; el permiso se revisa al
 //   apretar y también en el service.
 // - "Anular" solo aparece para quien tiene VENTAS_ANULAR.
 // Se abre con el permiso VENTAS_HISTORIAL.
 //
-// Mapa del archivo:
-// - HistorialVentasFrame: Arma la pantalla (partes, lugar, botones y ventana) y carga las ventas
-//   del último mes.
-// LÓGICA (lo que hace la pantalla):
-// - conectarEventos: Conecta los botones.
-// - verTicketSeleccionado: "Ver Ticket": muestra el ticket de la venta elegida.
-// - verDetalleSeleccionado: "Ver Detalle / Devolver": abre el detalle de la venta elegida.
-// - cargarDatos: Carga las ventas de las fechas elegidas.
-// - formaPagoParaMostrar: El texto de la columna "Pago": la forma si hay una sola ("Efectivo"),
-//   "Mixto" si hubo varias, "-" si no hay pagos.
-// - ventaConId: La venta de la tabla con ese id, o null si ya no está.
-// - filtrarEnMemoria: Aplica el texto del buscador sobre lo ya traído, sin ir a la base.
-// - mostrarEnTabla: Pone las ventas en la tabla, con su forma de pago.
-// - buscarVentas: Botón "Buscar".
-// - filtrar: Filtra por texto (sin mayúsculas) en lo que se ve: número, cliente, total, estado,
-//   forma de pago (también "Mixto") y usuario.
-// - limpiarFiltros: Borra el texto, vuelve al último mes y recarga.
-// - anularSeleccionada: Botón "Anular".
-// DISEÑO (cómo se ve):
-// - construirPantalla: Crea las piezas de la pantalla.
-// - ubicarComponentes: Acomoda la pantalla:
-// - configurarVentana: Título, tamaño (1050 × 650) y botones de la ventana (cerrar, agrandar,
-//   minimizar); al final carga las ventas.
-// - ocultarColumna: Esconde una columna (ancho 0) sin sacarla: el dato sigue ahí.
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - segundo plano: buscar en la base sin que la pantalla se congele.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class HistorialVentasFrame extends JInternalFrame {
 
     // Usuario logueado; sus permisos habilitan o no las acciones.

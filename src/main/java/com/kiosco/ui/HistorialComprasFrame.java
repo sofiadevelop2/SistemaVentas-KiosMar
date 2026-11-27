@@ -47,66 +47,14 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el historial de compras, con filtros, detalle y anular.
 //
-// Ejemplo: del 1/11 al 23/11 → "10/11 · Distribuidora Norte · A-0001-123 · $36.000 · debe $26.000 · Pago parcial".
+// Ej: del 1/11 al 23/11 → "10/11 · Distribuidora Norte · A-0001-123 · $36.000 · debe $26.000 · Pago parcial".
 // Cada compra tiene un solo Estado con su color: Pagada (verde), Pago parcial (ámbar), Sin pagos
 // (rojo) y Cancelada (gris). Pago parcial y Sin pagos son las que aparecen en Cuentas a Pagar.
 // Se ve con COMPRAS_HISTORIAL; anular pide además COMPRAS_ANULAR.
 //
-// Mapa del archivo:
-// - HistorialComprasFrame: Arma la pantalla y carga las compras del último mes.
-// LÓGICA (lo que hace la pantalla):
-// - conectarEventos: Conecta los botones, el filtro de estado y el doble clic (abre el detalle).
-// - actualizarBotones: Los botones de una compra se prenden solo con una fila elegida.
-// - cargarDatos: Carga las compras un instante después, así la ventana aparece primero y la
-//   consulta corre después, sin trabar la apertura.
-// - buscarCompras: Botón "Buscar".
-// - limpiarFiltros: Vuelve los filtros a como arrancan (sin texto, último mes, "Todos") y recarga.
-// - anularSeleccionada: Botón "Anular Compra": para deshacer una compra mal cargada.
-// - verDetalleSeleccionado: "Ver Detalle" (o doble clic): abre el detalle de la compra elegida.
-// - mostrarEnTabla: Pone las compras en la tabla.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Crea los filtros, los botones y la tabla (con colores según el estado de
-//   cada fila).
-// - crearControles: Búsqueda, rango de fechas, filtro de estado y botones.
-// - crearTabla: Tabla de compras: id oculto, estado como etiqueta y filas coloreadas por
-//   FilaCompraRenderer.
-// - colorDeEstado: El color del estado de pago de una compra: Pagada en verde, Pago parcial en
-//   ámbar, Sin pagos en rojo y Cancelada en gris.
-// - ubicarComponentes: Acomoda la pantalla:
-//
 // Quién lo usa: se abre desde el menú de MainWindow (ver Modulo) y desde ProveedorHistorialDialog.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class HistorialComprasFrame extends JInternalFrame {
 
     // Usuario logueado; el service valida sus permisos en cada operación.

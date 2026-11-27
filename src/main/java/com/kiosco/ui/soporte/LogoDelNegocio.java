@@ -8,17 +8,11 @@ import java.io.File;
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // LEE el logo del local (la ruta está en Configuración) y lo achica.
-// Ejemplo: el login lo muestra grande y el menú de la izquierda, chico.
+// Ej: el login lo muestra grande y el menú de la izquierda, chico.
 // Se lee cada vez (sin guardarlo en memoria): si se cambia el logo, se ve enseguida.
 //
 // Quién lo usa: LoginFrame, MainWindow.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class LogoDelNegocio {
 
     private LogoDelNegocio() {

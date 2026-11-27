@@ -32,11 +32,9 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.Timer;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // ABRE la caja con el efectivo para dar cambio.
 //
-// Ejemplo: rocio abre a las 8:00 con $5.000 → "Abrir Caja" → ya se puede vender.
+// Ej: rocio abre a las 8:00 con $5.000 → "Abrir Caja" → ya se puede vender.
 // Al abrirse, se fija si ya hay una caja abierta:
 // - Abierta hoy: lo dice (quién y a qué hora) y se cierra sola a los 3 segundos.
 // - Abierta de otro día: avisa que primero hay que cerrarla.
@@ -45,45 +43,7 @@ import javax.swing.Timer;
 // un cero de más). CajaService.abrirCaja revisa el permiso y guarda el turno.
 // "Abrir Caja" con Alt+A o Enter; se cancela con la X.
 //
-// Mapa del archivo:
-// - AperturaCajaDialog: Arma el diálogo y consulta de inmediato el estado de la caja.
-// LÓGICA (lo que hace la pantalla):
-// - conectarEventos: Las dos formas de confirmar llaman al mismo método, confirmarApertura.
-// - verificarEstadoCaja: Le pregunta a CajaService si ya hay una caja abierta y deja el formulario
-//   según el caso.
-// - confirmarApertura: Lo que pasa al apretar "Abrir Caja" (o Enter en el monto).
-// - validarCampos: Revisa el monto escrito antes de mandarlo al service.
-// - dispose: Cierra la ventana.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Crea los campos, el botón y la etiqueta de estado.
-// - ubicarComponentes: Acomoda las piezas en una grilla (GridBagLayout) de 4 filas y 3 columnas.
-// - configurarVentana: Tamaño, posición y cierre de la ventana.
-//
 // Quién lo usa: ControlCajaPanel.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - null: "nada" (no hay valor).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class AperturaCajaDialog extends JDialog {
 
     private static final org.slf4j.Logger log =

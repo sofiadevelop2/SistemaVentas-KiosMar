@@ -8,10 +8,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // GUARDA el ticket como un archivo PDF, sin pasar por ninguna impresora.
-// Ejemplo: guardar(textoDelTicket, "Ticket V-00001065.pdf") → un PDF de 80 mm de ancho con el
+// Ej: guardar(textoDelTicket, "Ticket V-00001065.pdf") → un PDF de 80 mm de ancho con el
 // mismo texto que se ve en pantalla.
 //
 // El PDF se arma a mano (es un formato de texto con reglas fijas), así no hace falta otra
@@ -19,11 +17,6 @@ import java.util.List;
 // queden alineadas) y una línea del PDF por cada línea del ticket.
 //
 // Quién lo usa: TicketPreviewDialog.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - List: una lista de cosas, en orden.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class TicketPdf {
 
     // Tamaño de la letra, en puntos: con 8, entran las 42 letras de una línea en 80 mm.

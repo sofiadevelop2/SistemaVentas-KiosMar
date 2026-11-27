@@ -14,8 +14,6 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.JTextComponent;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // AYUDA a los formularios: cursor al primer campo, Enter = Guardar, campos en rojo.
 //
 // - preparar: al abrir, el cursor va al primer campo y Enter aprieta "Guardar".
@@ -24,19 +22,6 @@ import javax.swing.text.JTextComponent;
 // Es una ayuda: la revisión que vale es la de "Guardar". Un campo que no se tocó no se marca.
 //
 // Quién lo usa: CategoriaDialog, ClienteDialog, NuevaCompraFrame, ProductoEditFrame, ProductoRapidoDialog y otras.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class Formularios {
 
     // Clave de FlatLaf (el aspecto de la aplicación) que dibuja el borde rojo de error.

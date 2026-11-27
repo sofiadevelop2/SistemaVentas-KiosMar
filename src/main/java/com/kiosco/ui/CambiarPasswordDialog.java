@@ -13,11 +13,9 @@ import java.awt.event.KeyEvent;
 
 import javax.swing.*;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // OBLIGA a cambiar la contraseña provisoria antes de entrar.
 //
-// Ejemplo: el admin reseteó la contraseña de Lucía → Lucía entra con "K7XM3PQA" → se abre esta
+// Ej: el admin reseteó la contraseña de Lucía → Lucía entra con "K7XM3PQA" → se abre esta
 // ventana → elige "mi perro toto" → recién ahí entra al sistema.
 // La abre LoginFrame, ANTES de abrir el sistema: así nadie trabaja con la contraseña provisoria.
 // La actual viene ya cargada (la que acaba de usar) y el cursor va a la nueva.
@@ -25,38 +23,7 @@ import javax.swing.*;
 // El cambio lo hace UsuarioService.cambiarPasswordPropia (no pide permiso de administrador:
 // alcanza con saber la contraseña actual).
 //
-// Mapa del archivo:
-// - CambiarPasswordDialog: Abre la ventana centrada sobre el login.
-// LÓGICA (lo que hace la pantalla):
-// - cambiarContrasena: Botón "Cambiar y entrar".
-// - isCambiada: true si cambió la contraseña; false si canceló o cerró.
-// - getUsuarioActualizado: El usuario leído de nuevo después del cambio (ya sin la marca de "debe
-//   cambiarla").
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma el formulario:
-// - etiqueta: La etiqueta unida a su campo, con Alt+letra y nombre para el lector de pantalla.
-//
 // Quién lo usa: LoginFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - null: "nada" (no hay valor).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class CambiarPasswordDialog extends JDialog {
 
     private static final org.slf4j.Logger log =

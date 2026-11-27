@@ -24,8 +24,6 @@ import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // ARMA el carrito de productos (igual en Ventas y en Nueva Compra).
 //
 // El carrito de productos, igual en Ventas y en Nueva Compra: el buscador, "Nuevo (+)",
@@ -34,22 +32,6 @@ import javax.swing.SwingUtilities;
 // Solo arma lo que se ve: qué pasa al tocar cada botón lo decide cada pantalla.
 //
 // Quién lo usa: NuevaCompraFrame, PointOfSaleFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class CarritoDeProductos {
 
     // Anchos fijos de las columnas de la derecha: el encabezado y los renglones usan los mismos,

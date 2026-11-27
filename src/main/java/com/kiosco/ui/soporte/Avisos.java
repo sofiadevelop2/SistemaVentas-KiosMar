@@ -5,21 +5,15 @@ import java.awt.GraphicsEnvironment;
 
 import javax.swing.JOptionPane;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA los avisos al usuario (que no son errores), siempre iguales.
 //
-// Ejemplo: Avisos.exito(this, "Cliente guardado.").
+// Ej: Avisos.exito(this, "Cliente guardado.").
 // - exito: salió bien.
 // - info: algo para leer con calma (una carpeta, una diferencia de caja).
 // - advertencia: hay que corregir algo (dato que falta o una regla).
 // - error: algo salió mal (para fallas conviene UiErrores, que además lo anota en el registro).
 //
 // Quién lo usa: AperturaCajaDialog, CambiarPasswordDialog, CategoriaDialog, CierreCajaDialog, ClienteDialog y otras.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class Avisos {
 
     private Avisos() {}

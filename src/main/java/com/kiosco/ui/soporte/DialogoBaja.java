@@ -4,8 +4,6 @@ import java.awt.Component;
 
 import javax.swing.JOptionPane;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // PREGUNTA qué hacer al dar de baja algo: desactivar, eliminar o cancelar.
 //
 // [ Desactivar ] [ Eliminar definitivamente ] [ Cancelar ]
@@ -18,12 +16,6 @@ import javax.swing.JOptionPane;
 // - No pregunta dos veces: repetir la pregunta acostumbra a confirmar sin leer.
 //
 // Quién lo usa: ListadoAbm.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class DialogoBaja {
 
     // Lo que eligió el usuario. CANCELAR no debe provocar ningún cambio.

@@ -33,11 +33,9 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // CREA un producto rápido, sin dejar lo que se está haciendo.
 //
-// Ejemplo: en Nueva Compra llega "Helado palito limón", que no existe → "Nuevo (+)" → nombre,
+// Ej: en Nueva Compra llega "Helado palito limón", que no existe → "Nuevo (+)" → nombre,
 // código, precio, costo y categoría → Guardar → ya se puede agregar a la compra.
 // Pide solo lo que exige ProductoService (la ficha completa de Productos pide nueve campos).
 // Lo demás (mínimo, vencimiento) se completa después; mientras tanto queda con mínimo 0 y activo.
@@ -46,49 +44,7 @@ import javax.swing.JTextField;
 // - suelto (desde Ventas): se elige el proveedor y se dice con cuánto stock entra.
 // No va a la base: quien la abre lo guarda con ProductoService si isConfirmado() es true.
 //
-// Mapa del archivo:
-// - ProductoRapidoDialog: Arma la ventana.
-// LÓGICA (lo que hace la pantalla):
-// - paraCompra: Abre la ventana desde una compra: el proveedor es el de la compra (o "(sin
-//   proveedor)") y el stock arranca en 0, porque lo suma esa compra.
-// - suelto: Abre la ventana suelta (por ejemplo, desde Ventas): se elige el proveedor (opcional) y
-//   hay que decir con cuánto stock entra.
-// - agregarFila: Agrega una fila etiqueta + campo y devuelve el número de la fila siguiente.
-// - limpiarCampos: Vacía los campos y deja lo de arranque (stock 0, primera categoría, sin
-//   proveedor).
-// - guardarProducto: Botón "Guardar": revisa los datos y arma el producto (no lo guarda en la
-//   base).
-// - isConfirmado: true si se guardó; si es false, no hay que guardar nada.
-// - getProducto: El producto armado (todavía sin guardar en la base), o null si no se confirmó.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma el formulario de alta rápida (el "Nuevo (+)" de Ventas y de Nueva
-//   Compra).
-// - crearComboProveedor: El combo de proveedores, opcional como en todo el sistema: la primera
-//   opción es "(ninguno)".
-// - armarBotones: Barra inferior: Limpiar a la izquierda y Guardar (botón por defecto, con Enter)
-//   a la derecha.
-//
 // Quién lo usa: NuevaCompraFrame, PointOfSaleFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
 public class ProductoRapidoDialog extends JDialog {
 
     // Servicios usados solo para cargar las listas de los combos (categorías y proveedores).

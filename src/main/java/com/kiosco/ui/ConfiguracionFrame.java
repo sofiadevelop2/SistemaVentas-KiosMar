@@ -38,70 +38,16 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA la pantalla de Configuración: las opciones del sistema y los backups.
 //
-// Ejemplo: cambiar "Plazo del fiado" de 30 a 15 días → Guardar → queda en Logs "dias_plazo_fiado: 30 → 15".
+// Ej: cambiar "Plazo del fiado" de 30 a 15 días → Guardar → queda en Logs "dias_plazo_fiado: 30 → 15".
 // Secciones: datos del local, datos de transferencia (CBU y alias), fiado, stock, ventas,
 // seguridad, ticket y logo, y respaldo de la base.
 // Cada opción es un par nombre/valor que guarda ConfiguracionService; los backups los hace
 // BackupService con mysqldump. Todo pide el permiso CONFIGURACION_SISTEMA (lo revisan los services).
 // CBU = el número de 22 dígitos de una cuenta bancaria; el alias es su nombre corto.
 //
-// Mapa del archivo:
-// - ConfiguracionFrame: Arma la ventana y la llena con lo guardado.
-// LÓGICA (lo que hace la pantalla):
-// - elegirLogo: Abre la ventana para elegir una imagen y pone su ruta en el campo del logo
-//   (todavía no se guarda).
-// - elegirCarpetaBackup: Abre la ventana para elegir la carpeta de los backups y la pone en su
-//   campo.
-// - respaldarAhora: Botón "Respaldar ahora": hace un backup ya, en la carpeta elegida.
-// - generarScriptProgramado: Botón para el backup diario: crea en la carpeta el .bat y el archivo
-//   de la contraseña, y explica cómo registrarlo en el Programador de Tareas de Windows (así se
-//   hace solo, sin depender de que alguien se acuerde).
-// - cargar: Llena cada campo con lo guardado.
-// - leerEntero: Lee un campo de número; si está mal, avisa y devuelve null.
-// - guardar: Botón "Guardar".
-// - guardarLogoLocal: Revisa el logo (que exista, sea PNG, JPG, JPEG o GIF y se pueda abrir) y lo
-//   copia a la carpeta del programa como "logo.png" (o la extensión que tenga).
-// - extension: La extensión en minúscula, sin el punto.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma el formulario de Configuración, por secciones, con etiquetas a la
-//   izquierda y campos a la derecha (con barra para bajar si no entra).
-// - agregarDatosGenerales: Las secciones generales, cada una con su título: DATOS DEL LOCAL
-//   (nombre, dirección, teléfono), TRANSFERENCIA (CBU, alias y banco que se le dictan al cliente),
-//   FIADO (plazo para pagar), STOCK (cuándo avisar), VENTAS (descuento máximo), SEGURIDAD (minutos
-//   sin usar para bloquear) y TICKET / LOGIN (pie del ticket).
-// - agregarLogo: El logo: la ruta del archivo y un botón para elegirlo.
-// - agregarRespaldo: RESPALDO DE LA BASE DE DATOS: la carpeta ("Examinar...") y dos botones:
-//   "Respaldar Ahora" y "Generar Script para Tarea Programada" (para que Windows haga el respaldo
-//   solo, todos los días).
-// - armarBotonGuardar: El botón Guardar, abajo a la derecha.
-// - seccion: Un título de sección en negrita, a lo ancho.
-// - campo: Una fila "Etiqueta: [campo]" y devuelve el campo.
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - null: "nada" (no hay valor).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class ConfiguracionFrame extends JInternalFrame {
 
     // La carpeta del programa en la PC: ~/.kiosco-sistema (ahí quedan el logo y los backups por defecto).

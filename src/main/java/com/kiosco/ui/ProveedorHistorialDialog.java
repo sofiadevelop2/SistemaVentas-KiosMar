@@ -21,50 +21,13 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA todas las compras a un proveedor y sus pagos.
 //
-// Ejemplo: Distribuidora Norte → 5 compras; se elige la del 10/11 → abajo sus pagos y "Saldo
+// Ej: Distribuidora Norte → 5 compras; se elige la del 10/11 → abajo sus pagos y "Saldo
 // pendiente: $26.000 · Total: $36.000". Sin elegir ninguna, abajo se ve lo que se le debe en total.
 // Solo para mirar: las dos tablas no se editan. Se cierra con la X.
 //
-// Mapa del archivo:
-// - ProveedorHistorialDialog: Arma la ventana y carga las compras del proveedor.
-// LÓGICA (lo que hace la pantalla):
-// - cargar: Trae las compras del proveedor y llena la tabla.
-// - cargarPagos: Muestra los pagos de la compra elegida.
-// - mostrarTotalesDelProveedor: Abajo, el total del proveedor: todo lo que se le debe y todo lo
-//   comprado.
-// - mostrarTotales: Rearma la línea de abajo.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma la ventana del historial del proveedor (igual que los detalles):
-// - crearTablaCompras: La tabla de compras (filas blancas; lo que cambia es la letra): - la plata
-//   con formato ("$19.200,00"); - el Estado en su color (Pagada verde, Pago parcial ámbar, Sin
-//   pagos rojo); - el Saldo en rojo si queda algo por pagar; - una compra cancelada, toda en gris.
-// - sinMarcaDeFoco: Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al
-//   abrir sale con borde oscuro, como si estuviera elegida.
-//
 // Quién lo usa: ProveedoresFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class ProveedorHistorialDialog extends JDialog {
 
     // Proveedor cuyo historial se muestra.

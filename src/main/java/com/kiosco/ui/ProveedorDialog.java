@@ -21,50 +21,16 @@ import javax.swing.JDialog;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el formulario para crear o editar un proveedor.
 //
-// Ejemplo: "Nuevo Proveedor" → Distribuidora Norte, CUIT 20-12345678-6, tel 376 412-3456 → Guardar.
+// Ej: "Nuevo Proveedor" → Distribuidora Norte, CUIT 20-12345678-6, tel 376 412-3456 → Guardar.
 // Reglas de la pantalla: nombre, CUIT válido y teléfono obligatorios; email opcional (muchos
 // distribuidores solo usan WhatsApp); dirección hasta 200.
 // No va a la base: quien la abre (Proveedores, Nueva Compra o la ficha de producto) lo guarda con
 // ProveedorService (que revisa el permiso, los repetidos y deja Logs) si isConfirmed() es true.
 // CUIT = el número de impuestos de 11 dígitos.
 //
-// Mapa del archivo:
-// - ProveedorDialog: Abre la ventana.
-// LÓGICA (lo que hace la pantalla):
-// - conectarEventos: Conecta Guardar y Limpiar Campos.
-// - cargarDatos: En una edición, vuelca los datos actuales del proveedor en los campos; en un alta
-//   no hace nada.
-// - guardarProveedor: Botón "Guardar".
-// - validarCampos: Revisa los campos y para en el primer error.
-// - limpiarCampos: Vacía todos los campos y vuelve a tildar "Activo".
-// - getProveedor: El proveedor con los datos cargados (sin guardar en la base; sirve si
-//   isConfirmed() es true).
-// - isConfirmed: true si se guardó; false si se cerró con la X.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Crea los campos y botones, con su Alt+letra y una ayuda sobre cómo escribir
-//   el CUIT (al pasar el mouse).
-// - ubicarComponentes: Acomoda la ficha en una grilla de 2 columnas, con los botones abajo.
-//
 // Quién lo usa: NuevaCompraFrame, ProductoEditFrame, ProveedoresFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - null: "nada" (no hay valor).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// ═══════════════════════════════════════════════════════════════════════════════
 public class ProveedorDialog extends JDialog {
     
     // Campos del formulario; chkActivo arranca tildado para que un proveedor nuevo nazca activo.

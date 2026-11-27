@@ -13,49 +13,15 @@ import java.util.List;
 
 import javax.swing.SwingUtilities;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA la pantalla de clientes: crear, editar, buscar y dar de baja.
 //
-// Ejemplo: buscar "30123" → Ana Pérez → doble clic para editar su teléfono.
+// Ej: buscar "30123" → Ana Pérez → doble clic para editar su teléfono.
 // La pantalla la arma ListadoAbm; acá van las columnas, la búsqueda (nombre, apellido, DNI, email
 // o teléfono) y ClienteDialog.
 // Reglas (ClienteService): DNI y un contacto obligatorios, sin repetir; al crearlo se le abre su
 // cuenta de fiado; con deuda no se da de baja; con ventas o fiado no se borra.
 //
-// Mapa del archivo:
-// - ClientesFrame: Arma la pantalla con el molde ListadoAbm.
-// LÓGICA (lo que hace la pantalla):
-// - textoNuevo: Texto del botón de alta.
-// - entidadConArticulo: Cómo se nombra un registro en la pregunta de baja.
-// - entidadPlural: Plural del registro, para los mensajes.
-// - aclaracionAlEliminar: Qué implica eliminar, para la pregunta de baja.
-// - buscar: Lo que se lista según lo buscado.
-// - id: El id del registro.
-// - nombre: El nombre que se muestra en los mensajes.
-// - estaActivo: Si el registro está activo.
-// - nuevo: Botón Nuevo.
-// - editar: Botón Editar.
-// - desactivar: Baja lógica: lo marca inactivo con el service.
-// - reactivar: Lo vuelve a activar con el service.
-// - eliminar: Lo borra de la base con el service, si las reglas lo permiten.
-// - permisoDeBaja: Ver la lista alcanza con CLIENTES_GESTION; dar de baja o reactivar pide
-//   CLIENTES_ELIMINAR.
-// DISEÑO (cómo se ve):
-// - columnas: Títulos de las columnas de la tabla.
-// - columnaEstado: En qué columna está el Estado.
-// - fila: Los datos de una fila.
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - List: una lista de cosas, en orden.
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// ═══════════════════════════════════════════════════════════════════════════════
 public class ClientesFrame extends ListadoAbm<Cliente> {
 
     private final ClienteService clienteService = new ClienteService();

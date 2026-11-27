@@ -10,33 +10,12 @@ import java.awt.*;
 
 import javax.swing.*;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el ticket en pantalla, con "Imprimir" (para la tickera) y "Guardar PDF".
-// Ejemplo: después de cobrar se abre con el ticket de la venta V-00000124 → "Guardar PDF" →
+// Ej: después de cobrar se abre con el ticket de la venta V-00000124 → "Guardar PDF" →
 // "Ticket V-00000124.pdf" y se abre para verlo.
 // Funciona sin impresora: el ticket se ve y se guarda igual aunque no haya tickera.
 //
-// Mapa del archivo:
-// - TicketPreviewDialog: Arma la ventana: el ticket y los botones Imprimir y Cerrar.
-// LÓGICA (lo que hace la pantalla):
-// - mostrar: Abre la vista previa del ticket.
-//
 // Quién lo usa: HistorialVentasFrame, PointOfSaleFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
 public class TicketPreviewDialog extends JDialog {
 
     // Arma la ventana: el ticket y los botones Guardar PDF, Imprimir y Cerrar. Es privado: se abre

@@ -38,11 +38,9 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA la ficha completa de un producto, para crearlo o editarlo.
 //
-// Ejemplo: "Nuevo Producto" → código 7791234567893, Helado palito frutilla, categoría Helados,
+// Ej: "Nuevo Producto" → código 7791234567893, Helado palito frutilla, categoría Helados,
 // venta $1.500, costo $1.000, stock 24, mínimo 10 → Guardar.
 // Campos: código de barras, nombre, categoría, proveedor, precios, stock actual y mínimo,
 // vencimiento (opcional) y "Activo". Los "+" al lado de categoría y proveedor crean uno sin salir.
@@ -54,57 +52,7 @@ import javax.swing.JTextField;
 // Si algo falla, avisa y la ficha queda abierta. Se cierra con la X. Avisa a la pantalla que la
 // abrió con ProductoEditCallback.
 //
-// Mapa del archivo:
-// - ProductoEditFrame: Arma la ficha centrada.
-// LÓGICA (lo que hace la pantalla):
-// - agregarFila: Agrega una fila: la etiqueta a la izquierda y su campo a la derecha.
-// - conectarEventos: Conecta los botones.
-// - cargarDatos: Carga las listas y, si se edita, pone los datos del producto.
-// - confirmaVentaAPerdida: Si el precio de venta es menor que el costo, pregunta "¿Guardar igual?"
-//   (se perdería plata en cada unidad).
-// - preciosMayoresACero: Marca en rojo el precio de venta o de costo que sea 0 o menos, y avisa.
-// - guardarProducto: Botón "Guardar".
-// - enteroOCero: Pasa un campo de stock a número.
-// - armarProductoDelFormulario: Arma el producto con lo escrito.
-// - limpiarCampos: Deja la ficha como para un producto nuevo (con "Activo" tildado).
-// - refrescarCombos: Vuelve a leer categorías y proveedores y recarga las listas (al abrir y
-//   después de crear uno con "+").
-// - seleccionarOAgregar: Elige en la lista la categoría o el proveedor del producto.
-// - setCallback: Quién se entera cuando se guarda (normalmente, la pantalla Productos).
-// - crearCategoria: Botón "+" de categoría: abre CategoriaDialog, la guarda (pide
-//   CATEGORIAS_GESTION) y recarga las listas.
-// - crearProveedor: Botón "+" de proveedor: igual, con ProveedorDialog (pide PROVEEDORES_GESTION).
-// DISEÑO (cómo se ve):
-// - construirPantalla: Crea los campos y botones, cada uno con su Alt+letra y su nombre para el
-//   lector de pantalla.
-// - ubicarComponentes: Acomoda la ficha en una grilla de 2 columnas (etiqueta y campo) y los
-//   botones abajo.
-// - conBotonAlLado: Un combo a lo ancho con el botón "+" a la derecha, para dar de alta uno nuevo.
-//
 // Quién lo usa: ProductManagementFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// ═══════════════════════════════════════════════════════════════════════════════
 public class ProductoEditFrame extends JDialog {
     
     private final ProductoService productoService;

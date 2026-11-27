@@ -19,11 +19,9 @@ import javax.swing.JPanel;
 import javax.swing.JSeparator;
 import javax.swing.SwingConstants;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el arqueo de un turno: concepto a la izquierda, importe a la derecha.
 //
-// Ejemplo:
+// Ej:
 //   Apertura                $5.000,00
 //   Ventas en efectivo     $20.000,00
 //   Egresos                 $3.000,00
@@ -32,27 +30,7 @@ import javax.swing.SwingConstants;
 // Lo usan el cierre de caja y "Detalles del Turno" del Historial de Caja. No calcula nada: las
 // cifras vienen de CajaService.resumirTurno, así las dos pantallas muestran lo mismo.
 //
-// Mapa del archivo:
-// DISEÑO (cómo se ve):
-// - construir: Agrega los renglones en orden de lectura (los pasos están marcados abajo).
-// - filaDiferencia: La diferencia, con su nombre y color: sobrante en verde, faltante en rojo,
-//   cero sin color.
-// - filaResumen: Un renglón: el concepto a la izquierda y el importe pegado a la derecha (así se
-//   alinean todos).
-// - separador: Una línea horizontal para separar los bloques del arqueo.
-//
 // Quién lo usa: CierreCajaDialog.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class ResumenTurnoPanel extends JPanel {
 
     // Formato de fecha y hora que se muestra en las líneas de apertura y cierre.

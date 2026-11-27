@@ -21,10 +21,8 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.text.JTextComponent;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // HACE que los formularios se puedan usar con el teclado y con un lector de pantalla.
-// Ejemplo: etiqueta "Nombre:" con la N subrayada → Alt+N lleva el cursor al campo Nombre.
+// Ej: etiqueta "Nombre:" con la N subrayada → Alt+N lleva el cursor al campo Nombre.
 // - Nombre accesible: lo que un lector de pantalla (programa que lee en voz alta) dice al llegar
 //   a un campo. Sin él, el campo es "mudo".
 // - Mnemónico: la letra subrayada; Alt+letra salta al campo.
@@ -32,21 +30,6 @@ import javax.swing.text.JTextComponent;
 // asociarEtiquetas(panel) con la pantalla ya armada. Corre solo en el hilo de la pantalla (EDT).
 //
 // Quién lo usa: AperturaCajaDialog, CarritoDeProductos, CategoriaDialog, CierreCajaDialog, ColumnaDeCobro y otras.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JComboBox: una lista desplegable para elegir una opción.
-// - JTable: una tabla con filas y columnas.
-// - JTabbedPane: pestañas.
-// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class Accesibilidad {
 
     private Accesibilidad() {}

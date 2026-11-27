@@ -3,29 +3,14 @@ package com.kiosco.ui.soporte;
 import javax.swing.*;
 import java.awt.*;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // ARMA la barra de arriba de cada listado: botones a la izquierda y datos a la derecha.
 //
 // La barra de arriba de cada listado: a la izquierda los botones de la fila elegida y a la
 // derecha los datos del listado.
-// Ejemplo: [Ver detalle] [Anular]          1019 ventas · Facturado $4.659.700,00  [13 anuladas]
+// Ej: [Ver detalle] [Anular]          1019 ventas · Facturado $4.659.700,00  [13 anuladas]
 // Los botones usan FilaDeControles: mismo alto que los filtros, y si no entran bajan de renglón.
 //
 // Quién lo usa: CuentasCorrientesFrame, HistorialVentasFrame, ListadoAbm, ReporteStockFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class BarraResumen extends JPanel {
 
     private final JLabel lblDatos = new JLabel(" ");

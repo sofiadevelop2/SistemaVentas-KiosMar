@@ -8,10 +8,8 @@ import java.awt.Component;
 
 import javax.swing.JOptionPane;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // AVISA al usuario que algo falló, siempre igual, y lo anota en el registro (kiosco.log).
-// Ejemplo: UiErrores.operacion(this, "guardar el cliente", e) → "No se pudo guardar el cliente."
+// Ej: UiErrores.operacion(this, "guardar el cliente", e) → "No se pudo guardar el cliente."
 // - operacion: lo pedido no se hizo por una falla → se anota como ERROR. Si en realidad fue una
 //   regla (dato mal cargado, "no se puede ahora"), se muestra el motivo en amarillo y no se anota
 //   como falla.
@@ -21,17 +19,6 @@ import javax.swing.JOptionPane;
 // técnico. Otra falla técnica: "No se pudo ..." sin el detalle (que queda en el registro).
 //
 // Quién lo usa: AperturaCajaDialog, BloqueoInactividad, CambiarPasswordDialog, CierreCajaDialog, ConfiguracionFrame y otras.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class UiErrores {
 
     private static final org.slf4j.Logger log =

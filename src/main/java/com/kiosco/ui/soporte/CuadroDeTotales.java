@@ -11,24 +11,12 @@ import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // ARMA la línea de totales de abajo de una tabla de detalle.
 //
-// Ejemplo:  Saldo pendiente: $1.200,00                    Total: $1.500,00
+// Ej:  Saldo pendiente: $1.200,00                    Total: $1.500,00
 // A la izquierda lo que se debe; a la derecha el total, en negrita y más grande.
 //
 // Quién lo usa: CuentasPagarFrame, DetalleCompraDialog, DetalleVentaDialog, ProveedorHistorialDialog.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class CuadroDeTotales {
 
     private CuadroDeTotales() { }

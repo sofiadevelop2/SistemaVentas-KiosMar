@@ -27,51 +27,15 @@ import javax.swing.JTable;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el detalle de una compra: cabecera, productos y pagos.
 //
 // Solo para mirar.
-// Ejemplo: Compra #7 · Distribuidora Norte · factura A-0001-123 → 24 helados a $1.500 y un pago
+// Ej: Compra #7 · Distribuidora Norte · factura A-0001-123 → 24 helados a $1.500 y un pago
 // de $10.000 en efectivo; abajo "Saldo pendiente: $26.000 · Total: $36.000".
 // Se abre desde Historial de Compras y Movimientos de Stock. Mientras está abierta, la ventana de
 // atrás espera (es "modal"). El permiso lo revisa la pantalla que la abre.
 //
-// Mapa del archivo:
-// - DetalleCompraDialog: Arma la ventana de la compra (todavía no la muestra: quien la crea llama
-//   a setVisible(true)).
-// LÓGICA (lo que hace la pantalla):
-// - valor: Un dato de la cabecera; "-" si está vacío.
-// - moneda: Muestra un número como plata, a la derecha.
-// - cargarDetalles: Trae los productos de la compra y los pone en la tabla.
-// - cargarPagos: Trae los pagos de la compra y los pone en la tabla.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma la ventana del detalle (igual que el Detalle de Venta).
-// - dato: "Rótulo: valor", con el rótulo en negrita.
-// - sinMarcaDeFoco: Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al
-//   abrir sale con borde oscuro, como si estuviera elegida.
-//
 // Quién lo usa: HistorialComprasFrame, MovimientosStockFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class DetalleCompraDialog extends JDialog {
 
     // Formato de fecha dd/MM/yyyy, el mismo que usa el resto de las pantallas.

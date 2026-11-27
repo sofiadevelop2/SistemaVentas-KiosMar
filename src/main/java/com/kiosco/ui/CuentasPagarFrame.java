@@ -31,11 +31,9 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA lo que se les debe a los proveedores y deja registrar pagos.
 //
-// Ejemplo: Distribuidora Norte · factura A-0001-123 · total $36.000 · debe $26.000 · vence 10/12
+// Ej: Distribuidora Norte · factura A-0001-123 · total $36.000 · debe $26.000 · vence 10/12
 // → "Registrar Pago" $10.000 en efectivo → debe $16.000 y salen $10.000 de la caja.
 // (Es lo contrario del fiado: ahí los clientes le deben al kiosco; acá el kiosco debe.)
 // - Arriba: las compras con su total, lo que se debe, el vencimiento y el estado. Se busca por
@@ -44,72 +42,7 @@ import javax.swing.table.TableRowSorter;
 // - Botones: registrar un pago (todo o una parte) y anular un pago.
 // Todo lo revisa y guarda CuentaPagarService (permiso CUENTAS_PAGAR; el efectivo sale de la caja).
 //
-// Mapa del archivo:
-// - CuentasPagarFrame: Arma la pantalla; los datos se cargan un instante después, así la ventana
-//   aparece primero.
-// LÓGICA (lo que hace la pantalla):
-// - mostrarTotales: Rearma la línea de abajo de los pagos.
-// - conectarEventos: Conecta todo: "Solo con deuda" vuelve a consultar; el buscador filtra lo ya
-//   cargado; Limpiar vuelve a como abre; elegir una compra muestra sus pagos; elegir un pago
-//   prende "Anular pago".
-// - cargarDatos: Trae las compras y llena la tabla.
-// - aplicarFiltros: Filtra lo que se ve por proveedor o factura (sin mayúsculas) y recalcula el
-//   total con lo que queda.
-// - limpiarSeleccion: Deja la tabla sin compra elegida: los pagos vacíos (con el aviso) y
-//   "Registrar Pago" apagado.
-// - getCompraSeleccionada: La compra de la fila elegida, o null si no hay.
-// - cargarPagosSeleccionado: Pone abajo los pagos de la compra elegida (sin usuario → "Sistema").
-// - pagarAlProveedor: Botón "Registrar Pago".
-// - anularPagoSeleccionado: Botón "Anular pago": deshace el pago elegido; la compra vuelve a deber
-//   esa plata.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Crea las dos tablas (con sus modelos de solo lectura), los botones y los
-//   controles de filtro.
-// - crearTablaDeCompras: Arriba: las compras con su saldo, vencimiento y estado (id oculto,
-//   columnas tipadas para ordenar).
-// - crearTablaDePagos: La tabla de abajo: los pagos de la compra elegida (4 filas de alto; si hay
-//   más, aparece la barra).
-// - crearControles: Botones de pago, búsqueda y filtros.
-// - ubicarComponentes: Acomoda la pantalla:
-// - configurarVentana: Fija el tamaño inicial y habilita cerrar, maximizar, minimizar y
-//   redimensionar la ventana interna.
-// - configurarOrdenamiento: Orden por columna.
-// - aplicarColoresTabla: Cómo se ve la tabla de compras (filas blancas, solo la letra en color):
-//   1) Formato: plata "$150,00", fechas dd/MM/yyyy y "-" si no hay vencimiento.
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class CuentasPagarFrame extends JInternalFrame {
 
     // Índices de columna del modelo de la tabla de compras. La columna 7 (Estado) solo se

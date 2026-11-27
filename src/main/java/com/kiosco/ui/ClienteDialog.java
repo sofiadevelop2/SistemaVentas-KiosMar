@@ -21,11 +21,9 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el formulario para crear o editar un cliente.
 //
-// Ejemplo: "Nuevo Cliente" → Ana, Pérez, DNI 30123456, tel 376 412-3456 → Guardar → ClientesFrame lo guarda.
+// Ej: "Nuevo Cliente" → Ana, Pérez, DNI 30123456, tel 376 412-3456 → Guardar → ClientesFrame lo guarda.
 // Reglas de la pantalla:
 // - Nombre y apellido obligatorios, solo letras.
 // - DNI obligatorio, 7 u 8 números sin puntos.
@@ -34,39 +32,7 @@ import javax.swing.JTextField;
 // "Guardar" (Alt+G), "Limpiar Campos" (Alt+L); para salir sin guardar, la X.
 // No va a la base: el permiso y los repetidos (mismo DNI o mismo nombre) los revisa ClienteService.
 //
-// Mapa del archivo:
-// - ClienteDialog: Abre la ventana centrada sobre "parent".
-// LÓGICA (lo que hace la pantalla):
-// - limpiarCampos: Deja el formulario en blanco, listo para cargar otro cliente.
-// - cargarDatos: Carga el formulario: si el cliente ya existe (tiene id) muestra sus datos; si es
-//   nuevo deja los campos vacíos y la casilla "Activo" marcada.
-// - guardarCliente: Botón "Guardar".
-// - validarCampos: Revisa los campos en orden y para en el primer error (las reglas están en
-//   ValidationUtils).
-// - isConfirmed: true si se guardó; false si se cerró con la X.
-// - getCliente: El cliente con los datos cargados (sirve solo si isConfirmed() es true).
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma el formulario de cliente.
-// - addField: Agrega una fila "Etiqueta: [campo]" con su Alt+letra.
-//
 // Quién lo usa: ClientesFrame, CuentasCorrientesFrame, PointOfSaleFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - null: "nada" (no hay valor).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// ═══════════════════════════════════════════════════════════════════════════════
 public class ClienteDialog extends JDialog {
     
     private JTextField txtNombre;

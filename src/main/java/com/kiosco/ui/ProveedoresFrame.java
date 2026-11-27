@@ -14,55 +14,14 @@ import java.util.stream.Collectors;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA la pantalla de proveedores: crear, editar, buscar, dar de baja y ver historial.
 //
-// Ejemplo: elegir Distribuidora Norte → "Ver Historial" → sus compras, pagos y lo que se le debe.
+// Ej: elegir Distribuidora Norte → "Ver Historial" → sus compras, pagos y lo que se le debe.
 // La pantalla la arma ListadoAbm; acá van las columnas, la búsqueda, ProveedorDialog y el historial.
 // Reglas (ProveedorService, permiso PROVEEDORES_GESTION): CUIT válido y sin repetir; con compras
 // sin pagar no se da de baja; con compras o productos no se borra.
 //
-// Mapa del archivo:
-// - ProveedoresFrame: Arma la pantalla con el molde ListadoAbm.
-// LÓGICA (lo que hace la pantalla):
-// - textoNuevo: Texto del botón de alta.
-// - entidadConArticulo: Cómo se nombra un registro en la pregunta de baja.
-// - entidadPlural: Plural del registro, para los mensajes.
-// - aclaracionAlEliminar: Qué implica eliminar, para la pregunta de baja.
-// - buscar: Lo que se lista según lo buscado y si se muestran los inactivos.
-// - id: El id del registro.
-// - nombre: El nombre que se muestra en los mensajes.
-// - estaActivo: Si el registro está activo.
-// - accionesEnLaFilaDeFiltros: Los botones propios de esta pantalla van arriba, en la fila de
-//   filtros.
-// - accionesExtra: Botón propio: "Ver Historial", con las compras, pagos y deuda del proveedor
-//   elegido.
-// - nuevo: Botón Nuevo.
-// - editar: Botón Editar.
-// - desactivar: Baja lógica: lo marca inactivo con el service.
-// - reactivar: Lo vuelve a activar con el service.
-// - eliminar: Lo borra de la base con el service, si las reglas lo permiten.
-// - leer: Vuelve a leer el proveedor de la base antes de editarlo.
-// - ventana: La ventana que contiene esta pantalla, para centrar los diálogos.
-// DISEÑO (cómo se ve):
-// - columnas: Títulos de las columnas de la tabla.
-// - columnaEstado: En qué columna está el Estado.
-// - fila: Los datos de una fila.
-// - configurarTabla: Ajustes de la tabla (anchos, cómo se dibujan las columnas).
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JTable: una tabla con filas y columnas.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// ═══════════════════════════════════════════════════════════════════════════════
 public class ProveedoresFrame extends ListadoAbm<Proveedor> {
 
     private final ProveedorService proveedorService = new ProveedorService();

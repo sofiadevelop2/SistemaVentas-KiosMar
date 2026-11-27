@@ -38,60 +38,16 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el historial de stock: cada entrada y salida de cada producto.
 //
 // Solo para mirar.
-// Ejemplo: "23/11 10:15 · Helado palito frutilla · Entrada · 24 · 6 → 30 · Compra #7 · admin".
+// Ej: "23/11 10:15 · Helado palito frutilla · Entrada · 24 · 6 → 30 · Compra #7 · admin".
 // Sirve para entender por qué un producto tiene el stock que tiene.
 // Filtros: fechas (por defecto, el último mes; se piden a la base), producto y tipo (sobre lo ya
 // traído). Si el movimiento vino de una compra, "Ver Comprobante" (o doble clic) abre esa compra.
 // Se ve con el permiso PRODUCTOS_STOCK.
 //
-// Mapa del archivo:
-// - MovimientosStockFrame: Arma la pantalla y carga los movimientos del último mes.
-// LÓGICA (lo que hace la pantalla):
-// - cargarDatos: Trae de la base los movimientos entre las dos fechas (los dos días completos) y
-//   llena la tabla.
-// - actualizarBotonComprobante: "Ver Comprobante" se prende solo si la fila vino de una compra.
-// - movimientoConReferencia: El movimiento de la fila elegida, o null si no hay ninguna.
-// - movimientoSeleccionado: El movimiento elegido, solo si tiene una compra para abrir (COMPRA o
-//   COMPRA_CANCELADA); si no, null.
-// - abrirComprobante: Abre la compra de donde salió el movimiento (DetalleCompraDialog, la misma
-//   ventana de Historial de Compras).
-// - sinAcentos: El texto en minúscula y sin tildes, para que "cafe" encuentre "Café".
-// - filtrar: Vuelve a llenar la tabla con lo ya traído, filtrando por producto (sin mayúsculas ni
-//   tildes) y tipo.
-// - origen: De dónde vino: "COMPRA #40" (el tipo y el número), o "-" si no tiene.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma la pantalla de Movimientos de Stock.
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class MovimientosStockFrame extends JInternalFrame {
 
     // Índices de las columnas de texto que muestran el contenido completo como tooltip.

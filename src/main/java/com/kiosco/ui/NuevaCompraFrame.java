@@ -50,12 +50,10 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.separador;
 import static com.kiosco.ui.soporte.ColumnaDeCobro.tarjeta;
 import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // CARGA una compra a un proveedor: la mercadería que entra y cómo se paga.
 //
 // Al registrarla, el stock sube.
-// Ejemplo: Distribuidora Norte, factura A-0001-123 → 24 Helados palito frutilla a $1.500 →
+// Ej: Distribuidora Norte, factura A-0001-123 → 24 Helados palito frutilla a $1.500 →
 // Efectivo $10.000 + "A cuenta" $26.000 → vence 10/12 → Registrar → stock +24, salen $10.000 de
 // la caja y se le deben $26.000 (aparece en Cuentas a Pagar).
 // - Arriba: proveedor (con "+" para crear uno), número de factura y vencimiento de la deuda.
@@ -65,84 +63,7 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
 // CompraService vuelve a revisar todo (permiso COMPRAS_NUEVA) y guarda junto compra, productos,
 // stock, pagos y caja.
 //
-// Mapa del archivo:
-// - NuevaCompraFrame: Arma la pantalla y carga los proveedores.
-// LÓGICA (lo que hace la pantalla):
-// - activarMedioDePago: Prende o apaga una forma de pago.
-// - abonado: Lo que se paga ahora: la suma de las formas, sin "A cuenta".
-// - sumaMetodos: La suma de todas las formas elegidas (vacío o mal escrito cuenta como 0).
-// - alCambiarMonto: Cuando cambia el monto de una forma: si lo escribió el usuario, esa forma
-//   queda "a mano" y las demás se reacomodan para cubrir el resto.
-// - actualizarMontosAutomaticos: Vuelve a calcular el monto de las formas que no se tocaron a
-//   mano: el total menos lo de las demás.
-// - restanteSugerido: Lo que falta pagar (nunca negativo): lo que se propone al prender otra
-//   forma.
-// - actualizarEstadoDelPago: Recalcula lo pagado y lo que se debe, y prende "Registrar" con la
-//   misma regla que COBRAR en Ventas: hay productos y las formas suman exactamente el total.
-// - cargarProveedores: Llena la lista con los proveedores activos (a uno dado de baja no se le
-//   compra).
-// - crearProveedor: Botón "+" de proveedor: crea uno sin salir y lo deja elegido.
-// - seleccionarProveedor: Deja elegido en la lista el proveedor recién creado (por id).
-// - crearProducto: Botón "Nuevo (+)": crea un producto con lo mínimo (ProductoRapidoDialog) y lo
-//   agrega a la compra.
-// - buscarProductoIncremental: Mientras se tipea, busca productos activos por nombre o código y
-//   muestra la lista abajo del campo (hasta 8).
-// - ocultarSugerenciasDeProducto: Esconde la lista de sugerencias.
-// - costoSugerido: El costo que se propone: el último costo del producto, o null si no tiene.
-// - agregarProducto: Agrega un producto a la compra.
-// - limpiarProductos: "Limpiar carrito": saca todos los productos (para sacar uno, su X).
-// - redibujarRenglones: Vuelve a dibujar el carrito y recalcula el total.
-// - prepararNuevaCompra: Deja la pantalla lista para otra compra, sin cerrarla: sin productos, sin
-//   pagos y sin factura.
-// - calcularTotal: Suma los subtotales, actualiza subtotal y total, y recalcula el pago.
-// - guardarCompra: Botón "Registrar compra".
-// - alCambiar: Hace algo cada vez que cambia el texto de un campo.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma la ventana de Nueva Compra.
-// - armarPanelIzquierdo: Columna izquierda: buscador de productos y los renglones de la compra,
-//   igual que el carrito del Punto de Venta: cada uno con − cantidad + y X para quitarlo, y
-//   "Limpiar carrito" para vaciar todo.
-// - armarPanelDerecho: La columna del pago (igual que en el Punto de Venta), de arriba a abajo:
-// - armarBotonesDePago: Un botón de selección múltiple por cada medio con el que se le paga a un
-//   proveedor (MedioPago.paraCompras()) y "A cuenta" (lo que queda a deber).
-// - construirMedioDePago: Arma la fila de una forma de pago: nombre, campo de monto (recalcula al
-//   tipear) y botón para quitarla.
-// - etiquetaForma: Texto visible de una forma: "A cuenta" o la etiqueta del medio de pago.
-// - configurarAutocompleteProducto: Prepara el buscador de productos con sugerencias.
-// - renglon: Un renglón de la compra, como en el carrito del Punto de Venta: nombre, − cantidad +,
-//   costo unitario, subtotal y X.
-// - campo: Un campo con su título arriba y su Alt+letra.
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class NuevaCompraFrame extends JInternalFrame {
 
     // Los services: la pantalla arma los datos y ellos revisan y guardan.

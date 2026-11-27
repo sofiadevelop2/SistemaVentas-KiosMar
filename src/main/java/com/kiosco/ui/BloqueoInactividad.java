@@ -13,44 +13,13 @@ import java.awt.event.WindowEvent;
 
 import javax.swing.*;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // TAPA la pantalla si nadie usa el sistema por un rato, y pide la contraseña para volver.
-// Ejemplo: rocio se aleja 15 minutos → se bloquea → vuelve, escribe su contraseña → sigue donde estaba.
+// Ej: rocio se aleja 15 minutos → se bloquea → vuelve, escribe su contraseña → sigue donde estaba.
 // NO cierra la sesión ni toca la venta en curso: es una tapa. La caja, el carrito y las pantallas
 // quedan como estaban. Los intentos fallidos cuentan igual que en el login (5 → bloqueo de cuenta).
 // Lo crea MainWindow con los minutos de Configuración (0 = nunca bloquear).
 //
-// Mapa del archivo:
-// - BloqueoInactividad: Prepara el vigilante, sin arrancarlo (falta iniciar()).
-// LÓGICA (lo que hace la pantalla):
-// - iniciar: Empieza a vigilar.
-// - detener: Deja de vigilar (MainWindow lo llama al cerrarse).
-// - bloquear: Muestra la pantalla bloqueada; no vuelve hasta que se desbloquea o se cambia de
-//   usuario.
-// - verificar: Revisa la contraseña de quien tiene la sesión.
-//
 // Quién lo usa: MainWindow.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JFrame: una ventana común de Windows (con su barra y la X).
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class BloqueoInactividad {
 
     private static final org.slf4j.Logger log =

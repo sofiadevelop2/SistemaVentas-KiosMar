@@ -18,13 +18,11 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // ARMA las pantallas de alta, baja y modificación (Clientes, Productos, Usuarios...): el molde común.
 //
 // El molde de las pantallas ABM (alta, baja y modificación): Categorías, Proveedores, Usuarios,
 // Clientes y Productos. Lo que hacen igual está acá, una sola vez.
-// Ejemplo: en Clientes, "Buscar: ana" filtra solo al escribir; doble clic en una fila la edita.
+// Ej: en Clientes, "Buscar: ana" filtra solo al escribir; doble clic en una fila la edita.
 //
 // Es el patrón Template Method: esta clase arma la pantalla y en los pasos que cambian llama a
 // métodos que cada pantalla completa (qué columnas, cómo busca, qué hace "Nuevo"...).
@@ -40,29 +38,6 @@ import javax.swing.table.TableColumn;
 // T = lo que se lista. Ejemplo: ListadoAbm<Cliente>.
 //
 // Quién lo usa: CategoriasFrame, ClientesFrame, ProductManagementFrame, ProveedoresFrame, UsuariosFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
 public abstract class ListadoAbm<T> extends JInternalFrame {
 
     // Usuario logueado; las subclases se lo pasan al service (permisos y auditoría).

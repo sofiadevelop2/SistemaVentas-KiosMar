@@ -9,23 +9,12 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // ACOMODA los controles de las barras de arriba de los listados (filtros y botones) de
 // izquierda a derecha, con dos mejoras:
 // - Todos del mismo alto (botones, campos, fechas, listas), así no quedan escalonados.
 // - Si no entran (pantalla angosta), bajan de renglón en vez de cortarse.
 //
 // Quién lo usa: BarraResumen, CuentasCorrientesFrame, CuentasPagarFrame, HistorialCajaFrame, HistorialComprasFrame y otras.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// ═══════════════════════════════════════════════════════════════════════════════
 public class FilaDeControles implements LayoutManager {
 
     private final int hgap;

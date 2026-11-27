@@ -16,36 +16,15 @@ import javax.swing.table.TableCellRenderer;
 
 import com.formdev.flatlaf.FlatLightLaf;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // DEFINE los colores, letras y estilos de toda la interfaz.
 //
-// Ejemplo: Theme.applyButtonStyle(botonGuardar, "primary") → el color principal, igual que todos los "Guardar".
+// Ej: Theme.applyButtonStyle(botonGuardar, "primary") → el color principal, igual que todos los "Guardar".
 // Las pantallas no definen colores propios: los piden acá. Así un cambio de color se hace en un
 // solo lugar y todo se ve parejo. Carga la paleta en el UIManager (la tabla de estilos de Swing).
 // Orden en main(): installLookAndFeel(), después install(), y recién entonces abrir ventanas.
 // Los colores de texto cuidan el contraste con el fondo, para que se lean bien.
 //
 // Quién lo usa: AperturaCajaDialog, BarraResumen, BloqueoInactividad, CambiarPasswordDialog, CarritoDeProductos y otras.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JButton: un botón.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class Theme {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Theme.class);

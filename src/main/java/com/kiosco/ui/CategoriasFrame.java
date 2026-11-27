@@ -14,51 +14,14 @@ import java.util.stream.Collectors;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA la pantalla de categorías: crear, editar, buscar y dar de baja.
 //
-// Ejemplo: "Nueva Categoría" → "Helados" → Guardar → aparece arriba de la lista.
+// Ej: "Nueva Categoría" → "Helados" → Guardar → aparece arriba de la lista.
 // La pantalla la arma ListadoAbm; acá van las columnas, cómo se busca y qué se llama en cada botón.
 // Reglas (CategoriaService, permiso CATEGORIAS_GESTION): con productos activos no se da de baja;
 // con productos (activos o no) no se borra.
 //
-// Mapa del archivo:
-// - CategoriasFrame: Arma la pantalla con el molde ListadoAbm.
-// LÓGICA (lo que hace la pantalla):
-// - textoNuevo: Texto del botón de alta.
-// - entidadConArticulo: Cómo se nombra un registro en la pregunta de baja.
-// - entidadPlural: Plural del registro, para los mensajes.
-// - aclaracionAlEliminar: Qué implica eliminar, para la pregunta de baja.
-// - buscar: Lo que se lista según lo buscado y si se muestran los inactivos.
-// - id: El id del registro.
-// - nombre: El nombre que se muestra en los mensajes.
-// - estaActivo: Si el registro está activo.
-// - nuevo: Botón Nuevo.
-// - editar: Botón Editar.
-// - desactivar: Baja lógica: lo marca inactivo con el service.
-// - reactivar: Lo vuelve a activar con el service.
-// - eliminar: Lo borra de la base con el service, si las reglas lo permiten.
-// - textoProductos: Texto de la columna "Productos": activos y, si los hay, inactivos.
-// - ventana: La ventana que contiene esta pantalla, para centrar los diálogos.
-// DISEÑO (cómo se ve):
-// - columnas: Las columnas: Nombre, Descripción, Estado y Productos.
-// - columnaEstado: En qué columna está el Estado.
-// - fila: Los datos de una fila.
-// - configurarTabla: Ajustes de la tabla (anchos, cómo se dibujan las columnas).
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JTable: una tabla con filas y columnas.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// ═══════════════════════════════════════════════════════════════════════════════
 public class CategoriasFrame extends ListadoAbm<Categoria> {
 
     private final CategoriaService categoriaService = new CategoriaService();

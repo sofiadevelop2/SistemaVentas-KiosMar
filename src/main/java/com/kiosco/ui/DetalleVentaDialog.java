@@ -25,13 +25,11 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el detalle de una venta y deja devolver productos.
 //
 // La ventana con el detalle de una venta: cabecera, productos, pagos y el total. Desde acá se
 // devuelven productos.
-// Ejemplo: Venta V-00000124 → 2 Helados palito frutilla, pagos EFECTIVO $1.000 y FIADO $2.000 →
+// Ej: Venta V-00000124 → 2 Helados palito frutilla, pagos EFECTIVO $1.000 y FIADO $2.000 →
 // se elige el helado → "Devolver ítem" → cantidad 1 → "Se devolvieron $1.500: ...".
 // Se abre desde Historial de Ventas. "Devolver ítem" se habilita solo si:
 // - el usuario tiene DEVOLVER_VENTAS,
@@ -39,46 +37,7 @@ import javax.swing.table.DefaultTableModel;
 // - y la venta es del turno abierto (si es de un turno cerrado, solo quien puede anular).
 // La devolución la hace VentaService.devolverItem, que vuelve a revisar todo y guarda junto.
 //
-// Mapa del archivo:
-// - DetalleVentaDialog: Arma la ventana (quien la crea llama después a setVisible(true)).
-// LÓGICA (lo que hace la pantalla):
-// - cargarPagos: Trae los pagos de la venta (forma, monto, fecha, referencia) a la tabla Pagos.
-// - cargarDetalles: Trae los productos de la venta, con cuántos se devolvieron y cuántos se pueden
-//   devolver.
-// - actualizarBotonDevolver: "Devolver ítem" se prende solo con un producto elegido (y si se puede
-//   devolver).
-// - devolverSeleccionado: Botón "Devolver ítem".
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma la ventana del detalle (igual que el Detalle de Compra).
-// - dato: "Rótulo: valor", con el rótulo en negrita.
-// - sinMarcaDeFoco: Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al
-//   abrir sale con borde oscuro, como si estuviera elegida.
-//
 // Quién lo usa: HistorialVentasFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JButton: un botón.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class DetalleVentaDialog extends JDialog {
 
     // Venta cuyo detalle se muestra.
