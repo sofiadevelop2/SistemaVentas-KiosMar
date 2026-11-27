@@ -4,26 +4,8 @@ import java.awt.Component;
 
 import javax.swing.JOptionPane;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // PREGUNTA qué hacer al dar de baja algo: desactivar, eliminar o cancelar.
-//
-// [ Desactivar ] [ Eliminar definitivamente ] [ Cancelar ]
-// - Desactivar: queda guardado (con su historia) pero no se usa más. Se puede volver atrás.
-// - Eliminar: se borra de la base.
-// Solo pregunta y devuelve la elección; dar de baja de verdad lo hace la pantalla con su service.
-// Detalles pensados:
-// - El cursor arranca en "Desactivar" (lo que se puede deshacer): un Enter de memoria no borra nada.
-// - Cerrar con la X o con Escape = Cancelar.
-// - No pregunta dos veces: repetir la pregunta acostumbra a confirmar sin leer.
-//
 // Quién lo usa: ListadoAbm.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class DialogoBaja {
 
     // Lo que eligió el usuario. CANCELAR no debe provocar ningún cambio.
@@ -37,7 +19,7 @@ public final class DialogoBaja {
     private DialogoBaja() {}
 
     // Muestra la pregunta y espera la respuesta.
-    // Ejemplo: preguntar(this, "el cliente", "Ana Pérez", null) → "Elegí qué hacer con el cliente
+    // Ej: preguntar(this, "el cliente", "Ana Pérez", null) → "Elegí qué hacer con el cliente
     // Ana Pérez." con [Desactivar] [Eliminar definitivamente] [Cancelar].
     // 1) Armar el mensaje (en negrita el nombre, en rojo lo que no se puede deshacer, y al final la
     //    aclaración de la pantalla, si tiene).
@@ -82,7 +64,7 @@ public final class DialogoBaja {
     }
 
     // Un nombre con < o & rompería el mensaje (que es HTML): se cambian por su código.
-    // Ejemplo: "Kiosco <Centro>" → "Kiosco &lt;Centro&gt;". Un null queda vacío.
+    // Ej: "Kiosco <Centro>" → "Kiosco &lt;Centro&gt;". Un null queda vacío.
     private static String escapar(String texto) {
         if (texto == null) return "";
         return texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");

@@ -18,57 +18,8 @@ import java.util.concurrent.ExecutionException;
 
 import javax.swing.*;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // PIDE usuario y contraseña para entrar. Acá ARRANCA el programa (main).
-//
-// Es lo primero que se ve: acá está el main del programa.
-// Ejemplo: usuario "rocio", contraseña → INGRESAR (o Enter) → se abre el sistema.
-// Muestra el logo y el nombre del negocio (de Configuración). Atajos: Alt+U y Alt+C.
-// Vuelve a aparecer al cerrar sesión o al "Cambiar de usuario" desde la pantalla bloqueada.
-// No pide permisos (eso es después, en cada pantalla). La contraseña nunca se anota en el registro.
-//
-// Mapa del archivo:
-// - LoginFrame: Arma la ventana con el service que va a revisar usuario y contraseña.
-// LÓGICA (lo que hace la pantalla):
-// - main: Donde arranca KiosMar.
-// - cargarLogo: El logo del negocio, achicado para que entre en 180×100 (nunca lo agranda).
-// - conectarEventos: El botón y Enter (en cualquiera de los dos campos) llaman a ingresar(); al
-//   abrir, el cursor va a Usuario.
-// - ingresar: Botón INGRESAR.
-// - entrar: Entró bien.
-// - mostrarFalloDeIngreso: Muestra por qué no pudo entrar.
-// - setLoading: Traba o libera los campos y el botón mientras se revisa ("AUTENTICANDO..." /
-//   "INGRESAR").
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma la ventana de ingreso, en una grilla (GridBagLayout):
-// - agregarCampo: Agrega una fila "Etiqueta: [campo]".
-// - crearBotonIngresar: El botón INGRESAR: azul oscuro, letra blanca, esquinas redondeadas.
-//
 // Quién lo usa: MainWindow.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JFrame: una ventana común de Windows (con su barra y la X).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - segundo plano: buscar en la base sin que la pantalla se congele.
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class LoginFrame extends JFrame {
 
     // Logger (registro de eventos) para diagnosticar fallos técnicos del login.
@@ -92,7 +43,7 @@ public class LoginFrame extends JFrame {
         conectarEventos();
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    // - lo que hace la pantalla
 
     // Donde arranca KiosMar.
     // 1) El aspecto visual (FlatLaf) y los colores de KiosMar, antes de abrir ventanas.
@@ -144,7 +95,7 @@ public class LoginFrame extends JFrame {
     }
 
     // Botón INGRESAR.
-    // Ejemplo: contraseña mal → "Usuario o contraseña incorrectos." (el mismo mensaje si el usuario no existe).
+    // Ej: contraseña mal → "Usuario o contraseña incorrectos." (el mismo mensaje si el usuario no existe).
     // 1) Usuario y contraseña no pueden estar vacíos.
     // 2) Botón en "AUTENTICANDO..." (así no se aprieta dos veces).
     // 3) Revisa usuario y contraseña en otro hilo (SwingWorker), así la ventana no se congela.
@@ -261,10 +212,10 @@ public class LoginFrame extends JFrame {
         btnLogin.setText(loading ? "AUTENTICANDO..." : "INGRESAR");
     }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    // - cómo se ve la UI
 
     // Arma la ventana de ingreso, en una grilla (GridBagLayout):
-    // Ejemplo: [logo] / "KiosMar" / Usuario: [____] / Contraseña: [____] / [INGRESAR]
+    // Ej: [logo] / "KiosMar" / Usuario: [____] / Contraseña: [____] / [INGRESAR]
     // 1) La ventana: la X cierra el programa, no se agranda, mismo fondo que la ventana principal.
     // 2) Nombre y logo del local, de Configuración (si no hay: "KiosMar" y sin logo).
     // 3) El logo arriba (si hay) y el nombre, grande.
@@ -328,7 +279,7 @@ public class LoginFrame extends JFrame {
     }
 
     // Agrega una fila "Etiqueta: [campo]".
-    // Ejemplo: agregarCampo(panel, ubicacion, 2, "Usuario:", KeyEvent.VK_U, txtUser, "Usuario").
+    // Ej: agregarCampo(panel, ubicacion, 2, "Usuario:", KeyEvent.VK_U, txtUser, "Usuario").
     // 1) La etiqueta, en la columna 0.
     // 2) El campo con borde redondeado y fondo blanco, en la columna 1 (se estira a lo ancho).
     // La etiqueta queda unida al campo (Alt+letra) y el campo tiene nombre para el lector de pantalla.

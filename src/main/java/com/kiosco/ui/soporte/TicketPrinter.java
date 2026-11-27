@@ -9,17 +9,10 @@ import java.awt.print.Printable;
 import java.awt.print.PrinterException;
 import java.awt.print.PrinterJob;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MANDA el ticket a la impresora (80 mm de ancho): primero abre la ventana de Windows para elegirla.
 // El texto lo arma TicketTexto; esta clase solo imprime. La letra y el alto de renglón pueden
 // necesitar un ajuste según la impresora real.
-//
 // Quién lo usa: TicketPreviewDialog.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class TicketPrinter {
 
     private static final Font FUENTE = new Font("Monospaced", Font.PLAIN, 9);
@@ -30,7 +23,7 @@ public final class TicketPrinter {
 
     // Imprime el ticket en una hoja de 80 mm de ancho; el alto depende de las líneas (el rollo no
     // tiene largo fijo), con márgenes de 2 mm: todo entra en una página.
-    // Ejemplo: un ticket de 30 líneas → una hoja de 80 mm × unos 140 mm.
+    // Ej: un ticket de 30 líneas → una hoja de 80 mm × unos 140 mm.
     // 1) Armar la hoja del tamaño del ticket y cómo se dibuja cada línea.
     // 2) Abrir la ventana de Windows para elegir la impresora. Si se cancela, no imprime.
     // 3) Imprimir.

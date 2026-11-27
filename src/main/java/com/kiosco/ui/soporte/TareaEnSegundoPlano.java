@@ -13,30 +13,8 @@ import javax.swing.JInternalFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // HACE una consulta sin trabar la pantalla y muestra el resultado al terminar.
-// Ejemplo: en Historial de Ventas, "Buscar" de un año entero no congela la ventana.
-// Swing dibuja y atiende los clics en un solo hilo (el EDT). Si una consulta corre ahí, la
-// ventana se congela mientras dura. Con este ayudante:
-// 1) La consulta corre en otro hilo (SwingWorker) y la ventana sigue respondiendo.
-// 2) Mientras tanto, cursor de espera; un segundo clic en "Buscar" se ignora.
-// 3) El resultado se muestra desde el EDT (el único que puede tocar la pantalla).
-// 4) Si falla, se avisa como en el resto del programa (UiErrores).
-// Regla: dentro de "consulta" no se toca la pantalla (solo services y cuentas); dentro de "mostrar", sí.
-//
 // Quién lo usa: HistorialCajaFrame, HistorialVentasFrame, ReportesFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - segundo plano: buscar en la base sin que la pantalla se congele.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class TareaEnSegundoPlano {
 
     private TareaEnSegundoPlano() {}
@@ -45,7 +23,7 @@ public final class TareaEnSegundoPlano {
     private static final String EN_CURSO = "kiosmar.cargaEnCurso";
 
     // Hace la consulta en segundo plano y muestra el resultado al terminar.
-    // Ejemplo: ejecutar(tabla, "el historial de ventas", () -> service.findByFecha(...), this::llenarTabla).
+    // Ej: ejecutar(tabla, "el historial de ventas", () -> service.findByFecha(...), this::llenarTabla).
     // Si falla: sin permiso → el aviso de permiso; cualquier otra cosa (incluida la base caída) →
     // "No se pudieron cargar el historial de ventas...".
     // dueno = parte de la pantalla que pide la carga (para el cursor y los avisos)

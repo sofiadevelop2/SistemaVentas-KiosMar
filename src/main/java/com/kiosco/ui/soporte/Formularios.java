@@ -14,29 +14,8 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.JTextComponent;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // AYUDA a los formularios: cursor al primer campo, Enter = Guardar, campos en rojo.
-//
-// - preparar: al abrir, el cursor va al primer campo y Enter aprieta "Guardar".
-// - validarAlSalir: al pasar al campo siguiente se revisa lo escrito; si está mal, el campo se
-//   pone rojo y el motivo aparece al pasar el mouse. Ejemplo: DNI "12.345" → rojo, "solo números".
-// Es una ayuda: la revisión que vale es la de "Guardar". Un campo que no se tocó no se marca.
-//
 // Quién lo usa: CategoriaDialog, ClienteDialog, NuevaCompraFrame, ProductoEditFrame, ProductoRapidoDialog y otras.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class Formularios {
 
     // Clave de FlatLaf (el aspecto de la aplicación) que dibuja el borde rojo de error.
@@ -45,7 +24,7 @@ public final class Formularios {
     private Formularios() {}
 
     // Deja el formulario listo para escribir: al abrir, el cursor va al primer campo, y Enter aprieta "Guardar".
-    // Ejemplo: Nuevo Cliente se abre con el cursor en "Nombre".
+    // Ej: Nuevo Cliente se abre con el cursor en "Nombre".
     public static void preparar(JDialog dialogo, JButton guardar, JComponent primerCampo) {
         dialogo.getRootPane().setDefaultButton(guardar);
         dialogo.addWindowListener(new WindowAdapter() {
@@ -56,7 +35,7 @@ public final class Formularios {
     }
 
     // Revisa el campo al salir de él, solo si se escribió algo.
-    // Ejemplo: en DNI se escribe "12.345" y se pasa al siguiente → el campo se pone rojo y, con el mouse
+    // Ej: en DNI se escribe "12.345" y se pasa al siguiente → el campo se pone rojo y, con el mouse
     // encima, dice el motivo.
     // 1) Anotar si se escribió algo.
     // 2) Al salir: si está bien, sacar el rojo; si no, ponerlo con el motivo.
@@ -84,7 +63,7 @@ public final class Formularios {
     }
 
     // Pone el campo en rojo, con el motivo al pasar el mouse; con motivo null, lo deja normal.
-    // Ejemplo: marcarError(txtEmail, "El formato del Email es incorrecto.").
+    // Ej: marcarError(txtEmail, "El formato del Email es incorrecto.").
     public static void marcarError(JComponent campo, String motivo) {
         campo.putClientProperty(PROP_BORDE, motivo == null ? null : "error");
         campo.setToolTipText(motivo);
@@ -104,7 +83,7 @@ public final class Formularios {
 
     // Al apretar Guardar: pinta en rojo TODOS los obligatorios vacíos juntos (un combo sin elegir
     // cuenta como vacío), así se ven de una vez y no de a uno.
-    // Ejemplo: faltan Nombre y Teléfono → los dos en rojo.
+    // Ej: faltan Nombre y Teléfono → los dos en rojo.
     // Se sacan solos: un texto al escribir, un combo al elegir.
     // Devuelve true si todos tienen algo.
     public static boolean marcarObligatoriosVacios(JComponent... campos) {

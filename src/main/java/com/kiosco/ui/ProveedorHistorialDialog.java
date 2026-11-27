@@ -144,7 +144,7 @@ public class ProveedorHistorialDialog extends JDialog {
         mostrarTotales(saldoTotal, totalComprado);
     }
 
-    // Rearma la línea de abajo. Ejemplo: "Saldo pendiente: $26.000 · Total: $36.000".
+    // Rearma la línea de abajo. Ej: "Saldo pendiente: $26.000 · Total: $36.000".
     private void mostrarTotales(BigDecimal saldo, BigDecimal total) {
         pie.removeAll();
         pie.add(CuadroDeTotales.lineas(saldo, total), BorderLayout.CENTER);

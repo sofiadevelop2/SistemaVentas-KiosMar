@@ -161,9 +161,9 @@ public class ReportesFrame extends JInternalFrame {
         elegirPestania(TAB_VENTAS);
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    // - lo que hace la pantalla
 
-    // Cambia a esa pestaña (si el número no existe, no hace nada). Ejemplo: elegirPestania(TAB_CAJA).
+    // Cambia a esa pestaña (si el número no existe, no hace nada). Ej: elegirPestania(TAB_CAJA).
     public void elegirPestania(int tabIndex) {
         if (tabIndex >= 0 && tabIndex < tabs.getTabCount()) {
             tabs.setSelectedIndex(tabIndex);
@@ -240,12 +240,12 @@ public class ReportesFrame extends JInternalFrame {
         });
     }
 
-    // Pone un reporte en su tabla: nombre, cantidad y total con "$". Ejemplo: "2026-11-02 · 41 · $52.300,00".
+    // Pone un reporte en su tabla: nombre, cantidad y total con "$". Ej: "2026-11-02 · 41 · $52.300,00".
     private void mostrarVentas(DefaultTableModel model, List<ReporteVentaItem> data) {
         mostrarVentas(model, data, Function.identity());
     }
 
-    // Igual, pero con el nombre legible. Ejemplo: "CUENTA_CORRIENTE" → "Fiado".
+    // Igual, pero con el nombre legible. Ej: "CUENTA_CORRIENTE" → "Fiado".
     private void mostrarVentas(DefaultTableModel model, List<ReporteVentaItem> data,
                               Function<String, String> nombre) {
         model.setRowCount(0);
@@ -259,7 +259,7 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     // Botón "Calcular" de Rentabilidad: el margen de cada producto y el promedio por categoría.
-    // Ejemplo: Helado palito frutilla: venta $1.500, costo $1.000 → margen $500 (33,3%).
+    // Ej: Helado palito frutilla: venta $1.500, costo $1.000 → margen $500 (33,3%).
     // Si no se puede calcular (sin costo), "-" y no entra en el promedio. Cada producto pesa igual.
     // Usa los precios de hoy, no las ventas pasadas.
     private void generarRentabilidad() {
@@ -297,7 +297,7 @@ public class ReportesFrame extends JInternalFrame {
         }
     }
 
-    // El promedio de una lista. Ejemplo: [30, 40] → 35.
+    // El promedio de una lista. Ej: [30, 40] → 35.
     private static double promedio(List<BigDecimal> valores) {
         double suma = 0;
         for (BigDecimal valor : valores) {
@@ -306,7 +306,7 @@ public class ReportesFrame extends JInternalFrame {
         return suma / valores.size();
     }
 
-    // Un porcentaje con un decimal. Ejemplo: 12.5 → "12,5%".
+    // Un porcentaje con un decimal. Ej: 12.5 → "12,5%".
     private static String textoPorcentaje(double porcentaje) {
         return String.format("%.1f%%", porcentaje);
     }
@@ -394,7 +394,7 @@ public class ReportesFrame extends JInternalFrame {
         });
     }
 
-    // El importe con el símbolo de Configuración. Ejemplo: 1500 → "$1.500,00"; null → "$0,00".
+    // El importe con el símbolo de Configuración. Ej: 1500 → "$1.500,00"; null → "$0,00".
     private String importeConMoneda(BigDecimal value) {
         BigDecimal importe = value != null ? value : BigDecimal.ZERO;
         return monedaSimbolo + Formato.numero(importe);
@@ -482,7 +482,7 @@ public class ReportesFrame extends JInternalFrame {
         }
     }
 
-    // El nombre del reporte que se ve, para el título al imprimir y para Logs. Ejemplo: "Reporte de Ventas - Por día".
+    // El nombre del reporte que se ve, para el título al imprimir y para Logs. Ej: "Reporte de Ventas - Por día".
     private String tituloDeLaTablaActual() {
         switch (tabs.getSelectedIndex()) {
             case TAB_VENTAS:
@@ -542,7 +542,7 @@ public class ReportesFrame extends JInternalFrame {
         }
     }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    // - cómo se ve la UI
 
     // Crea los controles y las tablas de cada pestaña: vacías hasta apretar "Generar", "Buscar" o
     // "Calcular", y nadie escribe en ellas.
@@ -690,7 +690,7 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     // Pestaña Fiado: arriba "Top morosos" (cuántos mostrar) y Buscar; abajo, en dos partes:
-    // 1) Los clientes que más deben. Ejemplo: Top 10 → los 10 que más deben.
+    // 1) Los clientes que más deben. Ej: Top 10 → los 10 que más deben.
     // 2) "Aging de deuda": la deuda agrupada por antigüedad (Rango, cuántos clientes y cuánto suman).
     private JPanel armarPanelFiado() {
         JPanel panel = new JPanel(new BorderLayout());
@@ -760,7 +760,7 @@ public class ReportesFrame extends JInternalFrame {
     }
 
     // Pone la tabla con su barra y, si no tiene filas, escribe un mensaje en el medio.
-    // Ejemplo: antes de "Generar" se ve un aviso en vez de una tabla en blanco, así no parece que el
+    // Ej: antes de "Generar" se ve un aviso en vez de una tabla en blanco, así no parece que el
     // sistema no respondió. Sirve igual para las diez tablas de las cuatro pestañas.
     private JScrollPane conMensajeVacio(JTable tabla) {
         // Se dibuja la tabla normal y, si está vacía, el texto encima, centrado.

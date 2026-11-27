@@ -16,36 +16,8 @@ import javax.swing.table.TableCellRenderer;
 
 import com.formdev.flatlaf.FlatLightLaf;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // DEFINE los colores, letras y estilos de toda la interfaz.
-//
-// Ejemplo: Theme.applyButtonStyle(botonGuardar, "primary") → el color principal, igual que todos los "Guardar".
-// Las pantallas no definen colores propios: los piden acá. Así un cambio de color se hace en un
-// solo lugar y todo se ve parejo. Carga la paleta en el UIManager (la tabla de estilos de Swing).
-// Orden en main(): installLookAndFeel(), después install(), y recién entonces abrir ventanas.
-// Los colores de texto cuidan el contraste con el fondo, para que se lean bien.
-//
 // Quién lo usa: AperturaCajaDialog, BarraResumen, BloqueoInactividad, CambiarPasswordDialog, CarritoDeProductos y otras.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JButton: un botón.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class Theme {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Theme.class);
@@ -130,7 +102,7 @@ public final class Theme {
     // Fondo de fila de un producto con stock bajo.
     public static final Color FILA_STOCK_BAJO  = new Color(0xFFDCB4);
 
-    // El símbolo de aviso para los textos. Ejemplo: "⚠ Stock bajo".
+    // El símbolo de aviso para los textos. Ej: "⚠ Stock bajo".
     // No es siempre "⚠": esa letra no existe en Segoe UI ni en Arial y saldría un cuadradito vacío.
     // Se elige al arrancar el que la letra del sistema sí puede dibujar: "⚠", si no "▲", y si no "!".
     public static final String AVISO = primeroQueSeVea("⚠", "▲", "!");
@@ -139,7 +111,7 @@ public final class Theme {
     public static final String OK = primeroQueSeVea("✓", "√", "+");
 
     // El primero de la lista que la letra del sistema puede dibujar entero.
-    // Ejemplo: primeroQueSeVea("⚠", "▲", "!") con una letra que no tiene "⚠" pero sí "▲" → "▲".
+    // Ej: primeroQueSeVea("⚠", "▲", "!") con una letra que no tiene "⚠" pero sí "▲" → "▲".
     // El último tiene que ser una letra común (siempre se ve): si ninguno se puede, devuelve ese.
     private static String primeroQueSeVea(String... candidatos) {
         Font fuente = new Font("Segoe UI", Font.PLAIN, 12);
@@ -324,7 +296,7 @@ public final class Theme {
     private static final String TABLA_ALINEADA = "kiosmar.numerosAlineados";
 
     // Pone a la derecha los números de la tabla, como en una planilla, para comparar cifras de un vistazo.
-    // Ejemplo: "$1.234,50", "-$200,00", "12,5%" o 15 → a la derecha; "Coca 500" queda a la izquierda.
+    // Ej: "$1.234,50", "-$200,00", "12,5%" o 15 → a la derecha; "Coca 500" queda a la izquierda.
     // Las columnas con su propio dibujo (como Estado) no cambian. Se aplica una sola vez por tabla.
     public static void alinearNumeros(JTable tabla) {
         if (tabla == null || Boolean.TRUE.equals(tabla.getClientProperty(TABLA_ALINEADA))) return;
@@ -352,7 +324,7 @@ public final class Theme {
 
     // ── Botones (Swing no hereda el color del UIManager, por eso el estilo es explícito) ─────
     // Pinta un botón con uno de los estilos del sistema.
-    // Ejemplo: applyButtonStyle(btnEliminar, "destructive") → rojo claro con borde rojo.
+    // Ej: applyButtonStyle(btnEliminar, "destructive") → rojo claro con borde rojo.
     // - primary: azul oscuro, letra blanca. Lo principal (Guardar, Confirmar, COBRAR, Abrir Caja).
     // - positive: verde claro. Lo que suma (Registrar Ingreso, Reactivar).
     // - warning: amarillo. Saca plata, pero se puede compensar (Registrar Retiro).
@@ -393,7 +365,7 @@ public final class Theme {
     public static void warning(AbstractButton boton)     { applyButtonStyle(boton, "warning"); }
 
     // Pinta cada botón de la ventana según su texto (ver variantForText). Los comunes quedan como están.
-    // Ejemplo: "Guardar" → azul oscuro; "Eliminar" → rojo; "Cancelar" → sin cambios.
+    // Ej: "Guardar" → azul oscuro; "Eliminar" → rojo; "Cancelar" → sin cambios.
     public static void styleButtonsByText(Container root) {
         if (root == null) return;
         for (Component componente : root.getComponents()) {
@@ -406,7 +378,7 @@ public final class Theme {
     }
 
     // El estilo de un botón según su texto (sin importar mayúsculas; alcanza con que lo contenga).
-    // Ejemplo: "Cerrar Caja" → destructive; "Registrar Retiro" → warning; "Ver Detalle" → info.
+    // Ej: "Cerrar Caja" → destructive; "Registrar Retiro" → warning; "Ver Detalle" → info.
     // El orden importa: lo más específico va primero.
     // "Cerrar Caja" y "Registrar Retiro" se ven distintos a propósito: el retiro se corrige con otro
     // movimiento; el cierre termina el turno y no se deshace. Así no se aprieta uno por el otro.
@@ -443,7 +415,7 @@ public final class Theme {
 
     // ── Badges de estado para celdas de tabla ───────────────────────────────
     // Un estado como se muestra: primera letra mayúscula y el resto minúscula.
-    // Ejemplo: "AL DÍA" → "Al día"; "STOCK BAJO" → "Stock bajo". Solo cambia los que vienen todos en
+    // Ej: "AL DÍA" → "Al día"; "STOCK BAJO" → "Stock bajo". Solo cambia los que vienen todos en
     // mayúscula (los códigos guardados): "Pago parcial" queda igual.
     public static String textoDeEstado(String estado) {
         if (estado == null || estado.isEmpty()) return "";
@@ -454,7 +426,7 @@ public final class Theme {
 
     // El dibujo de las celdas de Estado: el texto con el color de su significado (ver coloresPara),
     // sin fondo. Un true/false se muestra "Activo"/"Inactivo".
-    // Ejemplo: "Vigente" en verde, "Vencida" en amarillo oscuro, "Anulada" en rojo.
+    // Ej: "Vigente" en verde, "Vencida" en amarillo oscuro, "Anulada" en rojo.
     // En una fila elegida deja el color de la selección, para que se siga leyendo.
     public static TableCellRenderer badgeRenderer() {
         return new DefaultTableCellRenderer() {
@@ -472,7 +444,7 @@ public final class Theme {
     }
 
     // Un estado en letras de color, sin fondo, para las ventanas de detalle.
-    // Ejemplo: badge("Pago parcial") → en ámbar.
+    // Ej: badge("Pago parcial") → en ámbar.
     public static JLabel badge(String estado) {
         Color[] colores = coloresPara(estado);
         JLabel etiqueta = new JLabel(textoDeEstado(estado));
@@ -482,7 +454,7 @@ public final class Theme {
 
     // El color de un movimiento de caja: verde lo que entra (venta en efectivo, ingreso), rojo lo que
     // sale (egreso, retiro, pago a proveedor) y azul la apertura y el cierre.
-    // Ejemplo: colorDeMovimientoCaja("EGRESO") → rojo.
+    // Ej: colorDeMovimientoCaja("EGRESO") → rojo.
     public static Color colorDeMovimientoCaja(String tipo) {
         if (tipo == null) return TEXT_PRIMARY;
         if (TipoMovimientoCaja.entra(tipo)) return TEXT_OK;       // entra plata: verde
@@ -493,7 +465,7 @@ public final class Theme {
     }
 
     // Fondo y letra de un estado, por su significado. Devuelve {fondo, letra}.
-    // Ejemplo: "ANULADA" → rojo; "VIGENTE" → verde; "POR VENCER" → amarillo; "CONFIRMADO" → azul.
+    // Ej: "ANULADA" → rojo; "VIGENTE" → verde; "POR VENCER" → amarillo; "CONFIRMADO" → azul.
     // 1) true → verde; false → rojo.
     // 2) Un texto se busca en este orden: rojo (inactivo, cerrado, pendiente, anulado, bloqueado, sin
     //    stock, sin pagos), verde (activo, vigente, al día, abierto, pagado, normal, recibida),
@@ -528,7 +500,7 @@ public final class Theme {
 
     // ── Selector de fecha (JSpinner, sin dependencias) ──────────────────────
     // Un campo de fecha dd/MM/yyyy con flechas para subir y bajar.
-    // Ejemplo: dateSpinner(LocalDate.of(2026, 11, 1)) → "01/11/2026". Con null, la fecha de hoy.
+    // Ej: dateSpinner(LocalDate.of(2026, 11, 1)) → "01/11/2026". Con null, la fecha de hoy.
     public static JSpinner dateSpinner(LocalDate inicial) {
         JSpinner selector = new JSpinner(new SpinnerDateModel());
         selector.setEditor(new JSpinner.DateEditor(selector, "dd/MM/yyyy"));
@@ -538,7 +510,7 @@ public final class Theme {
         return selector;
     }
 
-    // La fecha elegida en un campo de dateSpinner, sin la hora. Ejemplo: "23/11/2026" → 2026-11-23.
+    // La fecha elegida en un campo de dateSpinner, sin la hora. Ej: "23/11/2026" → 2026-11-23.
     public static LocalDate spinnerDate(JSpinner selector) {
         Date fecha = (Date) selector.getValue();
         return fecha.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
@@ -547,7 +519,7 @@ public final class Theme {
     // ── Estado vacío para listas ─────────────────────────────────────────────
     // La tabla con un mensaje en el medio que aparece SOLO cuando no tiene filas. Se usa en lugar de
     // new JScrollPane(tabla).
-    // Ejemplo: "No hay proveedores para mostrar" / "Probá limpiar el filtro, o creá uno nuevo con
+    // Ej: "No hay proveedores para mostrar" / "Probá limpiar el filtro, o creá uno nuevo con
     // \"Nuevo Proveedor\"". Una tabla vacía sin explicación no dice si no hay datos o si el filtro no
     // encontró nada.
     // 1) La tabla con su barra.

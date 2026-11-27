@@ -178,7 +178,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     @Override protected String[] columnas() { return new String[]{"Usuario", "Rol", "Nombre", "Email", "Estado"}; }
     // En qué columna está el Estado.
     @Override protected int columnaEstado() { return 4; }
-    // Los datos de una fila. Ejemplo: {"rocio", "VENDEDOR", "Rocío Díaz", "", true}.
+    // Los datos de una fila. Ej: {"rocio", "VENDEDOR", "Rocío Díaz", "", true}.
     @Override protected Object[] fila(Usuario usuario) {
         return new Object[]{usuario.getUsername(), usuario.getRol().getNombre(),
             usuario.getNombreCompleto(), usuario.getEmail(), usuario.isActivo()};

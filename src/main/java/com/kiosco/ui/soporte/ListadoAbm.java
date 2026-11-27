@@ -18,51 +18,8 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // ARMA las pantallas de alta, baja y modificación (Clientes, Productos, Usuarios...): el molde común.
-//
-// El molde de las pantallas ABM (alta, baja y modificación): Categorías, Proveedores, Usuarios,
-// Clientes y Productos. Lo que hacen igual está acá, una sola vez.
-// Ejemplo: en Clientes, "Buscar: ana" filtra solo al escribir; doble clic en una fila la edita.
-//
-// Es el patrón Template Method: esta clase arma la pantalla y en los pasos que cambian llama a
-// métodos que cada pantalla completa (qué columnas, cómo busca, qué hace "Nuevo"...).
-//
-// Lo que arma:
-// - Filtros: "Buscar:", Limpiar y "Mostrar Inactivos" (y lo propio de cada pantalla).
-// - Botones: "Nuevo ...", Eliminar (o Reactivar si la fila está inactiva) y los de cada pantalla.
-// - Tabla: columna Estado como etiqueta Activo/Inactivo, filas inactivas con otro color, lo
-//   último cargado arriba, y después de guardar la fila queda elegida y a la vista.
-// - Baja: el mismo DialogoBaja y el mismo manejo de errores en todas.
-// Las reglas no están acá: están en los services.
-// La pantalla carga sus datos (por ejemplo, su service) en el constructor y después llama a construir().
-// T = lo que se lista. Ejemplo: ListadoAbm<Cliente>.
-//
 // Quién lo usa: CategoriasFrame, ClientesFrame, ProductManagementFrame, ProveedoresFrame, UsuariosFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
 public abstract class ListadoAbm<T> extends JInternalFrame {
 
     // Usuario logueado; las subclases se lo pasan al service (permisos y auditoría).
@@ -102,13 +59,13 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     // Posición de la columna Estado dentro de columnas(), o -1 si no tiene.
     protected abstract int columnaEstado();
     // Lo que se lista según el texto buscado y si se piden también los inactivos.
-    // Ejemplo: buscar("ana", false) → los clientes activos que tienen "ana" en el nombre.
+    // Ej: buscar("ana", false) → los clientes activos que tienen "ana" en el nombre.
     protected abstract List<T> buscar(String texto, boolean mostrarInactivos) throws SQLException;
     protected abstract Integer id(T item);
     protected abstract String nombre(T item);
     protected abstract boolean estaActivo(T item);
     // Valores de las columnas visibles, en el orden de columnas().
-    // Ejemplo (Clientes): {"Ana", "Pérez", "30111222", "11 5555-1234", "", "Mitre 123", true}.
+    // Ej. (Clientes): {"Ana", "Pérez", "30111222", "11 5555-1234", "", "Mitre 123", true}.
     protected abstract Object[] fila(T item);
 
     protected abstract void nuevo() throws SQLException;
@@ -183,7 +140,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     // categoría en Productos), Limpiar y los botones propios.
     // 1) Armar la fila.
     // 2) La búsqueda se hace sola al escribir: espera 200 ms sin teclas para no consultar la base en
-    //    cada letra. Ejemplo: escribir "ana" rápido hace una sola búsqueda. Enter busca enseguida.
+    //    cada letra. Ej: escribir "ana" rápido hace una sola búsqueda. Enter busca enseguida.
     // 3) Limpiar deja todo como al abrir: sin texto, sin inactivos y sin los filtros propios.
     private JPanel armarFiltros() {
         // 1) La fila.
@@ -216,7 +173,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     }
 
     // La botonera.
-    // Ejemplo (Usuarios): [Nuevo Usuario] [Eliminar] [Mostrar Inactivos] (doble clic en una fila para editar),
+    // Ej. (Usuarios): [Nuevo Usuario] [Eliminar] [Mostrar Inactivos] (doble clic en una fila para editar),
     // y "Reset Pass" arriba, en la fila de filtros.
     // 1) "Nuevo ...".
     // 2) Eliminar, del mismo ancho que "Reactivar" (así no cambia de tamaño al pasar de uno a otro).
@@ -285,7 +242,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     protected void limpiarFiltrosExtra() { }
 
     // Agrega un botón que actúa sobre la fila elegida: gris hasta que haya una.
-    // Ejemplo (Usuarios): accionDeFila("Reset Pass", this::resetearPassword) → con rocio elegida, le pone
+    // Ej. (Usuarios): accionDeFila("Reset Pass", this::resetearPassword) → con rocio elegida, le pone
     // una contraseña provisoria.
     // Devuelve el botón, por si la pantalla lo necesita después.
     protected final JButton accionDeFila(String texto, Accion<T> accion) {
@@ -301,7 +258,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     }
 
     // Agrega un botón de la pantalla, siempre activo (no depende de la fila elegida).
-    // Ejemplo (Productos): "Stock bajo".
+    // Ej. (Productos): "Stock bajo".
     protected final JButton accionDePantalla(String texto, Runnable accion) {
         JButton boton = new JButton(texto);
         boton.addActionListener(e -> accion.run());
@@ -369,7 +326,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
 
     // Prende los botones de fila solo si hay una elegida. Con una inactiva, "Eliminar" pasa a
     // "Reactivar" (y a verde).
-    // Ejemplo: se elige un cliente dado de baja → el botón dice "Reactivar".
+    // Ej: se elige un cliente dado de baja → el botón dice "Reactivar".
     private void actualizarBotones() {
         T item = seleccionado();
         for (JButton boton : botonesDeFila) boton.setEnabled(item != null);
@@ -382,7 +339,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     }
 
     // "Nuevo": abre la ventana de alta y, si se guardó, deja elegida la fila nueva.
-    // Ejemplo: se crea "Kiosco Don Pepe" como proveedor → aparece arriba y ya elegido.
+    // Ej: se crea "Kiosco Don Pepe" como proveedor → aparece arriba y ya elegido.
     // La nueva se reconoce porque su id es el más alto.
     private void nuevoYRecargar() throws SQLException {
         Integer antes = idMasAlto();
@@ -419,7 +376,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
     // El botón Eliminar / Reactivar.
     // 1) Si está inactivo: reactivarlo.
     // 2) Si está activo: preguntar con DialogoBaja (Desactivar, Eliminar o Cancelar) y hacer lo elegido.
-    //    Ejemplo: "Elegí qué hacer con el cliente Ana Pérez."
+    //    Ej: "Elegí qué hacer con el cliente Ana Pérez."
     // 3) Recargar la lista.
     private void baja(T item) throws SQLException {
         // 1) Inactivo: reactivar.
@@ -439,7 +396,7 @@ public abstract class ListadoAbm<T> extends JInternalFrame {
 
     // Hace la acción y, si falla, avisa igual en todas las pantallas (con UiErrores): sin permiso,
     // una regla del negocio (el mensaje del service tal cual) o un error del sistema.
-    // Ejemplo: ejecutar("crear el registro", ...) con un nombre repetido → "Ya existe una categoría con ese nombre."
+    // Ej: ejecutar("crear el registro", ...) con un nombre repetido → "Ya existe una categoría con ese nombre."
     protected final void ejecutar(String queSeHacia, Tarea tarea) {
         try {
             tarea.correr();

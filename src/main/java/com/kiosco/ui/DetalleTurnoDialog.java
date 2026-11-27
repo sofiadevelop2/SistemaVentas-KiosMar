@@ -27,49 +27,8 @@ import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el detalle de un turno de caja.
-//
-// Solo para mirar.
-// Ejemplo: turno de rocio del 23/11 → resumen (apertura $5.000, ventas $20.000, egresos $3.000),
-// cada movimiento con la plata que quedó, y abajo "Faltante $100 · nota · Esperado $22.000".
-// Las cifras salen de CajaService (las mismas del cierre). Si falla la lectura, avisa y queda vacía.
-//
-// Mapa del archivo:
-// - DetalleTurnoDialog: Arma la ventana y carga los datos del turno (todavía no la muestra).
-// LÓGICA (lo que hace la pantalla):
-// - cargar: Lee los datos del turno y llena la pantalla.
-// - seg: Un dato de la cuenta: rótulo en negrita (con dos puntos) y el importe sin negrita; todo
-//   en negro.
-// - moneda: Muestra un BigDecimal como plata ("$1.400,00"), a la derecha; el modelo guarda el
-//   número.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma la ventana del detalle del turno.
-// - armarResumen: Llena la cuenta de arriba y la línea de abajo.
-// - sinMarcaDeFoco: Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al
-//   abrir sale con borde oscuro, como si estuviera elegida.
-//
 // Quién lo usa: HistorialCajaFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class DetalleTurnoDialog extends JDialog {
 
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -108,7 +67,7 @@ public class DetalleTurnoDialog extends JDialog {
         setLocationRelativeTo(parent);
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    // - lo que hace la pantalla
 
     // Lee los datos del turno y llena la pantalla.
     // 1) Vaciar la tabla y cargar los movimientos con el saldo después de cada uno.
@@ -151,14 +110,9 @@ public class DetalleTurnoDialog extends JDialog {
         };
     }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    // - cómo se ve la UI
 
     // Arma la ventana del detalle del turno.
-    // Ejemplo:
-    //   Operador: Lucía Gómez  Apertura: 23/11/2026 08:00  Cierre: 23/11/2026 20:00  Estado: Cerrado
-    //   Monto Inicio: $5.000  Ventas en efectivo: $12.300  Ingresos manuales: $0  Egresos: $800  Monto Cierre: $16.500
-    //   (movimientos del turno)
-    //   Diferencia: $0,00            (nota del cajero)            Efectivo esperado: $16.500,00
     // 1) Arriba: los datos del turno (Abierto en verde, Cerrado en gris).
     // 2) La cuenta del efectivo, en un renglón (se llena en cargar()).
     // 3) Los movimientos, con "Saldo" = lo que queda en el cajón después de cada fila.
@@ -227,7 +181,7 @@ public class DetalleTurnoDialog extends JDialog {
     }
 
     // Llena la cuenta de arriba y la línea de abajo.
-    // Ejemplo: contó $16.000 y se esperaban $16.500 → "Faltante: $500,00" en rojo.
+    // Ej: contó $16.000 y se esperaban $16.500 → "Faltante: $500,00" en rojo.
     // 1) La cuenta del efectivo, en un renglón (rótulos en negrita).
     // 2) La diferencia (contado − esperado): sobrante en verde, faltante en rojo; con el turno abierto,
     //    "en curso".

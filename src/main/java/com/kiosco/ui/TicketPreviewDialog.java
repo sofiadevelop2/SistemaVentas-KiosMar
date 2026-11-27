@@ -79,7 +79,7 @@ public class TicketPreviewDialog extends JDialog {
         }
     }
 
-    // El nombre que se propone para el PDF. Ejemplo: con "Ticket: V-00001065" → "Ticket V-00001065.pdf".
+    // El nombre que se propone para el PDF. Ej: con "Ticket: V-00001065" → "Ticket V-00001065.pdf".
     private static String nombreSugerido(String texto) {
         for (String linea : texto.split("\n")) {
             if (linea.startsWith("Ticket:")) return "Ticket " + linea.substring(7).trim() + ".pdf";
@@ -87,7 +87,7 @@ public class TicketPreviewDialog extends JDialog {
         return "Ticket.pdf";
     }
 
-    // Abre la vista previa del ticket. Ejemplo: TicketPreviewDialog.mostrar(textoDelTicket).
+    // Abre la vista previa del ticket. Ej: TicketPreviewDialog.mostrar(textoDelTicket).
     public static void mostrar(String texto) {
         new TicketPreviewDialog(texto).setVisible(true);
     }

@@ -28,96 +28,8 @@ import java.util.prefs.Preferences;
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicInternalFrameUI;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA la ventana principal: el menú de la izquierda y la pantalla elegida.
-//
-// Ejemplo: entra rocio → a la izquierda el menú (solo lo que su rol puede usar) y a la derecha
-// el Punto de Venta; si la caja está cerrada, ofrece abrirla.
-// - Izquierda: el menú, con el nombre y el rol arriba y "Cerrar Sesión" abajo. Se puede ocultar
-//   (botón de tres rayas o Ctrl+B).
-// - Derecha: una sola pantalla a la vez; al abrir otra, se cierra la anterior.
-// Reglas:
-// - Cada pantalla del menú aparece solo con su permiso (lo mismo los atajos F1, F2, Ctrl+Shift+L).
-//   Es una comodidad: la seguridad de verdad la revisan los services.
-// - Cerrar sesión pide la caja cerrada; cerrar el programa con la X, no (la caja queda abierta en
-//   la base y el próximo que entra la encuentra igual).
-// - Sin uso por un rato, se bloquea la pantalla (BloqueoInactividad).
-//
-// Mapa del archivo:
-// - MainWindow: Arma la ventana para quien acaba de entrar.
-// LÓGICA (lo que hace la pantalla):
-// - iniciarBloqueoPorInactividad: Arranca el bloqueo después de los minutos de Configuración (0 =
-//   nunca).
-// - volverAlLogin: "Cambiar de usuario" desde la pantalla bloqueada.
-// - mostrarMenuLateral: Muestra u oculta el menú de la izquierda.
-// - menuLateralVisible: true si el menú de la izquierda está a la vista.
-// - alternarMenuLateral: Muestra u oculta el menú (botón de tres rayas o Ctrl+B).
-// - nombreDelNegocio: El nombre del local de Configuración ("KiosMar" si no se cargó).
-// - mostrarNombreYLogo: Pone el nombre y el logo del local arriba del menú.
-// - refrescarNombreYLogo: Vuelve a leer el nombre y el logo y los actualiza.
-// - rolLegible: El rol con mayúscula inicial.
-// - marcarActivo: Resalta en el menú la pantalla que se acaba de abrir.
-// - tienePermiso: ¿El usuario de la sesión tiene este permiso?
-// - abrir: Abre la pantalla de ese módulo con su título.
-// - cajaListaParaVender: Si la caja está cerrada, ofrece abrirla (lleva a Control de Caja) y
-//   devuelve false.
-// - abrirCuentasAPagar: Abre Cuentas a Pagar (lo usa el movimiento manual de caja para ir a
-//   pagarle a un proveedor).
-// - abrirInternalFrame: Muestra una pantalla en el lado derecho, en lugar de la que estaba.
-// - ajustarFrameAlContenedor: Pone la pantalla en la esquina y la estira a todo el espacio.
-// - ajustarFrameActivoAlContenedor: Si se cambia el tamaño de la ventana, vuelve a estirar la
-//   pantalla abierta.
-// - cerrarAplicacion: La X (o Alt+F4): cerrar el programa NO es cerrar sesión.
-// - cerrarSesion: Botón "Cerrar Sesión" (o Ctrl+Shift+L): vuelve al login.
-// - cerrarFramesHijos: Cierra todas las otras ventanas abiertas del programa (antes de cerrar
-//   sesión, cambiar de usuario o salir).
-// DISEÑO (cómo se ve):
-// - construirPantalla: Prepara la ventana principal.
-// - construirSidebar: Arma el menú de la izquierda, solo con lo que el usuario puede usar.
-// - armarCabecera: Usuario a la izquierda y, a la derecha, el botón que oculta el menú.
-// - armarListaDeModulos: Los grupos del menú con los módulos que el rol puede usar; un grupo sin
-//   ítems no se muestra.
-// - armarTiraMenu: Con el menú oculto queda solo esta tira angosta, con el botón para volver a
-//   mostrarlo.
-// - crearBotonMenu: Botón de tres rayas que alterna el menú.
-// - crearMarcaDelNegocio: Arma la línea con el logo (chico) y el nombre del local que se cargaron
-//   en Configuración.
-// - crearTarjetaUsuario: La tarjeta del menú: el rol arriba y el nombre completo abajo.
-// - crearGrupo: Encabezado de grupo (ej.
-// - crearItem: Un botón del menú.
-// - lineaSeparadora: Línea fina entre zonas del menú.
-// - crearItemCerrarSesion: Botón "Cerrar Sesión", fijo abajo del todo: siempre visible, no se
-//   desplaza con el resto del menú.
-// - construirAtajosTeclado: Las teclas rápidas de la ventana: 1) Los módulos que tienen atajo: F1
-//   (Punto de Venta) y F2 (Control de Caja), solo si el usuario    tiene su permiso (si no, la
-//   tecla no hace nada).
-// - configurarComoVistaPrincipal: Hace que una pantalla ocupe todo el escritorio, como una página:
-//   le pone arriba el nombre del módulo y le saca la barra de título, el borde y los botones de
-//   cerrar, minimizar y agrandar.
-//
 // Quién lo usa: ConfiguracionFrame, LoginFrame, MovimientoManualDialog.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JFrame: una ventana común de Windows (con su barra y la X).
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JButton: un botón.
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class MainWindow extends JFrame {
 
     // Usuario con la sesión iniciada; de él salen el nombre, el rol y los permisos del menú.
@@ -171,7 +83,7 @@ public class MainWindow extends JFrame {
         iniciarBloqueoPorInactividad();
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    // - lo que hace la pantalla
 
     // Arranca el bloqueo después de los minutos de Configuración (0 = nunca). Se lee al entrar: un
     // cambio en Configuración rige desde el próximo ingreso.
@@ -238,7 +150,7 @@ public class MainWindow extends JFrame {
         lblMarcaDelNegocio.repaint();
     }
 
-    // El rol con mayúscula inicial. Ejemplo: "ADMINISTRADOR" → "Administrador".
+    // El rol con mayúscula inicial. Ej: "ADMINISTRADOR" → "Administrador".
     private static String rolLegible(Usuario usuario) {
         String rol = usuario.getRol() != null ? usuario.getRol().getNombre() : "";
         return rol.isEmpty() ? rol : rol.substring(0, 1).toUpperCase() + rol.substring(1).toLowerCase();
@@ -410,7 +322,7 @@ public class MainWindow extends JFrame {
         }
     }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    // - cómo se ve la UI
 
     // Prepara la ventana principal.
     // 1) Título con el nombre del usuario y tamaño inicial.
@@ -452,7 +364,7 @@ public class MainWindow extends JFrame {
     }
 
     // Arma el menú de la izquierda, solo con lo que el usuario puede usar.
-    // Ejemplo: una vendedora ve "Operación diaria" (Punto de Venta, Caja) y no ve "Sistema" (Usuarios,
+    // Ej: una vendedora ve "Operación diaria" (Punto de Venta, Caja) y no ve "Sistema" (Usuarios,
     // Logs, Configuración).
     // 1) Arriba, el usuario y el botón para ocultar el menú.
     // 2) Los grupos con sus módulos: un módulo aparece solo si tiene el permiso, y un grupo solo si le
@@ -636,7 +548,7 @@ public class MainWindow extends JFrame {
         return grupo;
     }
 
-    // Un botón del menú. Ejemplo: crearItem("Punto de Venta", "F1", ..., true) → "Punto de Venta   F1",
+    // Un botón del menú. Ej: crearItem("Punto de Venta", "F1", ..., true) → "Punto de Venta   F1",
     // resaltado al abrir (es la primera pantalla).
     // atajo = el texto del atajo que se muestra a la derecha, o null (la tecla en sí se registra en
     // construirAtajosTeclado).
@@ -754,7 +666,7 @@ public class MainWindow extends JFrame {
 
     // Hace que una pantalla ocupe todo el escritorio, como una página: le pone arriba el nombre del
     // módulo y le saca la barra de título, el borde y los botones de cerrar, minimizar y agrandar.
-    // Ejemplo: Historial de Ventas se ve con su título grande arriba, sin marco de ventana.
+    // Ej: Historial de Ventas se ve con su título grande arriba, sin marco de ventana.
     // El encabezado se pone una sola vez; el nombre sale del módulo (o, si no, del título).
     private void configurarComoVistaPrincipal(JInternalFrame frame) {
         if (!Boolean.TRUE.equals(frame.getClientProperty("kiosco.headerWrapped"))) {

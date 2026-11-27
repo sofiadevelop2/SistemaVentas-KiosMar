@@ -8,22 +8,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // GUARDA el ticket como un archivo PDF, sin pasar por ninguna impresora.
-// Ejemplo: guardar(textoDelTicket, "Ticket V-00001065.pdf") → un PDF de 80 mm de ancho con el
-// mismo texto que se ve en pantalla.
-//
-// El PDF se arma a mano (es un formato de texto con reglas fijas), así no hace falta otra
-// librería: una página del ancho del rollo, letra Courier (de ancho fijo, para que las columnas
-// queden alineadas) y una línea del PDF por cada línea del ticket.
-//
 // Quién lo usa: TicketPreviewDialog.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - List: una lista de cosas, en orden.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class TicketPdf {
 
     // Tamaño de la letra, en puntos: con 8, entran las 42 letras de una línea en 80 mm.
@@ -101,7 +87,7 @@ public final class TicketPdf {
 
     // Deja una línea lista para el PDF: los paréntesis y la barra invertida llevan una barra
     // adelante, y las letras que la fuente no tiene se cambian por "?". Las tildes y la ñ sí van.
-    // Ejemplo: "Total (con IVA)" → "Total \(con IVA\)".
+    // Ej: "Total (con IVA)" → "Total \(con IVA\)".
     private static String escapar(String linea) {
         StringBuilder resultado = new StringBuilder();
         for (char letra : linea.toCharArray()) {
@@ -119,7 +105,7 @@ public final class TicketPdf {
         salida.write(bytes, 0, bytes.length);
     }
 
-    // Un número con 2 decimales y punto (como lo pide el PDF). Ejemplo: 226.771 → "226.77".
+    // Un número con 2 decimales y punto (como lo pide el PDF). Ej: 226.771 → "226.77".
     private static String numero(double valor) {
         return String.format(java.util.Locale.ROOT, "%.2f", valor);
     }

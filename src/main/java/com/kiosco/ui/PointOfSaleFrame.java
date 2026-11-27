@@ -47,126 +47,8 @@ import static com.kiosco.ui.soporte.ColumnaDeCobro.separador;
 import static com.kiosco.ui.soporte.ColumnaDeCobro.tarjeta;
 import static com.kiosco.ui.soporte.ColumnaDeCobro.tituloDeSeccion;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el Punto de Venta (en inglés POS): la pantalla del mostrador donde se cobra.
-//
-// Ejemplo: se escanea un Helado palito frutilla (Enter) → aparece en el carrito → se elige a Ana
-// Pérez → Efectivo $1.000 + Fiado $500 → COBRAR → se guarda la venta y sale el ticket.
-// - Izquierda: el cliente (opcional; sin cliente es "Consumidor Final"), el buscador de productos
-//   por nombre o código (con un solo resultado, Enter lo agrega) y el carrito (− cantidad + y X).
-// - Derecha: la columna de cobro (igual que Nueva Compra): subtotal, descuento, deuda anterior
-//   (si la suma), TOTAL, las formas de pago y, abajo, lo pagado, el vuelto o lo que falta, y COBRAR.
-// Formas de pago: Efectivo, Transferencia / QR y Fiado (la deuda queda a nombre del cliente). Se
-// pueden usar varias a la vez; cada una se llena sola con lo que falta. Fiado solo con cliente.
-// Patrón MVP: esta pantalla es la Vista (dibuja y avisa qué tocó el usuario); VentaPresenter
-// maneja la venta; VentaService revisa las reglas (permiso, caja abierta, stock, tope de
-// descuento) y guarda todo junto.
-//
-// Mapa del archivo:
-// - PointOfSaleFrame: Arma la pantalla: el presenter con sus services, los datos de transferencia
-//   de Configuración, la pantalla y una venta nueva.
-// LÓGICA (lo que hace la pantalla):
-// - sincronizarBotonFiado: Fiado se prende solo si hay cliente (sin cliente no hay a quién
-//   anotarle la deuda).
-// - buscarClienteMientrasEscribe: Con cada letra en el buscador de cliente: vacío → saca el
-//   cliente (Consumidor Final); menos de 2 letras → todavía no busca; 2 o más → muestra la lista.
-// - seleccionarClienteDelPopup: Eligió un cliente de la lista: escribe su nombre (sin volver a
-//   buscar) y lo pone en la venta.
-// - abrirNuevoCliente: Botón para crear un cliente sin salir: si se guarda, queda en la venta.
-// - buscarProductoEscrito: Busca productos con lo escrito y muestra la lista.
-// - abrirNuevoProducto: Botón "Nuevo (+)": crea un producto sin salir (ProductoRapidoDialog
-//   suelto).
-// - recalcularTotales: Vuelve a calcular los totales (el presenter recalcula el descuento en
-//   porcentaje).
-// - vaciarCarrito: "Limpiar carrito": saca todos los productos, uno por uno, con el presenter (no
-//   toca cliente ni descuento).
-// - pedirDescuento: Botón "Aplicar" del descuento en porcentaje.
-// - quitarDescuento: Botón "Quitar": saca el descuento y vacía el campo.
-// - activarMedioDePago: Prende o apaga una forma de pago.
-// - alCambiarMonto: Cuando cambia el monto de una forma: si lo escribió el usuario, queda "a mano"
-//   y las demás se reacomodan para cubrir el resto.
-// - actualizarMontosAutomaticos: Cuando cambia el total, vuelve a proponer el monto de las formas
-//   que no se tocaron a mano (así no queda un monto viejo y se cobra de menos).
-// - restanteSugerido: Lo que falta cobrar (nunca negativo), a centavos.
-// - sumaMetodos: La suma de todas las formas (vacío o mal escrito cuenta como 0).
-// - actualizarEstadoDelCobro: Recalcula lo pagado y el vuelto (o lo que falta), y prende o apaga
-//   COBRAR.
-// - cobrar: Botón COBRAR.
-// - construirPago: Arma el pago de una forma que no es efectivo.
-// - resetearVista: Deja la pantalla como al empezar una venta: carrito, cliente (Consumidor
-//   Final), importes, descuento y formas de pago en blanco, y el cursor en el buscador de
-//   productos.
-// - mostrarMensaje: Muestra un aviso (un instante después: la venta ya terminó y no hay que frenar
-//   el botón).
-// - mostrarError: Pedido del presenter (VentaView): muestra un error.
-// - mostrarAdvertencia: Pedido del presenter (VentaView): muestra una advertencia.
-// - confirmarAccion: Pedido del presenter (VentaView): pregunta Sí / No y devuelve la respuesta.
-// - mostrarTicket: Abre la vista previa del ticket (un instante después; la venta ya está
-//   guardada).
-// - actualizarCarrito: Vuelve a dibujar el carrito (lo último agregado arriba), actualiza la
-//   cantidad de unidades y recalcula el cobro.
-// - enfocarBusquedaProducto: Vacía el buscador de productos y le pone el cursor, listo para el
-//   próximo producto.
-// - mostrarInfoCliente: Muestra el cliente de la venta; si debe, en rojo con el monto.
-// - preguntarPagarDeudaAnterior: Pregunta si suma al total lo que el cliente ya debía, para
-//   cobrarlo junto.
-// - actualizarTotales: Actualiza subtotal, descuento, deuda anterior y total, y vuelve a proponer
-//   los montos no tocados a mano.
-// - actualizarListaPagos: Guarda cuántos pagos tiene la venta (para sacarlos antes de otro intento
-//   de cobro).
-// - limpiarCampoMontoPago: Acá no hay un solo campo de monto: solo se recalcula el cobro.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Divide la ventana en dos: a la izquierda cliente y carrito; a la derecha el
-//   cobro.
-// - armarPanelIzquierdo: La zona izquierda, de arriba a abajo: 1) Cliente (opcional).
-// - armarPanelCliente: El recuadro "Cliente (opcional)".
-// - armarProductos: Tarjeta PRODUCTOS, igual que en Nueva Compra (ver CarritoDeProductos):
-//   buscador por nombre o código con autocompletado, alta rápida, "Limpiar carrito", encabezado de
-//   columnas y un renglón por producto.
-// - armarPieIzquierdo: Pie: cantidad de unidades.
-// - armarPanelDerecho: La columna de cobro (igual que en Nueva Compra), de arriba a abajo:
-// - armarDescuento: Descuento en porcentaje: campo, Aplicar y Quitar en una sola fila.
-// - armarBotonesDePago: Un botón por medio de pago que se ofrece al vender (ver MedioPago), chicos
-//   y en una fila.
-// - armarBotonCobrar: COBRAR: el mismo botón que "Registrar compra"; deshabilitado hasta que el
-//   pago cubra el total.
-// - agregarBotonDePago: Botón de un medio de pago, con su etiqueta.
-// - construirMedioDePago: La fila de una forma de pago: nombre, monto y X.
-// - datoChico: Dato de ayuda en letra chica y gris, debajo de una forma de pago.
-// - filaExtra: Fila con una etiqueta y un campo, para los datos extra de cada forma de pago.
-// - etiqueta: Texto visible de una forma de pago (fuente única: FormaPago.etiqueta).
-// - armarPagos: Los pagos que se guardarían con lo escrito ahora (ver ArmadoPagos).
-// - filaCarrito: Un renglón del carrito (ver CarritoDeProductos).
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
     // El presenter: maneja la venta en curso (carrito, cliente, descuento, pagos).
@@ -248,7 +130,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         this.presenter.setTipoVenta(TIPO_VENTA);
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    // - lo que hace la pantalla
 
     // Fiado se prende solo si hay cliente (sin cliente no hay a quién anotarle la deuda).
     // Se llama al armar la pantalla, al elegir cliente y al limpiar la venta. Si se apaga con Fiado
@@ -265,7 +147,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
     // ─── Cliente ───
     // Con cada letra en el buscador de cliente: vacío → saca el cliente (Consumidor Final); menos de
-    // 2 letras → todavía no busca; 2 o más → muestra la lista. Ejemplo: "an" → [Ana Pérez].
+    // 2 letras → todavía no busca; 2 o más → muestra la lista. Ej: "an" → [Ana Pérez].
     private void buscarClienteMientrasEscribe() {
         if (suprimirBusquedaCliente) return;
         String texto = txtBuscarCli.getText().trim();
@@ -336,7 +218,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
 
     // ─── Descuento ───
     // Botón "Aplicar" del descuento en porcentaje.
-    // Ejemplo: 10% sobre $3.000 → $300 de descuento.
+    // Ej: 10% sobre $3.000 → $300 de descuento.
     // 1) Mayor a cero (coma o punto).
     // 2) Se pasa a pesos sobre el subtotal (redondeo a centavos, igual que el service).
     // 3) No más del tope del rol (el administrador no tiene tope).
@@ -449,7 +331,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     // Recalcula lo pagado y el vuelto (o lo que falta), y prende o apaga COBRAR.
-    // Ejemplo: total $3.000, Efectivo $5.000 → "VUELTO $2.000" en verde.
+    // Ej: total $3.000, Efectivo $5.000 → "VUELTO $2.000" en verde.
     // - VUELTO (verde): lo escrito cubre el total.
     // - FALTA (rojo): no alcanza.
     // - SOBRA (rojo): sobra en una forma que no da vuelto (transferencia o fiado).
@@ -604,7 +486,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     // Vacía el buscador de productos y le pone el cursor, listo para el próximo producto.
     @Override public void enfocarBusquedaProducto() { txtBuscarProd.setText(""); txtBuscarProd.requestFocus(); }
 
-    // Muestra el cliente de la venta; si debe, en rojo con el monto. Ejemplo: "Ana Pérez — debe $3.500,00".
+    // Muestra el cliente de la venta; si debe, en rojo con el monto. Ej: "Ana Pérez — debe $3.500,00".
     // También prende o apaga Fiado.
     @Override
     public void mostrarInfoCliente(String nombre, BigDecimal deudaActual) {
@@ -621,7 +503,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     // Pregunta si suma al total lo que el cliente ya debía, para cobrarlo junto.
-    // Ejemplo: "Ana Pérez debe $3.500. ¿Lo suma a esta venta?" → true si sí.
+    // Ej: "Ana Pérez debe $3.500. ¿Lo suma a esta venta?" → true si sí.
     @Override
     public boolean preguntarPagarDeudaAnterior(BigDecimal deuda) {
         int respuesta = JOptionPane.showConfirmDialog(this,
@@ -665,7 +547,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         actualizarEstadoDelCobro();
     }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    // - cómo se ve la UI
 
     // ─── Armado ───
     // Divide la ventana en dos: a la izquierda cliente y carrito; a la derecha el cobro.
@@ -680,7 +562,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     // La zona izquierda, de arriba a abajo:
     // 1) Cliente (opcional).
     // 2) La tarjeta PRODUCTOS: buscador y carrito.
-    // 3) El pie, con la cantidad de unidades. Ejemplo: "Items: 3".
+    // 3) El pie, con la cantidad de unidades. Ej: "Items: 3".
     private JComponent armarPanelIzquierdo() {
         JPanel panel = new JPanel(new BorderLayout(5, 5));
 
@@ -697,7 +579,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     // El recuadro "Cliente (opcional)".
-    // Ejemplo: Buscar: [ana] [X] [Nuevo (+)] → aparece "Ana Pérez  (DNI 30111222)" para elegir.
+    // Ej: Buscar: [ana] [X] [Nuevo (+)] → aparece "Ana Pérez  (DNI 30111222)" para elegir.
     // 1) El buscador: al escribir muestra las sugerencias (nombre y DNI).
     // 2) [X] quita el cliente (la venta vuelve a "Consumidor Final"); [Nuevo (+)] da de alta uno.
     // 3) Debajo, los datos del cliente elegido (o "Consumidor Final").
@@ -775,7 +657,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     // La columna de cobro (igual que en Nueva Compra), de arriba a abajo:
-    // Ejemplo: Subtotal $3.000 / Descuento -$0 / TOTAL $3.000 / DESCUENTO (%) / FORMA DE PAGO
+    // Ej: Subtotal $3.000 / Descuento -$0 / TOTAL $3.000 / DESCUENTO (%) / FORMA DE PAGO
     // [Efectivo] [Transferencia / QR] [Fiado] / Efectivo [3.000] X / ABONADO $3.000 / VUELTO $0 / [COBRAR]
     // 1) Importes: subtotal, descuento (siempre a la vista, $0,00 si no hay) y "Pago de deuda" (solo
     //    si se suma deuda vieja).
@@ -886,11 +768,6 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     // La fila de una forma de pago: nombre, monto y X.
-    // Ejemplo (Transferencia / QR):
-    //   Transferencia / QR [ 2.000,00 ] X
-    //      CBU: 0000003100012345678901
-    //      Alias: kiosmar.centro
-    //      Referencia (opcional): [ ]
     // 1) El campo del monto: cada cambio recalcula abonado y vuelto.
     // 2) La X la saca.
     // 3) Si la forma pide referencia (la transferencia), agrega debajo el CBU, el alias y el banco de
@@ -963,7 +840,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
         return ArmadoPagos.armar(total, tipeados);
     }
 
-    // Un renglón del carrito (ver CarritoDeProductos). Ejemplo: "Coca 500   − 2 +   $1.200   $2.400   X".
+    // Un renglón del carrito (ver CarritoDeProductos). Ej: "Coca 500   − 2 +   $1.200   $2.400   X".
     // - "−" con una sola unidad quita el renglón.
     // - "+" pasa por el presenter, que revisa el stock.
     // - Escribir la cantidad y Enter: 0 o menos quita el renglón; más de lo que hay en stock no se
@@ -1003,7 +880,7 @@ public class PointOfSaleFrame extends JInternalFrame implements VentaView {
     }
 
     // La lista de sugerencias que aparece debajo de un campo mientras se escribe (clientes y productos).
-    // Ejemplo: se escribe "coca" → "Coca 500", "Coca 1,5 L"...; clic en una y se elige.
+    // Ej: se escribe "coca" → "Coca 500", "Coca 1,5 L"...; clic en una y se elige.
     // Es una ventanita que no se queda con el cursor: se puede seguir escribiendo en el campo. Muestra
     // hasta 8 filas y se cierra con Escape o al salir del campo.
     // T = lo que se sugiere (Cliente o Producto).

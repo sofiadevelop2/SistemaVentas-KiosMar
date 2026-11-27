@@ -85,7 +85,7 @@ public class AperturaCajaDialog extends JDialog {
         verificarEstadoCaja();    // ¿ya hay caja abierta?
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    // - lo que hace la pantalla
     
     // Las dos formas de confirmar llaman al mismo método, confirmarApertura.
     private void conectarEventos() {
@@ -241,7 +241,7 @@ public class AperturaCajaDialog extends JDialog {
         super.dispose();
     }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    // - cómo se ve la UI
     
     // Crea los campos, el botón y la etiqueta de estado.
     //

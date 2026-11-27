@@ -18,27 +18,8 @@ import javax.swing.JSeparator;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // ARMA la columna de cobro: total, formas de pago, abonado y el botón principal.
-//
-// Las piezas de la columna de cobro (total, formas de pago, abonado, saldo y el botón principal),
-// iguales en Ventas y en Nueva Compra.
-// Ejemplo de fila de pago: "Efectivo [ 1.000,00 ] X".
-//
 // Quién lo usa: CarritoDeProductos, NuevaCompraFrame, PointOfSaleFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class ColumnaDeCobro {
 
     private ColumnaDeCobro() { }
@@ -105,7 +86,7 @@ public final class ColumnaDeCobro {
         return etiqueta;
     }
 
-    // Importe en negrita, del tamaño y color pedidos. Ejemplo: el total, grande y oscuro; el saldo, en rojo.
+    // Importe en negrita, del tamaño y color pedidos. Ej: el total, grande y oscuro; el saldo, en rojo.
     public static JLabel etiquetaDeValor(String texto, int size, Color color) {
         JLabel etiqueta = new JLabel(texto);
         etiqueta.setFont(new Font("Segoe UI", Font.BOLD, size));
@@ -114,7 +95,7 @@ public final class ColumnaDeCobro {
     }
 
     // Fila con el título a la izquierda y el valor a la derecha.
-    // Ejemplo: "TOTAL:                $3.000,00".
+    // Ej: "TOTAL:                $3.000,00".
     public static JComponent filaEtiquetaValor(JComponent cap, JComponent val) {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setOpaque(false);

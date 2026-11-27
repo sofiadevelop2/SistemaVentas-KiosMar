@@ -190,7 +190,7 @@ public class ReporteStockFrame extends JInternalFrame {
         return true;
     }
     
-    // Guarda el texto de las cifras para el TXT. Ejemplo: "Total Productos: 120", "Valor Total Stock: $1.250.000,00", "Alertas: 8".
+    // Guarda el texto de las cifras para el TXT. Ej: "Total Productos: 120", "Valor Total Stock: $1.250.000,00", "Alertas: 8".
     private void mostrarEstadisticas(int totalProductos, BigDecimal valorTotal, int alertas) {
         String valor = Formato.moneda(valorTotal);
         lineasEstadisticas = new String[]{"Total Productos: " + totalProductos,

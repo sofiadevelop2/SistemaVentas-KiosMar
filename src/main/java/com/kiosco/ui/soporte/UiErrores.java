@@ -8,30 +8,8 @@ import java.awt.Component;
 
 import javax.swing.JOptionPane;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // AVISA al usuario que algo falló, siempre igual, y lo anota en el registro (kiosco.log).
-// Ejemplo: UiErrores.operacion(this, "guardar el cliente", e) → "No se pudo guardar el cliente."
-// - operacion: lo pedido no se hizo por una falla → se anota como ERROR. Si en realidad fue una
-//   regla (dato mal cargado, "no se puede ahora"), se muestra el motivo en amarillo y no se anota
-//   como falla.
-// - carga: falló algo secundario y la pantalla sigue andando → WARN.
-// - sinPermiso: no tiene permiso; no es una falla → INFO. operacion y carga lo detectan solas.
-// Si la base no responde, se muestra "Revisá que MySQL esté iniciado..." en vez del texto
-// técnico. Otra falla técnica: "No se pudo ..." sin el detalle (que queda en el registro).
-//
 // Quién lo usa: AperturaCajaDialog, BloqueoInactividad, CambiarPasswordDialog, CierreCajaDialog, ConfiguracionFrame y otras.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public final class UiErrores {
 
     private static final org.slf4j.Logger log =
@@ -40,10 +18,10 @@ public final class UiErrores {
     private UiErrores() {}
 
     // Lo que pidió el usuario no se hizo.
-    // Ejemplo: operacion(this, "cerrar la caja", e).
+    // Ej: operacion(this, "cerrar la caja", e).
     // 1) Sin permiso: el aviso de permiso.
     // 2) Una regla (dato mal cargado, "no se puede ahora"): el motivo del service tal cual, en
-    //    amarillo. Ejemplo: "No hay caja abierta para cerrar."
+    //    amarillo. Ej: "No hay caja abierta para cerrar."
     // 3) Una falla: se anota en el registro como ERROR y se muestra "No se pudo cerrar la caja." (o
     //    "Revisá que MySQL esté iniciado..." si la base no responde).
     // accion = qué se intentaba, en infinitivo y minúscula: se usa tal cual en el mensaje.
@@ -73,7 +51,7 @@ public final class UiErrores {
     }
 
     // No se pudo traer algo, pero la pantalla sigue andando (un combo vacío, una tabla sin actualizar).
-    // Ejemplo: carga(this, "los proveedores", e) → "No se pudieron cargar los proveedores." y en el
+    // Ej: carga(this, "los proveedores", e) → "No se pudieron cargar los proveedores." y en el
     // registro como WARN. Sin permiso o sin base, el aviso que corresponde.
     public static void carga(Component padre, String queSeCargaba, Exception e) {
         if (e instanceof SinPermisoException) {
@@ -89,7 +67,7 @@ public final class UiErrores {
     }
 
     // No tiene permiso: título "Acción no autorizada" y el mensaje del service.
-    // Ejemplo: "No tiene permiso para anular ventas."
+    // Ej: "No tiene permiso para anular ventas."
     // No se anota como error (el sistema hizo lo que debía), solo como INFO. Si en realidad la base no
     // responde (y por eso no se pudo leer el permiso), se muestra el aviso de conexión.
     public static void sinPermiso(Component padre, SinPermisoException e) {
@@ -104,7 +82,7 @@ public final class UiErrores {
     }
 
     // Para mostrar un texto con saltos de línea en una etiqueta (que ignora el "\n").
-    // Ejemplo: "Línea 1\nLínea 2" → "<html>Línea 1<br>Línea 2</html>". Sin saltos, queda igual.
+    // Ej: "Línea 1\nLínea 2" → "<html>Línea 1<br>Línea 2</html>". Sin saltos, queda igual.
     public static String paraEtiqueta(String texto) {
         if (texto == null || !texto.contains("\n")) return texto;
         String seguro = texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
@@ -112,7 +90,7 @@ public final class UiErrores {
     }
 
     // El mensaje del error para el registro; si no trae, al menos de qué tipo fue.
-    // Ejemplo: "Detalle: NullPointerException".
+    // Ej: "Detalle: NullPointerException".
     private static String detalle(Exception e) {
         String msg = e.getMessage();
         return (msg == null || msg.isBlank())

@@ -48,79 +48,8 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el historial de caja: un renglón por turno.
-//
-// Ejemplo: "rocio · 23/11 8:00 · 23/11 16:00 · Faltante $100 · Cerrado" → doble clic → el detalle.
-// Diferencia = lo contado − lo que tenía que haber (positiva = sobró; negativa = faltó).
-// - Se busca por fecha de apertura (por defecto, el último mes); "Limpiar" muestra desde el primer turno.
-// - "Solo con diferencia" deja los turnos que no cerraron justo.
-// - "Ver Detalles" (o doble clic) abre DetalleTurnoDialog.
-// Solo para mirar. Pide el permiso CAJA_REPORTES.
-//
-// Mapa del archivo:
-// - HistorialCajaFrame: Construye la pantalla y carga el rango por defecto (último mes).
-// LÓGICA (lo que hace la pantalla):
-// - esColumnaDePlata: Indica si la columna es un importe (monto) y no un dato de texto o fecha;
-//   define cuáles ordenan primero de mayor a menor.
-// - conectarEventos: Conecta los eventos.
-// - actualizarBotones: Los botones que actúan sobre una fila solo se habilitan con una fila
-//   elegida.
-// - cargarHistorial: Carga la tabla con los turnos del rango de fechas indicado.
-// - mostrarHistorial: Vuelca el historial en la tabla.
-// - buscarTurnos: Busca los turnos con el rango de fechas que muestran los selectores de fecha.
-// - limpiarFiltros: "Limpiar": muestra todo el historial y deja los spinners acordes al rango.
-// - ponerFecha: Asigna una fecha (LocalDate) a un selector de fecha (spinner), usando la zona
-//   horaria del sistema.
-// - aplicarFiltroDiferencia: "Solo con diferencia" filtra en memoria, sin volver a consultar la
-//   base: es un tilde que se prende y apaga sobre la misma tabla.
-// - verDetalleSeleccionado: Abre el detalle del turno seleccionado (también se invoca con doble
-//   clic en la fila, caso en que recibe null).
-// - mostrarDetallesTurno: Abre el detalle del turno (DetalleTurnoDialog), armado igual que los
-//   detalles de venta, compra y proveedor: datos arriba, movimientos del turno y el resumen con la
-//   diferencia y el efectivo esperado.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Crea el modelo de la tabla (de solo lectura y con el tipo de dato de cada
-//   columna), la tabla con su ordenamiento, los selectores de fecha, el filtro y los botones.
-// - configurarOrdenamiento: Permite ordenar por cualquier columna; sobre todo por Diferencia, para
-//   encontrar enseguida el turno con el peor arqueo.
-// - configurarTabla: Ajustes de la tabla.
-// - ubicarComponentes: Acomoda la pantalla, como Historial de Ventas:
-// - configurarVentana: Configura el tamaño y las opciones de la ventana interna.
-// - armarHistorial: Lee los turnos del rango y arma cada fila (sin tocar componentes: corre en
-//   segundo plano).
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JInternalFrame: una pantalla que se abre ADENTRO de la ventana principal.
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JButton: un botón.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JSpinner: un campo con flechitas para subir o bajar (lo usamos para fechas).
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - segundo plano: buscar en la base sin que la pantalla se congele.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class HistorialCajaFrame extends JInternalFrame {
 
     // Índices de columna del modelo. Se usan en varios lugares a la vez (tipos,
@@ -182,7 +111,7 @@ public class HistorialCajaFrame extends JInternalFrame {
         buscarTurnos();
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    // - lo que hace la pantalla
 
     // Indica si la columna es un importe (monto) y no un dato de texto o fecha; define cuáles ordenan primero de mayor a menor.
     private static boolean esColumnaDePlata(int col) {
@@ -351,7 +280,7 @@ public class HistorialCajaFrame extends JInternalFrame {
         new DetalleTurnoDialog(SwingUtilities.getWindowAncestor(this), turno, cajaService).setVisible(true);
     }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    // - cómo se ve la UI
 
     // Crea el modelo de la tabla (de solo lectura y con el tipo de dato de cada columna),
     // la tabla con su ordenamiento, los selectores de fecha, el filtro y los botones.
@@ -502,11 +431,7 @@ public class HistorialCajaFrame extends JInternalFrame {
         }
     }
 
-    // Acomoda la pantalla, como Historial de Ventas:
-    // Ejemplo:
-    //   Desde: [..] Hasta: [..] [Buscar] [Limpiar]
-    //   [ ] Solo con diferencia   [Ver Detalles]
-    //   (tabla)
+    // Acomoda la pantalla, como Historial de Ventas.
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
 
@@ -640,7 +565,7 @@ public class HistorialCajaFrame extends JInternalFrame {
     }
 
     // La Diferencia del arqueo, con formato y color: verde si sobró, rojo si faltó, normal si dio justo.
-    // Ejemplo: "-$500,00" en rojo. Turno abierto: "En curso".
+    // Ej: "-$500,00" en rojo. Turno abierto: "En curso".
     private class DiferenciaCellRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,

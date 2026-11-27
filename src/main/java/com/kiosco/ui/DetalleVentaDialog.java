@@ -25,60 +25,8 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el detalle de una venta y deja devolver productos.
-//
-// La ventana con el detalle de una venta: cabecera, productos, pagos y el total. Desde acá se
-// devuelven productos.
-// Ejemplo: Venta V-00000124 → 2 Helados palito frutilla, pagos EFECTIVO $1.000 y FIADO $2.000 →
-// se elige el helado → "Devolver ítem" → cantidad 1 → "Se devolvieron $1.500: ...".
-// Se abre desde Historial de Ventas. "Devolver ítem" se habilita solo si:
-// - el usuario tiene DEVOLVER_VENTAS,
-// - la venta no está anulada (ya devolvió todo),
-// - y la venta es del turno abierto (si es de un turno cerrado, solo quien puede anular).
-// La devolución la hace VentaService.devolverItem, que vuelve a revisar todo y guarda junto.
-//
-// Mapa del archivo:
-// - DetalleVentaDialog: Arma la ventana (quien la crea llama después a setVisible(true)).
-// LÓGICA (lo que hace la pantalla):
-// - cargarPagos: Trae los pagos de la venta (forma, monto, fecha, referencia) a la tabla Pagos.
-// - cargarDetalles: Trae los productos de la venta, con cuántos se devolvieron y cuántos se pueden
-//   devolver.
-// - actualizarBotonDevolver: "Devolver ítem" se prende solo con un producto elegido (y si se puede
-//   devolver).
-// - devolverSeleccionado: Botón "Devolver ítem".
-// DISEÑO (cómo se ve):
-// - construirPantalla: Arma la ventana del detalle (igual que el Detalle de Compra).
-// - dato: "Rótulo: valor", con el rótulo en negrita.
-// - sinMarcaDeFoco: Deja el marco de la tabla siempre gris: si no, la tabla que tiene el cursor al
-//   abrir sale con borde oscuro, como si estuviera elegida.
-//
 // Quién lo usa: HistorialVentasFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JButton: un botón.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
 public class DetalleVentaDialog extends JDialog {
 
     // Venta cuyo detalle se muestra.
@@ -140,7 +88,7 @@ public class DetalleVentaDialog extends JDialog {
         setLocationRelativeTo(parent);
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    // - lo que hace la pantalla
 
     // Trae los pagos de la venta (forma, monto, fecha, referencia) a la tabla Pagos.
     // Si ningún pago tiene referencia, esconde esa columna.
@@ -203,7 +151,7 @@ public class DetalleVentaDialog extends JDialog {
     }
 
     // Botón "Devolver ítem".
-    // Ejemplo: vendidos 2, ya devuelto 1 → se puede devolver hasta 1; si escribe 2 → aviso.
+    // Ej: vendidos 2, ya devuelto 1 → se puede devolver hasta 1; si escribe 2 → aviso.
     // 1) Tiene que haber un producto elegido con unidades para devolver.
     // 2) Pide la cantidad (entre 1 y las que quedan).
     // 3) VentaService.devolverItem: vuelve el stock, recalcula el total y devuelve la plata (primero
@@ -255,13 +203,9 @@ public class DetalleVentaDialog extends JDialog {
         }
     }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    // - cómo se ve la UI
 
     // Arma la ventana del detalle (igual que el Detalle de Compra).
-    // Ejemplo:
-    //   Cliente: Ana Pérez   Estado: Activa                              [Devolver ítem]
-    //   Productos: 2 × Helado palito frutilla  $1.500,00  $3.000,00
-    //   Pagos: Efectivo $1.000,00 · Fiado $2.000,00                         Total: $3.000,00
     // 1) Arriba: los datos de la venta y "Devolver ítem" (gris si no se puede, con el motivo al pasar
     //    el mouse). No hay "Cerrar": la ventana tiene la X.
     // 2) Los productos (el ID va escondido: hace falta para saber qué se devuelve).
@@ -361,7 +305,7 @@ public class DetalleVentaDialog extends JDialog {
 
     }
 
-    // "Rótulo: valor", con el rótulo en negrita. Ejemplo: dato("Cliente", "Ana Pérez") → "<b>Cliente:</b> Ana Pérez".
+    // "Rótulo: valor", con el rótulo en negrita. Ej: dato("Cliente", "Ana Pérez") → "<b>Cliente:</b> Ana Pérez".
     private static String dato(String rotulo, String valor) {
         String valorSeguro = valor == null ? "-" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         return "<b>" + rotulo + ":</b> " + valorSeguro;

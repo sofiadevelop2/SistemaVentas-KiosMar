@@ -34,58 +34,8 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REGISTRA un ingreso o un retiro de efectivo sin venta.
-//
-// Ejemplo: retiro de $800, motivo "Bolsas" → confirma → salen $800 de la caja y queda en Logs.
-// Pide el monto (mayor a cero), un motivo (se puede elegir o escribir) y una descripción opcional
-// (si queda vacía, se usa el motivo). Antes de guardar, confirma monto y motivo.
-// Lo guarda CajaService (permiso CAJA_MOVIMIENTOS y caja abierta).
-// Pagarle a un proveedor no se hace acá: en el retiro hay un botón que lleva a Cuentas a Pagar.
-// Atajos: Alt+R registrar, Alt+C cancelar; Enter en Monto o Descripción también registra.
-//
-// Mapa del archivo:
-// - MovimientoManualDialog: Arma el diálogo modal.
-// LÓGICA (lo que hace la pantalla):
-// - conectarEventos: Conecta los eventos.
-// - aceptarMovimiento: Valida el formulario, pide confirmación y registra el movimiento.
-// - cancelarMovimiento: Cierra el diálogo sin registrar nada.
-// - isAceptado: true si el movimiento se registró; false si se canceló o se cerró la ventana
-// DISEÑO (cómo se ve):
-// - construirPantalla: Crea los campos y botones.
-// - ubicarComponentes: Acomoda los componentes en una grilla (GridBagLayout); el egreso suma el
-//   aviso hacia Cuentas a Pagar.
-// - armarFormulario: El formulario, en una grilla de 2 columnas:
-// - armarBotones: Aceptar y Cancelar; en un retiro, además, el atajo a Cuentas a Pagar.
-// - configurarVentana: Ajustes finales de la ventana.
-//
 // Quién lo usa: ControlCajaPanel.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - SwingUtilities.invokeLater: hacerlo "en un ratito", cuando la pantalla esté libre.
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// ═══════════════════════════════════════════════════════════════════════════════
 public class MovimientoManualDialog extends JDialog {
     
     // Service que registra el movimiento y valida permiso, caja abierta y monto.
@@ -127,7 +77,7 @@ public class MovimientoManualDialog extends JDialog {
         configurarVentana();
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    // - lo que hace la pantalla
     
     // Conecta los eventos.
     // 1) Botones Aceptar y Cancelar.
@@ -271,7 +221,7 @@ public class MovimientoManualDialog extends JDialog {
         return aceptado;
     }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    // - cómo se ve la UI
     
     // Crea los campos y botones.
     // Los motivos dependen del tipo: en un retiro, por ejemplo, "Gasto operativo". Se puede escribir
@@ -314,7 +264,7 @@ public class MovimientoManualDialog extends JDialog {
     }
 
     // El formulario, en una grilla de 2 columnas:
-    // Ejemplo: "Egreso de Efectivo" / Operador: Lucía Gómez / Monto ($): [800] / Motivo: [Gasto operativo ▼] /
+    // Ej: "Egreso de Efectivo" / Operador: Lucía Gómez / Monto ($): [800] / Motivo: [Gasto operativo ▼] /
     // Descripción: [Bolsas] / la instrucción de abajo.
     private JPanel armarFormulario() {
         JPanel panelPrincipal = new JPanel(new GridBagLayout());
