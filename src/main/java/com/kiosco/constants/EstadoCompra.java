@@ -1,7 +1,7 @@
 package com.kiosco.constants;
 
 // DICE si la mercadería de una compra ya llegó (RECIBIDA) o se anuló.
-//Ej: se registra una compra de 24 Coca → queda RECIBIDA y el stock sube 24.
+// Ej: se registra una compra de 24 Coca → queda RECIBIDA y el stock sube 24.
 // Pero NO dice si está pagada. Eso se ve en Cuentas a Pagar (lo que falta pagar).
 
 // Quién lo usa: todo el programa (services, DAO y pantallas) usa estas palabras fijas.
