@@ -82,15 +82,14 @@ public class Compra extends EntidadBase {
     @Column(name = "fecha_creacion", insertable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
-    // Los productos de la compra (uno por línea). LAZY: se traen recién cuando se piden.
-    // cascade: al guardar la compra, se guardan también sus líneas (registrarCompra las guarda
-    // juntas). Las líneas no se editan después de creadas.
+    // Los productos de la compra (uno por renglón). Se traen recién cuando se piden (LAZY).
+    // Al guardar la compra se guardan también sus productos (cascade = "en cadena").
     @OneToMany(mappedBy = "compra", fetch = FetchType.LAZY,
                cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE })
     private List<CompraDetalle> detalles = new ArrayList<>();
 
-    // Los pagos al proveedor por esta compra (puede haber varios, en partes). LAZY y cascade,
-    // igual que los productos.
+    // Los pagos al proveedor por esta compra (puede pagarse en partes). Igual que los productos:
+    // se traen cuando se piden y se guardan junto con la compra.
     @OneToMany(mappedBy = "compra", fetch = FetchType.LAZY,
                cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REMOVE })
     private List<CompraPago> pagos = new ArrayList<>();

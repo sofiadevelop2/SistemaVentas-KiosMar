@@ -32,8 +32,8 @@ public class Venta extends EntidadBase {
     @Column(name = "numero_venta", nullable = false, unique = true, length = 20)
     private String numeroVenta;
 
-    // Fecha y hora de la venta. Java no la escribe (insertable/updatable = false): la
-    // completa la base de datos con su valor por defecto; este campo sólo sirve para leerla.
+    // Fecha y hora de la venta. La pone la BASE sola al guardar (Java no la escribe ni la cambia);
+    // acá solo se lee. (insertable/updatable = false quiere decir eso: "no la escribas".)
     @Column(name = "fecha_venta", insertable = false, updatable = false)
     private LocalDateTime fechaVenta;
 
@@ -86,9 +86,9 @@ public class Venta extends EntidadBase {
     @JoinColumn(name = "usuario_anulacion_id")
     private Usuario usuarioAnulacion;
 
-    // Líneas de la venta. Con cascade ALL y orphanRemoval, guardar la venta guarda sus
-    // detalles y quitar un detalle de la lista lo borra de la base. mappedBy = 'venta'
-    // indica que la columna venta_id vive en VentaDetalle.
+    // Los productos de la venta (uno por renglón del ticket).
+    // Al guardar la venta se guardan también sus productos (cascade = "en cadena").
+    // Si se saca un producto de la lista, se borra de la base (orphanRemoval = "borrar los que quedan sueltos").
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<VentaDetalle> detalles = new ArrayList<>();
 
