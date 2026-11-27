@@ -77,7 +77,7 @@ public class VentaService {
         this.usuarioService = new UsuarioService();
     }
 
-    //VALIDACIONES PREVIAS A LA TRANSACCIÓN
+    // ─── Validaciones (antes de guardar) ───
 
     // Tope de descuento de Configuración (entre 0 y 100).
     // Es protected para que los tests lo puedan fijar sin base.

@@ -35,11 +35,11 @@ public class CajaMovimientoDAO {
     public BigDecimal sumarPorReferencia(Integer referenciaId, String referenciaTipo, String tipo,
                                          EntityManager em) {
         BigDecimal total = em.createQuery(
-                "SELECT SUM(m.monto) FROM CajaMovimiento m WHERE m.referenciaId = :id "  // suma la plata de los movi de esa venta...
+                "SELECT SUM(m.monto) FROM CajaMovimiento m WHERE m.referenciaId = :id "  // suma la plata de los movimientos de esa venta...
                 + "AND m.referenciaTipo = :rt AND m.tipoMovimiento = :t", BigDecimal.class)  // ...que fueron por ese motivo y de ese tipo
-            .setParameter("id", referenciaId)   //de qué venta (ej. 124)
-            .setParameter("rt", referenciaTipo) //por qué (ej. "DEVOLUCION")
-            .setParameter("t", tipo)            //qué movimiento (ej. "EGRESO", plata que salió)
+            .setParameter("id", referenciaId)   // de qué venta (ej. 124)
+            .setParameter("rt", referenciaTipo) // por qué (ej. "DEVOLUCION")
+            .setParameter("t", tipo)            // qué movimiento (ej. "EGRESO", plata que salió)
             .getSingleResult();                // preguntar: devuelve la suma
         // Si no había ningún movimiento, la base devuelve "nada" (null): en ese caso, $0.
         return total != null ? total : BigDecimal.ZERO;
@@ -49,7 +49,7 @@ public class CajaMovimientoDAO {
     public List<CajaMovimiento> findByTurno(Integer cajaTurnoId) throws SQLException {
         return BaseDeDatos.leer("Error en findByTurno", em ->
             em.createQuery(
-                "SELECT m FROM CajaMovimiento m " +  // traer mov
+                "SELECT m FROM CajaMovimiento m " +  // traer los movimientos...
                 "LEFT JOIN FETCH m.usuario " +  //  usuario que hizo cada uno
                 "WHERE m.cajaTurno.id = :turnoId " +  // SOLO de ese turno
                 "ORDER BY m.fechaMovimiento DESC",  // el más nuevo primero
@@ -94,7 +94,7 @@ public class CajaMovimientoDAO {
     }
 
     // Las sumas de MUCHOS turnos juntos, para la pantalla "Historial de Caja".
-    // Devuelve, por cada turno, la suma de cada tipo, Si un turno no tuvo mov de un tipo, ese tipo no aparece.)
+    // Devuelve, por cada turno, la suma de cada tipo. (Si un turno no tuvo movimientos de un tipo, ese tipo no aparece.)
     // Se pregunta de a 500 turnos por vez, en vez de varias preguntas por cada turno (sería lento).
 
     public Map<Integer, Map<String, BigDecimal>> sumarPorTurnoYTipo(Collection<Integer> turnoIds) throws SQLException {

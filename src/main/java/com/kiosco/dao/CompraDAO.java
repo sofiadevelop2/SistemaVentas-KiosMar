@@ -59,7 +59,7 @@ public class CompraDAO {
         return BaseDeDatos.leer("Error en findComprasCreditoPendientes", em ->
             em.createQuery(
                 "SELECT c FROM Compra c " +  // trae
-                "LEFT JOIN FETCH c.proveedor LEFT JOIN FETCH c.usuario " +  //proveedor y quién la cargó
+                "LEFT JOIN FETCH c.proveedor LEFT JOIN FETCH c.usuario " +  // ...con el proveedor y quién la cargó
                 "WHERE c.saldoPendiente > 0 AND c.estadoCompra <> 'CANCELADA' " +  // que se deba algo y no esté anulada
                 "ORDER BY CASE WHEN c.fechaVencimiento IS NULL THEN 2 " +  // orden: grupo 0 = vencidas...
                 "              WHEN c.fechaVencimiento < :hoy THEN 0 " +

@@ -41,10 +41,10 @@ public class AuditoriaDAO {
 
         // Se arma la fila con sus datos:
         Auditoria registro = new Auditoria();
-        registro.setUsuario(em.getReference(Usuario.class, usuarioId)); // quien
-        registro.setTablaAfectada(tablaAfectada); // sobre que
+        registro.setUsuario(em.getReference(Usuario.class, usuarioId)); // quién lo hizo
+        registro.setTablaAfectada(tablaAfectada); // sobre qué tabla: "ventas"
         registro.setRegistroId(registroId != null ? registroId : 0); // ...cuál: la 124 (si no hay, 0)
-        registro.setAccion(accion); // que: "ANULAR_VENTA"
+        registro.setAccion(accion); // qué hizo: "ANULAR_VENTA"
         registro.setValoresAnteriores(valoresAnteriores); // cómo estaba antes
         registro.setValoresNuevos(valoresNuevos); // el detalle: "Motivo: ..."
         registro.setIpAddress(ipAddress); // desde qué computadora

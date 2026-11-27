@@ -66,7 +66,7 @@ public class CategoriaDAO {
         return BaseDeDatos.leer("Error en contarProductosPorCategoria", em -> {
             List<Object[]> filas = em.createQuery(
                 "SELECT p.categoria.id, COUNT(p), SUM(CASE WHEN p.activo = true THEN 1 ELSE 0 END) " +  // por categoría: cuántos productos en total y cuántos activos...
-                "FROM Producto p WHERE p.categoria IS NOT NULL GROUP BY p.categoria.id",  //agrupar por)
+                "FROM Producto p WHERE p.categoria IS NOT NULL GROUP BY p.categoria.id",  // ...una fila por categoría (GROUP BY = agrupar por)
                 Object[].class).getResultList();
 
             java.util.Map<Integer, int[]> out = new java.util.HashMap<>();

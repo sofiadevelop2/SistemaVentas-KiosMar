@@ -38,7 +38,7 @@ public final class Permisos {
     public static final String PRODUCTOS_GESTION    = "PRODUCTOS_GESTION";
     // Actualización masiva de precios (solo Administrador).
     public static final String PRODUCTOS_PRECIOS    = "PRODUCTOS_PRECIOS";
-    // Ver los mov de stock.
+    // Ver los movimientos de stock.
     public static final String PRODUCTOS_STOCK      = "PRODUCTOS_STOCK";
     // Crear, editar y dar de baja categorías.
     public static final String CATEGORIAS_GESTION   = "CATEGORIAS_GESTION";

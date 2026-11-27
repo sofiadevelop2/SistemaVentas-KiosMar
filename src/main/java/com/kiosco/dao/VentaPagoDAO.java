@@ -21,7 +21,7 @@ public class VentaPagoDAO {
     // GUARDA un pago de la venta, JUNTO con la venta (o todo, o nada).
     public void insert(Pago pago, Venta venta, Usuario usuario, EntityManager em) {
         VentaPago ventaPago = VentaPago.desdePago(pago, venta, usuario);  // arma la fila con el pago, venta y cajero
-        em.persist(ventaPago);  //guarda
+        em.persist(ventaPago);  // guarda
     }
 
     // Buscar trae los pagos de muchas ventas juntas, para la columna "Pago" del Historial de Ventas.

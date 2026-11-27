@@ -1,6 +1,6 @@
 package com.kiosco.constants;
 
-// DICE de dónde vino un mov de caja o de stock y se guarda junto con el número de venta o compra.
+// DICE de dónde vino un movimiento de caja o de stock y se guarda junto con el número de venta o compra.
 // Ej: salen $1.500 del cajón → ¿por qué? DEVOLUCION de la venta V-00000124.
 
 // Quién lo usa: todo el programa (services, DAO y pantallas) usa estas palabras fijas.

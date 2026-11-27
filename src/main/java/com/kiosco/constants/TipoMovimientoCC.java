@@ -16,7 +16,7 @@ public final class TipoMovimientoCC {
 
     // Un PAGO puede ser 4 cosas distintas, y se reconocen por cómo empieza su texto.
     // Por eso esos comienzos están acá, en un solo lugar. 
-    // NO cambiarlos: los mov viejos dejarían de reconocerse.
+    // NO cambiarlos: los movimientos viejos dejarían de reconocerse.
 
     // Deuda vieja cobrada junto con una venta.
     public static final String DESC_COBRO_DEUDA_PREVIA = "Cobro deuda previa en Venta #";
@@ -27,7 +27,7 @@ public final class TipoMovimientoCC {
     // La deuda baja porque se devolvió un producto fiado.
     public static final String DESC_DEVOLUCION = "Devolución ítem - Venta #";
 
-    // Cómo se ve un movi en el historial del cliente.
+    // Cómo se ve un movimiento en el historial del cliente.
     // 1) Si no es PAGO → "Deuda".
     // 2) Si es PAGO, se mira cómo empieza el texto: "Anulación", "Devolución" o
     // "Cobro".
