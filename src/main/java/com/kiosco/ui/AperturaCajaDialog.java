@@ -66,9 +66,10 @@ public class AperturaCajaDialog extends JDialog {
     // 1) Configura la ventana: título y modal (bloquea la de atrás).
     // 2) Guarda quién la abre y con qué service trabaja.
     // 3) Arma la pantalla en cinco pasos y al final mira si ya hay caja abierta.
-    //
+    
     // parent = ventana sobre la que se centra y a la que bloquea mientras está abierto
     // usuario = quien abre el turno; sus permisos los verifica el service al confirmar
+
     public AperturaCajaDialog(Frame parent, Usuario usuario) {
         // 1) Ventana sobre "parent", con este título; true = modal.
         super(parent, "Apertura de Caja", true);
@@ -78,8 +79,8 @@ public class AperturaCajaDialog extends JDialog {
         this.cajaService = new CajaService();
 
         // 3) Armar la pantalla, en este orden.
-        construirPantalla();      // crear las piezas
-        ubicarComponentes();      // acomodarlas
+        construirPantalla();      // crear
+        ubicarComponentes();      // acomoda
         conectarEventos();        // qué hace cada botón
         configurarVentana();      // tamaño y posición
         verificarEstadoCaja();    // ¿ya hay caja abierta?
@@ -97,14 +98,13 @@ public class AperturaCajaDialog extends JDialog {
     }
     
     // Le pregunta a CajaService si ya hay una caja abierta y deja el formulario según el caso.
-    //
-    // Caso 1, abierta hoy: avisa quién y a qué hora, apaga el formulario y se cierra sola a los
-    //   3 segundos.
-    // Caso 2, abierta de un día anterior: avisa en rojo que hay que cerrarla primero y apaga el
+    // - Caso 1, abierta hoy: avisa quién y a qué hora, apaga el formulario y se cierra sola a los 3 segundos.
+    // - Caso 2, abierta de un día anterior: avisa en rojo que hay que cerrarla primero y apaga el
     //   formulario. Abrir otra mezclaría dos jornadas en un mismo arqueo; por eso el sistema
     //   admite una sola caja abierta.
-    // Caso 3, no hay ninguna: deja el cursor en el monto para escribir.
+    // - Caso 3, no hay ninguna: deja el cursor en el monto para escribir.
     // Si falla la consulta (SQLException): anota el error y lo muestra en rojo en la etiqueta.
+    
     private void verificarEstadoCaja() {
         try {
             // La consulta: el turno abierto, o null si no hay. El turno sabe si se abrió hoy.
