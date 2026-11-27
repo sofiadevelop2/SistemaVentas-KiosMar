@@ -7,11 +7,10 @@ import com.kiosco.model.Usuario;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // PREPARA la cuenta "admin" en una instalación nueva.
 // schema.sql trae a admin con una huella que no corresponde a ninguna contraseña: nadie puede
 // entrar como admin hasta correr esto UNA vez.
+
 // Ejemplo, en Windows desde la carpeta del proyecto:
 //   java -cp target\sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.SetupAdminInicial
 //   → muestra la contraseña (por ejemplo K7XM3PQA) una sola vez; al entrar hay que cambiarla.
@@ -20,15 +19,7 @@ import java.nio.charset.StandardCharsets;
 // eso está ResetPasswordEmergencia).
 //
 // Quién lo usa: se corre a mano UNA vez, después de instalar (ver README, "Puesta en marcha").
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - main(String[] args): por donde arranca un programa de consola. args = lo que se escribe después del nombre (ej. "admin" o "--hasta-ayer").
-// - System.out.println: escribir un texto en la consola (la ventana negra).
-// - System.exit(n): terminar el programa (0 = terminó bien; otro número = hubo un problema).
-// - null: "nada" (no hay valor).
-// - XDAO: la clase que lee y guarda esa tabla en la base (el service le pide los datos).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public final class SetupAdminInicial {
 
     private SetupAdminInicial() {}

@@ -4,37 +4,20 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA un pago de una venta, ya guardado en la base.
-//
 // Ej: EFECTIVO $1.000 y FIADO $2.000 de la venta V-00000124.
 // Lo usan los reportes por forma de pago, la reimpresión del ticket y la anulación (que devuelve
 // cada pago según su forma: el efectivo sale de la caja, el fiado baja la deuda).
-// Se arma desde un Pago con desdePago. Tabla: venta_pagos.
-//
+// Se arma desde un Pago con desdePago. 
+
+// Tabla: venta_pagos.
+
 // Quién lo usa:
 //   - UsuarioDAO, VentaPagoDAO (lee y guarda en la base).
 //   - VentaService.
 //   - pantallas: DetalleVentaDialog, HistorialVentasFrame.
 //   - otras clases del modelo: Venta.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - BigDecimal: número exacto para la plata (no pierde centavos).
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "venta_pagos")
 public class VentaPago extends EntidadBase {

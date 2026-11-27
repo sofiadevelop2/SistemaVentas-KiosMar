@@ -4,36 +4,19 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA una entrada o salida de efectivo en un turno de caja.
-//
-// Ejemplo: VENTA_EFECTIVO $1.500 "Venta V-00000124" · EGRESO $800 "Bolsas".
+// Ej: VENTA_EFECTIVO $1.500 "Venta V-00000124" · EGRESO $800 "Bolsas".
 // Tipos: APERTURA, VENTA_EFECTIVO, INGRESO, EGRESO y CIERRE (TipoMovimientoCaja).
 // Puede decir de dónde vino (referenciaId + referenciaTipo): un EGRESO puede ser de una
-// devolución o de una compra. Tabla: caja_movimientos.
-//
+// devolución o de una compra. 
+
+// Tabla: caja_movimientos.
+
 // Quién lo usa:
 //   - CajaMovimientoDAO, ReporteDAO, UsuarioDAO (lee y guarda en la base).
 //   - CajaService.
 //   - pantallas: ControlCajaPanel, DetalleTurnoDialog.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
-// - @Transient: un dato que NO se guarda en la base (solo se usa mientras el programa anda).
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - BigDecimal: número exacto para la plata (no pierde centavos).
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "caja_movimientos")
 public class CajaMovimiento extends EntidadBase {

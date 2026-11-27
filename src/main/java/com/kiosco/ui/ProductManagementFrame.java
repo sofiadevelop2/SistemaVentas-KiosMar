@@ -26,81 +26,9 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableModel;
 import javax.swing.table.TableRowSorter;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA la pantalla de productos: el catálogo, con filtros, alertas y precios.
-//
-// Ejemplo: "Stock bajo (8)" → muestra solo los 8 que hay que reponer.
-// La pantalla la arma ListadoAbm; acá va lo propio:
-// - Filtro por categoría y búsqueda por nombre o código.
-// - Columnas con su tipo (precio, stock, vencimiento) para ordenar bien, y colores: vencido en
-//   rojo, por vencer (7 días) en amarillo, stock bajo en amarillo claro.
-// - "Stock bajo (N)" y "Por vencer" se prenden y apagan; "Actualización Masiva" abre PriceUpdateFrame.
-// La ficha es ProductoEditFrame. Las reglas las revisa ProductoService.
-//
-// Mapa del archivo:
-// - ProductManagementFrame: Arma la pantalla con el molde ListadoAbm.
-// LÓGICA (lo que hace la pantalla):
-// - textoNuevo: Texto del botón de alta.
-// - entidadConArticulo: Cómo se nombra un registro en la pregunta de baja.
-// - entidadPlural: Plural del registro, para los mensajes.
-// - aclaracionAlEliminar: Qué implica eliminar, para la pregunta de baja.
-// - filtrosExtra: Filtro propio de esta pantalla, después de Buscar: el combo de categorías.
-// - limpiarFiltrosExtra: Vuelve los filtros propios a su valor inicial.
-// - accionesEnLaFilaDeFiltros: Los botones propios de esta pantalla van arriba, en la fila de
-//   filtros.
-// - accionesExtra: Botones propios de esta pantalla.
-// - buscar: Lo que se lista según lo buscado y los filtros.
-// - id: El id del registro.
-// - nombre: El nombre que se muestra en los mensajes.
-// - estaActivo: Si el registro está activo.
-// - nuevo: Botón Nuevo.
-// - editar: Botón Editar.
-// - desactivar: cambiarEstado aplica la regla "no se desactiva con stock" y lo audita como baja.
-// - reactivar: Lo vuelve a activar con el service.
-// - eliminar: Lo borra de la base con el service, si las reglas lo permiten.
-// - alternarFiltro: Botones "Stock bajo" y "Por vencer".
-// - apagarFiltrosRapidos: Apaga los filtros rápidos Stock bajo y Por vencer.
-// - actualizarContadorStockBajo: "Stock bajo (N)": cuántos productos activos hay para reponer (no
-//   solo los de la pantalla).
-// - cargarCategorias: Llena el combo de categorías una sola vez.
-// - seleccionadoEnFila: El producto de una fila de la vista (para los renderers).
-// DISEÑO (cómo se ve):
-// - columnas: Títulos de las columnas de la tabla.
-// - columnaEstado: En qué columna está el Estado.
-// - claseDeColumna: El tipo real de cada columna, para que ordene bien.
-// - fila: Los datos de una fila, como valores (número, fecha); el formato ("$1.200,00",
-//   "23/11/2026") lo ponen los renderers de abajo.
-// - fondoDeFila: El color de fondo de un producto activo: 1) Vencido: rojo claro.
-// - configurarTabla: Ajustes de la tabla.
-// - pintarFiltros: Pinta los botones "Stock bajo" y "Por vencer": apagados, en color suave;
-//   prendidos, más fuerte.
-// - estiloFiltro: Pinta un botón de filtro rápido, encendido o apagado.
-//
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class ProductManagementFrame extends ListadoAbm<Producto> {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ProductManagementFrame.class);
 
@@ -120,6 +48,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     // Arma la pantalla con el molde ListadoAbm.
     // 1) El molde recibe el título y quién usa la pantalla (para los permisos).
     // 2) construir() arma todo: filtros, botones y tabla, llamando a los métodos de abajo.
+
     public ProductManagementFrame(Usuario usuarioActual) {
         // 1) Título y usuario.
         super("Gestión de Productos", usuarioActual);
@@ -127,7 +56,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         construir();
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    // - lo que hace la pantalla
 
     // Texto del botón de alta.
     @Override protected String textoNuevo() { return "Nuevo Producto"; }
@@ -334,7 +263,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
         return itemDeFila(tabla.convertRowIndexToModel(filaVista));
     }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    // - cómo se ve la UI
 
     // Títulos de las columnas de la tabla.
     @Override protected String[] columnas() {
@@ -344,7 +273,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     @Override protected int columnaEstado() { return 8; }
 
     // El tipo real de cada columna, para que ordene bien.
-    // Ejemplo: Precio como número → $900 antes que $1.200 (como texto, "$1.200" iría antes que "$900").
+    // Ej Precio como número → $900 antes que $1.200 (como texto, "$1.200" iría antes que "$900").
     @Override protected Class<?> claseDeColumna(int columna) {
         if (columna == VIS_PRECIO) return BigDecimal.class;
         if (columna == VIS_STOCK || columna == VIS_MIN) return Integer.class;
@@ -353,7 +282,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     }
     // Los datos de una fila, como valores (número, fecha); el formato ("$1.200,00", "23/11/2026") lo
     // ponen los renderers de abajo.
-    // Ejemplo: {"7790895000997", "Coca 500", "Bebidas", "Distribuidora Sur", 1200, 10, 5, 2026-12-31, true}.
+    // Ej: {"7790895000997", "Coca 500", "Bebidas", "Distribuidora Sur", 1200, 10, 5, 2026-12-31, true}.
     @Override protected Object[] fila(Producto producto) {
         return new Object[]{producto.getCodigoBarras(), producto.getNombre(),
             producto.getNombreCategoria(), producto.getNombreProveedor(),
@@ -432,7 +361,7 @@ public class ProductManagementFrame extends ListadoAbm<Producto> {
     }
 
     // La celda Stock, centrada: rojo si no hay (0 o menos), amarillo si está en el mínimo o menos
-    // (solo productos activos). Ejemplo: stock 2 con mínimo 5 → amarillo.
+    // (solo productos activos). Ej: stock 2 con mínimo 5 → amarillo.
     private final class StockRenderer extends DefaultTableCellRenderer {
         @Override public Component getTableCellRendererComponent(JTable tabla, Object valor, boolean sel, boolean foc, int fila, int columna) {
             Component comp = super.getTableCellRendererComponent(tabla, valor, sel, foc, fila, columna);

@@ -2,24 +2,11 @@ package com.kiosco.constants;
 
 import java.util.List;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
-// DICE si la plata del cajón entró o salió (APERTURA, VENTA_EFECTIVO, INGRESO, EGRESO, CIERRE).
-//
-// Entró o salió.
-// Ej: abre con $5.000 + vende $3.400 en efectivo − retira $500 = tendría que haber $7.900.
-//
+// DICE si la plata del cajón entró o salió.
 // Quién lo usa: todo el programa (services, DAO y pantallas) usa estas palabras fijas.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - constructor privado: nadie crea objetos de esta clase; se usan sus valores directo.
-// - List: una lista de cosas, en orden.
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public final class TipoMovimientoCaja {
 
-    // Esta clase solo guarda palabras: no se crean objetos.
     private TipoMovimientoCaja() {
     }
 

@@ -5,40 +5,20 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA la cuenta de fiado de un cliente: cuánto debe y su tope.
-//
-// Ejemplo: Ana Pérez debe $3.000, tope $10.000, vence el 10/12.
+// Ej: Ana Pérez debe $3.000, tope $10.000, vence el 10/12.
 // Lo que debe solo lo cambia CuentaCorrienteService (junto con su movimiento de historial).
 // El estado que se muestra (AL DÍA, CON DEUDA, VENCIDA, EXCEDIDA, BLOQUEADA) no se guarda: se
-// calcula en getEstado(). Tabla: cuentas_corrientes.
+// calcula en getEstado(). 
+
+// Tabla: cuentas_corrientes.
 //
 // Quién lo usa:
 //   - ClienteDAO, CuentaCorrienteDAO, ReporteDAO y otros DAO (lee y guarda en la base).
 //   - CuentaCorrienteService, VentaService.
 //   - pantallas: CuentasCorrientesFrame, ExportacionFrame, VentaPresenter.
 //   - otras clases del modelo: CcMovimiento.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
-// - EAGER: lo relacionado se trae siempre, junto.
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - BigDecimal: número exacto para la plata (no pierde centavos).
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - Boolean (con mayúscula): sí / no / vacío (null). boolean (minúscula): solo sí / no.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "cuentas_corrientes")
 public class CuentaCorriente extends EntidadBase {

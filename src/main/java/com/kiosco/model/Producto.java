@@ -6,10 +6,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA un producto del kiosco (una fila de la tabla productos).
-//
 // Un producto que vende el kiosco. Ejemplo: Helado palito frutilla, costo $1.000, venta $1.500,
 // stock 30, mínimo 10, vence 15/12.
 // - Cada uno elige si controla stock y vencimiento.
@@ -17,32 +14,15 @@ import java.time.LocalDateTime;
 // - El código de barras no se repite.
 // - Con ventas o compras no se borra: se da de baja (marca activo).
 // - isStockBajo(), isVencido() e isPorVencer() se calculan al preguntar; no son columnas.
+
 // Tabla: productos.
-//
+
 // Quién lo usa:
 //   - CategoriaDAO, MovimientoStockDAO, ProductoDAO y otros DAO (lee y guarda en la base).
 //   - CompraService, ProductoService, VentaService.
 //   - pantallas: DetalleCompraDialog, DetalleVentaDialog, ExportacionFrame y otras.
 //   - otras clases del modelo: CompraDetalle, MovimientoStock, Venta y más.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - EAGER: lo relacionado se trae siempre, junto.
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - BigDecimal: número exacto para la plata (no pierde centavos).
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - Boolean (con mayúscula): sí / no / vacío (null). boolean (minúscula): solo sí / no.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "productos")
 public class Producto extends EntidadBase {

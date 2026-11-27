@@ -43,15 +43,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // LLENA una base de PRUEBA con un mes de movimiento, como si el kiosco se hubiera usado de verdad.
 // Ejemplo: después de correrla hay 30 días de ventas, compras, fiados, cobros, devoluciones,
 // gastos y cierres de caja con su arqueo.
 //
 // ¿Cómo? Usa los mismos services que el programa (no SQL a mano), así la caja, el stock, el
-// fiado y las cuentas a pagar quedan coherentes. Lo único con SQL es la fecha: después de cada
-// operación se le pone la del día simulado (si no, todo tendría la fecha de hoy).
+// fiado y las cuentas a pagar quedan coherentes.
 //
 // 1) Revisa que la base esté vacía (si ya tiene productos, ventas, compras o turnos, no corre:
 //    nunca ensucia una base en uso). Para vaciarla: database/limpiar_datos_de_prueba.sql.
@@ -59,44 +56,7 @@ import java.util.Random;
 // 3) Simula cada día (simularDia): compras, ventas, devoluciones, cobros, gastos y cierre.
 // 4) Hoy: caja abierta con algunas ventas. Con --hasta-ayer, hoy queda limpio para la demo en
 //    vivo.
-//
-// Cómo correrla en Windows, desde la carpeta del proyecto:
-//   mvnw.cmd -q package -DskipTests
-//   java -cp target\sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.CargarDatosDemo --hasta-ayer
-// Los usuarios que crea (una encargada y nueve vendedores) entran con PASSWORD_VENDEDORES y la
-// tienen que cambiar la primera vez.
-//
-// Quién lo usa: se corre a mano desde la consola, para preparar la demo:
-//   java -cp target\sistema-ventas-1.0.0-jar-with-dependencies.jar com.kiosco.herramientas.CargarDatosDemo --hasta-ayer
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - main(String[] args): por donde arranca un programa de consola. args = lo que se escribe después del nombre (ej. "admin" o "--hasta-ayer").
-// - System.out.println: escribir un texto en la consola (la ventana negra).
-// - System.exit(n): terminar el programa (0 = terminó bien; otro número = hubo un problema).
-// - SQL a mano: solo para poner la fecha del día simulado (todo lo demás pasa por los services).
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - em (EntityManager): la conexión abierta con la base de datos.
-// - em.getTransaction().begin() / commit() / rollback(): empezar / confirmar / deshacer los cambios.
-// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
-// - em.createNativeQuery("..."): una pregunta escrita en el SQL propio de MySQL.
-// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
-// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
-// - setMaxResults(n): traer como mucho n resultados.
-// - executeUpdate(): hacer un cambio (UPDATE o DELETE) y devolver cuántas filas cambió.
-// - SELECT ... FROM ...: "traer ... de la tabla ...".
-// - WHERE: "solo los que cumplen...".
-// - COUNT(...): contar cuántos hay.
-// - SUM(...): sumar. Si no hay nada que sumar, la base devuelve null (por eso se cambia por $0).
-// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
-// - UPDATE ... SET ...: cambiar un dato de las filas que cumplen el WHERE.
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - XDAO: la clase que lee y guarda esa tabla en la base (el service le pide los datos).
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public final class CargarDatosDemo {
 
     private CargarDatosDemo() {}

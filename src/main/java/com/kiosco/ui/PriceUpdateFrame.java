@@ -43,63 +43,9 @@ import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // SUBE o BAJA el precio de muchos productos a la vez.
-//
-// Ejemplo: Categoría Bebidas, Aumentar 10% → vista previa "Coca 500: $1.500 → $1.650 ..." →
-// Confirmar → se actualizan y queda en Logs (con los precios viejos, para poder deshacerlo).
-// Antes de cambiar nada muestra la vista previa con cada producto, de cuánto a cuánto: así un
-// "500%" escrito en vez de "5%" se ve enseguida.
-// Las cuentas, el permiso PRODUCTOS_PRECIOS y Logs los hace ProductoService.
-//
-// Mapa del archivo:
-// - PriceUpdateFrame: Arma la ventana y carga las categorías y los proveedores de los filtros.
-// LÓGICA (lo que hace la pantalla):
-// - conectarEventos: Conecta los botones.
-// - cargarDatos: Llena las listas de filtro con las categorías y proveedores activos.
-// - updateButtonStates: "Actualizar Precios" se prende solo si el porcentaje es un número.
-// - aplicarAjuste: Botón "Actualizar Precios".
-// - confirmarConVistaPrevia: La vista previa: arriba "AUMENTO del 10%  ·  3 productos  ·
-//   Bebidas", abajo cada producto con el precio de hoy y el nuevo.
-// - cancelar: Cierra sin cambiar nada.
-// - isUpdated: true si se cambiaron precios (así la pantalla que la abrió recarga su lista).
-// DISEÑO (cómo se ve):
-// - construirPantalla: Crea las piezas: categoría, proveedor, porcentaje, Aumentar/Disminuir y los
-//   botones.
-// - ubicarComponentes: Acomoda la pantalla:
-// - alineadoDerecha: Pone el texto a la derecha, para la plata.
-//
 // Quién lo usa: ProductManagementFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - JTable: una tabla con filas y columnas.
-// - modelo de la tabla (TableModel): los datos que la tabla muestra (la tabla solo los dibuja).
-// - renderer: la clase que "dibuja" cada celda (formato de plata, colores...).
-// - JScrollPane: le agrega barra para bajar cuando no entra todo.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - FlowLayout / BoxLayout: acomoda uno al lado del otro / uno debajo del otro.
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - setEnabled(false): dejar algo gris (no se puede usar). setVisible(false): esconderlo.
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class PriceUpdateFrame extends JDialog {
     
     // Los services: la pantalla nunca va directo a la base.
@@ -144,7 +90,7 @@ public class PriceUpdateFrame extends JDialog {
         setLocationRelativeTo(parent);
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
+    // - lo que hace la pantalla 
     
     // Conecta los botones. Cada cambio en los filtros o el porcentaje revisa si se puede actualizar.
     private void conectarEventos() {
@@ -165,6 +111,7 @@ public class PriceUpdateFrame extends JDialog {
     
     // Llena las listas de filtro con las categorías y proveedores activos.
     // La primera opción es "Todas"/"Todos" (id 0, no existe en la base) = sin filtro.
+
     private void cargarDatos() {
         // Cargar categorías y proveedores
         cmbCategoria.removeAllItems();
@@ -198,6 +145,7 @@ public class PriceUpdateFrame extends JDialog {
     
     // "Actualizar Precios" se prende solo si el porcentaje es un número. Que no sea menos de -99% lo
     // revisa el service.
+
     private void updateButtonStates() {
         // Validar que haya porcentaje escrito
         boolean hasPorcentaje = !txtPorcentaje.getText().trim().isEmpty();
@@ -267,6 +215,7 @@ public class PriceUpdateFrame extends JDialog {
     // La vista previa: arriba "AUMENTO del 10%  ·  3 productos  ·  Bebidas", abajo cada producto
     // con el precio de hoy y el nuevo. Si no hay ningún filtro, avisa en rojo que cambia TODOS los
     // productos activos. Devuelve true si confirma.
+
     private boolean confirmarConVistaPrevia(List<ProductoService.AjustePrecio> ajustes,
                                             double porcentaje,
                                             Categoria categoria, Proveedor proveedor) {
@@ -331,10 +280,11 @@ public class PriceUpdateFrame extends JDialog {
         return updated;
     }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
+    // - cómo se ve la UI
     
     // Crea las piezas: categoría, proveedor, porcentaje, Aumentar/Disminuir y los botones.
     // "Aumentar" arranca marcado y "Actualizar Precios" arranca gris (se prende al elegir algo).
+
     private void construirPantalla() {
         // Categoría.
         cmbCategoria = new JComboBox<>();
@@ -359,13 +309,7 @@ public class PriceUpdateFrame extends JDialog {
         btnActualizar.setEnabled(false);
     }
     
-    // Acomoda la pantalla:
-    // Ejemplo:
-    //   Seleccione categoría o proveedor para filtrar (o ambos)
-    //   Actualización Masiva de Precios
-    //   Categoría: [Bebidas ▼]   Proveedor: [Todos ▼]
-    //   Porcentaje: [10] %       Tipo: (•) Aumentar  ( ) Disminuir
-    //                                    [Actualizar Precios] [Cancelar]
+    // Acomoda la pantalla.
     // 1) Arriba, la ayuda. 2) En el medio, el formulario en una grilla. 3) Abajo a la derecha, los botones.
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
@@ -426,7 +370,7 @@ public class PriceUpdateFrame extends JDialog {
         add(infoPanel, BorderLayout.NORTH);
     }
 
-    // Pone el texto a la derecha, para la plata. Ejemplo: "$1.320,00".
+    // Pone el texto a la derecha, para la plata. Ej: "$1.320,00".
     private DefaultTableCellRenderer alineadoDerecha() {
         DefaultTableCellRenderer dibujante = new DefaultTableCellRenderer();
         dibujante.setHorizontalAlignment(SwingConstants.RIGHT);

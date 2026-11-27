@@ -2,25 +2,17 @@ package com.kiosco.model;
 
 import java.math.BigDecimal;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // GUARDA un pago mientras se arma la venta en pantalla (todavía no está en la base).
-//
-// Ejemplo: Pago("EFECTIVO", 1000) y Pago("FIADO", 2000) en una venta de $3.000.
+// Ej: Pago("EFECTIVO", 1000) y Pago("FIADO", 2000) en una venta de $3.000.
 // No es una tabla: vive en memoria. Al cobrar, VentaService lo pasa a VentaPago, que sí se guarda.
 // Los datos extra (referencia, banco, CUIT) son opcionales.
-//
+
 // Quién lo usa:
 //   - VentaPagoDAO (lee y guarda en la base).
 //   - CompraService, CuentaCorrienteService, CuentaPagarService y otros services.
 //   - pantallas: ArmadoPagos, CuentasCorrientesFrame, CuentasPagarFrame y otras.
 //   - otras clases del modelo: Compra, CompraPago, Venta y más.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - BigDecimal: número exacto para la plata (no pierde centavos).
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class Pago {
     // Forma de pago (FormaPago): EFECTIVO, TRANSFERENCIA, FIADO...
     private String formaPago;

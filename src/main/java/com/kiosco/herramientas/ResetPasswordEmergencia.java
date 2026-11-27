@@ -9,8 +9,6 @@ import com.kiosco.service.AuditoriaService;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // DA una contraseña provisoria cuando nadie puede entrar a administrar usuarios (emergencia).
 //
 // Para emergencias: le da una contraseña provisoria a una cuenta cuando NADIE que pueda
@@ -27,17 +25,7 @@ import java.nio.charset.StandardCharsets;
 // deja en Logs. NO reactiva un usuario dado de baja: eso lo decide el dueño desde Usuarios.
 //
 // Quién lo usa: se corre a mano desde la consola, solo en una emergencia (ver el ejemplo de arriba).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - main(String[] args): por donde arranca un programa de consola. args = lo que se escribe después del nombre (ej. "admin" o "--hasta-ayer").
-// - System.out.println: escribir un texto en la consola (la ventana negra).
-// - System.exit(n): terminar el programa (0 = terminó bien; otro número = hubo un problema).
-// - null: "nada" (no hay valor).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - auditoriaService.registrar...: anotar la acción en Logs (quién hizo qué).
-// - XDAO: la clase que lee y guarda esa tabla en la base (el service le pide los datos).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public final class ResetPasswordEmergencia {
 
     private ResetPasswordEmergencia() {}

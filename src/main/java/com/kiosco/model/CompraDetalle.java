@@ -3,37 +3,21 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.math.BigDecimal;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA un producto de una compra: cuántos y a qué costo.
-//
+
 // Ejemplo: 24 × Helado palito frutilla a $1.500 = $36.000.
 // El subtotal se recalcula solo al cambiar cantidad o precio. El precio pasa a ser el costo del
 // producto. Una vez guardada la compra no se editan.
 // productoId no es una columna: la pantalla manda solo el id y CompraService busca el producto.
+
 // Tabla: compra_detalles.
-//
+
 // Quién lo usa:
 //   - CompraDetalleDAO, ProductoDAO (lee y guarda en la base).
 //   - CompraService.
 //   - pantallas: DetalleCompraDialog, NuevaCompraFrame.
 //   - otras clases del modelo: Compra.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
-// - EAGER: lo relacionado se trae siempre, junto.
-// - @Transient: un dato que NO se guarda en la base (solo se usa mientras el programa anda).
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - BigDecimal: número exacto para la plata (no pierde centavos).
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "compra_detalles")
 public class CompraDetalle extends EntidadBase {

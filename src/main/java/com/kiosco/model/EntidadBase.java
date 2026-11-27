@@ -8,27 +8,15 @@ import javax.persistence.MappedSuperclass;
 
 import org.hibernate.Hibernate;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // DA a todas las tablas su número único (id) y la forma de comparar dos objetos.
-//
 // Lo que tienen todas las tablas con id automático: el id y cómo saber si dos objetos son la
 // misma fila. Las demás entidades heredan de acá para no repetir ese código.
-// Ejemplo: dos objetos Producto con id 12 son "iguales" (son la misma fila).
+// Ej: dos objetos Producto con id 12 son "iguales" (son la misma fila).
 // @MappedSuperclass: el id va en la tabla de cada una; no existe una tabla "entidad_base".
 //
 // Quién lo usa:
 //   - otras clases del modelo: Auditoria, CajaMovimiento, CajaTurno y más.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @MappedSuperclass: una clase "madre" con columnas que heredan las tablas (no es una tabla sola).
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Id: la columna que identifica cada fila (el número único, id).
-// - @GeneratedValue: ese número lo pone la base sola (1, 2, 3...).
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @MappedSuperclass
 public abstract class EntidadBase {
 

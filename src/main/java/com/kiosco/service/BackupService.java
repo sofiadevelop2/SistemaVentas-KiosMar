@@ -13,39 +13,29 @@ import java.util.regex.Pattern;
 import com.kiosco.constants.Permisos;
 import com.kiosco.model.Usuario;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // HACE la copia de seguridad (backup) de toda la base, con mysqldump.
-// Ejemplo: ejecutarBackup(carpeta, admin) → crea "kiosco_ventas_2026-11-23_183000.sql".
-//
+// Ej: ejecutarBackup(carpeta, admin) → crea "kiosco_ventas_2026-11-23_183000.sql".
+
 // ¿Para qué? Si se rompe la PC o la base, no se pierden ventas, stock ni fiados: ese archivo
 // .sql tiene todo y se puede volver a cargar en MySQL.
 // mysqldump es el programa de MySQL que pasa la base entera a un archivo .sql.
-//
+
 // Mapa del archivo:
 // - ejecutarBackup: hace el backup ahora (con el botón).
 // - generarScriptTareaProgramada: arma un .bat para que Windows lo haga solo todos los días.
 // - crearCarpetaPrivada / borrarBackupsViejos: la carpeta, y guardar solo los últimos 30.
 // - leerConexion / opcionesCliente: los datos para conectarse (los mismos del .env).
-//
+
 // Reglas: todo pide el permiso CONFIGURACION_SISTEMA, y los archivos quedan para que solo
 // los abra su dueño (tienen DNI y teléfonos de clientes).
 // En Windows, mysqldump a veces no se encuentra solo: por eso su ruta se puede configurar.
-//
+
 // Quién lo usa:
 //   - pantallas: ConfiguracionFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - exigirPermiso(usuario, PERMISO, "mensaje"): si el usuario no tiene ese permiso, corta con el mensaje (va al principio de cada operación).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// - ProcessBuilder: ejecutar otro programa desde Java (acá, mysqldump).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class BackupService {
 
-    // La fecha y hora en el nombre del archivo. Ejemplo: "2026-11-23_183000" (así quedan ordenados).
+    // La fecha y hora en el nombre del archivo.
     private static final DateTimeFormatter FORMATO_ARCHIVO =
         DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss");
 
@@ -70,7 +60,7 @@ public class BackupService {
     }
 
     // Hace el backup ahora y devuelve el archivo creado.
-    // Ejemplo: ejecutarBackup(C:/Respaldos, "mysqldump", admin) → C:/Respaldos/kiosco_ventas_2026-11-23_183000.sql
+    // Ej: ejecutarBackup(C:/Respaldos, "mysqldump", admin) → C:/Respaldos/kiosco_ventas_2026-11-23_183000.sql
     // 1) Permiso y carpeta (se crea si no existe; tiene que poder escribirse).
     // 2) Datos de conexión y nombre del archivo (con fecha y hora, así no se pisan).
     // 3) La contraseña va en un archivo temporal privado, que se borra al terminar. No va en el

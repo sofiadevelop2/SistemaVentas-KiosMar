@@ -10,38 +10,22 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // RESPONDE "¿este usuario puede hacer esto?", según su rol.
-//
 // Ej: ¿Lucía (vendedora) puede anular una venta? → NO: su rol no tiene el permiso VENTAS_ANULAR.
-//
+
 // Cómo funciona:
 // - Cada usuario tiene un ROL (Administrador, Encargado o Vendedor).
 // - Cada rol tiene una lista de PERMISOS. Esa lista está en la base (tablas roles, permisos y
 //   roles_permisos), no escrita en el código.
 // - Para no preguntarle a la base en cada clic, los permisos de cada usuario se recuerdan
 //   5 minutos (esa "memoria" se llama CACHÉ).
-//
+
 // Quién lo usa: los services, antes de cada operación (a través de UsuarioService).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - singleton: hay UN solo gestor para todo el programa; se pide con instancia().
-// - Set: una lista sin repetidos. Ej: {VENTAS_NUEVA, CAJA_MOVIMIENTOS}
-// - Map: pares "clave → valor". Ej: usuario 3 → sus permisos.
-// - ConcurrentHashMap: un Map que se puede usar desde dos pantallas a la vez sin romperse.
-// - synchronized: hace pasar de a uno (si dos piden el gestor a la vez, se crea uno solo).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - log.error / log.warn: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
-// - JOIN: unir tablas. "usuario JOIN rol JOIN permisos" = de cada usuario, su rol y sus permisos.
-// - DISTINCT: sin repetidos.
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class GestorDePermisos {
     // Para anotar errores en el registro del sistema (kiosco.log).
     private static final org.slf4j.Logger log =
         org.slf4j.LoggerFactory.getLogger(GestorDePermisos.class);
-
-    // ─── El gestor (uno solo) ───
 
     // El único gestor de todo el programa. Se crea la primera vez que alguien lo pide.
     private static GestorDePermisos unica;
@@ -70,8 +54,6 @@ public class GestorDePermisos {
         }
         return unica;
     }
-
-    // ─── Preguntar y exigir ───
 
     // ¿El usuario tiene este permiso? Responde sí o no.
     // Ej: tienePermiso(lucia, "VENTAS_ANULAR") → no.
@@ -117,8 +99,6 @@ public class GestorDePermisos {
             log.warn("No se pudo registrar en Logs el intento sin permiso de {}", usuario.getUsername(), e);
         }
     }
-
-    // ─── Los permisos de cada usuario (con memoria) ───
 
     // Todos los permisos de un usuario (los de su rol), en MAYÚSCULAS.
     // 1) Si los leyó hace menos de 5 minutos, devuelve los que recuerda.
