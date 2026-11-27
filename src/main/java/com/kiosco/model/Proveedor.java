@@ -3,34 +3,19 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA un proveedor: a quien el kiosco le compra.
-//
 // Ej: Distribuidora Norte, CUIT 20-12345678-6.
 // Tiene nombre, CUIT, contacto y la marca "activo". Dado de baja no recibe compras nuevas; con
-// compras o productos no se puede borrar. Las reglas están en ProveedorService. Tabla: proveedores.
-//
+// compras o productos no se puede borrar. Las reglas están en ProveedorService. 
+
+// Tabla: proveedores.
+
 // Quién lo usa:
 //   - ProductoDAO, ProveedorDAO (lee y guarda en la base).
 //   - CompraService, ProductoService, ProveedorService.
 //   - pantallas: CuentasPagarFrame, DetalleCompraDialog, ExportacionFrame y otras.
 //   - otras clases del modelo: Compra, Producto.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - Boolean (con mayúscula): sí / no / vacío (null). boolean (minúscula): solo sí / no.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "proveedores")
 public class Proveedor extends EntidadBase {

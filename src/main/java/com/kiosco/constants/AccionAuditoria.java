@@ -1,27 +1,16 @@
 package com.kiosco.constants;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // NOMBRA las acciones que se anotan en Logs y les da su frase.
-//
-// Ejemplo: ABRIR_CAJA → "abrió la caja". En Logs se lee: "Ana Pérez abrió la caja".
-//
+// Ej: ABRIR_CAJA → "abrió la caja". En Logs se lee: "Ana Pérez abrió la caja".
+
 // - Para agregar una acción nueva, se agrega una línea a la lista.
 // - NO se puede usar una acción que no esté acá: el programa ni siquiera compila.
-//
+
 // En la base se guarda la palabra ("ABRIR_CAJA") y en pantalla se muestra la frase ("abrió la caja").
-//
 // Quién lo usa: todo el programa (services, DAO y pantallas) usa estas palabras fijas.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - enum: una lista FIJA de opciones (no se pueden inventar otras).
-// - values(): todas las opciones de la lista.
-// - name(): el nombre de la opción como texto. Ej: ABRIR_CAJA.name() → "ABRIR_CAJA".
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public enum AccionAuditoria {
-    // Caja
+    
     ABRIR_CAJA("abrió la caja"),
     CERRAR_CAJA("cerró la caja"),
     INGRESO_CAJA("registró un ingreso de caja"),
@@ -108,12 +97,14 @@ public enum AccionAuditoria {
     }
 
     // Busca la frase de una palabra guardada en la base. La usa la pantalla de Logs.
-    // Ejemplo: fraseDe("ABRIR_CAJA", "caja_turnos") → "abrió la caja".
+    // Ej: fraseDe("ABRIR_CAJA", "caja_turnos") → "abrió la caja".
+
     // 1) Limpia la palabra: sin espacios y en mayúsculas.
     // 2) Si no hay palabra → "hizo una acción sin identificar".
     // 3) La busca en la lista y devuelve su frase.
     // 4) Si no está en la lista → la muestra igual, más fácil de leer.
-    //    Ejemplo: "AJUSTE_RARO" en productos → "ajuste raro en productos".
+    //    Ej: "AJUSTE_RARO" en productos → "ajuste raro en productos".
+
     public static String fraseDe(String codigo, String tabla) {
         // 1) Limpiar: "  abrir_caja " queda "ABRIR_CAJA".
         String limpio = codigo == null ? "" : codigo.trim().toUpperCase();

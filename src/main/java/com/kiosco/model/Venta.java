@@ -6,46 +6,24 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA una venta: número, fecha, cliente, totales, estado, productos y pagos.
-//
 // Mientras se arma en pantalla también hace de carrito.
-// Ejemplo: V-00000124 · Ana Pérez · 2 helados $3.000 · EFECTIVO $1.000 + FIADO $2.000.
+// Ej: V-00000124 · Ana Pérez · 2 helados $3.000 · EFECTIVO $1.000 + FIADO $2.000.
 // 1) Se arma: la pantalla agrega productos (agregarDetalle), descuento y pagos (agregarPago).
 //    Todavía no toca la base.
 // 2) Se cobra: VentaService.procesarVentaCompleta guarda todo junto.
 // 3) Si se anula, no se borra: queda ANULADA con el motivo y quién.
 // Campos que no se guardan (@Transient): deudaPreviaAgregada, cajaTurnoId,
 // advertenciaStockNegativo y pagos (los Pago de pantalla; los guardados son ventaPagos).
+
 // Tabla: ventas.
-//
+
 // Quién lo usa:
 //   - ClienteDAO, UsuarioDAO, VentaDAO y otros DAO (lee y guarda en la base).
 //   - CuentaCorrienteService, VentaService.
 //   - pantallas: CuentasCorrientesFrame, DetalleVentaDialog, ExportacionFrame y otras.
 //   - otras clases del modelo: CcMovimiento, VentaDetalle, VentaPago.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @OneToMany: "uno de estos tiene muchos de aquellos". Ej: una venta → muchos productos.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
-// - EAGER: lo relacionado se trae siempre, junto.
-// - cascade: lo que se hace con este (guardar, borrar) se hace también con lo relacionado.
-// - @Transient: un dato que NO se guarda en la base (solo se usa mientras el programa anda).
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - BigDecimal: número exacto para la plata (no pierde centavos).
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - List / Set: una lista de cosas (Set = sin repetidos).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "ventas")
 public class Venta extends EntidadBase {

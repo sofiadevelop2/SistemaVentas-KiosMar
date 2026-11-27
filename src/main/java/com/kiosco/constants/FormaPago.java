@@ -2,26 +2,16 @@ package com.kiosco.constants;
 
 import java.util.Map;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
-// GUARDA las palabras fijas de cada forma de pago y DICE cómo se ven en pantalla.
-//
+// GUARDA las palabras de cada forma de pago y DICE cómo se ven en pantalla.
 // Acá están SOLO las palabras que se guardan para decir cómo se pagó:
 // "EFECTIVO", "TRANSFERENCIA", "CUENTA_CORRIENTE" (en pantalla, "Fiado"),
 // "CREDITO" (no se pagó: se le debe al proveedor) y "MIXTO" (se pagó de varias formas).
+
 // Qué HACE está en MedioPago.
-//
 // Quién lo usa: todo el programa (services, DAO y pantallas) usa estas palabras fijas.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - constructor privado: nadie crea objetos de esta clase; se usan sus valores directo.
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public final class FormaPago {
 
-    // Esta clase solo guarda palabras: no se crean objetos.
     private FormaPago() {
     }
 

@@ -4,60 +4,22 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // DICE qué hace cada forma de pago: si entra al cajón, si suma deuda, si pide cliente...
-//
 // EFECTIVO entra al cajón; FIADO no entra al cajón y el cliente queda debiendo.
-//
-// Es como una tabla con una fila por forma de pago y una columna por cada "sí o no":
-// ¿entra al cajón?, ¿suma deuda?, ¿pide cliente?, ¿se ofrece al vender?...
-// El resto del programa le pregunta a esta tabla, en vez de comparar palabras.
-// Ej: MedioPago.afectaCaja("EFECTIVO") → sí.
-//
+
 // Para agregar una forma nueva, se agrega una fila. No cambiar la palabra de
 // una que ya existe: las ventas viejas la tienen guardada.
-//
-// Mapa del archivo:
-// - La tabla de formas de pago.
-// - Las columnas de la tabla.
-// - Las preguntas a cada forma (afectaCaja, generaDeuda...).
-// - desdeCodigo: buscar la forma por su palabra.
-// - paraVentas, paraCobrarDeuda, paraCompras: cuáles se ofrecen en cada
-// pantalla.
-//
 // Quién lo usa: todo el programa (services, DAO y pantallas) usa estas palabras fijas.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - enum: una lista FIJA de opciones (no se pueden inventar otras).
-// - values(): todas las opciones de la lista.
-// - List: una lista de cosas, en orden.
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public enum MedioPago {
 
-    // ─── LA TABLA ───
-    // Cada línea de abajo es UNA forma de pago. Entre paréntesis van 8 datos, siempre en este orden:
-    //   1) la palabra que se guarda en la base
-    //   2) el nombre que se ve en pantalla
-    //   3) ¿la plata entra al cajón?
-    //   4) ¿suma deuda al cliente?
-    //   5) ¿hay que elegir un cliente?
-    //   6) ¿se puede anotar el número de operación?
-    //   7) ¿aparece al vender?
-    //   8) ¿aparece al comprar?
-    // (true = sí, false = no)
-    //
-    // Lo mismo, leído como tabla:
-    //                    3) cajón   4) deuda   5) cliente   6) nro. op.   7) vender   8) comprar
-    //   EFECTIVO           sí         no          no           no            sí          sí
-    //   TRANSFERENCIA      no         no          no           sí            sí          sí
-    //   FIADO              no         sí          sí           no            sí          no
-    //
-    // Ej: FIADO no entra al cajón, suma deuda, pide cliente, se ofrece al vender pero no al comprar.
-    EFECTIVO(FormaPago.EFECTIVO, "Efectivo", true, false, false, false, true, true),  // entra al cajón; al vender y al comprar
-    TRANSFERENCIA(FormaPago.TRANSFERENCIA, "Transferencia / QR", false, false, false, true, true, true),  // no pasa por el cajón; se puede anotar el nro. de operación
-    FIADO(FormaPago.CUENTA_CORRIENTE, "Fiado", false, true, true, false, true, false);  // suma deuda, pide cliente; solo al vender
+    // Cada fila es una forma de pago. Los true / false responden estas preguntas, EN ORDEN:
+    // ¿entra al cajón?, ¿suma deuda?, ¿pide cliente?, ¿pide número de operación?,
+    // ¿se ofrece al vender?, ¿se ofrece al comprar?
+
+    EFECTIVO(FormaPago.EFECTIVO, "Efectivo", true, false, false, false, true, true),
+    TRANSFERENCIA(FormaPago.TRANSFERENCIA, "Transferencia / QR", false, false, false, true, true, true),
+    FIADO(FormaPago.CUENTA_CORRIENTE, "Fiado", false, true, true, false, true, false);
 
     // La palabra que se guarda. Ej: "CUENTA_CORRIENTE".
     private final String codigo;
@@ -127,7 +89,6 @@ public enum MedioPago {
     }
 
     // Busca la forma de pago por su palabra.
-    // Ej: "EFECTIVO" → EFECTIVO; "BITCOIN" → nada (no existe).
     // 1) Sin palabra → nada.
     // 2) La busca en la tabla (sin importar mayúsculas).
     // 3) Si no está → nada.
@@ -170,8 +131,7 @@ public enum MedioPago {
         return Arrays.stream(values()).filter(medio -> medio.enVentas).collect(Collectors.toList());
     }
 
-    // Con qué puede pagar un cliente su fiado: Efectivo y Transferencia / QR (no se
-    // paga fiado con fiado).
+    // Con qué puede pagar un cliente su fiado: Efectivo y Transferencia / QR (no se paga fiado con fiado).
     public static List<MedioPago> paraCobrarDeuda() {
         return Arrays.stream(values()).filter(medio -> medio.enVentas && !medio.generaDeuda)
                 .collect(Collectors.toList());

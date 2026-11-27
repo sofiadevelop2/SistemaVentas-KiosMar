@@ -3,36 +3,19 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA una fila de Logs: quién hizo qué, sobre qué y cuándo.
-//
-// Ejemplo: rocio · ANULAR_VENTA · ventas 124 · "Motivo: se equivocó" · 23/11 18:30.
+// Ej: rocio · ANULAR_VENTA · ventas 124 · "Motivo: se equivocó" · 23/11 18:30.
 // - El usuario se carga junto (EAGER) porque la pantalla muestra su nombre.
 // - La acción es texto (no un ENUM de la base): agregar una acción nueva no cambia la tabla.
 // - La fecha la pone la base.
+
 // Tabla: auditoria.
-//
+
 // Quién lo usa:
 //   - AuditoriaDAO, UsuarioDAO (lee y guarda en la base).
 //   - AuditoriaService.
 //   - pantallas: LogsActividadFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - EAGER: lo relacionado se trae siempre, junto.
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "auditoria")
 public class Auditoria extends EntidadBase {

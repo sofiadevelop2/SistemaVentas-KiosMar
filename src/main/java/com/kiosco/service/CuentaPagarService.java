@@ -18,50 +18,21 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // PAGA lo que el kiosco les debe a los proveedores (Cuentas a Pagar).
-//
-// Ejemplo: se compró a Distribuidora Norte $50.000 a crédito → se le pagan $20.000 en efectivo →
-// la compra queda debiendo $30.000 y salen $20.000 de la caja.
-//
-// Mapa del archivo:
-// - getComprasPendientes / getAllCompras / getPagosDeCompra: lo que se debe y lo que se pagó.
-// - registrarPago: pagar una parte o todo.
-// - anularPago: deshacer un pago.
-// - registrarMovimientoCaja: la salida (o vuelta) de plata en la caja.
-//
+
 // Cómo funciona:
 // - Todo pide el permiso CUENTAS_PAGAR.
 // - Cada pago o anulación se guarda en una transacción: o se guarda todo (pago, deuda y caja)
 //   o nada. Así nunca queda un pago sin su movimiento de caja.
 // - Si se paga en efectivo, sale plata de la caja (EGRESO). Si se anula, vuelve (INGRESO).
-//
+
 // El pago NO cambia el estado de la compra (PENDIENTE/RECIBIDA/CANCELADA): ese estado dice si
 // llegó la mercadería. Lo que se debe está en saldo_pendiente.
 //
 // Quién lo usa:
 //   - pantallas: CuentasPagarFrame, DetalleCompraDialog, ProveedorHistorialDialog.
 //   - herramientas de consola: CargarDatosDemo.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - em (EntityManager): la conexión abierta con la base de datos.
-// - em.getTransaction().begin() / commit() / rollback(): empezar / confirmar / deshacer los cambios.
-// - em.persist(x): guardar x en la base (una fila nueva).
-// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
-// - em.remove(x): borrar x de la base.
-// - PESSIMISTIC_WRITE: "trabar" la fila mientras se usa, para que nadie la cambie a la vez.
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// - exigirPermiso(usuario, PERMISO, "mensaje"): si el usuario no tiene ese permiso, corta con el mensaje (va al principio de cada operación).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - auditoriaService.registrar...: anotar la acción en Logs (quién hizo qué).
-// - XDAO: la clase que lee y guarda esa tabla en la base (el service le pide los datos).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class CuentaPagarService {
 
     // Lee las compras (las que se deben y todas).
@@ -101,8 +72,6 @@ public class CuentaPagarService {
     }
 
     // Paga una parte o todo lo que se debe de una compra.
-    // Ejemplo: registrarPago(compra 7, 20000, "EFECTIVO", "", admin) → debe $20.000 menos y salen
-    // $20.000 de la caja.
     // 1) Permiso CUENTAS_PAGAR. Monto mayor a cero, hasta 2 decimales. Forma de pago válida.
     // 2) Busca la compra y la bloquea (así dos pagos a la vez no pueden pagar de más).
     //    El pago no puede pasar lo que se debe.
@@ -111,6 +80,7 @@ public class CuentaPagarService {
     // 5) Baja la deuda (el estado de la compra no se toca).
     // 6) Confirma todo junto y lo deja en Logs.
     // Si algo falla, se deshace todo.
+
     public void registrarPago(Integer compraId, BigDecimal monto, String formaPago, String referencia, Usuario usuario) throws SQLException {
         // 1) Permiso, monto y forma de pago (antes de ir a la base).
         usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_PAGAR,
@@ -170,14 +140,13 @@ public class CuentaPagarService {
     }
 
     // Deshace un pago a un proveedor.
-    // Ejemplo: se anula el pago de $20.000 en efectivo → la compra vuelve a deber $20.000 y entran
-    // $20.000 a la caja ("ANULACIÓN Pago Fac: ...").
     // 1) Permiso CUENTAS_PAGAR. Busca el pago y su compra (bloqueada).
     //    Si la compra está cancelada, no se puede (le volvería a poner deuda).
     // 2) Si fue en efectivo, la plata vuelve a la caja.
     // 3) La deuda vuelve a ser la de antes del pago.
     // 4) Borra el pago (lo que queda es el movimiento de caja de la anulación).
     // 5) Confirma todo junto y lo deja en Logs.
+    
     public void anularPago(Integer pagoId, Usuario usuario) throws SQLException {
         // 1) Permiso, pago y compra.
         usuarioService.exigirPermiso(usuario, Permisos.CUENTAS_PAGAR,

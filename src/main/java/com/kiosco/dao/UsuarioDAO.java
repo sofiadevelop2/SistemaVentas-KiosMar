@@ -11,60 +11,30 @@ import java.util.List;
 import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // ESCRIBE y LEE la tabla de usuarios (lo que se ve en la pantalla Usuarios).
-// Cada fila es alguien que entra al sistema: usuario, nombre, email, rol, si está activo,
-// su contraseña y su bloqueo por contraseñas equivocadas.
-// Ej: rocio · Rocío Díaz · VENDEDOR · Activo
-// La contraseña NUNCA se guarda tal cual: se guarda su "huella" (BCrypt), que no se puede dar
-// vuelta. Al entrar, se compara la huella de lo que escribió con la guardada.
-//
+
+// La contraseña NUNCA se guarda tal cual: se guarda su "huella" (BCrypt).
+// Al entrar, se compara la huella de lo que escribió con la guardada.
+
 // Quién lo usa: UsuarioService (y las herramientas de consola, como el reset de emergencia).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - em (EntityManager): la conexión abierta con la base de datos.
-// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
-// - BaseDeDatos.enTransaccion(..., em -> { ... }): abre la conexión, hace lo de adentro y lo confirma; si algo falla, deshace todo.
-// - em.getTransaction().begin() / commit() / rollback(): empezar / confirmar / deshacer los cambios.
-// - em.persist(x): guardar x en la base (una fila nueva).
-// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
-// - em.remove(x): borrar x de la base.
-// - em.flush(): escribir en la base ahora mismo (así lo nuevo ya tiene su número).
-// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
-// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
-// - getSingleResult(): hacer la pregunta y traer UN resultado (una suma, un conteo...).
-// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
-// - SELECT ... FROM ...: "traer ... de la tabla ...".
-// - JOIN FETCH: traer también lo relacionado (ej. el cliente de cada venta). LEFT = aunque no tenga.
-// - WHERE: "solo los que cumplen...".
-// - LIKE :patron con "%": "que contenga el texto" (% = lo que sea).
-// - COUNT(...): contar cuántos hay.
-// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
-// - LOWER(...): pasar a minúsculas (para comparar sin importar mayúsculas).
-// - List: una lista de cosas, en orden.
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class UsuarioDAO {
 
-    // ─── Leer ───
-
-    // Todos los usuarios (activos o no), por nombre, con su rol.
+    // LEE todos los usuarios (activos o no).
     public List<Usuario> findAll() throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.findAll", em ->
             em.createQuery(
-                "SELECT u FROM Usuario u LEFT JOIN FETCH u.rol ORDER BY u.nombre",  // todos, con su rol, por nombre
+                "SELECT u FROM Usuario u LEFT JOIN FETCH u.rol ORDER BY u.nombre",  
                 Usuario.class
             ).getResultList());
     }
 
-    // Busca usuarios mientras se escribe. Ej: "ro" → [rocio].
+    // BUSCA usuarios mientras se escribe.
     public List<Usuario> findByFiltro(String filtro) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.findByFiltro", em ->
             em.createQuery(
-                "SELECT u FROM Usuario u LEFT JOIN FETCH u.rol " +  // traer usuarios con su rol...
-                "WHERE u.username LIKE :p OR u.nombre LIKE :p OR u.email LIKE :p " +  // ...cuyo usuario, nombre o email contenga el texto
+                "SELECT u FROM Usuario u LEFT JOIN FETCH u.rol " +  // trae con su rol...
+                "WHERE u.username LIKE :p OR u.nombre LIKE :p OR u.email LIKE :p " +  // usuario, nombre o email contenga el texto
                 "ORDER BY u.nombre",
                 Usuario.class
             ).setParameter("p", "%" + filtro + "%").getResultList());
@@ -73,15 +43,13 @@ public class UsuarioDAO {
     // El usuario con ese número (con su rol), o null si no existe.
     public Usuario findById(Integer id) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.findById", em -> {
+
             // El rol viene siempre junto con el usuario.
             return em.find(Usuario.class, id);
         });
     }
 
-    // ─── Preguntas para las reglas ───
-
-    // ¿Ya hay otro con ese nombre de usuario? (sin importar mayúsculas) Ej: "Rocio" = "rocio".
-    // idExcluir = el que se está editando (null si es nuevo).
+    // hay otro con ese nombre de usuario? idExcluir = el que se está editando (null si es nuevo).
     public boolean existeUsername(String username, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.existeUsername", em -> {
             String jpql = "SELECT COUNT(u) FROM Usuario u WHERE LOWER(u.username) = LOWER(:username)";
@@ -92,7 +60,7 @@ public class UsuarioDAO {
         });
     }
 
-    // ¿Ya hay otro con ese email? (sin importar mayúsculas)
+    // ¿ hay otro con ese email?
     public boolean existeEmail(String email, Integer idExcluir) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.existeEmail", em -> {
             String jpql = "SELECT COUNT(u) FROM Usuario u WHERE LOWER(u.email) = LOWER(:email)";
@@ -103,12 +71,11 @@ public class UsuarioDAO {
         });
     }
 
-    // ─── Guardar ───
-
-    // Guarda un usuario desde la pantalla.
+    // GUARDA un usuario desde la pantalla.
     // 1) Nuevo (sin número): lo crea, con la huella de su contraseña.
-    // 2) Ya existía: le cambia usuario, nombre, apellido, email, rol y activo. La contraseña NO
-    //    (para eso está updatePassword): editar el nombre nunca le cambia la contraseña.
+    // 2) Ya existía le cambia datos.
+    // La contraseña NO (para eso está updatePassword): editar el nombre nunca le cambia la contraseña.
+
     public void save(Usuario usuario) throws SQLException {
         BaseDeDatos.enTransaccion("Error en UsuarioDAO.save", em -> {
             if (usuario.getId() == null) {
@@ -133,16 +100,15 @@ public class UsuarioDAO {
         });
     }
 
-    // ─── Contraseña ───
-
-    // Guarda la contraseña que eligió la persona (ya no le pide cambiarla al entrar).
+    // GUARDA la contraseña que eligió la persona (ya no le pide cambiarla al entrar).
     public void updatePassword(Integer id, String passwordHash) throws SQLException {
         updatePassword(id, passwordHash, false);
     }
 
     // Cambia la contraseña. Es la ÚNICA forma de cambiarla.
-    // debeCambiar = true si la resetea el administrador: al entrar, la persona tiene que elegir una nueva.
-    // debeCambiar = false si la eligió la persona.
+    // debeCambiar = si la resetea el administrador: al entrar, la persona tiene que elegir una nueva.
+    // debeCambiar = no si la eligió la persona.
+
     public void updatePassword(Integer id, String passwordHash, boolean debeCambiar) throws SQLException {
         BaseDeDatos.enTransaccion("Error en UsuarioDAO.updatePassword", em -> {
             Usuario managed = em.find(Usuario.class, id);
@@ -154,9 +120,7 @@ public class UsuarioDAO {
         });
     }
 
-    // ─── Borrar ───
-
-    // Lo borra. (Que no tenga historia ya lo revisó UsuarioService; con historia, se da de baja.)
+    // BORRAR (Que no tenga historia ya lo revisó UsuarioService; con historia, se da de baja.)
     public void delete(Integer id) throws SQLException {
         BaseDeDatos.enTransaccion("Error en UsuarioDAO.delete", em -> {
             Usuario managed = em.find(Usuario.class, id);
@@ -164,10 +128,7 @@ public class UsuarioDAO {
         });
     }
 
-    // ─── Bloqueo por contraseñas equivocadas ───
-
     // Anota una contraseña equivocada. Al llegar al máximo, bloquea la cuenta un rato.
-    // Ej: con máximo 5 y 15 minutos: al 5.º error, rocio queda bloqueada 15 minutos.
     // Devuelve hasta qué hora quedó bloqueada, o null si todavía no llegó al máximo.
     public java.time.LocalDateTime registrarIntentoFallido(Integer usuarioId, int maxIntentos, int minutosBloqueo) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -208,8 +169,6 @@ public class UsuarioDAO {
         });
     }
 
-    // ─── Activar / dar de baja ───
-
     // Lo activa o lo da de baja, sin borrarlo. Dado de baja no puede entrar.
     public void cambiarEstado(Integer id, boolean activo) throws SQLException {
         BaseDeDatos.enTransaccion("Error en UsuarioDAO.cambiarEstado", em -> {
@@ -218,29 +177,25 @@ public class UsuarioDAO {
         });
     }
 
-    // ─── Roles y login ───
-
-    // Todos los roles, para elegir en la ficha. Ej: [ADMINISTRADOR, ENCARGADO, VENDEDOR].
+    // Todos los roles, para elegir en la ficha [ADMINISTRADOR, ENCARGADO, VENDEDOR].
     public List<Rol> findAllRoles() throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.findAllRoles", em ->
             em.createQuery("SELECT r FROM Rol r", Rol.class).getResultList());  // todos los roles
     }
 
-    // El usuario con ese nombre (sin importar mayúsculas), con su rol, o null. Lo usa la pantalla
-    // de ingreso: después UsuarioService revisa si está activo y si la contraseña coincide.
+    // El usuario con ese nombre, con su rol, o null.
+    // Lo usa la pantalla de ingreso: después UsuarioService revisa si está activo y si la contraseña coincide.
     public Usuario findByUsername(String username) throws SQLException {
         return BaseDeDatos.leer("Error en UsuarioDAO.findByUsername", em ->
             em.createQuery(
                 "SELECT u FROM Usuario u LEFT JOIN FETCH u.rol " +
-                "WHERE LOWER(u.username) = LOWER(:username)",  // con ese nombre de usuario (LOWER = en minúsculas)
+                "WHERE LOWER(u.username) = LOWER(:username)",  // con ese nombre de usuario.
                 Usuario.class
             ).setParameter("username", username)
              .getResultList().stream().findFirst().orElse(null));
     }
 
-    // ─── ¿Se puede borrar? ───
-
-    // Los lugares donde queda anotado quién hizo cada cosa: ventas, pagos, compras, caja,
+    // ¿Se puede borrar? los lugares donde queda anotado quién hizo cada cosa: ventas, pagos, compras, caja,
     // fiado, stock y Logs. Ej: {"Venta", "usuario"} = el cajero de cada venta.
     private static final String[][] REFERENCIAS_A_USUARIO = {
         {"Venta", "usuario"},

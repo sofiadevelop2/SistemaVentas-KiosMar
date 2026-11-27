@@ -8,38 +8,20 @@ import javax.persistence.ManyToOne;
 import javax.persistence.Table;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA a una persona que usa el sistema (una fila de la tabla usuarios).
-//
 // Ej: rocio, Rocío Gómez, rol VENDEDOR.
 // La contraseña se guarda como huella BCrypt, nunca el texto: ni mirando la base se puede leer.
 // Guarda también los intentos fallidos y hasta cuándo está bloqueado (5 errores → 15 minutos;
-// lo aplica UsuarioService). Tabla: usuarios.
-//
+// lo aplica UsuarioService). 
+
+// Tabla: usuarios.
+
 // Quién lo usa:
 //   - AuditoriaDAO, ClienteDAO, MovimientoStockDAO y otros DAO (lee y guarda en la base).
 //   - AuditoriaService, BackupService, CajaService y otros services.
 //   - pantallas: AperturaCajaDialog, BloqueoInactividad, CambiarPasswordDialog y otras.
 //   - otras clases del modelo: Auditoria, CajaMovimiento, CajaTurno y más.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - EAGER: lo relacionado se trae siempre, junto.
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - Boolean (con mayúscula): sí / no / vacío (null). boolean (minúscula): solo sí / no.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "usuarios")
 public class Usuario extends EntidadBase {

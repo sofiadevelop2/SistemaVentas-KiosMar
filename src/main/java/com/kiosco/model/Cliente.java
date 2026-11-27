@@ -3,33 +3,20 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA un cliente del kiosco (una fila de la tabla clientes).
-//
+
 // Ej: Ana Pérez, DNI 30123456, tel 376 412-3456.
 // Una venta puede tener cliente (es opcional); si fía, la deuda va a su cuenta corriente
-// (CuentaCorriente). El DNI no se puede repetir. Nace activo y sin deuda. Tabla: clientes.
-//
+// (CuentaCorriente). El DNI no se puede repetir. Nace activo y sin deuda. 
+
+// Tabla: clientes.
+
 // Quién lo usa:
 //   - ClienteDAO (lee y guarda en la base).
 //   - ClienteService, CuentaCorrienteService, VentaService.
 //   - pantallas: ClienteDialog, ClientesFrame, CuentasCorrientesFrame y otras.
 //   - otras clases del modelo: CuentaCorriente, Venta.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - Boolean (con mayúscula): sí / no / vacío (null). boolean (minúscula): solo sí / no.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "clientes")
 public class Cliente extends EntidadBase {

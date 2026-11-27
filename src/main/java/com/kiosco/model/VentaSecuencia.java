@@ -5,24 +5,14 @@ import javax.persistence.Entity;
 import javax.persistence.Id;
 import javax.persistence.Table;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // CUENTA los números de venta: guarda el último número dado.
-//
-// Ejemplo: valor 124 → la próxima venta es la V-00000125.
+// Ej: valor 124 → la próxima venta es la V-00000125.
 // VentaDAO la lee bloqueada, así dos ventas a la vez nunca reciben el mismo número.
 // (Entidad: una clase que es una tabla de la base; cada objeto es una fila.)
-//
+
 // Quién lo usa:
 //   - VentaDAO (lee y guarda en la base).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Id: la columna que identifica cada fila (el número único, id).
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "venta_secuencia")
 public class VentaSecuencia {

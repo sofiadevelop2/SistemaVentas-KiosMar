@@ -3,34 +3,19 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA una categoría de productos (una fila de la tabla categorias).
-//
 // Ej: Bebidas, Golosinas, Helados.
 // Tiene un código rápido (hasta 10 letras) y la marca "activa": desactivarla la oculta sin
-// tocar sus productos. Tabla: categorias.
-//
+// tocar sus productos. 
+
+// Tabla: categorias.
+
 // Quién lo usa:
 //   - CategoriaDAO, ProductoDAO (lee y guarda en la base).
 //   - CategoriaService, ProductoService.
 //   - pantallas: CategoriaDialog, CategoriasFrame, PriceUpdateFrame y otras.
 //   - otras clases del modelo: Producto.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - Boolean (con mayúscula): sí / no / vacío (null). boolean (minúscula): solo sí / no.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "categorias")
 public class Categoria extends EntidadBase {

@@ -11,13 +11,8 @@ import com.kiosco.model.Cliente;
 import com.kiosco.model.Usuario;
 import com.kiosco.util.ValidationUtils;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // APLICA las reglas de los clientes: crear, editar, desactivar y borrar.
-//
-// Ejemplo: save(cliente "Ana Pérez", DNI "30123456", tel "376 412-3456", admin) → la guarda,
-// le crea su cuenta para fiar y queda en Logs.
-//
+
 // Los clientes son a quienes se les puede fiar. Por eso:
 // - DNI obligatorio (7 u 8 dígitos) y al menos un contacto (teléfono o email), para poder
 //   ubicar a quien debe plata.
@@ -25,30 +20,10 @@ import com.kiosco.util.ValidationUtils;
 // - Con deuda no se puede desactivar; con ventas o fiado no se puede borrar (se perdería el
 //   rastro de la plata).
 //
-// Mapa del archivo:
-// - findByFiltroGlobal / findById / findAll / buscarPorNombreODni: buscar (no piden permiso).
-// - validarFormato / validarDuplicados: datos válidos y sin repetir.
-// - save: crear o editar (permiso CLIENTES_GESTION).
-// - cambiarEstado / deleteFisico: desactivar o borrar (permiso CLIENTES_ELIMINAR).
-//
 // Quién lo usa:
 //   - pantallas: ClientesFrame, CuentasCorrientesFrame, PointOfSaleFrame, VentaPresenter.
 //   - herramientas de consola: CargarDatosDemo.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// - exigirPermiso(usuario, PERMISO, "mensaje"): si el usuario no tiene ese permiso, corta con el mensaje (va al principio de cada operación).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - auditoriaService.registrar...: anotar la acción en Logs (quién hizo qué).
-// - XDAO: la clase que lee y guarda esa tabla en la base (el service le pide los datos).
-// - lista.stream().filter(...).map(...): recorrer una lista: filter = quedarse con algunos; map = transformar cada uno.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class ClienteService {
     // Lee y escribe la tabla clientes (y pregunta si debe o tiene historial).
     private final ClienteDAO clienteDAO;
@@ -65,7 +40,6 @@ public class ClienteService {
     }
 
     // La búsqueda de la pantalla Clientes: por nombre, apellido, DNI, email o teléfono.
-    // Ejemplo: findByFiltroGlobal("pérez", false) → los activos que se llaman o apellidan Pérez.
     // 1) Se queda con los activos (o, si soloInactivos, con los dados de baja).
     // 2) Si no se escribió nada, devuelve esos.
     // 3) Si no, los que contienen el texto (nombre, apellido y email sin importar mayúsculas).
@@ -93,11 +67,13 @@ public class ClienteService {
                          (cliente.getTelefono() != null && cliente.getTelefono().contains(texto)))
             .collect(Collectors.toList());
     }
+
     // Activa (activar = true) o da de baja (false) un cliente. No se borra: guarda sus ventas y su
     // cuenta, y se puede volver a activar.
     // 1) Permiso CLIENTES_ELIMINAR.
     // 2) Con deuda no se puede dar de baja.
     // 3) Cambia el estado y lo deja en Logs.
+
     public void cambiarEstado(Integer id, boolean activar, Usuario usuario) throws SQLException {
         // 1) Permiso.
         usuarioService.exigirPermiso(usuario, Permisos.CLIENTES_ELIMINAR,
@@ -129,6 +105,7 @@ public class ClienteService {
     // 1) Permiso CLIENTES_ELIMINAR.
     // 2) Si tiene ventas o fiado, no se puede.
     // 3) Borra y lo deja en Logs.
+
     public void deleteFisico(Integer id, Usuario usuario) throws SQLException {
         // 1) Permiso.
         usuarioService.exigirPermiso(usuario, Permisos.CLIENTES_ELIMINAR,
@@ -154,6 +131,7 @@ public class ClienteService {
     // 2) Nombre y apellido obligatorios, solo letras.
     // 3) DNI de 7 u 8 dígitos.
     // 4) Teléfono o email (al menos uno); el que se cargó, con su forma correcta.
+
     private void validarFormato(Cliente cliente) {
         // 1) Largos.
         ValidationUtils.validarLongitudMaxima(cliente.getNombre(), "Nombre", 100);
@@ -182,8 +160,8 @@ public class ClienteService {
     }
     
     // Que no haya otro cliente con el mismo DNI, ni con el mismo nombre y apellido.
-    // Ejemplo: ya existe Ana Pérez → "Ya existe un cliente con ese nombre y apellido."
     // Al editar no se cuenta a sí mismo. 1) DNI. 2) Nombre y apellido.
+
     private void validarDuplicados(Cliente cliente) throws SQLException {
         // 1) DNI repetido.
         if (clienteDAO.existeDocumento(
@@ -210,6 +188,7 @@ public class ClienteService {
     // 5) Si al editar se destildó "Activo", mismas reglas que dar de baja (permiso y sin deuda).
     // 6) Guarda. Si es nuevo, se le crea también su cuenta para fiar.
     // 7) Logs: "Nuevo cliente" o "Editó cliente", con lo que cambió.
+
     public Cliente save(Cliente cliente, Usuario usuario) throws SQLException {
         // 1) Permiso.
         usuarioService.exigirPermiso(usuario, Permisos.CLIENTES_GESTION,
@@ -260,8 +239,7 @@ public class ClienteService {
     // El cliente con ese id, o null si no existe.
     public Cliente findById(Integer id) throws SQLException { return clienteDAO.findById(id); }
 
-    // Los datos del cliente que se comparan en Logs al editarlo.
-    // Ejemplo: {Nombre: Ana, Apellido: Pérez, Documento: 30123456, ...}.
+    // Los datos del cliente que se comparan en Logs al editarlo.}.
     private static java.util.Map<String, String> datosParaAuditoria(Cliente cliente) {
         java.util.Map<String, String> datos = new java.util.LinkedHashMap<>();
         datos.put("Nombre", AuditoriaService.oVacio(cliente.getNombre()));
@@ -280,8 +258,7 @@ public class ClienteService {
     // Cuántos clientes muestra como máximo la lista de la pantalla de ventas: 10.
     private static final int MAX_SUGERENCIAS_POS = 10;
 
-    // La búsqueda de la pantalla de ventas, mientras se tipea: clientes activos por nombre,
-    // apellido, nombre completo o DNI. Hasta 10. Ejemplo: "ana pé" → [Ana Pérez].
+    // La búsqueda de la pantalla de ventas, mientras se tipea.
     // Busca en la base (no en memoria) porque corre con cada tecla: tiene que ser rápido o la
     // pantalla se traba. Los inactivos no aparecen (no se les vende). Texto vacío → lista vacía.
     public List<Cliente> buscarPorNombreODni(String texto) throws SQLException {

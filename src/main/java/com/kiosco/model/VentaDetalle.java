@@ -3,35 +3,19 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.math.BigDecimal;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA un renglón de una venta: producto, cantidad, precio y subtotal.
-//
-// Ejemplo: 2 × Helado palito frutilla a $1.500 = $3.000 (1 devuelta).
+// Ej: 2 × Helado palito frutilla a $1.500 = $3.000 (1 devuelta).
 // El precio se guarda en el renglón: si después el producto cambia de precio, la venta queda con
 // el precio cobrado. El subtotal se recalcula solo. cantidadDevuelta sirve para las devoluciones.
+
 // Tabla: venta_detalles.
-//
+
 // Quién lo usa:
 //   - ProductoDAO, VentaDetalleDAO (lee y guarda en la base).
 //   - VentaService.
 //   - pantallas: DetalleVentaDialog, PointOfSaleFrame, TicketTexto y otras.
 //   - otras clases del modelo: Venta.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
-// - EAGER: lo relacionado se trae siempre, junto.
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - BigDecimal: número exacto para la plata (no pierde centavos).
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "venta_detalles")
 public class VentaDetalle extends EntidadBase {

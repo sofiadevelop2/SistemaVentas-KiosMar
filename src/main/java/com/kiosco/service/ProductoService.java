@@ -21,53 +21,16 @@ import com.kiosco.constants.TipoMovimientoStock;
 
 import javax.persistence.EntityManager;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MANEJA el catálogo de productos: crear, editar, dar de baja, buscar, avisos de stock y precios.
-//
-// El catálogo de productos: crear, editar, dar de baja, borrar, buscar, avisos de stock y
-// subir o bajar precios de muchos a la vez.
-// Ejemplo: save(Helado palito frutilla, precio $1.500, stock 24, admin) → lo guarda y deja el
-// movimiento de stock "STOCK INICIAL 24".
-//
-// Mapa del archivo:
-// - Buscar (no piden permiso): findAll, findById, buscarPorNombreOCodigo (la de ventas),
-//   findByCategoria, findPorVencer, obtenerBajoStockMinimo.
-// - Avisos de stock: ResumenStock, resumenStock, resumirStock.
-// - Guardar: save / guardar (permiso PRODUCTOS_GESTION), con sus validaciones.
-// - Dar de baja o borrar: cambiarEstado, delete (permiso PRODUCTOS_GESTION).
-// - Precios: previsualizarAjustePrecios (vista previa) y actualizarPreciosPorPorcentaje
-//   (permiso PRODUCTOS_PRECIOS).
-//
+
 // Reglas:
 // - Cada cambio de stock deja un movimiento con el stock de antes y el de después.
 // - Todo lo que cambia algo queda en Logs.
-//
+
 // Quién lo usa:
 //   - pantallas: ExportacionFrame, MovimientosStockFrame, NuevaCompraFrame, PointOfSaleFrame y otras.
 //   - herramientas de consola: CargarDatosDemo.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - em (EntityManager): la conexión abierta con la base de datos.
-// - em.getTransaction().begin() / commit() / rollback(): empezar / confirmar / deshacer los cambios.
-// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
-// - PESSIMISTIC_WRITE: "trabar" la fila mientras se usa, para que nadie la cambie a la vez.
-// - StringBuilder: armar un texto de a pedacitos (append = agregar al final).
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// - exigirPermiso(usuario, PERMISO, "mensaje"): si el usuario no tiene ese permiso, corta con el mensaje (va al principio de cada operación).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - auditoriaService.registrar...: anotar la acción en Logs (quién hizo qué).
-// - XDAO: la clase que lee y guarda esa tabla en la base (el service le pide los datos).
-// - log.info / warn / error: anotar algo en el registro del sistema (kiosco.log), no en pantalla.
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class ProductoService {
 
     // Para anotar avisos en el registro del sistema (kiosco.log).
@@ -94,8 +57,7 @@ public class ProductoService {
         this.configuracionService = new ConfiguracionService();
     }
 
-    // ─── Buscar ───
-    // Todos los productos, activos e inactivos.
+    // Buscar todos los productos, activos e inactivos.
     public List<Producto> findAll() throws SQLException { return productoDAO.findAll(); }
     // El producto con ese id, o null si no existe.
     public Producto findById(Integer id) throws SQLException { return productoDAO.findById(id); }
@@ -103,8 +65,7 @@ public class ProductoService {
     // Cuántos productos muestra como máximo la lista de la pantalla de ventas: 8.
     private static final int MAX_SUGERENCIAS_POS = 8;
 
-    // La búsqueda de la pantalla de ventas, mientras se tipea: productos activos por nombre o
-    // código de barras, hasta 8, por nombre. Ejemplo: "coca" → [Coca 1.5L, Coca 500].
+    // La búsqueda de la pantalla de ventas, mientras se tipea.
     // Busca en la base (no en memoria) porque corre con cada tecla: tiene que ser rápido o la
     // pantalla se traba. Texto vacío → lista vacía, sin ir a la base.
     public List<Producto> buscarPorNombreOCodigo(String texto) throws SQLException {
@@ -114,9 +75,11 @@ public class ProductoService {
 
     // Los productos de una categoría, activos e inactivos.
     public List<Producto> findByCategoria(Integer categoriaId) throws SQLException { return productoDAO.findByCategoria(categoriaId); }
-    // ¿Ya hay otro producto con ese nombre? idExcluir = el que se está editando (para no contarse a
+
+    // ¿hay otro producto con ese nombre? idExcluir = el que se está editando (para no contarse a
     // sí mismo); null al crear.
     public boolean existeNombre(String nombre, Integer idExcluir) throws SQLException { return productoDAO.existeNombre(nombre, idExcluir); }
+
     // Los productos activos que vencen en los próximos 30 días.
     public List<Producto> findPorVencer() throws SQLException { return productoDAO.findPorVencer(); }
 
@@ -125,9 +88,9 @@ public class ProductoService {
     public List<Producto> obtenerBajoStockMinimo() throws SQLException { return productoDAO.findBajoStockMinimo(); }
 
     // Cuántos productos tienen problemas de stock.
-    // Ejemplo: sinStock 3, bajoMinimo 5, sinDatos 1 → hay que reponer 8.
     // Un producto cae en sinStock O en bajoMinimo, nunca en los dos (así la suma no cuenta dos veces).
     // sinDatos: los que no tienen el stock o el mínimo cargado; van aparte, para que se vean.
+
     public static class ResumenStock {
         // Agotados (stock 0 o menos; puede ser negativo si el administrador vendió sin stock).
         public final int sinStock;
@@ -164,6 +127,7 @@ public class ProductoService {
     //    - sin mínimo cargado → sinDatos;
     //    - en el aviso o por debajo → bajoMinimo.
     // 3) Si hubo sin datos, lo anota en el registro (solo los ids).
+
     public ResumenStock resumirStock(List<Producto> productos) {
         // 1) El % de aviso.
         int porcentaje = configuracionService.getInt(
@@ -223,13 +187,13 @@ public class ProductoService {
 
     // ─── Validaciones ───
     // Revisa los campos (sin ir a la base). Si algo está mal, lanza un error con el motivo.
-    // Ejemplo: precio de venta $0 → "El precio de venta debe ser mayor a cero."
     // 1) Nombre obligatorio, y largos de la base (nombre 150, código 50, unidad 20).
     // 2) Precio de venta mayor a cero (un producto no se regala), 2 decimales, no más del máximo.
     // 3) Categoría y costo obligatorios (sin ellos, los reportes quedan incompletos). El
     //    proveedor es opcional.
     // 4) Stock mínimo no negativo y no mayor que el máximo.
     // 5) Si controla vencimiento, la fecha es obligatoria. (Si ya pasó se revisa al guardar.)
+
     private void validarFormato(Producto producto) {
         // 1) Nombre y largos.
         if (producto.getNombre() == null || producto.getNombre().trim().isEmpty())
@@ -266,6 +230,7 @@ public class ProductoService {
     // Que no haya otro producto con el mismo nombre ni el mismo código de barras (el lector de
     // ventas busca por código: tiene que encontrar uno solo). Al editar no se cuenta a sí mismo.
     // El código es opcional: vacío no se revisa.
+
     private void validarDuplicados(Producto producto) throws SQLException {
         if (productoDAO.existeNombre(producto.getNombre().trim(), producto.getId())) {
             throw new IllegalArgumentException("Ya existe un producto con ese nombre.");
@@ -279,14 +244,14 @@ public class ProductoService {
         }
     }
     
-    // ─── Guardar ───
     // Guarda un producto que se editó en una pantalla abierta hace un rato: mientras tanto se pudo
     // vender o comprar, y el stock de la base ya no es el de la pantalla.
     // stockAlAbrir = el stock que mostraba la pantalla al abrirse (null para un producto nuevo).
-    // Ejemplo: se abrió con 10, mientras tanto se vendieron 2 (la base tiene 8):
+    // Ej: se abrió con 10, mientras tanto se vendieron 2 (la base tiene 8):
     // - en pantalla sigue 10 (no se tocó) → se guarda lo demás y el stock queda en 8;
     // - en pantalla se puso 15 → error: no se sabe cuál de los dos números es el bueno.
     // Si la base no cambió, es un ajuste normal.
+
     public Producto save(Producto producto, Integer stockAlAbrir, Usuario usuario) throws SQLException {
         return guardar(producto, stockAlAbrir, usuario);
     }
@@ -324,8 +289,9 @@ public class ProductoService {
     }
 
     // No se puede elegir una categoría o un proveedor desactivados (al crear, o al cambiarlos).
-    // Ejemplo: se elige la categoría "Revistas" desactivada → "elegí otra o reactivala".
+    // Ej: se elige la categoría "Revistas" desactivada → "elegí otra o reactivala".
     // Si el producto ya tenía uno que después se desactivó, se puede guardar sin cambiarlo.
+    
     private static void exigirCategoriaYProveedorActivos(Producto producto, Integer categoriaAnterior,
                                                          Integer proveedorAnterior, EntityManager em) {
         if (producto.getCategoria() != null && producto.getCategoria().getId() != null
@@ -353,6 +319,7 @@ public class ProductoService {
     //    (solo si se carga o se cambia), y no desactivar con stock.
     // 6) Guarda el producto y su movimiento de stock, juntos.
     // 7) Logs (después de confirmar), con lo que cambió.
+
     private Producto guardar(Producto producto, Integer stockAlAbrir, Usuario usuario) throws SQLException {
         // 1) Permiso.
         usuarioService.exigirPermiso(usuario, Permisos.PRODUCTOS_GESTION,
@@ -444,7 +411,6 @@ public class ProductoService {
     }
 
     // Los datos del producto que se comparan en Logs, ya como texto.
-    // Ejemplo: {Nombre: Coca 500, Precio venta: $1.600,00, Stock: 10, ...}.
     // La categoría y el proveedor se buscan por id para mostrar su nombre.
     private static java.util.Map<String, String> datosParaAuditoria(Producto producto, EntityManager em) {
         java.util.Map<String, String> datos = new java.util.LinkedHashMap<>();
@@ -465,7 +431,7 @@ public class ProductoService {
     }
 
     // Deja el movimiento de stock del cambio.
-    // Ejemplo: nuevo con 24 → ENTRADA 24 "STOCK INICIAL"; editado de 10 a 7 → SALIDA 3 "AJUSTE MANUAL / EDICIÓN".
+    // Ej: nuevo con 24 → ENTRADA 24 "STOCK INICIAL"; editado de 10 a 7 → SALIDA 3 "AJUSTE MANUAL / EDICIÓN".
     private void registrarMovimientoDelCambio(Producto producto, boolean esNuevo, int stockAnterior,
                                               int stockNuevo, Usuario usuario, EntityManager em) {
         if (esNuevo) {
@@ -479,7 +445,6 @@ public class ProductoService {
                 stockAnterior, stockNuevo, "AJUSTE MANUAL / EDICIÓN", usuario, em);
         }
     }
-    
     
     // Los movimientos de stock entre dos fechas. Pide el permiso PRODUCTOS_STOCK.
     // Se filtra en la base, sin traer todo el historial.
@@ -499,13 +464,13 @@ public class ProductoService {
         movimientoStockDAO.save(mov, em);
     }
     
-    // ─── Dar de baja y borrar ───
     // Activa (activar = true) o da de baja (false) un producto. No se borra: guarda sus ventas y
     // compras. Dado de baja no aparece en ventas.
     // 1) Permiso PRODUCTOS_GESTION.
     // 2) Para dar de baja: que exista y que no tenga stock (quedarían unidades "invisibles"; primero
     //    el stock a cero).
     // 3) Cambia y lo deja en Logs.
+
     public void cambiarEstado(Integer productoId, boolean activar, Usuario usuario) throws SQLException {
         // 1) Permiso.
         usuarioService.exigirPermiso(usuario, Permisos.PRODUCTOS_GESTION,
@@ -564,7 +529,7 @@ public class ProductoService {
     public List<Categoria> findAllCategorias() throws SQLException { return new CategoriaService().findAll(); }
     
     // Una fila de la vista previa del ajuste de precios: el producto, su precio hoy y el que tendría.
-    // Ejemplo: Coca 500, $1.500 → $1.650 (+10%).
+    // Ej: Coca 500, $1.500 → $1.650 (+10%).
     public static class AjustePrecio {
         public final Producto producto;
         public final BigDecimal precioViejo;
@@ -584,10 +549,11 @@ public class ProductoService {
     public static final double PORCENTAJE_MINIMO = -99d;
 
     // Muestra cómo quedarían los precios, SIN cambiarlos (la vista previa).
-    // Ejemplo: Bebidas +10% → [Coca 500: $1.500 → $1.650, Agua: $900 → $990].
+    // Ej: Bebidas +10% → [Coca 500: $1.500 → $1.650, Agua: $900 → $990].
     // Usa los mismos productos y la misma cuenta que actualizarPreciosPorPorcentaje: si no, la
     // pantalla mostraría una cosa y se guardaría otra. No pide permiso (solo mira).
     // catId o provId en null = sin filtrar por eso. Un producto sin precio cuenta como $0.
+
     public List<AjustePrecio> previsualizarAjustePrecios(Integer catId, Integer provId, Double pct)
             throws SQLException {
         validarPorcentaje(pct);
@@ -600,8 +566,9 @@ public class ProductoService {
     }
 
     // El precio nuevo, redondeado a centavos (0,5 sube).
-    // Ejemplo: +10% sobre $100,50 → $110,55.
+    // Ej: +10% sobre $100,50 → $110,55.
     // Se redondea acá (no en la base) para que la vista previa muestre exactamente lo que va a quedar.
+
     private BigDecimal aplicarPorcentaje(BigDecimal precio, Double pct) {
         BigDecimal factor = BigDecimal.ONE.add(
             BigDecimal.valueOf(pct).divide(BigDecimal.valueOf(100)));
@@ -609,9 +576,10 @@ public class ProductoService {
     }
 
     // El porcentaje tiene que ser un número y no menor a -99%.
-    // Ejemplo: -100% → error (dejaría todo en $0, y -200% en negativo).
+    // Ej: -100% → error (dejaría todo en $0, y -200% en negativo).
     // Si hay que regalar algo, se hace producto por producto, no con un ajuste de todos.
     // Los aumentos no tienen tope.
+
     private void validarPorcentaje(Double pct) {
         if (pct == null) {
             throw new IllegalArgumentException("Indique un porcentaje.");
@@ -627,13 +595,14 @@ public class ProductoService {
     }
 
     // Sube o baja el precio de venta de muchos productos a la vez.
-    // Ejemplo: actualizarPreciosPorPorcentaje(Bebidas, null, 10.0, admin) → todas las bebidas +10%.
+    // Ej: actualizarPreciosPorPorcentaje(Bebidas, null, 10.0, admin) → todas las bebidas +10%.
     // Devuelve cuántos productos cambió.
     // 1) Permiso PRODUCTOS_PRECIOS y porcentaje válido.
     // 2) Calcula con la misma cuenta que la vista previa.
     // 3) Arma los precios nuevos y, aparte, los viejos ("12:1500;13:800") para poder deshacerlo.
     // 4) Guarda todos los precios y Logs, juntos: si Logs falla, no cambia ninguno (sin los precios
     //    viejos no se podría deshacer un error, como poner 500% en vez de 5%).
+
     public int actualizarPreciosPorPorcentaje(Integer catId, Integer provId, Double pct, Usuario usr)
             throws SQLException {
         // 1) Permiso y porcentaje.

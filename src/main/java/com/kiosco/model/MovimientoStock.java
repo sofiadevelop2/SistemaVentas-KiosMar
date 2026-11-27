@@ -3,36 +3,19 @@ package com.kiosco.model;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA un renglón del "libro de stock": cada cambio en la cantidad de un producto.
-//
-// Ejemplo: Helado palito frutilla · ENTRADA 24 · 6 → 30 · "Compra #7" · admin.
+// Ej: Helado palito frutilla · ENTRADA 24 · 6 → 30 · "Compra #7" · admin.
 // Tipo ENTRADA o SALIDA (TipoMovimientoStock); un ajuste a mano también es ENTRADA o SALIDA,
 // con referencia AJUSTE. Se guarda junto con el cambio de stock y nunca se edita.
 // referenciaId + referenciaTipo dicen de dónde salió (por ejemplo COMPRA y su id).
+
 // Tabla: movimientos_stock.
 //
 // Quién lo usa:
 //   - MovimientoStockDAO, ProductoDAO, UsuarioDAO (lee y guarda en la base).
 //   - CompraService, ProductoService, VentaService.
 //   - pantallas: MovimientosStockFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - EAGER: lo relacionado se trae siempre, junto.
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "movimientos_stock")
 public class MovimientoStock extends EntidadBase {

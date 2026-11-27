@@ -2,21 +2,12 @@ package com.kiosco.session;
 
 import com.kiosco.model.Usuario;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
-// RECUERDA QUIÉN está usando el sistema ahora, para que cualquier pantalla lo sepa sin pasarlo
-// de mano en mano.
+// RECUERDA QUIÉN está usando el sistema ahora, para que cualquier pantalla lo sepa sin pasarlo de mano en mano.
 // Ej: Ana entra con su contraseña → LoginFrame llama a iniciar(ana). Al salir, cerrar().
-//
+
 // SOLO recuerda al usuario: NO decide permisos. Los permisos los controlan los services.
-//
 // Quién lo usa: LoginFrame y MainWindow (al entrar y al cerrar sesión).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - static: hay UNO solo para todo el programa (en el kiosco usa el sistema una persona a la vez).
-// - null: "nada" (nadie entró todavía, o ya salió).
-// - throw new ...Exception: avisar un error y cortar.
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public final class SesionActual {
 
     // Quién entró. null = nadie todavía (o ya salió).

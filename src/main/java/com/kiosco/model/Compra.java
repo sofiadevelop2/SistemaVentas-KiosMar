@@ -8,10 +8,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA una compra a un proveedor (el encabezado de la factura).
-//
+
 // Una compra a un proveedor (el encabezado de la factura): proveedor, factura, total, forma de
 // pago, lo que se debe, el vencimiento y el estado. Tiene sus productos (CompraDetalle) y sus
 // pagos (CompraPago).
@@ -20,36 +18,15 @@ import java.util.List;
 //   de lo que se debe (getEstadoPago()).
 // - La columna se llama "estado" pero en Java es estadoCompra.
 // - La fecha es solo el día (DATE); getFechaCompra() la da con hora 00:00.
+
 // Tabla: compras.
-//
+
 // Quién lo usa:
 //   - CompraDAO, ProveedorDAO, UsuarioDAO (lee y guarda en la base).
 //   - CompraService, CuentaPagarService.
 //   - pantallas: CuentasPagarFrame, DetalleCompraDialog, HistorialComprasFrame y otras.
 //   - otras clases del modelo: CompraDetalle, CompraPago.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @OneToMany: "uno de estos tiene muchos de aquellos". Ej: una venta → muchos productos.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
-// - EAGER: lo relacionado se trae siempre, junto.
-// - cascade: lo que se hace con este (guardar, borrar) se hace también con lo relacionado.
-// - @Transient: un dato que NO se guarda en la base (solo se usa mientras el programa anda).
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - BigDecimal: número exacto para la plata (no pierde centavos).
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
-// - List / Set: una lista de cosas (Set = sin repetidos).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "compras")
 public class Compra extends EntidadBase {

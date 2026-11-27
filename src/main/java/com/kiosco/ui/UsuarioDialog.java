@@ -28,51 +28,9 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA el formulario para crear o editar un usuario.
-//
-// Ejemplo: "Nuevo Usuario" → lucia, Lucía Gómez, rol VENDEDOR, contraseña inicial → Guardar.
-// - Al crear, pide la contraseña y su repetición. Al editar no se muestran (para cambiarla, el
-//   botón "Reset Pass" de Usuarios).
-// - La contraseña queda solo en memoria (passwordIngresado): la huella BCrypt la calcula
-//   UsuarioService al guardar.
-// No va a la base: lo guarda UsuariosFrame con UsuarioService (permiso, repetidos y Logs).
-//
-// Mapa del archivo:
-// - UsuarioDialog: Abre la ventana.
-// LÓGICA (lo que hace la pantalla):
-// - limpiarCampos: Botón "Limpiar Campos".
-// - cargarDatos: Al editar, pone los datos del usuario y elige su rol en la lista (se busca por
-//   id).
-// - guardarUsuario: Botón "Guardar".
-// - validar: Revisa los campos en orden y para en el primer error.
-// - getUsuario: El usuario con los datos cargados (sirve solo si isConfirmed() es true).
-// - getPasswordIngresado: La contraseña escrita al crear, para que el service calcule su huella.
-// - isConfirmed: true si se guardó; false si se cerró con la X.
-// DISEÑO (cómo se ve):
-// - construirPantalla: Crea los campos y botones y llena el combo de roles (ADMINISTRADOR,
-//   ENCARGADO, VENDEDOR).
-// - ubicarComponentes: Acomoda el formulario en una grilla de 2 columnas ("(*)" = obligatorio).
-//
 // Quién lo usa: UsuariosFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JDialog: una ventanita que se abre encima de otra (ej. un formulario).
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JButton: un botón.
-// - JComboBox: una lista desplegable para elegir una opción.
-// - JCheckBox / JRadioButton / JToggleButton: casilla, opción única, botón que queda apretado.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - GridBagLayout: acomoda en una grilla de filas y columnas (gridx = columna, gridy = fila).
-// - addActionListener(e -> ...): qué hacer cuando se aprieta (el botón, Enter...).
-// - KeyEvent.VK_X / mnemónico: el atajo Alt+X.
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - List: una lista de cosas, en orden.
-// - null: "nada" (no hay valor).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class UsuarioDialog extends JDialog {
     
     private JTextField txtUsername;
@@ -98,8 +56,8 @@ public class UsuarioDialog extends JDialog {
 
     // Contraseña tipeada en el alta, en texto plano y SOLO en memoria del diálogo.
     // NO se escribe en la entidad Usuario: hashear es responsabilidad de
-    // UsuarioService.save(Usuario, String, Usuario). Queda en cadena vacía en modo
-    // edición (el formulario ni siquiera muestra los campos de contraseña al editar),
+    // UsuarioService.save(Usuario, String, Usuario). 
+    // Queda en cadena vacía en modo edición (el formulario ni siquiera muestra los campos de contraseña al editar),
     // y el Service interpreta vacío como "no cambiar la contraseña".
     private String passwordIngresado = "";
     
@@ -118,8 +76,7 @@ public class UsuarioDialog extends JDialog {
         setLocationRelativeTo(parent);
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
-
+    // - lo que hace la pantalla 
     // Botón "Limpiar Campos". Al crear: deja todo en blanco. Al editar: vuelve a mostrar los datos
     // guardados (no lo vacía: un Guardar después le pondría otros datos a ese mismo usuario).
     private void limpiarCampos() {
@@ -161,12 +118,13 @@ public class UsuarioDialog extends JDialog {
     }
     
     // Botón "Guardar".
-    // Ejemplo: contraseña "kiosco123" → "Esa contraseña es demasiado fácil de adivinar."
+    // Ej: contraseña "kiosco123" → "Esa contraseña es demasiado fácil de adivinar."
     // 1) Obligatorios (al crear, también la contraseña y su repetición); los vacíos, en rojo.
     // 2) Revisa todo (validar).
     // 3) Pasa los datos al objeto (si es nuevo, lo crea), sin espacios de más.
     // 4) Al crear, guarda la contraseña aparte (no en el objeto).
     // 5) Marca "confirmado" y cierra.
+
     private void guardarUsuario(ActionEvent e) {
         // 1) Obligatorios.
         boolean completos = isEditMode
@@ -208,6 +166,7 @@ public class UsuarioDialog extends JDialog {
     // 3) Un rol elegido.
     // 4) Email opcional; si se carga, con su forma.
     // 5) Al crear: contraseña con las reglas de PasswordPolicy e igual a la repetición.
+
     private void validar() {
         String username = txtUsername.getText().trim();
         String nombre = txtNombre.getText().trim();
@@ -251,12 +210,11 @@ public class UsuarioDialog extends JDialog {
     // true si se guardó; false si se cerró con la X.
     public boolean isConfirmed() { return confirmed; }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
-    
+    // - cómo se ve la UI
     // Crea los campos y botones y llena el combo de roles (ADMINISTRADOR, ENCARGADO, VENDEDOR).
     // Si no se pueden leer los roles, avisa y el combo queda vacío: no se puede guardar sin elegir rol.
     // No hay "Cancelar" sino "Limpiar Campos" (como en Productos y Proveedores): para salir, la X.
-    // Teclado: Enter guarda, el cursor arranca en Usuario y cada campo se revisa al salir de él.
+
     private void construirPantalla() {
         txtUsername = new JTextField(20);
         txtNombre = new JTextField(20);
@@ -287,7 +245,7 @@ public class UsuarioDialog extends JDialog {
         btnGuardar.addActionListener(this::guardarUsuario);
         btnLimpiar.addActionListener(e -> limpiarCampos());
 
-        // Teclado y revisión al salir de cada campo.
+        // Teclado: Enter guarda, el cursor arranca en Usuario y cada campo se revisa al salir de él.
         Formularios.preparar(this, btnGuardar, txtUsername);
         Formularios.validarAlSalir(txtUsername, texto -> ValidationUtils.validarUsername(texto, "Usuario"));
         Formularios.validarAlSalir(txtNombre, texto -> ValidationUtils.validarCampoObligatorioLetras(texto, "Nombre"));
@@ -295,13 +253,7 @@ public class UsuarioDialog extends JDialog {
         Formularios.validarAlSalir(txtEmail, texto -> { if (!texto.isEmpty()) ValidationUtils.validarEmail(texto, "Email"); });
     }
     
-    // Acomoda el formulario en una grilla de 2 columnas ("(*)" = obligatorio).
-    // Ejemplo (alta):
-    //   Usuario (*): [rocio]
-    //   Contraseña (*): [••••]   Repetir (*): [••••]     ← solo al crear uno nuevo
-    //   Nombre (*): [Rocío]   Apellido (*): [Díaz]   Email: [...]   Rol (*): [Vendedor ▼]
-    //   [x] Activo
-    //   [Limpiar Campos] .......... [Guardar]
+    // Acomoda el formulario en una grilla de 2 columnas.
     private void ubicarComponentes() {
         setLayout(new BorderLayout());
         JPanel pForm = new JPanel(new GridBagLayout());

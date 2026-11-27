@@ -24,73 +24,21 @@ import java.util.List;
 
 import javax.persistence.EntityManager;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // COBRA, ANULA y DEVUELVE ventas. Es el corazón del sistema.
-//
-// Ejemplo: se venden 2 Helados palito frutilla ($3.000), Ana Pérez paga $1.000 en efectivo y fía
-// $2.000 → el stock baja 2, entran $1.000 a la caja, Ana debe $2.000 más y sale el ticket.
-//
-// Una venta toca muchas tablas a la vez (venta, renglones, pagos, stock, caja y fiado). Por eso
-// todo se guarda junto en una transacción: o queda todo o nada (nunca stock descontado sin venta).
-//
+// Una venta toca muchas tablas a la vez (venta, renglones, pagos, stock, caja y fiado). 
+// Por eso todo se guarda junto en una transacción: o queda todo o nada (nunca stock descontado sin venta).
+
 // Reglas:
-// - Permisos: VENTAS_NUEVA (vender), VENTAS_HISTORIAL (ver), VENTAS_ANULAR (anular) y
-//   DEVOLVER_VENTAS (devolver).
+// - Permisos: VENTAS_NUEVA (vender), VENTAS_HISTORIAL (ver), VENTAS_ANULAR (anular) y DEVOLVER_VENTAS (devolver).
 // - Todo se revisa acá, no solo en la pantalla.
 // - El descuento tiene un tope para quien no es administrador (lo fija Configuración).
 // - Fiar: el cliente no puede pasar su tope de fiado.
 // - Todo queda en Logs.
-//
-// Mapa del archivo (en el orden en que aparecen):
-// - Tope de descuento: porcentajeDescuentoMaximo, descuentoMaximoPermitido.
-// - Revisar antes de cobrar: validarPrevioATransaccion y sus partes (validarRenglones,
-//   validarDeudaPrevia, validarDescuento, validarPagos, validarStockSuficiente,
-//   validarCuentaCorriente).
-// - COBRAR: procesarVentaCompleta → guardarEnTransaccion (prepararCabecera,
-//   guardarRenglonYDescontarStock, leerCuentaCorrienteBloqueada, registrarPagos).
-// - Ticket e historial: generarTextoTicket, findByFecha, getDetallesDeVenta.
-// - ANULAR: anularVenta (validarQueSePuedaAnular, revertirPagosDeLaVenta, devolverStockDeLaVenta).
-// - DEVOLVER: devolverItem (validarRenglonADevolver, registrarDevueltoYReponerStock,
-//   recalcularTotal, repartirReembolso, reembolsar).
-//
+
 // Quién lo usa:
 //   - pantallas: DetalleVentaDialog, ExportacionFrame, HistorialVentasFrame, PointOfSaleFrame y otras.
 //   - herramientas de consola: CargarDatosDemo.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - em (EntityManager): la conexión abierta con la base de datos.
-// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
-// - em.getTransaction().begin() / commit() / rollback(): empezar / confirmar / deshacer los cambios.
-// - em.persist(x): guardar x en la base (una fila nueva).
-// - em.find(Clase, número): buscar una fila por su número (id). Si no está → null.
-// - em.getReference(Clase, número): usar algo solo por su número, sin leerlo entero.
-// - PESSIMISTIC_WRITE: "trabar" la fila mientras se usa, para que nadie la cambie a la vez.
-// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
-// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
-// - getSingleResult(): hacer la pregunta y traer UN resultado (una suma, un conteo...).
-// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
-// - SELECT ... FROM ...: "traer ... de la tabla ...".
-// - JOIN FETCH: traer también lo relacionado (ej. el cliente de cada venta). LEFT = aunque no tenga.
-// - WHERE: "solo los que cumplen...".
-// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
-// - StringBuilder: armar un texto de a pedacitos (append = agregar al final).
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// - exigirPermiso(usuario, PERMISO, "mensaje"): si el usuario no tiene ese permiso, corta con el mensaje (va al principio de cada operación).
-// - SinPermisoException: el error "no tenés permiso" (la pantalla lo muestra como aviso).
-// - IllegalArgumentException: el error "dato mal cargado" (ej. precio negativo). El mensaje se muestra tal cual.
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// - auditoriaService.registrar...: anotar la acción en Logs (quién hizo qué).
-// - XDAO: la clase que lee y guarda esa tabla en la base (el service le pide los datos).
-// - lista.stream().filter(...).map(...): recorrer una lista: filter = quedarse con algunos; map = transformar cada uno.
-// - LocalDate: una fecha sin hora. LocalDateTime: fecha con hora.
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class VentaService {
 
     // Cabecera de la venta (tabla ventas).
@@ -129,9 +77,11 @@ public class VentaService {
         this.usuarioService = new UsuarioService();
     }
 
-    // === VALIDACIONES PREVIAS A LA TRANSACCIÓN ===
-    // El tope de descuento de Configuración (entre 0 y 100). Ejemplo: 10 → hasta el 10% del subtotal.
+    //VALIDACIONES PREVIAS A LA TRANSACCIÓN
+
+    // Tope de descuento de Configuración (entre 0 y 100).
     // Es protected para que los tests lo puedan fijar sin base.
+
     protected int porcentajeDescuentoMaximo() {
         int porcentaje = new ConfiguracionService().getInt(
             ConfiguracionService.DESCUENTO_MAXIMO_PORCENTAJE,
@@ -140,8 +90,8 @@ public class VentaService {
     }
 
     // Cuánto puede descontar este usuario en esta venta, en pesos; null si no tiene tope.
-    // Ejemplo: tope 10%, subtotal $1.000 → rocio: $100; el administrador: null (sin tope).
     // Misma cuenta que la pantalla (redondeo a centavos), así "10%" nunca da un centavo de más.
+
     public BigDecimal descuentoMaximoPermitido(Usuario usuario, BigDecimal subtotal) {
         boolean esAdmin = usuario != null && usuario.isAdmin();
         int pct = porcentajeDescuentoMaximo();
@@ -149,14 +99,12 @@ public class VentaService {
         return Montos.porcentaje(subtotal, BigDecimal.valueOf(pct));
     }
 
-    // El tope de este usuario en %, para los mensajes (100 = sin tope). Ejemplo: rocio → 10.
+    // El tope de este usuario en %, para los mensajes (100 = sin tope).
     public int porcentajeTopeParaMostrar(Usuario usuario) {
         return descuentoMaximoPermitido(usuario, BigDecimal.ONE) == null ? 100 : porcentajeDescuentoMaximo();
     }
 
-    // Revisa todo lo que se puede revisar ANTES de tocar la base: si algo está mal, se avisa sin
-    // haber guardado nada.
-    // Ejemplo: carrito vacío → "La venta no tiene productos."; caja cerrada → "Debe abrir la caja...".
+    // Revisa todo ANTES de tocar la base: si algo está mal, se avisa sin haber guardado nada.
     // 1) Hay productos y cada renglón está bien.
     // 2) La deuda vieja que se cobra, el descuento (dentro del tope) y los pagos (que sumen el total).
     // 3) Hay caja abierta (toda venta va a un turno).
@@ -165,6 +113,7 @@ public class VentaService {
     // 6) Si algo es fiado, el cliente y su cuenta lo permiten.
     // El stock y el fiado se vuelven a revisar adentro de la transacción (por si otra venta pasa a
     // la vez).
+
     private void validarPrevioATransaccion(Venta venta, Usuario usuario) throws SQLException {
         // 1) Que haya productos y que cada renglón sea válido.
         if (venta.getDetalles() == null || venta.getDetalles().isEmpty())
@@ -200,8 +149,8 @@ public class VentaService {
     }
 
     // Cada renglón: con producto, cantidad mayor a cero, precio no negativo y descuento entre 0 y 100%.
-    // Ejemplo: cantidad -2 → "La cantidad de 'Coca 500' debe ser mayor a cero."
     // Se revisa acá aunque la pantalla ya lo cuide: una cantidad negativa sumaría stock de la nada.
+
     private static void validarRenglones(Venta venta) {
         for (VentaDetalle detalle : venta.getDetalles()) {
             if (detalle.getProducto() == null || detalle.getProducto().getId() == null)
@@ -219,11 +168,11 @@ public class VentaService {
         }
     }
 
-    // La deuda vieja que el cliente paga junto con la venta.
-    // Ejemplo: Ana debía $3.500 y la suma a esta venta → tiene que estar elegida Ana, con su cuenta.
+    // - La deuda vieja que el cliente paga junto con la venta.
     // 1) No negativa (sería un descuento escondido que se saltea el tope).
     // 2) Si hay, tiene que haber cliente y ese cliente tiene que tener cuenta.
     // Que no pase lo que realmente debe se revisa adentro de la transacción, con la cuenta bloqueada.
+
     private void validarDeudaPrevia(Venta venta) throws SQLException {
         BigDecimal deudaPrevia = venta.getDeudaPreviaAgregada() != null ? venta.getDeudaPreviaAgregada() : BigDecimal.ZERO;
         // 1) No negativa.
@@ -238,12 +187,11 @@ public class VentaService {
         }
     }
 
-    // El descuento de la venta.
-    // Ejemplo: tope 10%, subtotal $1.000, se pone $150 → "El descuento ($150,00) supera el máximo
-    // permitido (10 % = $100,00)...".
+    // - El descuento de la venta.
     // 1) No negativo (sería un recargo escondido).
     // 2) No más que el subtotal.
     // 3) No más del tope de Configuración (el administrador no tiene tope).
+
     private void validarDescuento(Venta venta, Usuario usuario) {
         BigDecimal descuento = venta.getDescuento() != null ? venta.getDescuento() : BigDecimal.ZERO;
         // 1) No negativo.
@@ -261,11 +209,11 @@ public class VentaService {
                 + "). Pedile a un administrador que lo autorice o que cambie el tope en Configuración.");
     }
 
-    // Los pagos de la venta.
-    // Ejemplo: total $3.000, pagos $1.000 + $1.500 → "Los pagos ($2.500,00) no coinciden con el total ($3.000,00)."
+    // - Los pagos de la venta.
     // 1) El total es mayor a $0 (una venta no se cobra en $0).
     // 2) Hay al menos un pago, cada uno mayor a cero y con hasta 2 decimales.
     // 3) Los pagos suman exactamente el total (la misma regla que prende COBRAR en la pantalla).
+
     private static void validarPagos(Venta venta) {
         // 1) Total mayor a $0.
         if (venta.getTotalFinal() == null || venta.getTotalFinal().compareTo(BigDecimal.ZERO) <= 0)
@@ -288,8 +236,6 @@ public class VentaService {
 
     // Cada pago usa una forma que se ofrece al vender (Efectivo, Transferencia / QR, Fiado), y se
     // guarda con su código exacto.
-    // Ejemplo: "efectivo" → "EFECTIVO" (si no, en reportes y arqueo saldría como otra forma);
-    // "CHEQUE" → error (no es una de las formas que se ofrecen).
     private static void normalizarMediosDePago(Venta venta) {
         for (Pago pago : venta.getPagos()) {
             MedioPago medio = MedioPago.desdeCodigo(pago.getFormaPago());
@@ -300,13 +246,13 @@ public class VentaService {
         }
     }
     
-    // ¿Alcanza el stock? Ejemplo: hay 2 Coca 500 y se venden 3 → "Stock insuficiente para 'Coca 500'.
-    // Stock actual: 2 unidades."
+    // - ¿Alcanza el stock?
     // 1) Lee el producto de la base.
     // 2) Calcula cuánto quedaría.
     // 3) Si queda negativo: el administrador puede seguir (por ejemplo, vendió algo que todavía no se
     //    cargó); cualquier otro, error.
     // Es una revisión previa: el control final, por si otra venta pasa a la vez, es al descontar.
+
     private void validarStockSuficiente(VentaDetalle detalle, Usuario usuario) throws SQLException {
         // 1) Leer el producto.
         Producto producto = productoDAO.findById(detalle.getProducto().getId());
@@ -330,13 +276,12 @@ public class VentaService {
         }
     }
     
-    // Reglas del fiado.
-    // Ejemplo: Ana tiene tope $10.000 y debe $9.000 → puede fiar hasta $1.000; si fía $1.500 →
-    // "El monto supera el límite de crédito disponible ($1.000,00)."
+    // - Reglas del fiado.
     // 1) Tiene que haber cliente.
     // 2) Con cuenta corriente, y activa.
     // 3) Lo que se fía (la suma de los pagos fiados) no pasa lo que le queda (tope − lo que debe).
     //    Tope en 0 = sin tope.
+
     private void validarCuentaCorriente(Venta venta) throws SQLException {
         // 1) Que haya cliente.
         if (venta.getCliente() == null || venta.getCliente().getId() == null)
@@ -374,9 +319,10 @@ public class VentaService {
         return HibernateUtil.baseResponde();
     }
 
-    // COBRAR: guarda la venta completa y devuelve el texto del ticket (null si la venta se guardó
-    // pero el ticket no se pudo armar). No abre ventanas: mostrar el ticket lo hace la pantalla.
-    // Ejemplo: 2 helados ($3.000), pago en efectivo $3.000 → venta V-00000124 y su ticket.
+    // - COBRAR: guarda la venta completa y devuelve el texto del ticket (null si la venta se guardó
+    // pero el ticket no se pudo armar). 
+    // No abre ventanas: mostrar el ticket lo hace la pantalla.
+
     // 1) Permiso VENTAS_NUEVA (si además cobra deuda vieja, también CAJA_MOVIMIENTOS).
     // 2) Revisar todo antes de tocar la base (validarPrevioATransaccion).
     // 3) La venta va al turno de caja abierto.
@@ -384,12 +330,15 @@ public class VentaService {
     //    caja, fiado a la deuda) y cobro de deuda vieja. Si algo falla, no queda nada.
     // 5) Armar el ticket (si falla, la venta igual quedó guardada).
     // 6) Logs.
+
     public String procesarVentaCompleta(Venta venta, Usuario usuario) throws SQLException {
         // 1) Permiso para vender.
         usuarioService.exigirPermiso(usuario, Permisos.VENTAS_NUEVA,
             "No tiene permiso para registrar ventas.");
+
         // ...y para cobrar. Cobrar deuda vieja junto con la venta es un cobro de fiado: pide el mismo permiso que
         // "Registrar Pago de Deuda" en la pantalla de Fiado, así hay una sola regla.
+
         if (venta.getDeudaPreviaAgregada() != null && venta.getDeudaPreviaAgregada().signum() > 0) {
             usuarioService.exigirPermiso(usuario, Permisos.CAJA_MOVIMIENTOS,
                 "No tiene permiso para cobrar deuda de cuenta corriente.");
@@ -427,9 +376,7 @@ public class VentaService {
         return textoTicket;
     }
 
-    // Guarda la venta de una sola vez: o se guarda todo, o nada.
-    // Ejemplo: se venden 2 helados y se cae la base al guardar el pago → no queda la venta a medias
-    // (ni el stock descontado sin venta).
+    // - Guarda la venta de una sola vez: o se guarda todo, o nada.
     // 1) Abrir la transacción y leer el usuario y el turno de la base (el turno, bloqueado).
     // 2) Guardar la cabecera de la venta, con sus productos bloqueados.
     // 3) Guardar cada renglón y bajar el stock.
@@ -438,6 +385,7 @@ public class VentaService {
     // 6) Si el cliente pagó deuda vieja, restarla de su cuenta.
     // 7) Confirmar. Los avisos de stock negativo se agregan recién después.
     // Si algo falla: se deshace todo y se avisa el error. Siempre: cerrar la conexión.
+
     private void guardarEnTransaccion(Venta venta, Usuario usuario, CajaTurno turnoActual,
                                       boolean esAdmin) throws SQLException {
         EntityManager em = HibernateUtil.getEntityManager();
@@ -491,9 +439,10 @@ public class VentaService {
         }
     }
 
-    // Bloquea el turno hasta terminar y revisa que siga abierto.
+    // - Bloquea el turno hasta terminar y revisa que siga abierto.
     // Ejemplo: Lucía está cobrando y Martín cierra la caja en ese momento → "La caja se cerró mientras
     // se cobraba..." (la venta no queda en un turno ya cerrado).
+
     private CajaTurno bloquearTurnoAbierto(CajaTurno turnoActual, EntityManager em) {
         CajaTurno turnoGestionado = em.find(CajaTurno.class, turnoActual.getId(),
             javax.persistence.LockModeType.PESSIMISTIC_WRITE);
@@ -502,12 +451,13 @@ public class VentaService {
         return turnoGestionado;
     }
 
-    // Cabecera de la venta.
+    // - Cabecera de la venta.
     // Ejemplo: vende Lucía, a Ana Pérez, hoy 23/11 a las 18:40, en el turno abierto.
     // 1) Vendedor, turno y fecha y hora de ahora.
     // 2) Con cliente: se guarda su nombre tal como está hoy (así el ticket no cambia si después se
     //    edita la ficha); se lee de la base y, si está desactivado, error.
     // 3) Sin cliente: es "Consumidor Final" (nombre vacío).
+
     private void prepararCabecera(Venta venta, Usuario usuarioGestionado, CajaTurno turnoGestionado,
                                   EntityManager em) {
         // 1) Vendedor, turno y fecha.
@@ -532,7 +482,7 @@ public class VentaService {
         }
     }
 
-    // Bloquea los productos de la venta antes de guardarla, siempre en el mismo orden (de menor a
+    // - Bloquea los productos de la venta antes de guardarla, siempre en el mismo orden (de menor a
     // mayor id).
     // Ejemplo: dos ventas con Coca y Alfajor a la vez → las dos piden primero la Coca, y una espera a
     // la otra. Sin orden fijo, cada una podía quedar esperando lo que tenía la otra y MySQL cortaba una.
@@ -541,15 +491,14 @@ public class VentaService {
             .forEach(id -> em.find(Producto.class, id, javax.persistence.LockModeType.PESSIMISTIC_WRITE));
     }
 
-    // Un renglón de la venta, adentro de la transacción.
-    // Ejemplo: 2 Coca 500, había 10 → se guarda el renglón, el stock queda en 8 y queda el movimiento
-    // SALIDA de 2 (de 10 a 8) con "Venta V-00000124".
+    // - Un renglón de la venta, adentro de la transacción.
     // 1) Leer el producto de la base; si está desactivado, error.
     // 2) Si el precio cambió desde que se agregó al carrito, error (hay que volver a agregarlo).
     // 3) Guardar el renglón y anotar el stock de antes.
     // 4) Bajar el stock. El administrador puede dejarlo negativo (se le avisa); cualquier otro no:
     //    si otra venta se llevó el stock mientras tanto, se cancela toda la venta.
     // 5) Dejar el movimiento SALIDA con el stock de antes y el de después.
+    
     private void guardarRenglonYDescontarStock(Venta venta, VentaDetalle detalle, boolean esAdmin,
                                                StringBuilder advertencias, Usuario usuario,
                                                EntityManager em) throws SQLException {

@@ -20,48 +20,14 @@ import java.util.TreeMap;
 
 import javax.persistence.Query;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // LEE y SUMA para la pantalla Reportes. No guarda nada.
-// Ventas por día, por vendedor, por categoría, por producto y por forma de pago; la caja por
-// turno; los clientes que más deben y hace cuánto.
-// Ej: ventas por día del 1/11 al 23/11 → 2026-11-01: $45.000 en 38 ventas · 2026-11-02: ...
-// - Las ventas anuladas nunca se suman.
-// - Las preguntas de ventas están escritas en el SQL propio de MySQL: las pruebas automáticas
-//   (que usan otra base, H2) no las corren; se revisan a mano.
-//
+// Las ventas anuladas nunca se suman.
+
 // Quién lo usa: ReporteService (que revisa los permisos).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - BigDecimal: el tipo de número que se usa para la plata (no pierde centavos).
-// - em (EntityManager): la conexión abierta con la base de datos.
-// - BaseDeDatos.leer(..., em -> { ... }): abre la conexión, hace lo de adentro (solo leer) y la cierra.
-// - em.createNativeQuery("..."): una pregunta escrita en el SQL propio de MySQL.
-// - em.createQuery("..."): armar una pregunta para la base (en un lenguaje parecido a SQL).
-// - setParameter("x", valor): completar el hueco :x de la pregunta con un valor.
-// - getResultList(): hacer la pregunta y traer una LISTA de resultados.
-// - setMaxResults(n): traer como mucho n resultados.
-// - SELECT ... FROM ...: "traer ... de la tabla ...".
-// - WHERE: "solo los que cumplen...".
-// - LIKE :patron con "%": "que contenga el texto" (% = lo que sea).
-// - COUNT(...): contar cuántos hay.
-// - SUM(...): sumar. Si no hay nada que sumar, la base devuelve null (por eso se cambia por $0).
-// - GROUP BY: "agrupar por" (ej. una suma por cada turno).
-// - ORDER BY ... DESC / ASC: ordenar de mayor a menor / de menor a mayor.
-// - BETWEEN :a AND :b: "entre a y b" (los dos incluidos).
-// - Map: una lista de pares "clave → valor", como un diccionario (ej. venta 124 → sus pagos).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class ReporteDAO {
 
-    // ─── "Lo vendido": la misma cuenta en todos los reportes de ventas ───
-    // Lo vendido = la mercadería, con su descuento, sin lo devuelto y SIN la deuda vieja que el
-    // cliente pagó junto (esa plata es de una venta anterior, ya contada cuando se fió).
-    // Ej: venta de $3.500 en la que además pagó $500 que debía → vendido $3.000.
-    // Estos pedacitos de SQL se pegan en las preguntas de abajo, así todas cuentan igual.
+    // Lo vendido = la mercadería, con su descuento, sin lo devuelto y SIN la deuda vieja que el cliente pagó junto (esa plata es de una venta anterior, ya contada cuando se fió).
 
     // Pedacito que agrega, a cada venta, cuánta deuda vieja se pagó con ella (si pagó).
     // Sale de los movimientos de fiado de tipo PAGO que dicen "Cobro deuda previa en Venta #...".
@@ -71,10 +37,9 @@ public class ReporteDAO {
         + "AND descripcion LIKE '" + TipoMovimientoCC.DESC_COBRO_DEUDA_PREVIA + "%' GROUP BY venta_id) dp ON dp.venta_id = v.id ";
 
     // Lo vendido en una venta: el total − la deuda vieja (si no pagó deuda, cuenta 0).
-    // Ej: $3.500 − $500 = $3.000.
     private static final String NETO_VENTA = "(v.total_venta - COALESCE(dp.monto, 0))";
 
-    // Lo vendido en un renglón: lo que se cobró por las unidades que NO se devolvieron, con su
+    // lo que se cobró por las unidades que NO se devolvieron, con su
     // parte del descuento de la venta. Ej: 2 helados a $1.500, se devolvió 1, venta con 10% de
     // descuento → $1.350.
     private static final String NETO_RENGLON =

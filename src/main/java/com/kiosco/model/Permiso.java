@@ -5,30 +5,16 @@ import javax.persistence.Entity;
 import javax.persistence.Table;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA un permiso (algo protegido que se puede hacer).
-//
 // Ej: VENTAS_ANULAR.
 // Se le da a un Rol (tabla roles_permisos), no a cada usuario. Lo consulta GestorDePermisos.
+
 // Tabla: permisos.
-//
+
 // Quién lo usa:
 //   - pantallas: GestorDePermisos.
 //   - otras clases del modelo: Rol.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "permisos")
 public class Permiso extends EntidadBase {

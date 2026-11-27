@@ -11,37 +11,19 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA un rol de usuario: un nombre que junta permisos.
-//
 // Ej: ADMINISTRADOR, VENDEDOR.
 // Los permisos no se dan persona por persona: se le da un rol y la persona tiene lo que ese rol
-// permite. Cada usuario tiene un rol. Tabla: roles (y roles_permisos).
-//
+// permite. Cada usuario tiene un rol. 
+
+// Tabla: roles (y roles_permisos).
+
 // Quién lo usa:
 //   - UsuarioDAO (lee y guarda en la base).
 //   - UsuarioService.
 //   - pantallas: UsuarioDialog, UsuariosFrame.
 //   - otras clases del modelo: Usuario.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - @ManyToMany: "muchos con muchos". Ej: un rol tiene muchos permisos y un permiso está en muchos roles.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - @JoinTable: la tabla del medio que une los dos lados (ej. roles_permisos).
-// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - @SuppressWarnings("unused"): "no avisar que no se usa" (el dato está para que la clase sea igual a la tabla).
-// - List / Set: una lista de cosas (Set = sin repetidos).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "roles")
 public class Rol extends EntidadBase {

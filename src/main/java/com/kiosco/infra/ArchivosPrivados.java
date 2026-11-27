@@ -18,40 +18,28 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // HACE que un archivo lo pueda abrir SOLO quien lo creó, y nadie más de esa PC.
 // Ej: el respaldo de la base tiene DNI y teléfonos de clientes. Si otro usuario de la misma PC
 // lo abre, se lleva esos datos. Con esto, no puede.
 //
 // Cómo protege, según la PC:
-// - Linux / Mac: permisos "rw-------" (archivo) o "rwx------" (carpeta) = solo el dueño.
 // - Windows: una lista de quién puede abrirlo (ACL) con solo el dueño y la cuenta SYSTEM
 //   (SYSTEM hace falta para que el respaldo automático de Windows siga funcionando).
 // Si no se puede proteger, el archivo queda como estaba: el respaldo nunca se corta por esto.
-//
+
 // Quién lo usa: BackupService (el respaldo de la base).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - Path: la ubicación de un archivo o carpeta. Ej: C:\Respaldos\kiosco.sql
-// - Files: herramientas de Java para crear, borrar y escribir archivos.
-// - POSIX: el sistema de permisos de Linux / Mac ("r" = leer, "w" = escribir, "x" = entrar).
-// - ACL: la lista de permisos de Windows ("quién puede hacer qué").
-// - AclEntry: una línea de esa lista. Ej: "el dueño puede hacer todo".
-// - herencia: en una carpeta, que lo que se cree adentro tenga los mismos permisos.
-// - try / catch: intentar algo / qué hacer si falla.
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public final class ArchivosPrivados {
 
-    // Nadie crea objetos de esta clase: se usa directo, ArchivosPrivados.escribir(...).
     private ArchivosPrivados() {}
 
     // Crea un archivo protegido y le escribe un texto.
-    // Ej: escribir(credenciales, "password=...") → solo el dueño lo puede leer.
+
     // 1) Borra el archivo si ya existía (para no quedarse con permisos viejos).
     // 2) Lo crea vacío y YA protegido.
     // 3) Recién ahora le escribe el texto.
     // El orden importa: si escribiera primero, habría un instante en que otro podría leer la contraseña.
+
     public static void escribir(Path archivo, String contenido) throws IOException {
         // 1) Borrar el viejo.
         Files.deleteIfExists(archivo);
@@ -80,6 +68,7 @@ public final class ArchivosPrivados {
     // 2) Windows: arma la lista de permitidos: primero el dueño...
     // 3) ...y después SYSTEM, si esa cuenta existe.
     // 4) Le pone la lista.
+    
     public static boolean restringir(Path ruta) {
         try {
             boolean esCarpeta = Files.isDirectory(ruta);

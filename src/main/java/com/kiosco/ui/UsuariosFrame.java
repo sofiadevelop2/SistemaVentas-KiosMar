@@ -15,62 +15,14 @@ import java.util.stream.Collectors;
 
 import javax.swing.*;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // MUESTRA la pantalla de usuarios: crear, editar, dar de baja y resetear contraseña.
-//
-// Ejemplo: elegir a Lucía → "Reset Pass" → muestra una contraseña provisoria una sola vez.
 // La pantalla la arma ListadoAbm; acá van las columnas, UsuarioDialog y "Reset Pass".
-// Reglas (UsuarioService, permiso USUARIOS_GESTION): nadie se cambia su propio rol ni se borra a
-// sí mismo; quien tiene historia no se borra (se da de baja: no entra, pero queda su historia).
-//
-// Mapa del archivo:
-// - UsuariosFrame: Arma la pantalla con el molde ListadoAbm.
-// LÓGICA (lo que hace la pantalla):
-// - textoNuevo: Texto del botón de alta.
-// - entidadConArticulo: Cómo se nombra un registro en la pregunta de baja.
-// - entidadPlural: Plural del registro, para los mensajes.
-// - aclaracionAlEliminar: Qué implica eliminar, para la pregunta de baja.
-// - buscar: Lo que se lista según lo buscado y si se muestran los inactivos.
-// - id: El id del registro.
-// - nombre: El nombre que se muestra en los mensajes.
-// - estaActivo: Si el registro está activo.
-// - accionesEnLaFilaDeFiltros: Los botones propios de esta pantalla van arriba, en la fila de
-//   filtros.
-// - accionesExtra: Botón propio: "Reset Pass", que genera una contraseña temporal para el usuario
-//   elegido.
-// - nuevo: Botón Nuevo.
-// - editar: Botón Editar.
-// - desactivar: Baja lógica: lo marca inactivo con el service.
-// - reactivar: Lo vuelve a activar con el service.
-// - eliminar: Lo borra de la base con el service, si las reglas lo permiten.
-// - resetearPassword: Botón "Reset Pass".
-// - mostrarPasswordTemporal: Muestra la contraseña temporal una sola vez, para copiarla.
-// - ventana: La ventana que contiene esta pantalla, para centrar los diálogos.
-// DISEÑO (cómo se ve):
-// - columnas: Títulos de las columnas de la tabla.
-// - columnaEstado: En qué columna está el Estado.
-// - fila: Los datos de una fila.
-// - configurarTabla: Ajustes de la tabla (anchos, cómo se dibujan las columnas).
-//
+
+// Reglas: nadie se cambia su propio rol ni se borra a sí mismo; quien tiene historial
+// no se borra (se da de baja: no entra, pero queda su historial).
+
 // Quién lo usa: se abre desde el menú de la izquierda de MainWindow (la lista de pantallas está en Modulo).
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - JPanel: un "recuadro" donde se acomodan otras piezas.
-// - JLabel: un texto que se muestra (no se puede escribir en él).
-// - JTextField / JTextArea: un campo para escribir (una línea / varias).
-// - JTable: una tabla con filas y columnas.
-// - BorderLayout: acomoda en 5 zonas: NORTH (arriba), SOUTH (abajo), WEST, EAST y CENTER.
-// - JOptionPane: los cartelitos de aviso o de pregunta (Aceptar / Sí / No).
-// - @Override: "esta versión reemplaza a la de la clase madre".
-// - Theme: los colores, letras y estilos de todo el sistema (en ui/soporte).
-// - UiErrores / Avisos: mostrar errores y avisos siempre igual (en ui/soporte).
-// - List: una lista de cosas, en orden.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - throws SQLException: avisa que puede fallar la base (quien lo llama muestra el error).
-// - null: "nada" (no hay valor).
-// - IllegalStateException: el error "ahora no se puede" (ej. la caja está cerrada). El mensaje se muestra tal cual.
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public class UsuariosFrame extends ListadoAbm<Usuario> {
 
     private final UsuarioService usuarioService = new UsuarioService();
@@ -78,6 +30,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     // Arma la pantalla con el molde ListadoAbm.
     // 1) El molde recibe el título y quién usa la pantalla (para los permisos).
     // 2) construir() arma todo: filtros, botones y tabla, llamando a los métodos de abajo.
+
     public UsuariosFrame(Usuario usuarioActual) {
         // 1) Título y usuario.
         super("Gestión de Usuarios", usuarioActual);
@@ -85,8 +38,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
         construir();
     }
 
-    // ═══════════════ LÓGICA: lo que hace la pantalla ═══════════════
-
+    // - lo que hace la pantalla
     // Texto del botón de alta.
     @Override protected String textoNuevo() { return "Nuevo Usuario"; }
     // Cómo se nombra un registro en la pregunta de baja.
@@ -101,6 +53,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     // Lo que se lista según lo buscado y si se muestran los inactivos.
     // 1) Sin texto: todos los usuarios; con texto: los que coinciden.
     // 2) Quedarse con los activos, salvo que esté tildado "Mostrar Inactivos".
+
     @Override
     protected List<Usuario> buscar(String texto, boolean mostrarInactivos) throws SQLException {
         // 1) Todos o los que coinciden con lo buscado.
@@ -130,6 +83,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     // 1) Abrir el formulario vacío (UsuarioDialog con null = alta).
     // 2) Si se confirmó, guardar con UsuarioService (controla permiso, datos repetidos y la
     //    contraseña) y avisar.
+
     @Override
     protected void nuevo() throws SQLException {
         // 1) Formulario vacío.
@@ -147,6 +101,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     // 2) Abrir el formulario con sus datos. En edición no se pide contraseña: viene vacía y el
     //    service mantiene la que tenía.
     // 3) Si se confirmó, guardar con UsuarioService.
+
     @Override
     protected void editar(Usuario fila) throws SQLException {
         // 1) Releer de la base.
@@ -171,6 +126,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     // 1) Pedir confirmación: la contraseña actual deja de funcionar.
     // 2) Generar la contraseña temporal con UsuarioService (controla el permiso y queda en Logs).
     // 3) Mostrarla una sola vez y recargar la lista.
+
     private void resetearPassword(Usuario usuario) throws SQLException {
         // 1) Confirmación.
         int confirma = JOptionPane.showConfirmDialog(this,
@@ -190,6 +146,7 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     // 1) Un campo de solo lectura, con letra grande, que tiene la contraseña.
     // 2) Un panel con el aviso arriba, el campo al medio y la aclaración abajo.
     // 3) Mostrarlo y, al cerrar, borrar el texto del campo para que no quede en memoria.
+
     private void mostrarPasswordTemporal(String username, String temporal) {
         // 1) Campo con la contraseña.
         JTextField campo = new JTextField(temporal);
@@ -215,9 +172,9 @@ public class UsuariosFrame extends ListadoAbm<Usuario> {
     // La ventana que contiene esta pantalla, para centrar los diálogos.
     private Window ventana() { return SwingUtilities.getWindowAncestor(this); }
 
-    // ═══════════════ DISEÑO: cómo se ve (crear, acomodar, colores) ═══════════════
-
+    // -  cómo se ve la UI
     // Títulos de las columnas de la tabla.
+
     @Override protected String[] columnas() { return new String[]{"Usuario", "Rol", "Nombre", "Email", "Estado"}; }
     // En qué columna está el Estado.
     @Override protected int columnaEstado() { return 4; }

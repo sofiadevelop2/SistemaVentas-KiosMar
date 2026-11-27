@@ -4,35 +4,20 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
+
 // REPRESENTA un renglón del "cuaderno del fiado": una deuda o un pago.
-//
-// Ejemplo: DEUDA $2.000 · 1.000 → 3.000 · Venta V-00000124.
+//Ej: DEUDA $2.000 · 1.000 → 3.000 · Venta V-00000124.
 // Nunca se edita uno viejo: se agrega uno nuevo. Así se puede explicar lo que debe hoy.
 // Tipos: DEUDA y PAGO (TipoMovimientoCC). La cuenta, la venta y el usuario se cargan recién
 // cuando se piden (LAZY), por eso las consultas que los muestran usan JOIN FETCH.
+
 // Tabla: cc_movimientos.
-//
+
 // Quién lo usa:
 //   - CcMovimientoDAO, ClienteDAO, UsuarioDAO (lee y guarda en la base).
 //   - CuentaCorrienteService.
 //   - pantallas: CuentasCorrientesFrame.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - insertable / updatable = false: ese dato lo pone la base, Java no lo escribe.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - LAZY: lo relacionado se trae recién cuando se usa (no siempre).
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - BigDecimal: número exacto para la plata (no pierde centavos).
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "cc_movimientos")
 public class CcMovimiento extends EntidadBase {

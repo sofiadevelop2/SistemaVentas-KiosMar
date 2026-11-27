@@ -1,31 +1,16 @@
 package com.kiosco.constants;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // DICE si en el fiado la deuda subió (DEUDA) o bajó (PAGO).
-//
-// La deuda subió o bajó.
-// Ej: Ana se lleva $1.700 fiado (DEUDA) y después paga $1.000 (PAGO) → debe $700.
-//
+
 // Cada movimiento guarda cuánto debía antes y cuánto después, para poder seguir la cuenta.
-//
 // Quién lo usa: todo el programa (services, DAO y pantallas) usa estas palabras fijas.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - constructor privado: nadie crea objetos de esta clase; se usan sus valores directo.
-// - condición ? A : B: "si se cumple la condición, A; si no, B".
-// - null: "nada" (no hay valor).
-// - static final: un valor fijo, que no cambia nunca (una "constante").
-// ═══════════════════════════════════════════════════════════════════════════════
+
 public final class TipoMovimientoCC {
 
-    // Esta clase solo guarda palabras: no se crean objetos.
     private TipoMovimientoCC() {
     }
-
     // deuda sube
     public static final String DEUDA = "DEUDA";
-
     // deuda baja
     public static final String PAGO = "PAGO";
 

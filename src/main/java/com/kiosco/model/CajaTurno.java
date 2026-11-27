@@ -4,36 +4,19 @@ import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// QUÉ ES ESTE ARCHIVO
 // REPRESENTA un turno de caja: desde que se abre hasta que se cierra y se cuenta la plata.
-//
-// Ejemplo: rocio abre a las 8:00 con $5.000 y cierra a las 16:00 contando $21.900.
+// Ej: rocio abre a las 8:00 con $5.000 y cierra a las 16:00 contando $21.900.
 // Estado ABIERTO o CERRADO; hay uno solo abierto a la vez (lo maneja CajaService). Toda venta
 // y todo movimiento de plata queda en un turno. El usuario se carga junto (EAGER).
+
 // Tabla: caja_turnos.
-//
+
 // Quién lo usa:
 //   - CajaTurnoDAO, ReporteDAO, UsuarioDAO (lee y guarda en la base).
 //   - CajaService, UsuarioService, VentaService.
 //   - pantallas: AperturaCajaDialog, CierreCajaDialog, ControlCajaPanel y otras.
 //   - otras clases del modelo: CajaMovimiento, Venta.
-//
-// PALABRAS QUE VAS A VER ACÁ
-// - @Entity: "esta clase es una tabla de la base". Cada objeto = una fila.
-// - Hibernate / JPA: la herramienta que pasa estos objetos a filas de la base, y al revés.
-// - @Table(name = "..."): el nombre de la tabla en MySQL.
-// - @Column(name = "..."): a qué columna de la tabla va este dato. nullable = false → obligatorio; length → largo máximo.
-// - @ManyToOne: "muchos de estos apuntan a uno de aquellos". Ej: muchas ventas → un cliente.
-// - @JoinColumn(name = "..."): la columna que guarda el número de lo otro. Ej: cliente_id.
-// - EAGER: lo relacionado se trae siempre, junto.
-// - extends EntidadBase: hereda el id (el número único) de EntidadBase.
-// - BigDecimal: número exacto para la plata (no pierde centavos).
-// - LocalDateTime: fecha y hora. LocalDate: solo fecha.
-// - get... / set...: leer / cambiar un dato del objeto (getNombre, setNombre).
-// - toString(): cómo se ve el objeto como texto (por ejemplo, en un combo).
-// - null: "nada" (no hay valor).
-// ═══════════════════════════════════════════════════════════════════════════════
+
 @Entity
 @Table(name = "caja_turnos")
 public class CajaTurno extends EntidadBase {
