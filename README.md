@@ -38,6 +38,8 @@ herramientas-> programas de consola (admin inicial, reset de contraseña, datos 
 ```
 
 Las pantallas no tocan la base: le piden todo a los services, y los services usan los DAO.
+Para leer el código: cada clase empieza con una frase que dice qué hace (el verbo en
+MAYÚSCULAS) y quién la usa. Ej: `VentaService` → "COBRA, ANULA y DEVUELVE ventas".
 Las reglas de cómo está escrito el código están en `docs/CONVENCIONES.md`.
 
 ## Puesta en marcha

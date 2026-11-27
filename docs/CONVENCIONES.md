@@ -15,12 +15,21 @@ Reglas que sigue el código de KiosMar y la forma de trabajar en él.
     (dibujo).
   - Los métodos de acceso a la base siguen la convención CRUD en inglés (`save`, `findById`,
     `delete`); los de negocio van en castellano (`registrarCompra`, `anularVenta`).
-- **Comentarios:** las clases y los métodos llevan un comentario `/** ... */` en texto plano (sin
-  HTML), con palabras simples y un ejemplo concreto ("Ejemplo: Ana Pérez fía $2.000 → debe
-  $2.000 más"). Si un método hace varias cosas, se numeran los pasos `1) 2) 3)` en su comentario
-  y se marcan igual en el código (`// 1)`). Las clases empiezan con un "Mapa del archivo".
-  - En las pantallas (`ui`), la lógica va arriba (`═══ LÓGICA ═══`) y el armado visual abajo
-    (`═══ DISEÑO ═══`).
+- **Comentarios:** se escriben con `//`, en castellano simple, pensando en alguien que recién
+  empieza. Se usan ejemplos con datos reales del kiosco ("Ej: Ana Pérez fía $2.000 → debe
+  $2.000 más").
+  - Cada clase empieza con una frase cuyo verbo va en MAYÚSCULAS y dice qué hace, y después
+    "Quién lo usa:". Ej: `// COBRA, ANULA y DEVUELVE ventas.` / `// Quién lo usa: PointOfSaleFrame…`.
+    Las clases del modelo empiezan con "REPRESENTA" (`// REPRESENTA una venta…`).
+  - Si hay reglas importantes, van debajo de la frase, en una línea `// Reglas:`.
+  - Si un método hace varias cosas, se numeran los pasos `1) 2) 3)` en su comentario y se
+    marcan igual en el código (`// 1)`).
+  - En las consultas de los DAO, cada línea del SQL lleva al lado qué hace
+    ("solo los de ese turno", "el más nuevo primero").
+  - En las pantallas (`ui`), la lógica va arriba (`// - lo que hace la pantalla`) y el armado
+    visual abajo (`// - cómo se ve la UI`).
+  - Las palabras técnicas llevan su explicación al lado. Ej: "LAZY = se carga solo cuando se
+    lo pide".
 - **Reglas de negocio y permisos:** van solo en `service` (`SinPermisoException`, `Permisos.*`).
 - **Pantallas (`ui`):** no conocen SQL ni `EntityManager`. Los colores y estilos se toman
   solo de `ui/soporte/Theme.java`.
