@@ -3,6 +3,12 @@
 Programa de escritorio para manejar un kiosco: ventas, stock, caja, clientes con fiado,
 compras a proveedores, reportes y registro de actividad (Logs).
 
+**Autora:** Sofía De León · [Portfolio](https://sofia-de-leon.vercel.app) · [LinkedIn](https://www.linkedin.com/in/sofiadevleon)
+
+Desarrollado entre septiembre y noviembre de 2026 para un kiosco real, donde está en uso.
+
+![Punto de venta](docs/capturas/kiosmar-venta.webp)
+
 ## Qué hace
 
 - Punto de venta con búsqueda por nombre o código de barras, pagos mixtos y fiado.
@@ -15,6 +21,14 @@ compras a proveedores, reportes y registro de actividad (Logs).
 - Usuarios, roles y permisos.
 - Reportes y exportación a CSV.
 - Logs: quién hizo qué y cuándo.
+
+## Capturas
+
+Las capturas usan datos de prueba.
+
+| Ticket | Cierre de caja | Reporte de caja |
+| --- | --- | --- |
+| ![Ticket](docs/capturas/kiosmar-ticket.webp) | ![Cierre de caja](docs/capturas/kiosmar-cierre.webp) | ![Reporte de caja](docs/capturas/kiosmar-reporte-caja.webp) |
 
 ## Tecnologías
 
